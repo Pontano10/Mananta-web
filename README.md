@@ -4,7 +4,8 @@ Aplicación multientidad para la gestión de **corporaciones bíblicas** de Puen
 censo de hermanos, secretaría (convocatorias, actas y documentos), tesorería (cuotas, recibos, remesas
 SEPA, contabilidad y proveedores), tablón, calendario, reservas de la sede y portal del hermano.
 
-**Estado:** en desarrollo. Hecho: S01 (esqueleto del backend) y S03 (entorno de desarrollo). Ver [backlog](backlog.md) y
+**Estado:** en desarrollo. Hecho: S01 (esqueleto del backend), S02 (esqueleto del frontend) y S03 (entorno de
+desarrollo). Ver [backlog](backlog.md) y
 [estado](docs/plan/estado.md).
 
 ## Entorno de desarrollo
@@ -30,9 +31,20 @@ cd backend
 
 En el perfil `dev`, la documentación de la API está en `http://localhost:8080/swagger-ui.html`.
 
+## Frontend
+
+Requisitos: Node 26 (versión en `frontend/.node-version`).
+
+```bash
+cd frontend
+npm ci
+npm start              # http://localhost:4200, con /api hacia el backend en localhost:8080
+npm run verificar      # formato, lint, textos sin traducir, pruebas, build y e2e
+```
+
 ## Tecnología
 
-Java 25 · Spring Boot 4.1 · PostgreSQL 18 + Flyway · Angular · identidad con
+Java 25 · Spring Boot 4.1 · PostgreSQL 18 + Flyway · Angular 22 + Material · identidad con
 [auth-server](https://github.com/Pontano10/auth-server) · correo con
 [sendmail](https://github.com/Pontano10/sendmail) · Docker Compose (VPS), preparado para AWS.
 

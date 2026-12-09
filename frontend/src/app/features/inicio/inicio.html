@@ -1,0 +1,5 @@
+<h1>{{ 'inicio.titulo' | translate }}</h1>
+<p>{{ 'inicio.descripcion' | translate }}</p>
+@if (sesion.yo(); as yo) {
+  <p>{{ 'inicio.saludo' | translate: { nombre: yo.usuario.nombre } }}</p>
+}

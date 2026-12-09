@@ -1,0 +1,8 @@
+<h1>{{ 'errores.error_titulo' | translate }}</h1>
+<p>{{ 'errores.error_texto' | translate }}</p>
+<p class="acciones">
+  <button mat-flat-button type="button" (click)="recargar()">
+    {{ 'errores.recargar' | translate }}
+  </button>
+  <a mat-button routerLink="/">{{ 'errores.volver_inicio' | translate }}</a>
+</p>

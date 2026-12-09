@@ -1,0 +1,60 @@
+{
+  "app": {
+    "nombre": "Mananta"
+  },
+  "layout": {
+    "saltar_al_contenido": "Saltar al contenido",
+    "menu": "Menú",
+    "menu_principal": "Menú principal",
+    "cambiar_entidad": "Cambiar de entidad"
+  },
+  "menu": {
+    "inicio": "Inicio",
+    "portal": "Mi portal",
+    "gestion": "Gestión",
+    "plataforma": "Plataforma"
+  },
+  "inicio": {
+    "titulo": "Inicio",
+    "descripcion": "Gestión de corporaciones bíblicas y cofradías: censo de hermanos, secretaría, tesorería y portal del hermano.",
+    "saludo": "Hola, {{nombre}}."
+  },
+  "portal": {
+    "titulo": "Mi portal",
+    "proximamente": "Aquí verás tus datos, tus cuotas y los avisos de tu entidad."
+  },
+  "gestion": {
+    "titulo": "Gestión",
+    "proximamente": "Aquí estarán las herramientas de los cargos de la entidad."
+  },
+  "plataforma": {
+    "titulo": "Plataforma",
+    "proximamente": "Aquí estará la administración de entidades, planes y cobros."
+  },
+  "estado": {
+    "cargando": "Cargando…",
+    "vacio": "No hay nada que mostrar todavía.",
+    "error": "No se ha podido cargar la información.",
+    "reintentar": "Reintentar"
+  },
+  "errores": {
+    "sin_permiso_titulo": "Sin permiso",
+    "sin_permiso_texto": "No tienes permiso para ver esta página. Si crees que deberías tenerlo, habla con la persona que administra tu entidad.",
+    "no_encontrado_titulo": "Página no encontrada",
+    "no_encontrado_texto": "La página que buscas no existe o ha cambiado de dirección.",
+    "error_titulo": "Algo ha fallado",
+    "error_texto": "No se ha podido cargar esta parte de la aplicación. Comprueba la conexión e inténtalo de nuevo.",
+    "recargar": "Volver a cargar",
+    "volver_inicio": "Volver al inicio",
+    "sin_conexion": "No hay conexión con el servidor. Comprueba tu conexión a internet.",
+    "no_autenticado": "Tu sesión ha terminado. Vuelve a entrar.",
+    "sin_permiso": "No tienes permiso para hacer esto.",
+    "no_encontrado": "Lo que buscas ya no existe.",
+    "metodo_no_permitido": "Esta acción no está disponible.",
+    "peticion_invalida": "La petición no es válida.",
+    "validacion": "Revisa los datos marcados.",
+    "conflicto": "Otra persona ha cambiado estos datos. Recarga y vuelve a intentarlo.",
+    "error_interno": "Se ha producido un error inesperado. Inténtalo de nuevo más tarde.",
+    "desconocido": "Se ha producido un error. Inténtalo de nuevo."
+  }
+}

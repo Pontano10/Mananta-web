@@ -11,7 +11,7 @@ Todo lo que se describe aquí es **solo para desarrollo local**: datos ficticios
 | Docker con Compose v2 | Docker Desktop 4.40+ o Engine 28+ | Bases de datos, S3, correo y auth-server |
 | Git | 2.40+ | Código y el submódulo `externo/auth-server` |
 | JDK | 25 (Temurin recomendado) | Backend (`backend/`, con el *wrapper* `./mvnw`) |
-| Node.js | 24 LTS o superior | Frontend (desde S02) |
+| Node.js | 26 (versión exacta en `frontend/.node-version`) | Frontend |
 | curl y openssl | los del sistema | Scripts de arranque y comprobación |
 
 En Windows, `scripts/dev.ps1` necesita PowerShell 7 (`pwsh`). La prueba de humo
@@ -40,6 +40,28 @@ cd backend
 ```
 
 La API queda en `http://localhost:8080` y su documentación en `http://localhost:8080/swagger-ui.html`.
+
+Y el frontend, en otra terminal:
+
+```bash
+cd frontend
+npm ci
+npm start
+```
+
+La aplicación queda en `http://localhost:4200`. El servidor de desarrollo reenvía `/api`, `/oauth2`,
+`/login/oauth2` y `/logout` al backend (`frontend/proxy.conf.json`), así que la cookie de sesión es
+del mismo origen, como en producción.
+
+Antes de subir cambios del frontend, `npm run verificar` ejecuta lo mismo que la CI: formato, lint
+(incluida la comprobación de textos sin traducir), pruebas, build de producción y las pruebas e2e del
+layout. La primera vez, las e2e necesitan el navegador: `npx playwright install chromium`.
+
+### Textos de la interfaz
+
+Ningún texto visible va escrito en una plantilla: se usa una clave de `frontend/public/i18n/es.json`
+con el pipe `translate` (`{{ 'inicio.titulo' | translate }}`, o `[attr.aria-label]="'layout.menu' | translate"`
+en atributos). `npm run lint` falla si encuentra texto fijo o una clave que no existe en el fichero.
 
 ### Comprobar que todo funciona
 

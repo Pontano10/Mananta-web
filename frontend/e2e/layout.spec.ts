@@ -1,0 +1,142 @@
+import AxeBuilder from '@axe-core/playwright';
+import { Page, expect, test } from '@playwright/test';
+
+const MOVIL = { width: 360, height: 740 };
+const ESCRITORIO = { width: 1440, height: 900 };
+
+const YO = {
+  usuario: { id: 'u1', nombre: 'Ana Pérez', correo: 'ana@example.test' },
+  superAdmin: true,
+  entidadActiva: { id: 'e1', nombre: 'Corporación Los Apóstoles', tipo: 'CORPORACION' },
+  permisos: [],
+};
+
+/** Simula `GET /api/yo`: con sesión (datos) o sin ella (401). */
+async function sesion(page: Page, yo: object | null) {
+  await page.route('**/api/yo', (ruta) =>
+    yo
+      ? ruta.fulfill({ json: yo })
+      : ruta.fulfill({
+          status: 401,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ status: 401, error: 'no_autenticado' }),
+        }),
+  );
+}
+
+/** Sin errores de accesibilidad WCAG 2.2 A/AA detectables automáticamente. */
+async function sinErroresAccesibilidad(page: Page) {
+  const resultado = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(resultado.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+}
+
+async function sinDesplazamientoHorizontal(page: Page) {
+  const anchos = await page.evaluate(() => ({
+    contenido: document.documentElement.scrollWidth,
+    ventana: window.innerWidth,
+  }));
+  expect(anchos.contenido).toBeLessThanOrEqual(anchos.ventana);
+}
+
+test.describe('Móvil (360 px)', () => {
+  test.use({ viewport: MOVIL });
+
+  test('el menú es un cajón accesible con teclado', async ({ page }) => {
+    await sesion(page, YO);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible();
+    await sinDesplazamientoHorizontal(page);
+
+    const boton = page.getByRole('button', { name: 'Menú' });
+    await expect(boton).toHaveAttribute('aria-expanded', 'false');
+    const menu = page.getByRole('navigation', { name: 'Menú principal' });
+    await expect(menu).toBeHidden();
+
+    await boton.click();
+    await expect(boton).toHaveAttribute('aria-expanded', 'true');
+    await expect(menu).toBeVisible();
+    // El foco entra en el cajón para seguir con el teclado.
+    await expect(menu.getByRole('link', { name: 'Inicio' })).toBeFocused();
+    await sinErroresAccesibilidad(page);
+
+    // Escape lo cierra y devuelve el foco al botón.
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(boton).toBeFocused();
+
+    // Elegir una opción navega y cierra el cajón.
+    await boton.click();
+    await menu.getByRole('link', { name: 'Plataforma' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Plataforma' })).toBeVisible();
+    await expect(menu).toBeHidden();
+    await sinDesplazamientoHorizontal(page);
+  });
+
+  test('las páginas de error caben y son accesibles', async ({ page }) => {
+    await sesion(page, null);
+    for (const [ruta, titulo] of [
+      ['/no-existe', 'Página no encontrada'],
+      ['/sin-permiso', 'Sin permiso'],
+      ['/error', 'Algo ha fallado'],
+    ]) {
+      await page.goto(ruta);
+      await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+      await expect(page).toHaveTitle(`${titulo} · Mananta`);
+      await sinDesplazamientoHorizontal(page);
+      await sinErroresAccesibilidad(page);
+    }
+  });
+});
+
+test.describe('Escritorio (1440 px)', () => {
+  test.use({ viewport: ESCRITORIO });
+
+  test('el menú está siempre visible y marca la página actual', async ({ page }) => {
+    await sesion(page, YO);
+    await page.goto('/gestion');
+    const menu = page.getByRole('navigation', { name: 'Menú principal' });
+    await expect(menu).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Menú' })).toHaveCount(0);
+    await expect(menu.getByRole('link')).toHaveText([
+      'Inicio',
+      'Mi portal',
+      'Gestión',
+      'Plataforma',
+    ]);
+    await expect(menu.getByRole('link', { name: 'Gestión' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(page.getByText('Corporación Los Apóstoles')).toBeVisible();
+    await sinErroresAccesibilidad(page);
+  });
+
+  test('el primer Tab llega a «Saltar al contenido» y lleva el foco al contenido', async ({
+    page,
+  }) => {
+    await sesion(page, null);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible();
+    await page.keyboard.press('Tab');
+    const saltar = page.getByRole('link', { name: 'Saltar al contenido' });
+    await expect(saltar).toBeFocused();
+    await expect(saltar).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#contenido')).toBeFocused();
+  });
+
+  test('sin sesión, el menú solo ofrece lo público y un área privada lleva al login', async ({
+    page,
+  }) => {
+    await sesion(page, null);
+    await page.goto('/');
+    const menu = page.getByRole('navigation', { name: 'Menú principal' });
+    await expect(menu.getByRole('link')).toHaveText(['Inicio']);
+
+    const login = page.waitForRequest('**/oauth2/authorization/auth');
+    await page.goto('/portal');
+    await login;
+  });
+});

@@ -42,7 +42,7 @@ arquitectura (ArchUnit), Dockerfile y CI en GitHub Actions.
 **Hecho cuando:** `./mvnw verify` verde en CI con JDK 25; `/actuator/health` responde; Swagger UI
 visible solo en perfil `dev`.
 
-### S02 · Esqueleto del frontend — `pendiente` — ficha ✔
+### S02 · Esqueleto del frontend — `hecho` — ficha ✔
 Depende de: —
 Angular 22 en `frontend/`: estructura por funcionalidades, layout adaptable con menú, rutas
 perezosas, i18n en español con ficheros de traducción, tema con colores configurables por entidad

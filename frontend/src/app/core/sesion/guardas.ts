@@ -1,0 +1,45 @@
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { Navegador } from '../navegacion/navegador';
+import { SesionService } from './sesion.service';
+
+// Nota: `inject()` solo funciona antes del primer `await`; por eso cada guarda obtiene todo al
+// principio (la prueba «sesionGuard sin sesión lleva al login» lo comprueba).
+
+/** Exige sesión; sin ella, lleva al login del BFF. */
+export const sesionGuard: CanActivateFn = async () => {
+  const sesion = inject(SesionService);
+  const navegador = inject(Navegador);
+  const yo = await sesion.asegurarCargada();
+  if (yo) return true;
+  navegador.irALogin();
+  return false;
+};
+
+/** Exige un permiso de la matriz (`MODULO:VER|EDITAR`). Se conecta a rutas reales en S14. */
+export function permisoGuard(permiso: string): CanActivateFn {
+  return async () => {
+    const sesion = inject(SesionService);
+    const router = inject(Router);
+    const navegador = inject(Navegador);
+    const yo = await sesion.asegurarCargada();
+    if (!yo) {
+      navegador.irALogin();
+      return false;
+    }
+    return sesion.tienePermiso(permiso) ? true : router.parseUrl('/sin-permiso');
+  };
+}
+
+/** Exige el rol `superadmin` de Mananta (plataforma). */
+export const superAdminGuard: CanActivateFn = async () => {
+  const sesion = inject(SesionService);
+  const router = inject(Router);
+  const navegador = inject(Navegador);
+  const yo = await sesion.asegurarCargada();
+  if (!yo) {
+    navegador.irALogin();
+    return false;
+  }
+  return yo.superAdmin ? true : router.parseUrl('/sin-permiso');
+};

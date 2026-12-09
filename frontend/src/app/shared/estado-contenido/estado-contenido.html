@@ -1,0 +1,24 @@
+@switch (estado()) {
+  @case ('cargando') {
+    <div class="estado" role="status">
+      <mat-progress-spinner mode="indeterminate" diameter="40" aria-hidden="true" />
+      <p>{{ mensaje() ?? 'estado.cargando' | translate }}</p>
+    </div>
+  }
+  @case ('vacio') {
+    <div class="estado" role="status">
+      <p>{{ mensaje() ?? 'estado.vacio' | translate }}</p>
+    </div>
+  }
+  @case ('error') {
+    <div class="estado" role="alert">
+      <p>{{ mensaje() ?? 'estado.error' | translate }}</p>
+      <button mat-flat-button type="button" (click)="reintentar.emit()">
+        {{ 'estado.reintentar' | translate }}
+      </button>
+    </div>
+  }
+  @default {
+    <ng-content />
+  }
+}

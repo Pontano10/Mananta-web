@@ -1,0 +1,93 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.saltar {
+  position: absolute;
+  inset-inline-start: 0.5rem;
+  inset-block-start: -4rem;
+  z-index: 1000;
+  padding: 0.75rem 1rem;
+  background: var(--color-primario);
+  color: var(--color-sobre-primario);
+  border-radius: 4px;
+
+  &:focus {
+    inset-block-start: 0.5rem;
+  }
+}
+
+.barra {
+  gap: 0.5rem;
+  background: var(--color-primario);
+  color: var(--color-sobre-primario);
+  padding-inline: 0.5rem;
+}
+
+.boton-menu {
+  color: inherit;
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.logo {
+  border-radius: 4px;
+  object-fit: contain;
+  background: #fff;
+}
+
+.hueco {
+  flex: 1 1 auto;
+}
+
+.selector-entidad {
+  --mat-button-outlined-disabled-label-text-color: var(--color-sobre-primario);
+  --mat-button-outlined-disabled-outline-color: var(--color-sobre-primario);
+  opacity: 0.85;
+}
+
+.usuario {
+  font-size: 0.875rem;
+}
+
+.contenedor {
+  flex: 1 1 auto;
+}
+
+.menu {
+  width: 16rem;
+}
+
+.contenido {
+  padding: 1rem;
+  max-width: 72rem;
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primario);
+    outline-offset: -2px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .selector-entidad,
+  .usuario {
+    display: none;
+  }
+}
