@@ -45,7 +45,8 @@ services:
     ports:
       - 127.0.0.1:${MANANTA_S3_PORT:-8333}:8333
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8333/healthz >/dev/null"]
+      # 127.0.0.1 y no localhost: en algunos Docker localhost resuelve antes a ::1 y SeaweedFS no escucha en IPv6.
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8333/healthz >/dev/null"]
       interval: 5s
       retries: 30
 
