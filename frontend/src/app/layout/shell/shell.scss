@@ -20,6 +20,10 @@
 }
 
 .barra {
+  // Material colorea los botones de la barra con su color de texto: sin esto usaría el de la
+  // superficie, ilegible sobre el color primario de la entidad.
+  --mat-toolbar-container-background-color: var(--color-primario);
+  --mat-toolbar-container-text-color: var(--color-sobre-primario);
   gap: 0.5rem;
   background: var(--color-primario);
   color: var(--color-sobre-primario);
@@ -54,6 +58,11 @@
 
 .hueco {
   flex: 1 1 auto;
+}
+
+.iniciar-sesion {
+  --mat-button-outlined-outline-color: var(--color-sobre-primario);
+  flex: none;
 }
 
 .selector-entidad {

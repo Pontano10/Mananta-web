@@ -9,10 +9,16 @@ import { cumplePermiso, Yo } from './yo';
 export class SesionService {
   private readonly http = inject(HttpClient);
   private readonly _yo = signal<Yo | null>(null);
+  private readonly _cargada = signal(false);
   private carga: Promise<Yo | null> | null = null;
 
   /** Persona con sesión, o `null` si no ha iniciado sesión. */
   readonly yo = this._yo.asReadonly();
+  /**
+   * `true` cuando ya se sabe si hay sesión. Hasta entonces la interfaz no ofrece «Iniciar sesión»,
+   * para no mostrárselo un instante a quien ya la tiene.
+   */
+  readonly cargada = this._cargada.asReadonly();
   readonly autenticado = computed(() => this._yo() !== null);
   readonly superAdmin = computed(() => this._yo()?.superAdmin === true);
   readonly entidadActiva = computed(() => this._yo()?.entidadActiva ?? null);
@@ -27,10 +33,12 @@ export class SesionService {
     ).then(
       (yo) => {
         this._yo.set(yo);
+        this._cargada.set(true);
         return yo;
       },
       () => {
         this._yo.set(null);
+        this._cargada.set(true);
         return null;
       },
     );

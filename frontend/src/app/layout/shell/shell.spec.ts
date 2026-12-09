@@ -15,7 +15,12 @@ class Vacia {}
 
 const TEXTOS = {
   app: { nombre: 'Mananta' },
-  layout: { saltar_al_contenido: 'Saltar al contenido', menu_principal: 'Menú principal' },
+  layout: {
+    saltar_al_contenido: 'Saltar al contenido',
+    menu_principal: 'Menú principal',
+    cambiar_entidad: 'Cambiar de entidad',
+    iniciar_sesion: 'Iniciar sesión',
+  },
   menu: { inicio: 'Inicio', portal: 'Mi portal', gestion: 'Gestión', plataforma: 'Plataforma' },
   inicio: { titulo: 'Inicio' },
 };
@@ -43,6 +48,16 @@ describe('Shell', () => {
 
   const enlacesMenu = (raiz: HTMLElement) =>
     [...raiz.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
+  const textoBarra = (raiz: HTMLElement) => raiz.querySelector('header')?.textContent ?? '';
+
+  /** Responde a `GET /api/yo` con la sesión dada o con 401 (sin sesión). */
+  async function cargarSesion(yo: Yo | null) {
+    const carga = TestBed.inject(SesionService).asegurarCargada();
+    const peticion = TestBed.inject(HttpTestingController).expectOne('/api/yo');
+    if (yo) peticion.flush(yo);
+    else peticion.flush({ error: 'no_autenticado' }, { status: 401, statusText: 'Unauthorized' });
+    await carga;
+  }
 
   it('sin sesión muestra la marca de Mananta y solo el inicio', async () => {
     const fixture = TestBed.createComponent(Shell);
@@ -55,13 +70,42 @@ describe('Shell', () => {
 
   it('con sesión muestra la entidad activa y las áreas permitidas', async () => {
     const fixture = TestBed.createComponent(Shell);
-    const carga = TestBed.inject(SesionService).asegurarCargada();
-    TestBed.inject(HttpTestingController).expectOne('/api/yo').flush(YO);
-    await carga;
+    await cargarSesion(YO);
     await fixture.whenStable();
     const raiz: HTMLElement = fixture.nativeElement;
     expect(raiz.querySelector('.marca')?.textContent).toContain('Cofradía del Silencio');
     expect(enlacesMenu(raiz)).toEqual(['Inicio', 'Mi portal', 'Gestión']);
+  });
+
+  it('con sesión la barra muestra el selector de entidad y el usuario, no «Iniciar sesión»', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    await cargarSesion(YO);
+    await fixture.whenStable();
+    const barra = textoBarra(fixture.nativeElement);
+    expect(barra).toContain('Cambiar de entidad');
+    expect(barra).toContain('Ana');
+    expect(barra).not.toContain('Iniciar sesión');
+  });
+
+  it('sin sesión la barra ofrece «Iniciar sesión» (al BFF) y no el selector de entidad', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    await cargarSesion(null);
+    await fixture.whenStable();
+    const raiz: HTMLElement = fixture.nativeElement;
+    expect(textoBarra(raiz)).not.toContain('Cambiar de entidad');
+    const login = raiz.querySelector<HTMLAnchorElement>('header a.iniciar-sesion');
+    expect(login?.textContent?.trim()).toBe('Iniciar sesión');
+    expect(login?.getAttribute('href')).toBe('/oauth2/authorization/auth');
+  });
+
+  it('mientras se comprueba la sesión no muestra ni «Iniciar sesión» ni el selector', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    void TestBed.inject(SesionService).asegurarCargada();
+    await fixture.whenStable();
+    const barra = textoBarra(fixture.nativeElement);
+    expect(barra).not.toContain('Iniciar sesión');
+    expect(barra).not.toContain('Cambiar de entidad');
+    TestBed.inject(HttpTestingController).expectOne('/api/yo');
   });
 
   it('el enlace «Saltar al contenido» lleva el foco al contenido', async () => {

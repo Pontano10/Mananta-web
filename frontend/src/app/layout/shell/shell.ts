@@ -16,6 +16,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { filter, map, skip } from 'rxjs';
+import { URL_LOGIN } from '../../core/navegacion/navegador';
 import { SesionService } from '../../core/sesion/sesion.service';
 import { MENU, entradasVisibles } from '../menu';
 
@@ -40,6 +41,7 @@ export const CONSULTA_MOVIL = '(max-width: 959.98px)';
 })
 export class Shell {
   protected readonly sesion = inject(SesionService);
+  protected readonly urlLogin = URL_LOGIN;
   private readonly menu = viewChild.required<MatSidenav>('menu');
   private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
 
