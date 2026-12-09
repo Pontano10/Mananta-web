@@ -56,4 +56,5 @@ ARQUITECTURA §3 · `Pontano10/auth-server`: `deploy/dev/compose.yml`, `docs/TRA
     despliegue (S45); S04 y S09 no dependen de ellos para funcionar en local.
 - Los secretos no van en el fichero: `scripts/dev.sh` los genera en `.env` y la siembra los aplica.
 - Prueba de humo: `scripts/dev-comprobar.sh`, que la CI (`entorno-dev.yml`) ejecuta desde un clon
-  limpio. Incluye un login real de `mananta-hermano` con código + PKCE y la API de máquina.
+  limpio. Incluye un login real de `mananta-hermano` con código + PKCE (con el segundo factor por
+  correo que auth-server pide a los clientes automatizados, leído de Mailpit) y la API de máquina.

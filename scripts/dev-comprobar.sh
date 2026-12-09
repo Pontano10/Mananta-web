@@ -85,12 +85,41 @@ resumen() { # dirección sin valores de parámetros (no se imprimen códigos ni 
   printf '%s' "$1" | sed -n 's/.*[?&]error=\([^&]*\).*/ (error=\1)/p'
 }
 [ -n "$XSRF" ] || echo "    · la página de login no ha emitido la cookie XSRF-TOKEN" >&2
+CORREO="$USUARIO@example.test"
+ultimo_correo() { # devuelve "ID asunto" del último correo recibido por $CORREO en Mailpit
+  curl -fsS -G "$MAILPIT/api/v1/search" --data-urlencode "query=to:$CORREO" --data-urlencode limit=1 \
+    | sed -n 's/.*"ID":"\([^"]*\)".*"Subject":"\([^"]*\)".*/\1 \2/p' | head -n1
+}
+correo_previo="$(ultimo_correo || true)"
 respuesta="$(curl -sS -b "$JAR" -c "$JAR" -o "$TMP/login.html" -w '%{http_code} %{redirect_url}' -H "Origin: http://localhost:$(valor AUTH_PORT 9000)" \
   --data-urlencode "username=$USUARIO" --data-urlencode "password=$CLAVE" \
   --data-urlencode "_csrf=$XSRF" --data-urlencode "transaction_id=$TRANSACCION" "$AUTH/login")"
 url="${respuesta#* }"
 tras_login="$url"
 siguiente
+# auth-server pide un segundo factor por correo cuando detecta riesgo (p. ej. un cliente
+# automatizado como curl). Se completa como lo haría una persona: con el código que llega a Mailpit.
+case "$url" in
+  "$AUTH/mfa"*)
+    codigo_correo=""
+    for _ in $(seq 1 30); do
+      actual="$(ultimo_correo || true)"
+      if [ -n "$actual" ] && [ "$actual" != "$correo_previo" ]; then
+        codigo_correo="$(printf '%s' "${actual#* }" | sed -n 's/^\([0-9]\{6\}\) .*/\1/p')"
+        [ -n "$codigo_correo" ] && break
+      fi
+      sleep 1
+    done
+    comprobar "el código del segundo factor llega por correo a Mailpit" test -n "$codigo_correo"
+    if [ -n "$codigo_correo" ]; then
+      XSRF="$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$JAR" | tail -n1)"
+      url="$(curl -sS -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -H "Origin: http://localhost:$(valor AUTH_PORT 9000)" \
+        --data-urlencode "code=$codigo_correo" --data-urlencode "_csrf=$XSRF" \
+        --data-urlencode "transaction_id=$TRANSACCION" "$AUTH/mfa/verify")"
+      siguiente
+    fi
+    ;;
+esac
 CODIGO="$(printf '%s' "$url" | sed -n 's/.*[?&]code=\([^&]*\).*/\1/p')"
 comprobar "login de $USUARIO devuelve un código a la aplicación" test -n "$CODIGO"
 if [ -z "$CODIGO" ]; then

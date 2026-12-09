@@ -50,7 +50,9 @@ scripts/dev-comprobar.sh
 Comprueba PostgreSQL y S3 (subida, descarga, acceso anónimo denegado y borrado). También comprueba
 Mailpit y el emisor OIDC. El cliente de máquina obtiene un token y lista los usuarios de `MANANTA`.
 Por último, `mananta-hermano` inicia sesión de verdad: `authorize` con PKCE, después el login, el
-código y el canje en `/token`. La CI ejecuta lo mismo desde un clon limpio (`.github/workflows/entorno-dev.yml`).
+código y el canje en `/token`. Como `curl` es un cliente automatizado, auth-server pide por riesgo un
+segundo factor por correo. La prueba lo completa con el código que llega a Mailpit, así que también
+comprueba que el correo de auth-server funciona. La CI ejecuta lo mismo desde un clon limpio (`.github/workflows/entorno-dev.yml`).
 
 ## Qué se levanta
 
