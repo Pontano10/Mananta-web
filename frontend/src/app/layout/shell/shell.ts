@@ -1,0 +1,89 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatListModule } from '@angular/material/list';
+import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { filter, map, skip } from 'rxjs';
+import { SesionService } from '../../core/sesion/sesion.service';
+import { MENU, entradasVisibles } from '../menu';
+
+/** Por debajo de este ancho el menú es un cajón que se abre con el botón de la barra. */
+export const CONSULTA_MOVIL = '(max-width: 959.98px)';
+
+@Component({
+  selector: 'mn-shell',
+  imports: [
+    MatButtonModule,
+    MatListModule,
+    MatSidenavModule,
+    MatToolbarModule,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    TranslatePipe,
+  ],
+  templateUrl: './shell.html',
+  styleUrl: './shell.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Shell {
+  protected readonly sesion = inject(SesionService);
+  private readonly menu = viewChild.required<MatSidenav>('menu');
+  private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
+
+  protected readonly esMovil = toSignal(
+    inject(BreakpointObserver)
+      .observe(CONSULTA_MOVIL)
+      .pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
+
+  protected readonly entradas = computed(() =>
+    entradasVisibles(MENU, {
+      autenticado: this.sesion.autenticado(),
+      superAdmin: this.sesion.superAdmin(),
+      tienePermiso: (p) => this.sesion.tienePermiso(p),
+    }),
+  );
+
+  protected readonly nombreEntidad = computed(() => this.sesion.entidadActiva()?.nombre ?? null);
+  protected readonly logoEntidad = computed(() => this.sesion.entidadActiva()?.logoUrl ?? null);
+
+  constructor() {
+    // Tras cada navegación (no en la carga inicial), el foco va al contenido nuevo: así un lector
+    // de pantalla anuncia la página y el teclado no se queda en el menú.
+    inject(Router)
+      .events.pipe(
+        filter((e) => e instanceof NavigationEnd),
+        skip(1),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe(() => this.contenido().nativeElement.focus());
+  }
+
+  protected alternarMenu(): void {
+    void this.menu().toggle();
+  }
+
+  /** En móvil, elegir una opción cierra el cajón. */
+  protected alElegir(): void {
+    if (this.esMovil()) void this.menu().close();
+  }
+
+  protected saltarAlContenido(evento: Event): void {
+    evento.preventDefault();
+    this.contenido().nativeElement.focus();
+  }
+}

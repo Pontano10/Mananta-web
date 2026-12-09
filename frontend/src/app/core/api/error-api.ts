@@ -1,0 +1,68 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
+/** Campo no válido devuelto por el backend en un error de validación. */
+export interface CampoInvalido {
+  campo: string;
+  mensaje: string;
+}
+
+/**
+ * Error de la API ya interpretado. `clave` es la clave de traducción del mensaje para la persona;
+ * `codigo` es el código estable del backend (propiedad `error` del ProblemDetail, RFC 9457).
+ */
+export interface ErrorApi {
+  estado: number;
+  codigo: string;
+  clave: string;
+  detalle?: string;
+  campos: CampoInvalido[];
+}
+
+/** Códigos que el backend devuelve hoy (`CodigoError`); el resto cae en un mensaje genérico. */
+const CODIGOS_CONOCIDOS = new Set([
+  'no_autenticado',
+  'sin_permiso',
+  'no_encontrado',
+  'metodo_no_permitido',
+  'peticion_invalida',
+  'validacion',
+  'conflicto',
+  'error_interno',
+]);
+
+function esObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === 'object' && valor !== null;
+}
+
+function camposDe(valor: unknown): CampoInvalido[] {
+  if (!Array.isArray(valor)) return [];
+  return valor
+    .filter(esObjeto)
+    .filter((c) => typeof c['campo'] === 'string' && typeof c['mensaje'] === 'string')
+    .map((c) => ({ campo: c['campo'] as string, mensaje: c['mensaje'] as string }));
+}
+
+/** Convierte cualquier error HTTP en un {@link ErrorApi} con un mensaje traducible. */
+export function aErrorApi(respuesta: HttpErrorResponse): ErrorApi {
+  if (respuesta.status === 0) {
+    return { estado: 0, codigo: 'sin_conexion', clave: 'errores.sin_conexion', campos: [] };
+  }
+  const cuerpo: unknown = respuesta.error;
+  const codigo =
+    esObjeto(cuerpo) && typeof cuerpo['error'] === 'string' ? cuerpo['error'] : 'desconocido';
+  const detalle =
+    esObjeto(cuerpo) && typeof cuerpo['detail'] === 'string' ? cuerpo['detail'] : undefined;
+  return {
+    estado: respuesta.status,
+    codigo,
+    clave: CODIGOS_CONOCIDOS.has(codigo) ? `errores.${codigo}` : 'errores.desconocido',
+    detalle,
+    campos: esObjeto(cuerpo) ? camposDe(cuerpo['campos']) : [],
+  };
+}
+
+export function esErrorApi(valor: unknown): valor is ErrorApi {
+  return (
+    esObjeto(valor) && typeof valor['clave'] === 'string' && typeof valor['estado'] === 'number'
+  );
+}

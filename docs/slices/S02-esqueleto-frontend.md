@@ -1,6 +1,6 @@
 # S02 · Esqueleto del frontend
 
-**Épica:** E0 · **Depende de:** — · **Estado:** pendiente
+**Épica:** E0 · **Depende de:** — · **Estado:** hecho
 
 ## Objetivo
 Un frontend Angular adaptable a móvil, preparado para traducciones, colores por entidad y
@@ -50,3 +50,26 @@ CLAUDE.md §3 (frontend, idioma) y §5.5 · ESPECIFICACION §3 y §10 · ADR-000
 ## Hecho cuando
 - `npm run lint`, `npm test` y `npm run build` verdes en CI.
 - El layout funciona a 360 px y a 1440 px, con teclado y con lector de pantalla en la navegación.
+
+## Resultado (2026-12-09)
+- Angular 22.3 (TypeScript 6.0), Angular Material 22.3, `@ngx-translate` 18.1 (traducciones en
+  `public/i18n/es.json`, leídas en ejecución: cambiar o añadir idioma no recompila), Vitest 5 y ESLint 10
+  con las reglas de accesibilidad de plantillas de angular-eslint. Node 26.15 en `.node-version`.
+- La directiva se llama `*mnSiPermiso` (prefijo `mn` obligatorio en los selectores). Permisos
+  `MODULO:VER|EDITAR`; `EDITAR` incluye `VER`.
+- CSRF con el soporte nativo de Angular (`withXsrfConfiguration`) y los nombres de Spring Security; un
+  interceptor añade credenciales solo al mismo origen y otro convierte errores: 401 → login del BFF
+  (`/oauth2/authorization/auth`), 403 → `/sin-permiso`, `ProblemDetail` → clave `errores.<codigo>`.
+  La comprobación inicial de `/api/yo` no redirige: sin sesión, la parte pública se ve igual.
+- Tema: variables `--color-primario`/`--color-secundario` (y su color de texto) que `TemaService`
+  rellena; un color de entidad sin contraste AA se sustituye por el de Mananta. Fuentes del sistema
+  y sin fuente de iconos externa (CSP de S45).
+- Textos: `scripts/comprobar-textos.mjs` usa el analizador de plantillas de Angular; falla con texto
+  visible fijo, atributos leídos (`alt`, `aria-label`…) con texto fijo, `[innerHTML]` o claves que no
+  están en `es.json`. Forma parte de `npm run lint` y tiene sus propias pruebas.
+- ESLint prohíbe `localStorage`/`sessionStorage` y `bypassSecurityTrust*` (amenazas de esta ficha).
+- e2e con Playwright y axe-core sobre la build de producción: 360 px y 1440 px sin desplazamiento
+  horizontal, cajón del menú con teclado (foco dentro, Escape lo cierra y devuelve el foco), «Saltar al
+  contenido», `aria-current` en la página actual, títulos de página y 0 errores WCAG 2.2 AA de axe.
+- Pruebas: 39 unitarias, 8 del script de textos y 5 e2e. La prueba de guardas encontró un error real
+  (`inject()` después de `await`), corregido.

@@ -1,0 +1,76 @@
+<a class="saltar" href="#contenido" (click)="saltarAlContenido($event)">{{
+  'layout.saltar_al_contenido' | translate
+}}</a>
+
+<header>
+  <mat-toolbar class="barra">
+    @if (esMovil()) {
+      <button
+        mat-icon-button
+        type="button"
+        class="boton-menu"
+        aria-controls="menu-principal"
+        [attr.aria-expanded]="menu.opened"
+        [attr.aria-label]="'layout.menu' | translate"
+        (click)="alternarMenu()"
+      >
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z" />
+        </svg>
+      </button>
+    }
+
+    <a class="marca" routerLink="/">
+      @if (logoEntidad(); as logo) {
+        <img class="logo" [src]="logo" alt="" width="32" height="32" />
+      }
+      <span>{{ nombreEntidad() ?? ('app.nombre' | translate) }}</span>
+    </a>
+
+    <span class="hueco"></span>
+
+    <!-- Selector de entidad: se activa en S05 (núcleo multientidad). -->
+    <button mat-stroked-button type="button" class="selector-entidad" disabled>
+      {{ 'layout.cambiar_entidad' | translate }}
+    </button>
+
+    @if (sesion.yo(); as yo) {
+      <span class="usuario">{{ yo.usuario.nombre }}</span>
+    }
+  </mat-toolbar>
+</header>
+
+<mat-sidenav-container class="contenedor">
+  <mat-sidenav
+    #menu
+    id="menu-principal"
+    class="menu"
+    [mode]="esMovil() ? 'over' : 'side'"
+    [opened]="!esMovil()"
+    [autoFocus]="esMovil() ? 'first-tabbable' : false"
+  >
+    <nav [attr.aria-label]="'layout.menu_principal' | translate">
+      <mat-nav-list>
+        @for (entrada of entradas(); track entrada.ruta) {
+          <a
+            mat-list-item
+            [routerLink]="entrada.ruta"
+            routerLinkActive
+            #activo="routerLinkActive"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: entrada.ruta === '/' }"
+            [activated]="activo.isActive"
+            (click)="alElegir()"
+            >{{ entrada.clave | translate }}</a
+          >
+        }
+      </mat-nav-list>
+    </nav>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <main id="contenido" #contenido tabindex="-1" class="contenido">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

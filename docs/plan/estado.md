@@ -7,6 +7,11 @@ y **S01 — esqueleto del backend**: Spring Boot 4.1.3, Flyway (V1), seguridad q
 errores `ProblemDetail` con código estable, OpenAPI solo en `dev`, reglas ArchUnit entre módulos,
 Dockerfile y CI (`backend.yml`, `seguridad.yml`). 21 pruebas en verde; cobertura ≥ 85 %.
 
+**S02 — esqueleto del frontend**: Angular 22 con Material, i18n en ejecución (`public/i18n/es.json`),
+layout adaptable con menú según sesión y permisos, tema por variables CSS con contraste AA,
+interceptores (CSRF, 401/403, `ProblemDetail`), páginas de error y comprobación de textos sin traducir.
+CI `frontend.yml`: formato, lint, pruebas, build y e2e con Playwright + axe a 360 y 1440 px.
+
 **S03 — entorno de desarrollo**: `scripts/dev.sh` levanta PostgreSQL 18, S3 (SeaweedFS), Mailpit y
 auth-server (submódulo fijado) con la aplicación `MANANTA` sembrada desde
 `config/auth-server/mananta.json`. Prueba de humo `scripts/dev-comprobar.sh` en la CI (`entorno-dev.yml`).
@@ -14,7 +19,7 @@ Guía en `docs/DESARROLLO.md`.
 
 **En curso:** nada.
 
-**Siguiente:** S02 (esqueleto del frontend) o S04 (login con auth-server; depende de S03).
+**Siguiente:** S04 (login con auth-server mediante el BFF; depende de S01, S02 y S03).
 
 **Decisiones pendientes del responsable:** D-1 actos propios por tipo, D-2 formato de devoluciones del
 banco, D-3 dominio (`docs/ESPECIFICACION.md` §11). Confirmar las de `decisiones-por-defecto.md`.
