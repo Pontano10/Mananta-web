@@ -1,0 +1,16 @@
+# Perfil de desarrollo local (deploy/dev). Nunca se usa en producción.
+spring:
+  datasource:
+    url: ${MANANTA_DB_URL:jdbc:postgresql://localhost:5432/mananta}
+    username: ${MANANTA_DB_USER:mananta}
+    password: ${MANANTA_DB_PASSWORD:mananta-dev-only}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+logging:
+  level:
+    es.mananta: DEBUG

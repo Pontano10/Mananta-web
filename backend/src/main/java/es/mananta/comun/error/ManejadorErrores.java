@@ -1,0 +1,79 @@
+package es.mananta.comun.error;
+
+import java.util.List;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import jakarta.validation.ConstraintViolationException;
+
+/**
+ * Traduce las excepciones a {@link ProblemDetail} con un código estable. Nunca devuelve trazas,
+ * mensajes internos ni valores enviados por el usuario.
+ */
+@RestControllerAdvice
+public class ManejadorErrores {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ManejadorErrores.class);
+
+    @ExceptionHandler(ExcepcionNegocio.class)
+    ProblemDetail negocio(ExcepcionNegocio e) {
+        return Problemas.de(e.codigo(), e.getMessage());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ProblemDetail validacion(MethodArgumentNotValidException e) {
+        List<Map<String, String>> campos = e.getBindingResult().getFieldErrors().stream()
+                .map(error -> Map.of(
+                        "campo", error.getField(),
+                        "mensaje", String.valueOf(error.getDefaultMessage())))
+                .toList();
+        return Problemas.deValidacion(campos);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    ProblemDetail restriccion(ConstraintViolationException e) {
+        List<Map<String, String>> campos = e.getConstraintViolations().stream()
+                .map(violacion -> Map.of(
+                        "campo", violacion.getPropertyPath().toString(),
+                        "mensaje", violacion.getMessage()))
+                .toList();
+        return Problemas.deValidacion(campos);
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    ProblemDetail ilegible(Exception e) {
+        return Problemas.de(CodigoError.PETICION_INVALIDA);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ProblemDetail metodo(HttpRequestMethodNotSupportedException e) {
+        return Problemas.de(CodigoError.METODO_NO_PERMITIDO);
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    ProblemDetail noEncontrado(NoResourceFoundException e) {
+        return Problemas.de(CodigoError.NO_ENCONTRADO);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail sinPermiso(AccessDeniedException e) {
+        return Problemas.de(CodigoError.SIN_PERMISO);
+    }
+
+    @ExceptionHandler(Exception.class)
+    ProblemDetail inesperado(Exception e) {
+        LOG.error("Error no controlado", e);
+        return Problemas.de(CodigoError.ERROR_INTERNO);
+    }
+}

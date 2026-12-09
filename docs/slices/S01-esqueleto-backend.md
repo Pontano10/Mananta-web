@@ -1,6 +1,6 @@
 # S01 · Esqueleto del backend
 
-**Épica:** E0 · **Depende de:** — · **Estado:** pendiente
+**Épica:** E0 · **Depende de:** — · **Estado:** hecho
 
 ## Objetivo
 Dejar un backend Spring Boot que compila, arranca contra PostgreSQL 18, migra con Flyway, documenta

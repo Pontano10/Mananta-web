@@ -33,7 +33,7 @@
 
 ## E0 · Cimientos técnicos
 
-### S01 · Esqueleto del backend — `pendiente` — ficha ✔
+### S01 · Esqueleto del backend — `hecho` — ficha ✔
 Depende de: —
 Proyecto Spring Boot 4.1.x con Java 25 y Maven Wrapper en `backend/`: Web, Validation, Security,
 Actuator, Data JPA, Flyway, PostgreSQL, springdoc-openapi, Testcontainers. Paquetes de dominio
