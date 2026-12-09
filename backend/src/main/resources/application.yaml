@@ -1,0 +1,45 @@
+# Configuración común. Los valores sensibles llegan siempre por variables de entorno (.env.example).
+spring:
+  application:
+    name: mananta
+  datasource:
+    url: ${MANANTA_DB_URL:}
+    username: ${MANANTA_DB_USER:}
+    password: ${MANANTA_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  forward-headers-strategy: framework
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+# La documentación de la API solo se publica en el perfil dev.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

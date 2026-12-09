@@ -1,0 +1,41 @@
+package es.mananta.comun.error;
+
+import org.springframework.http.HttpStatus;
+
+/**
+ * Códigos de error estables de la API. El frontend y los clientes deciden por {@link #codigo()},
+ * nunca por el texto del mensaje. Un código publicado no cambia de significado.
+ */
+public enum CodigoError {
+
+    NO_AUTENTICADO("no_autenticado", HttpStatus.UNAUTHORIZED, "Hay que iniciar sesión."),
+    SIN_PERMISO("sin_permiso", HttpStatus.FORBIDDEN, "No tienes permiso para esta acción."),
+    NO_ENCONTRADO("no_encontrado", HttpStatus.NOT_FOUND, "El recurso no existe."),
+    METODO_NO_PERMITIDO("metodo_no_permitido", HttpStatus.METHOD_NOT_ALLOWED, "Método no permitido."),
+    PETICION_INVALIDA("peticion_invalida", HttpStatus.BAD_REQUEST, "La petición no es válida."),
+    VALIDACION("validacion", HttpStatus.UNPROCESSABLE_CONTENT, "Hay datos que no son válidos."),
+    CONFLICTO("conflicto", HttpStatus.CONFLICT, "La operación entra en conflicto con el estado actual."),
+    ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
+
+    private final String codigo;
+    private final HttpStatus estado;
+    private final String mensaje;
+
+    CodigoError(String codigo, HttpStatus estado, String mensaje) {
+        this.codigo = codigo;
+        this.estado = estado;
+        this.mensaje = mensaje;
+    }
+
+    public String codigo() {
+        return codigo;
+    }
+
+    public HttpStatus estado() {
+        return estado;
+    }
+
+    public String mensaje() {
+        return mensaje;
+    }
+}

@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Artefactos generados y dependencias instaladas"
+paths = ['''(^|/)(target|node_modules|\.angular|dist)/''']

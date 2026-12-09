@@ -1,0 +1,12 @@
+# Producción: sin valores por defecto para la conexión; si falta una variable, la aplicación no arranca.
+spring:
+  datasource:
+    url: ${MANANTA_DB_URL}
+    username: ${MANANTA_DB_USER}
+    password: ${MANANTA_DB_PASSWORD}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

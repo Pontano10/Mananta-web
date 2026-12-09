@@ -1,0 +1,20 @@
+# Compilación
+target/
+dist/
+.angular/
+node_modules/
+
+# IDE y sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Secretos y configuración local: nunca en Git (ver .env.example)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log

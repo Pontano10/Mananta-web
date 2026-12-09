@@ -11,4 +11,7 @@ responsable. Si alguna no encaja, se corrige y se anota aquí la respuesta.
 | 2026-12-09 | Paquete raíz y `groupId` | `es.mananta`. | Provisional; cambiarlo antes de S01 si hay dominio o empresa propios. |
 | 2026-12-09 | Librería de componentes | Angular Material. | Accesible, mantenida por el equipo de Angular. |
 | 2026-12-09 | Antigüedad en reingresos | Solo cuenta el periodo actual, configurable por entidad. | Regla más habitual; se confirma en S16. |
+| 2026-12-09 | Versiones de S01 | Spring Boot 4.1.3 (último parche de 4.1), springdoc-openapi 3.1.1, ArchUnit 1.5.1, Testcontainers 2 (gestionado por Boot), JaCoCo 0.8.16, Maven 3.10.2 por el *wrapper*. | Últimas versiones estables compatibles con Boot 4.1. |
+| 2026-12-09 | Umbral de cobertura | Activo desde S01 (85 % de líneas), excluida solo la clase de arranque. | Es más fácil mantenerlo desde el principio que subirlo después. |
+| 2026-12-09 | Hilos virtuales | `spring.threads.virtual.enabled=true`. | Java 25; mejor uso de recursos con muchas peticiones de E/S. Se revisa si aparece algún problema de *pinning*. |
 | 2026-12-09 | Visibilidad del SuperAdmin | No ve datos internos de las entidades salvo soporte explícito y auditado. | Minimización de datos (RGPD). |

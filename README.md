@@ -4,8 +4,20 @@ Aplicación multientidad para la gestión de **corporaciones bíblicas** de Puen
 censo de hermanos, secretaría (convocatorias, actas y documentos), tesorería (cuotas, recibos, remesas
 SEPA, contabilidad y proveedores), tablón, calendario, reservas de la sede y portal del hermano.
 
-**Estado:** en diseño. Todavía no hay código; el trabajo empieza por el *slice* S01 del
-[backlog](backlog.md).
+**Estado:** en desarrollo. Hecho: S01 (esqueleto del backend). Ver [backlog](backlog.md) y
+[estado](docs/plan/estado.md).
+
+## Backend
+
+Requisitos: JDK 25 y Docker (las pruebas usan PostgreSQL 18 con Testcontainers).
+
+```bash
+cd backend
+./mvnw verify          # compila, pruebas, reglas de arquitectura y cobertura mínima
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # necesita un PostgreSQL en localhost:5432
+```
+
+En el perfil `dev`, la documentación de la API está en `http://localhost:8080/swagger-ui.html`.
 
 ## Tecnología
 
