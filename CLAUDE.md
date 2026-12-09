@@ -57,7 +57,7 @@ sobre cualquier otro documento**. Anota la contradicción en `decisiones-por-def
   **SEPA pain.008** e importación de devoluciones. Un recibo por hermano; un cargo por pagador.
 - **Facturas emitidas** solo con **VeriFactu** y en fase posterior. Las facturas de Mananta a las
   entidades se emiten **fuera** de la aplicación.
-- **Ficheros:** almacenamiento compatible con S3 (MinIO en el VPS, S3 en AWS). Envíos de documentos
+- **Ficheros:** almacenamiento compatible con S3 (SeaweedFS en el VPS, S3 en AWS). Envíos de documentos
   por **enlace seguro con caducidad**, con registro de envíos.
 - **Escalabilidad:** backend sin estado en memoria (sesión en PostgreSQL), configuración por
   variables de entorno, imágenes Docker. Despliegue inicial en VPS con Docker Compose.
@@ -147,7 +147,7 @@ sobre cualquier otro documento**. Anota la contradicción en `decisiones-por-def
 
 ## 9. Entorno
 
-- Desarrollo local: `deploy/dev/compose.yaml` levanta PostgreSQL 18, MinIO, Mailpit y auth-server.
+- Desarrollo local: `deploy/dev/compose.yaml` levanta PostgreSQL 18, SeaweedFS, Mailpit y auth-server.
 - Las sesiones en la nube pueden no tener JDK 25: se compila con `--release 21` solo para verificar en
   local si hace falta, sin commitear cambios de versión. La CI usa JDK 25.
 - Secretos: nunca en Git ni en mensajes. `.env.example` documenta las variables sin valores reales.

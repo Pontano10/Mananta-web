@@ -1,0 +1,107 @@
+{
+  "formato": 1,
+  "generadoEn": "2026-12-09T00:00:00Z",
+  "apps": [
+    {
+      "code": "MANANTA",
+      "name": "Mananta",
+      "description": "Gestión de corporaciones y cofradías",
+      "accessTokenFormat": "INHERIT",
+      "roles": [
+        "superadmin",
+        "hermano"
+      ],
+      "audiences": [
+        {
+          "aud": "MANANTA",
+          "description": "Mananta web",
+          "endpoints": []
+        },
+        {
+          "aud": "auth-server-machine:MANANTA",
+          "description": "Invitaciones, bloqueos y consulta de personas desde Mananta (API de máquina)",
+          "endpoints": []
+        }
+      ],
+      "clients": [
+        {
+          "clientId": "mananta-web",
+          "confidential": true,
+          "firstParty": true,
+          "requirePkce": true,
+          "accessTokenTtl": 300,
+          "idTokenTtl": 300,
+          "refreshTokenTtl": 28800,
+          "requireMfa": false,
+          "mfaMethod": null,
+          "redirectUris": [
+            "http://localhost:4200/login/oauth2/code/auth",
+            "http://localhost:8080/login/oauth2/code/auth"
+          ],
+          "postLogoutRedirectUris": [
+            "http://localhost:4200/",
+            "http://localhost:8080/"
+          ],
+          "scopes": [
+            "email",
+            "offline_access",
+            "openid",
+            "profile"
+          ],
+          "grantTypes": [
+            "authorization_code",
+            "refresh_token"
+          ],
+          "accessTokenFormat": "INHERIT",
+          "backchannelLogoutUri": null,
+          "backchannelLogoutSessionRequired": false,
+          "tokenEndpointAuthMethod": "client_secret_basic",
+          "subjectType": "public",
+          "idTokenSignedResponseAlg": "RS256",
+          "allowedClaims": [],
+          "audiences": [
+            "MANANTA"
+          ]
+        },
+        {
+          "clientId": "mananta-maquina",
+          "confidential": true,
+          "requirePkce": false,
+          "accessTokenTtl": 300,
+          "idTokenTtl": 300,
+          "refreshTokenTtl": 28800,
+          "requireMfa": false,
+          "mfaMethod": null,
+          "redirectUris": [],
+          "postLogoutRedirectUris": [],
+          "scopes": [
+            "users.block",
+            "users.invite",
+            "users.read",
+            "users.sessions.revoke"
+          ],
+          "grantTypes": [
+            "client_credentials"
+          ],
+          "accessTokenFormat": "INHERIT",
+          "backchannelLogoutUri": null,
+          "backchannelLogoutSessionRequired": false,
+          "tokenEndpointAuthMethod": "client_secret_basic",
+          "subjectType": "public",
+          "idTokenSignedResponseAlg": "RS256",
+          "allowedClaims": [],
+          "audiences": [
+            "auth-server-machine:MANANTA"
+          ]
+        }
+      ],
+      "branding": {
+        "title": "Mananta",
+        "color": "#6b1d2e",
+        "message": "Gestión de corporaciones y cofradías.",
+        "lang": "es"
+      },
+      "attributes": []
+    }
+  ]
+}

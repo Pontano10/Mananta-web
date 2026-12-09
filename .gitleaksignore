@@ -1,0 +1,4 @@
+# Falsos positivos revisados (huella de gitleaks: commit:fichero:regla:línea).
+# .env.example con MANANTA_S3_ACCESS_KEY vacía: la regla genérica tomó el nombre de la línea siguiente
+# como valor. Corregido en el fichero; la huella cubre solo ese commit histórico.
+12b5cd939977aadfaafa79e2c39aa1b891846307:.env.example:generic-api-key:23
