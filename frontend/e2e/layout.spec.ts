@@ -40,8 +40,31 @@ async function sinDesplazamientoHorizontal(page: Page) {
   expect(anchos.contenido).toBeLessThanOrEqual(anchos.ventana);
 }
 
+/** Comprueba la barra superior de un visitante sin sesión y que el botón lleva al login. */
+async function barraDeVisitante(page: Page) {
+  await sesion(page, null);
+  await page.goto('/');
+  const barra = page.getByRole('banner');
+  const iniciar = barra.getByRole('link', { name: 'Iniciar sesión' });
+  await expect(iniciar).toBeVisible();
+  await expect(iniciar).toBeInViewport({ ratio: 1 });
+  await expect(barra.getByRole('button', { name: 'Cambiar de entidad' })).toHaveCount(0);
+  await sinDesplazamientoHorizontal(page);
+  await sinErroresAccesibilidad(page);
+
+  const login = page.waitForRequest('**/oauth2/authorization/auth');
+  await iniciar.click();
+  await login;
+}
+
 test.describe('Móvil (360 px)', () => {
   test.use({ viewport: MOVIL });
+
+  test('sin sesión, la barra ofrece «Iniciar sesión» y no el selector de entidad', async ({
+    page,
+  }) => {
+    await barraDeVisitante(page);
+  });
 
   test('el menú es un cajón accesible con teclado', async ({ page }) => {
     await sesion(page, YO);
@@ -125,6 +148,23 @@ test.describe('Escritorio (1440 px)', () => {
     await expect(saltar).toBeInViewport();
     await page.keyboard.press('Enter');
     await expect(page.locator('#contenido')).toBeFocused();
+  });
+
+  test('sin sesión, la barra ofrece «Iniciar sesión» y no el selector de entidad', async ({
+    page,
+  }) => {
+    await barraDeVisitante(page);
+  });
+
+  test('con sesión, la barra muestra el selector de entidad y no «Iniciar sesión»', async ({
+    page,
+  }) => {
+    await sesion(page, YO);
+    await page.goto('/');
+    const barra = page.getByRole('banner');
+    await expect(barra.getByText('Ana Pérez')).toBeVisible();
+    await expect(barra.getByRole('button', { name: 'Cambiar de entidad' })).toBeVisible();
+    await expect(barra.getByRole('link', { name: 'Iniciar sesión' })).toHaveCount(0);
   });
 
   test('sin sesión, el menú solo ofrece lo público y un área privada lleva al login', async ({

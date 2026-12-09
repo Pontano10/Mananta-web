@@ -78,9 +78,11 @@ describe('SesionService y guardas', () => {
   it('pide /api/yo una sola vez y expone la sesión', async () => {
     const a = sesion.asegurarCargada();
     const b = sesion.asegurarCargada();
+    expect(sesion.cargada()).toBe(false);
     responderYo(HERMANO);
     expect(await a).toEqual(HERMANO);
     expect(await b).toEqual(HERMANO);
+    expect(sesion.cargada()).toBe(true);
     expect(sesion.autenticado()).toBe(true);
     expect(sesion.entidadActiva()?.nombre).toBe('Corporación Los Apóstoles');
     expect(sesion.tienePermiso('TESORERIA:VER')).toBe(true);
@@ -91,6 +93,7 @@ describe('SesionService y guardas', () => {
     const carga = sesion.asegurarCargada();
     responderYo(null);
     expect(await carga).toBeNull();
+    expect(sesion.cargada()).toBe(true);
     expect(sesion.autenticado()).toBe(false);
     expect(navegador.irALogin).not.toHaveBeenCalled();
   });

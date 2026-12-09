@@ -29,13 +29,17 @@
 
     <span class="hueco"></span>
 
-    <!-- Selector de entidad: se activa en S05 (núcleo multientidad). -->
-    <button mat-stroked-button type="button" class="selector-entidad" disabled>
-      {{ 'layout.cambiar_entidad' | translate }}
-    </button>
-
     @if (sesion.yo(); as yo) {
+      <!-- Selector de entidad: se activa en S05 (núcleo multientidad). -->
+      <button mat-stroked-button type="button" class="selector-entidad" disabled>
+        {{ 'layout.cambiar_entidad' | translate }}
+      </button>
       <span class="usuario">{{ yo.usuario.nombre }}</span>
+    } @else if (sesion.cargada()) {
+      <!-- Enlace normal (no del router): el login lo inicia el BFF con una navegación completa. -->
+      <a mat-stroked-button class="iniciar-sesion" [href]="urlLogin">
+        {{ 'layout.iniciar_sesion' | translate }}
+      </a>
     }
   </mat-toolbar>
 </header>
