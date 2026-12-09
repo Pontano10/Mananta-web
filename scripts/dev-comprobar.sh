@@ -80,12 +80,23 @@ TRANSACCION="$(printf '%s' "$url" | sed -n 's/.*transaction_id=\([^&]*\).*/\1/p'
 comprobar "authorize lleva al login (cliente mananta-web y redirección válidos)" test -n "$TRANSACCION"
 curl -sS -b "$JAR" -c "$JAR" -o /dev/null "$url"   # la página de login emite la cookie XSRF
 XSRF="$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$JAR" | tail -n1)"
-url="$(curl -sS -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -H "Origin: http://localhost:$(valor AUTH_PORT 9000)" \
+resumen() { # dirección sin valores de parámetros (no se imprimen códigos ni transacciones), salvo error
+  printf '%s' "$1" | sed -E 's/=[^&]*/=…/g; s/error=…/error/'
+  printf '%s' "$1" | sed -n 's/.*[?&]error=\([^&]*\).*/ (error=\1)/p'
+}
+[ -n "$XSRF" ] || echo "    · la página de login no ha emitido la cookie XSRF-TOKEN" >&2
+respuesta="$(curl -sS -b "$JAR" -c "$JAR" -o "$TMP/login.html" -w '%{http_code} %{redirect_url}' -H "Origin: http://localhost:$(valor AUTH_PORT 9000)" \
   --data-urlencode "username=$USUARIO" --data-urlencode "password=$CLAVE" \
   --data-urlencode "_csrf=$XSRF" --data-urlencode "transaction_id=$TRANSACCION" "$AUTH/login")"
+url="${respuesta#* }"
+tras_login="$url"
 siguiente
 CODIGO="$(printf '%s' "$url" | sed -n 's/.*[?&]code=\([^&]*\).*/\1/p')"
 comprobar "login de $USUARIO devuelve un código a la aplicación" test -n "$CODIGO"
+if [ -z "$CODIGO" ]; then
+  echo "    · POST /login → HTTP ${respuesta%% *}, redirige a: $(resumen "$tras_login")" >&2
+  echo "    · última dirección: $(resumen "$url")" >&2
+fi
 comprobar "el estado vuelve intacto" sh -c "printf '%s' '$url' | grep -q 'state=$ESTADO'"
 if [ -n "$CODIGO" ]; then
   curl -sS -u "mananta-web:$SECRETO_WEB" -d grant_type=authorization_code --data-urlencode "code=$CODIGO" \
