@@ -1,0 +1,27 @@
+# Configuración de Mananta en auth-server
+
+`mananta.json` define la aplicación `MANANTA` con el formato de transferencia de auth-server
+(`externo/auth-server/docs/TRANSFERENCIA_CONFIGURACION.md`). Es la **fuente de verdad** de cómo está
+registrada Mananta en el servidor de identidad:
+
+| Elemento | Para qué |
+|---|---|
+| Rol `superadmin` | SuperAdmin de Mananta (ADR-0001). Lo asigna a mano un superadministrador de auth-server. |
+| Rol `hermano` | Acceso genérico a Mananta. Se da por invitación; los perfiles de cada entidad viven en Mananta. |
+| Audiencia `MANANTA` | Tokens del login web. |
+| Audiencia `auth-server-machine:MANANTA` | API de máquina (invitar, bloquear, consultar personas). |
+| Cliente `mananta-web` | Login del BFF: código + PKCE, `offline_access`, cliente propio (sin pantalla de consentimiento). |
+| Cliente `mananta-maquina` | `client_credentials` con `users.read`, `users.invite`, `users.block`, `users.sessions.revoke`. |
+
+## Uso
+
+- **Desarrollo:** `scripts/dev.sh` lo siembra automáticamente en el auth-server local
+  (ver `docs/DESARROLLO.md`). Las URI de redirección son las de `localhost`.
+- **Producción:** se importa desde el portal de auth-server (con confirmación reforzada) añadiendo las
+  URI del dominio real. Los secretos de los clientes **no** viajan en el fichero: los genera
+  auth-server al importar.
+
+## Lo que no está en el fichero
+
+- **Back-Channel Logout** y el **webhook de eventos de usuario**: auth-server exige HTTPS y una IP
+  autorizada, así que no se activan en desarrollo. Se configuran en producción (S04, S09 y S45).

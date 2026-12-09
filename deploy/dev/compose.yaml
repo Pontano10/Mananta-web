@@ -1,0 +1,153 @@
+# Entorno de DESARROLLO LOCAL de Mananta web (S03). No es un despliegue: datos ficticios, HTTP y
+# todos los puertos solo en 127.0.0.1.
+#
+#   scripts/dev.sh            # crea .env si falta, levanta todo y espera a que esté sano
+#   scripts/dev.sh --borrar   # lo borra todo (bases, ficheros, siembra) para empezar de cero
+#
+# Las credenciales salen de .env (raíz del repositorio), que genera scripts/dev.sh con valores
+# aleatorios. Ver docs/DESARROLLO.md.
+name: mananta-dev
+
+services:
+  # --- Base de datos de Mananta ---
+  mananta-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: mananta
+      POSTGRES_USER: mananta
+      POSTGRES_PASSWORD: ${MANANTA_DB_PASSWORD:?Falta MANANTA_DB_PASSWORD en .env (ejecuta scripts/dev.sh)}
+    volumes:
+      - mananta-db:/var/lib/postgresql
+    ports:
+      - 127.0.0.1:${MANANTA_DB_PORT:-5432}:5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mananta -d mananta"]
+      interval: 5s
+      retries: 20
+
+  # --- Almacenamiento compatible con S3 (SeaweedFS; ver docs/plan/decisiones-por-defecto.md) ---
+  s3:
+    image: chrislusf/seaweedfs:4.57
+    environment:
+      S3_ACCESS_KEY: ${MANANTA_S3_ACCESS_KEY:?Falta MANANTA_S3_ACCESS_KEY en .env (ejecuta scripts/dev.sh)}
+      S3_SECRET_KEY: ${MANANTA_S3_SECRET_KEY:?Falta MANANTA_S3_SECRET_KEY en .env (ejecuta scripts/dev.sh)}
+    # La identidad S3 se escribe al arrancar desde las variables: el secreto no queda en el repositorio.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cat > /tmp/s3.json <<JSON
+        {"identities":[{"name":"mananta","credentials":[{"accessKey":"$$S3_ACCESS_KEY","secretKey":"$$S3_SECRET_KEY"}],
+          "actions":["Admin","Read","Write","List","Tagging"]}]}
+        JSON
+        exec /entrypoint.sh server -dir=/data -s3 -s3.config=/tmp/s3.json
+    volumes:
+      - s3:/data
+    ports:
+      - 127.0.0.1:${MANANTA_S3_PORT:-8333}:8333
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8333/healthz >/dev/null"]
+      interval: 5s
+      retries: 30
+
+  # Crea el bucket al arrancar; si ya existe, no hace nada.
+  s3-init:
+    image: chrislusf/seaweedfs:4.57
+    depends_on:
+      s3:
+        condition: service_healthy
+    environment:
+      BUCKET: ${MANANTA_S3_BUCKET:-mananta}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        for i in $$(seq 1 30); do
+          if echo "s3.bucket.list" | weed shell -master=s3:9333 2>/dev/null | grep -qw "$$BUCKET"; then
+            echo "El bucket $$BUCKET ya existe"; exit 0
+          fi
+          if echo "s3.bucket.create -name $$BUCKET" | weed shell -master=s3:9333 2>&1 | grep -q "created bucket"; then
+            echo "Bucket $$BUCKET creado"; exit 0
+          fi
+          sleep 2
+        done
+        echo "No se pudo crear el bucket $$BUCKET" >&2; exit 1
+
+  # --- Correo de pruebas: SMTP en 1025 y web en http://localhost:8025 ---
+  mailpit:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    ports:
+      - 127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025
+      - 127.0.0.1:${MAILPIT_WEB_PORT:-8025}:8025
+
+  # --- auth-server (submódulo externo/auth-server, commit fijado en Git) ---
+  # Siembra la aplicación MANANTA de config/auth-server/mananta.json; solo la primera vez (marca .hecho).
+  auth-seed:
+    image: node:26-alpine
+    working_dir: /repo
+    command: ["node", "deploy/dev/semilla.mjs", "/seed", "/mananta/config/auth-server/mananta.json"]
+    environment:
+      DEV_USERS_PASSWORD: ${DEV_USERS_PASSWORD:?Falta DEV_USERS_PASSWORD en .env (ejecuta scripts/dev.sh)}
+      DEV_CLIENT_SECRET: ${DEV_CLIENT_SECRET:?Falta DEV_CLIENT_SECRET en .env (ejecuta scripts/dev.sh)}
+      DEV_ISSUER_ORIGIN: http://localhost:${AUTH_PORT:-9000}
+    volumes:
+      - ../../externo/auth-server:/repo:ro
+      - ../../config:/mananta/config:ro
+      - auth-seed:/seed
+
+  auth-db:
+    image: postgres:18-alpine
+    depends_on:
+      auth-seed:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_DB: auth
+      POSTGRES_USER: auth
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Falta AUTH_DB_PASSWORD en .env (ejecuta scripts/dev.sh)}
+    volumes:
+      - ../../externo/auth-server/apps/auth-server/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../../externo/auth-server/deploy/dev/02-seed.sh:/docker-entrypoint-initdb.d/02-seed.sh:ro
+      - auth-seed:/seed:ro
+      - auth-db:/var/lib/postgresql
+    command: ["postgres", "-c", "log_min_messages=warning"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth -d auth"]
+      interval: 5s
+      retries: 20
+
+  auth-server:
+    build:
+      context: ../../externo/auth-server
+      dockerfile: deploy/dev/Dockerfile
+    image: mananta-dev/auth-server:local
+    depends_on:
+      auth-db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      AUTH_DB_URL: jdbc:postgresql://auth-db:5432/auth
+      AUTH_DB_USERNAME: auth
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      AUTH_SECRETS_DIR: /seed/secrets/
+      OIDC_ISSUER: http://localhost:${AUTH_PORT:-9000}/auth-server
+      OIDC_ALLOWED_ORIGINS: http://localhost:4200
+      # HTTP en loopback: las cookies no pueden ser Secure. Nunca así fuera de un equipo local.
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
+      # Correo hacia Mailpit: sin TLS ni autenticación (solo dentro de la red de Docker).
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: auth@mananta.test
+      SENDMAIL_SMTP_AUTH: "false"
+      SENDMAIL_SMTP_TLSMODE: NONE
+    volumes:
+      - auth-seed:/seed:ro
+    ports:
+      - 127.0.0.1:${AUTH_PORT:-9000}:8080
+
+volumes:
+  mananta-db:
+  s3:
+  auth-seed:
+  auth-db:

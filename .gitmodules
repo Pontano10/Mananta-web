@@ -1,0 +1,3 @@
+[submodule "externo/auth-server"]
+	path = externo/auth-server
+	url = https://github.com/Pontano10/auth-server.git

@@ -10,7 +10,7 @@ balanceador, WAF) si crece el número de usuarios (PREGUNTAS.md, pregunta 5). El
 - Un **monolito modular**: un backend con paquetes por dominio y dependencias entre módulos
   controladas con ArchUnit; un frontend.
 - **Sin estado en memoria:** sesión en PostgreSQL, tareas programadas con bloqueo en BD (ShedLock),
-  ficheros en almacenamiento S3 (MinIO en el VPS), correo con outbox en BD.
+  ficheros en almacenamiento S3 (SeaweedFS en el VPS), correo con outbox en BD.
 - Toda la configuración por **variables de entorno**; imágenes Docker inmutables.
 - Migraciones con Flyway al arrancar, solo aditivas en la misma versión para permitir despliegues
   sin parada más adelante.

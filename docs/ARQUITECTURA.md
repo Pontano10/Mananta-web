@@ -14,7 +14,7 @@
  └─────┬──────────┬─────────┬───┘
        │          │         │ SMTP (sendmail)
        ▼          ▼         ▼
-  PostgreSQL 18  MinIO/S3  Buzón común de Mananta
+  PostgreSQL 18  SeaweedFS/S3  Buzón común de Mananta
   (datos, sesión, (ficheros)
    outbox)
 ```
@@ -40,7 +40,7 @@ mananta-web/
 │       ├── reservas/  suscripcion/  donativos/  facturacion/
 ├── frontend/                Angular 22, PWA
 ├── deploy/
-│   ├── dev/compose.yaml     PostgreSQL 18, MinIO, Mailpit, auth-server
+│   ├── dev/compose.yaml     PostgreSQL 18, SeaweedFS, Mailpit, auth-server
 │   └── vps/compose.yaml     producción en VPS
 ├── config/auth-server/      configuración importable de la aplicación MANANTA en auth-server
 └── docs/
@@ -119,7 +119,7 @@ membresia_perfil (membresia_id, perfil_id)
 
 ## 6. Ficheros, correo y tareas
 
-- **Ficheros:** interfaz `Almacen` con implementación S3 (MinIO en el VPS, S3 en AWS). Claves
+- **Ficheros:** interfaz `Almacen` con implementación S3 (SeaweedFS en el VPS, S3 en AWS). Claves
   `entidades/{entidadId}/{modulo}/{uuid}`; nunca el nombre original en la clave. Límite de tamaño y
   lista de tipos permitidos por módulo. Descarga siempre a través del backend (comprueba permisos) o
   con URL prefirmada de vida corta.
@@ -145,8 +145,8 @@ membresia_perfil (membresia_id, perfil_id)
 ## 8. Despliegue
 
 **Fase 1 — VPS con Docker Compose:** Nginx (TLS y estáticos del frontend) → `mananta-backend`
-(1..n réplicas) → PostgreSQL 18 + MinIO; auth-server y su PostgreSQL en el mismo VPS o en otro.
-Copias de seguridad diarias de PostgreSQL y MinIO fuera del VPS, con restauración probada.
+(1..n réplicas) → PostgreSQL 18 + SeaweedFS; auth-server y su PostgreSQL en el mismo VPS o en otro.
+Copias de seguridad diarias de PostgreSQL y SeaweedFS fuera del VPS, con restauración probada.
 
 **Fase 2 — AWS (cuando crezca):** ECR (imágenes) → ECS Fargate (backend, auth-server) detrás de ALB
 con WAF; RDS PostgreSQL; S3 para ficheros; SES o el mismo SMTP para correo; Secrets Manager para

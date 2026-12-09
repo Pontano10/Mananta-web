@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Prueba de humo del entorno de desarrollo (S03). Requiere el entorno levantado con scripts/dev.sh.
+# Comprueba cada servicio y hace un inicio de sesión real con un usuario sintético:
+#   authorize (PKCE) → login → código → /token, y la API de máquina de la aplicación MANANTA.
+# Sale con código distinto de 0 en el primer fallo.
+set -euo pipefail
+
+RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$RAIZ"
+[ -f .env ] || { echo "ERROR: falta .env; ejecuta antes scripts/dev.sh" >&2; exit 1; }
+COMPOSE=(docker compose --env-file .env -f deploy/dev/compose.yaml)
+leer() { grep -E "^$1=" .env | tail -n1 | cut -d= -f2- || true; }
+valor() { local v; v="$(leer "$1")"; echo "${v:-$2}"; }
+
+AUTH="http://localhost:$(valor AUTH_PORT 9000)/auth-server"
+S3="http://localhost:$(valor MANANTA_S3_PORT 8333)"
+BUCKET="$(valor MANANTA_S3_BUCKET mananta)"
+MAILPIT="http://localhost:$(valor MAILPIT_WEB_PORT 8025)"
+REDIRECCION="http://localhost:8080/login/oauth2/code/auth"
+USUARIO="mananta-hermano"
+CLAVE="$(leer DEV_USERS_PASSWORD)"
+SECRETO_WEB="$(leer MANANTA_AUTH_CLIENT_SECRET)"
+SECRETO_MAQUINA="$(leer MANANTA_AUTH_MAQUINA_SECRET)"
+
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+fallos=0
+ok() { echo "  ✔ $*"; }
+ko() { echo "  ✘ $*" >&2; fallos=$((fallos + 1)); }
+comprobar() { local desc="$1"; shift; if "$@"; then ok "$desc"; else ko "$desc"; fi; }
+json() { # json fichero campo  → valor de un campo de primer nivel (sin depender de jq)
+  sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" "$1" | head -n1
+}
+
+echo "PostgreSQL de Mananta"
+comprobar "acepta conexiones" "${COMPOSE[@]}" exec -T mananta-db pg_isready -q -U mananta -d mananta
+
+echo "S3 ($S3, bucket $BUCKET)"
+S3_USER="$(leer MANANTA_S3_ACCESS_KEY):$(leer MANANTA_S3_SECRET_KEY)"
+firma=(--aws-sigv4 "aws:amz:us-east-1:s3" --user "$S3_USER")
+echo "prueba $(date +%s)" > "$TMP/objeto.txt"
+comprobar "subida firmada" test "$(curl -s -o /dev/null -w '%{http_code}' "${firma[@]}" -T "$TMP/objeto.txt" "$S3/$BUCKET/comprobacion.txt")" = 200
+comprobar "descarga firmada" sh -c "curl -fsS $(printf '%q ' "${firma[@]}") '$S3/$BUCKET/comprobacion.txt' | cmp -s - '$TMP/objeto.txt'"
+comprobar "acceso anónimo denegado" test "$(curl -s -o /dev/null -w '%{http_code}' "$S3/$BUCKET/comprobacion.txt")" = 403
+comprobar "borrado firmado" test "$(curl -s -o /dev/null -w '%{http_code}' "${firma[@]}" -X DELETE "$S3/$BUCKET/comprobacion.txt")" = 204
+
+echo "Mailpit ($MAILPIT)"
+comprobar "API disponible" curl -fsS -o /dev/null "$MAILPIT/api/v1/info"
+
+echo "auth-server ($AUTH)"
+curl -fsS "$AUTH/.well-known/openid-configuration" -o "$TMP/discovery.json" || { ko "discovery"; exit 1; }
+comprobar "emisor correcto" test "$(json "$TMP/discovery.json" issuer)" = "$AUTH"
+
+# Cliente de máquina: token y lectura de usuarios de MANANTA.
+curl -fsS -u "mananta-maquina:$SECRETO_MAQUINA" -d grant_type=client_credentials -d scope=users.read \
+  --data-urlencode "resource=auth-server-machine:MANANTA" "$AUTH/token" -o "$TMP/maquina.json" \
+  || { ko "token de máquina (mananta-maquina)"; exit 1; }
+TOKEN_MAQUINA="$(json "$TMP/maquina.json" access_token)"
+comprobar "token de máquina (mananta-maquina)" test -n "$TOKEN_MAQUINA"
+curl -fsS -H "Authorization: Bearer $TOKEN_MAQUINA" "$AUTH/provision/apps/MANANTA/users" -o "$TMP/usuarios.json" || ko "API de máquina: listar usuarios"
+comprobar "la aplicación MANANTA tiene sus usuarios sintéticos" sh -c "grep -q mananta-hermano '$TMP/usuarios.json' && grep -q mananta-superadmin '$TMP/usuarios.json'"
+
+# Cliente web: authorization code + PKCE con un usuario sintético.
+VERIFICADOR="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+RETO="$(printf '%s' "$VERIFICADOR" | openssl dgst -binary -sha256 | openssl base64 -A | tr '+/' '-_' | tr -d '=')"
+ESTADO="$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+JAR="$TMP/cookies"
+url="$AUTH/authorize?response_type=code&client_id=mananta-web&scope=openid%20profile%20email&state=$ESTADO&code_challenge=$RETO&code_challenge_method=S256&redirect_uri=$(printf '%s' "$REDIRECCION" | sed 's|:|%3A|g; s|/|%2F|g')"
+siguiente() { # sigue redirecciones hasta salir de auth-server; deja la última URL en $url
+  for _ in $(seq 1 10); do
+    case "$url" in "$REDIRECCION"*) return 0 ;; esac
+    case "$url" in /*) url="http://localhost:$(valor AUTH_PORT 9000)$url" ;; esac
+    local destino
+    destino="$(curl -sS -b "$JAR" -c "$JAR" -o "$TMP/pagina.html" -w '%{redirect_url}' "$url")"
+    [ -n "$destino" ] || return 0
+    url="$destino"
+  done
+}
+siguiente
+TRANSACCION="$(printf '%s' "$url" | sed -n 's/.*transaction_id=\([^&]*\).*/\1/p')"
+comprobar "authorize lleva al login (cliente mananta-web y redirección válidos)" test -n "$TRANSACCION"
+curl -sS -b "$JAR" -c "$JAR" -o /dev/null "$url"   # la página de login emite la cookie XSRF
+XSRF="$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$JAR" | tail -n1)"
+url="$(curl -sS -b "$JAR" -c "$JAR" -o /dev/null -w '%{redirect_url}' -H "Origin: http://localhost:$(valor AUTH_PORT 9000)" \
+  --data-urlencode "username=$USUARIO" --data-urlencode "password=$CLAVE" \
+  --data-urlencode "_csrf=$XSRF" --data-urlencode "transaction_id=$TRANSACCION" "$AUTH/login")"
+siguiente
+CODIGO="$(printf '%s' "$url" | sed -n 's/.*[?&]code=\([^&]*\).*/\1/p')"
+comprobar "login de $USUARIO devuelve un código a la aplicación" test -n "$CODIGO"
+comprobar "el estado vuelve intacto" sh -c "printf '%s' '$url' | grep -q 'state=$ESTADO'"
+if [ -n "$CODIGO" ]; then
+  curl -sS -u "mananta-web:$SECRETO_WEB" -d grant_type=authorization_code --data-urlencode "code=$CODIGO" \
+    --data-urlencode "redirect_uri=$REDIRECCION" --data-urlencode "code_verifier=$VERIFICADOR" \
+    "$AUTH/token" -o "$TMP/token.json"
+  comprobar "el código se canjea por tokens (id_token incluido)" sh -c "grep -q '\"id_token\"' '$TMP/token.json'"
+fi
+
+echo
+if [ "$fallos" -eq 0 ]; then echo "Entorno de desarrollo correcto."; else echo "$fallos comprobaciones fallidas." >&2; exit 1; fi

@@ -1,0 +1,54 @@
+name: entorno-dev
+
+# Prueba de humo del entorno de desarrollo (S03): desde un clon limpio, scripts/dev.sh levanta todo,
+# scripts/dev-comprobar.sh inicia sesión con un usuario sintético y el backend arranca contra la base.
+on:
+  push:
+    branches: [main]
+    paths: ['deploy/**', 'config/**', 'scripts/**', 'externo/**', '.gitmodules', '.env.example',
+            'backend/src/main/resources/**', '.github/workflows/entorno-dev.yml']
+  pull_request:
+    paths: ['deploy/**', 'config/**', 'scripts/**', 'externo/**', '.gitmodules', '.env.example',
+            'backend/src/main/resources/**', '.github/workflows/entorno-dev.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: entorno-dev-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  humo:
+    name: Entorno de desarrollo (prueba de humo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: false   # lo inicializa scripts/dev.sh, como en un clon limpio
+      - name: Levantar el entorno
+        run: scripts/dev.sh
+      - name: Comprobar servicios e inicio de sesión
+        run: scripts/dev-comprobar.sh
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: El backend arranca con el perfil dev contra la base del entorno
+        working-directory: backend
+        run: |
+          ./mvnw -B -ntp -q package -DskipTests
+          java -jar target/mananta-backend-*.jar --spring.profiles.active=dev > ../backend.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:8080/actuator/health | grep -q '"UP"'; then echo "backend UP"; exit 0; fi
+            sleep 2
+          done
+          cat ../backend.log; exit 1
+      - name: Registros de los contenedores
+        if: failure()
+        run: docker compose --env-file .env -f deploy/dev/compose.yaml logs --no-color --tail 200
+      - name: Borrar el entorno (también prueba --borrar)
+        if: always()
+        run: scripts/dev.sh --borrar

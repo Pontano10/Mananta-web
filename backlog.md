@@ -50,12 +50,12 @@ perezosas, i18n en español con ficheros de traducción, tema con colores config
 pruebas y build.
 **Hecho cuando:** `npm run build` y `npm test` verdes en CI; layout usable a 360 px de ancho.
 
-### S03 · Entorno de desarrollo — `pendiente` — ficha ✔
+### S03 · Entorno de desarrollo — `hecho` — ficha ✔
 Depende de: S01
-`deploy/dev/compose.yaml` con PostgreSQL 18, MinIO, Mailpit y auth-server (imagen construida desde
+`deploy/dev/compose.yaml` con PostgreSQL 18, SeaweedFS, Mailpit y auth-server (imagen construida desde
 `Pontano10/auth-server`). Configuración importable de la aplicación `MANANTA` en
-`config/auth-server/mananta.json` (clientes web y de máquina, roles `superadmin` y `hermano`,
-webhook). Script de arranque y `.env.example`.
+`config/auth-server/mananta.json` (clientes web y de máquina, roles `superadmin` y `hermano`; el
+webhook y Back-Channel Logout se configuran en S45 porque exigen HTTPS). Script de arranque y `.env.example`.
 **Hecho cuando:** un único comando levanta todo; se puede entrar en auth-server con usuarios
 sintéticos; la guía `docs/DESARROLLO.md` explica cómo.
 
@@ -85,10 +85,10 @@ auditoría registra quién, qué, cuándo y entidad.
 
 ### S07 · Ficheros y correo — `pendiente` — ficha ✔
 Depende de: S05
-Interfaz `Almacen` con implementación S3/MinIO, límites de tamaño y tipos, descarga controlada.
+Interfaz `Almacen` con implementación S3/SeaweedFS, límites de tamaño y tipos, descarga controlada.
 Correo con sendmail: plantillas HTML y texto, remitente con nombre de entidad, **outbox** con
 reintentos y envío por lotes; tareas programadas con ShedLock.
-**Hecho cuando:** subida y descarga probadas con MinIO en Testcontainers; un correo de prueba llega a
+**Hecho cuando:** subida y descarga probadas con SeaweedFS en Testcontainers; un correo de prueba llega a
 Mailpit; un fallo SMTP se reintenta sin duplicar.
 
 ## E1 · Plataforma y entidades
@@ -339,7 +339,7 @@ contables), registro de actividades de tratamiento, política de retención y te
 ### S45 · Despliegue en VPS — `pendiente` — v1
 Depende de: S04, D-3
 Compose de producción con Nginx y TLS, migraciones en el arranque, copias de seguridad diarias de
-PostgreSQL y MinIO fuera del VPS con restauración probada, monitorización básica y guía de operación.
+PostgreSQL y SeaweedFS fuera del VPS con restauración probada, monitorización básica y guía de operación.
 
 ### S46 · PWA instalable — `pendiente`
 Depende de: S02

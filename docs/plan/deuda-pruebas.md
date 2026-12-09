@@ -7,3 +7,5 @@ quedar aquí antes de un despliegue con datos reales.
 |---|---|---|---|---|
 | 2026-12-09 | S01 | `docker build` completo en la sesión en la nube | Baja | Maven no confía en el certificado del proxy de la sesión dentro del contenedor. Lo verifica el job `imagen` de la CI (falló por falta de `unzip` en la imagen base; corregido). |
 | 2026-12-09 | S01 | Compilación y pruebas con JDK 25 | Alta | La sesión en la nube solo tiene JDK 21; se verificó con `-Djava.version=21`. Lo cubre el job `verificar` de la CI. |
+| 2026-12-09 | S03 | Entorno completo (`scripts/dev.sh` + `scripts/dev-comprobar.sh`) en la sesión en la nube | Media | Docker Hub devuelve 429 (Node, Mailpit) y la compilación de auth-server dentro de Docker no confía en el proxy. Probado aquí: compose válido, PostgreSQL, S3 con `s3-init` idempotente, siembra y esquema de auth-server en PostgreSQL 18, y el backend `dev` contra la base. El resto lo cubre la CI `entorno-dev.yml`. |
+| 2026-12-09 | S03 | `scripts/dev.ps1` en Windows | Media | No hay PowerShell en la sesión. Pendiente de probar en un equipo Windows. |

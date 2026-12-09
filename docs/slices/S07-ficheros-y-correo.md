@@ -12,7 +12,7 @@ ARQUITECTURA §6 · ADR-0005 · `Pontano10/sendmail`: `README.md` (starter Boot 
 ## Alcance
 - Incluye:
   - **Ficheros:** interfaz `Almacen` (`guardar`, `abrir`, `borrar`, `urlTemporal`) con implementación
-    S3 (AWS SDK v2, compatible con MinIO). Tabla `fichero` (`EntidadScoped`: `id`, `modulo`, `clave`,
+    S3 (AWS SDK v2, compatible con SeaweedFS). Tabla `fichero` (`EntidadScoped`: `id`, `modulo`, `clave`,
     `nombre_original`, `tipo_mime`, `tamano`, `sha256`, `subido_por`, `creado`). Validación de tamaño
     máximo por módulo y del tipo real (firma del fichero, no solo la extensión). Descarga a través
     del backend con `Content-Disposition: attachment` y comprobación de permisos.
@@ -27,7 +27,7 @@ ARQUITECTURA §6 · ADR-0005 · `Pontano10/sendmail`: `README.md` (starter Boot 
 - No incluye: enlaces seguros de envío de documentos (S26).
 
 ## Pruebas obligatorias
-- Subida y descarga con MinIO en Testcontainers; un fichero de la entidad A no se descarga desde B
+- Subida y descarga con SeaweedFS en Testcontainers; un fichero de la entidad A no se descarga desde B
   (`404`).
 - Un ejecutable renombrado a `.pdf` se rechaza.
 - Un correo encolado llega a un SMTP de pruebas (GreenMail o Mailpit en Testcontainers).
