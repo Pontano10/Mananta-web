@@ -2,6 +2,11 @@
 # Imagen del backend de Mananta. Compila con JDK 25 y ejecuta con JRE 25 como usuario sin privilegios.
 
 FROM eclipse-temurin:25-jdk AS compilacion
+# Sin unzip, el Maven Wrapper descarga el .tar.gz y su suma SHA-256 no coincide con la del .zip fijada
+# en maven-wrapper.properties.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends unzip \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /fuente
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
