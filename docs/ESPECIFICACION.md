@@ -1,0 +1,134 @@
+# Mananta web — Especificación funcional
+
+Documento consolidado a partir de `MANANTA_WEB.docx` y de las respuestas de
+[PREGUNTAS.md](PREGUNTAS.md) y [PREGUNTAS_2.md](PREGUNTAS_2.md). Es la referencia funcional; la
+técnica está en [ARQUITECTURA.md](ARQUITECTURA.md).
+
+## 1. Objetivo
+
+Aplicación web para la gestión de **corporaciones bíblicas** (asociaciones cívico-culturales de
+Puente Genil) y **cofradías**. Es **multientidad**: varias entidades conviven en la misma base de
+datos y cada usuario solo ve las entidades a las que pertenece. Mananta cobra a cada entidad una
+**mensualidad** por su uso.
+
+## 2. Tipos de entidad
+
+| | Corporación | Cofradía |
+|---|---|---|
+| Miembro | Hermano | Hermano |
+| Sede | Cuartel | Casa hermandad |
+| Perfil de presidencia | Presidencia | Cofrade Mayor |
+| Cargos predefinidos (editables) | Vicepresidencia 1.ª, Vicepresidencia 2.ª, Ecónomo, Responsable de figuras, Mantenimiento del cuartel, Jefe de barra, Protocolo, Vocal | Vicecofrade, Prioste, Fiscal, Hermano Mayor, Teniente de Hermano Mayor, Mayordomía, Camarería, Vocal |
+| Actos propios | Pendiente de definir (D-1) | Pendiente de definir (D-1) |
+
+La terminología se resuelve siempre desde el tipo de la entidad; nunca se escribe «cuartel» o «casa
+hermandad» fijo en una pantalla.
+
+## 3. Perfiles y permisos
+
+| Perfil | Quién lo asigna | Qué hace |
+|---|---|---|
+| **SuperAdmin** | Rol de Mananta en auth-server | Da de alta entidades y a su Administrador; gestiona planes, cobros, impagos y suspensiones. No ve datos internos de las entidades salvo lo necesario para soporte (auditado). |
+| **Administrador** | SuperAdmin (el primero); después, otro Administrador | Configura la entidad, da acceso a hermanos, asigna perfiles y define la matriz de permisos. |
+| **Presidencia / Cofrade Mayor** | Administrador | Lo que el Administrador le habilite en la matriz. |
+| **Tesorería** | Administrador | Proceso contable completo (sección 7). |
+| **Secretaría** | Administrador | Actas, convocatorias, documentos, tablón, calendario y envíos (sección 6). |
+| **Hermano** | Por defecto a todo hermano con acceso | Portal del hermano (sección 5). |
+| Cargos y perfiles personalizados | Administrador | Lo que el Administrador les habilite. |
+
+- **Matriz de permisos por entidad:** perfil × módulo × `NINGUNO` / `VER` / `EDITAR`. Se aplica a todos
+  los perfiles salvo SuperAdmin y Administrador, que tienen permisos fijos sobre la configuración.
+- **Varios perfiles por persona:** los permisos se suman (gana el nivel más alto).
+- **Módulos de la matriz:** Censo, Tablón, Calendario, Documentos, Secretaría (convocatorias y actas),
+  Tesorería, Reservas, Donativos, Facturación.
+- Una persona puede pertenecer a **varias entidades**, con perfiles distintos en cada una. Elige la
+  entidad al entrar y puede cambiar sin volver a iniciar sesión.
+
+## 4. Plataforma (SuperAdmin)
+
+- **Alta de entidad:** tipo, nombre, CIF, dirección, logotipo, colores, IBAN, identificador de
+  acreedor SEPA, inicio del ejercicio contable, plan, correo del Administrador.
+- **Estados de entidad:** `PRUEBA` (periodo gratuito configurable, por defecto 30 días) → `ACTIVA` →
+  `SOLO_LECTURA` (impago tras el periodo de gracia) → `SUSPENDIDA` (decisión del SuperAdmin: nadie de
+  la entidad puede entrar). Los datos **nunca** se borran por impago.
+- **Planes:** por tramos de número de hermanos activos, configurables por el SuperAdmin.
+- **Cobro mensual:** remesa SEPA generada por Mananta contra la cuenta de cada entidad (mandato SEPA
+  de la entidad con Mananta). Las facturas de Mananta se emiten fuera de la aplicación.
+- **Impago:** aviso al Administrador; tras el periodo de gracia configurable, solo lectura; el
+  SuperAdmin puede cortar el acceso a todos los miembros.
+
+## 5. Portal del hermano
+
+- **Mis datos**: consulta de la propia ficha.
+- **Mis recibos**: recibos propios y de los hermanos de los que es pagador; estado y descarga en PDF.
+- **Tablón de anuncios**: anuncios dirigidos a todos o a una selección, con caducidad opcional.
+- **Documentos**: los publicados por Secretaría y los compartidos con él (actas incluidas).
+- **Calendario**: eventos marcados por Secretaría que puede ver (visibilidad «todos» o «solo
+  cargos») y reservas aprobadas como «ocupado».
+- **Reservas** (si la entidad las activa): solicitar la reserva de un espacio (cuartel, casa
+  hermandad o espacios concretos).
+- Siguiente versión: suscripción iCal al calendario y pago online de recibos (tarjeta o Bizum).
+
+## 6. Secretaría
+
+- **Convocatorias** de reuniones y asambleas: orden del día, destinatarios, envío por correo, registro
+  de asistentes y quórum.
+- **Actas** redactadas en la aplicación (editor de texto enriquecido), enlazadas a su convocatoria;
+  estados `BORRADOR` → `APROBADA` (inmutable tras aprobar) y exportación a PDF.
+- **Documentos** de la entidad en carpetas, con visibilidad configurable.
+- **Envíos por correo** de actas y documentos a hermanos seleccionados, mediante **enlace seguro con
+  caducidad**; registro de a quién se envió y cuándo.
+- **Tablón** y **calendario**: publica Secretaría y quien tenga permiso de edición en el módulo. Aviso
+  por correo opcional al publicar un anuncio.
+
+## 7. Tesorería
+
+- **Cuotas ordinarias**: periodicidad e importes configurables por entidad y por categoría (adulto,
+  menor, jubilado, familia…). Generación de recibos por periodo, sin duplicados.
+- **Cuotas extraordinarias**: a una selección de hermanos (que puede ser «todos»).
+- **Pagador**: un hermano puede tener a otro como pagador. Se genera **un recibo por hermano**,
+  agrupados en **un único cargo bancario por pagador**.
+- **Remesas SEPA (pain.008)** con mandatos, secuencia FRST/RCUR y fecha de cobro; **importación de
+  devoluciones** que marca los recibos y permite volver a cobrarlos.
+- **Cobros manuales**: efectivo y transferencia.
+- **Ingresos y gastos** por categorías, con saldos y cierre de ejercicio; diseño preparado para
+  ampliarse a partida doble (Plan de Contabilidad de entidades sin fines lucrativos).
+- **Facturas de proveedores**: registro con PDF, fecha de vencimiento y estado de pago.
+- **Donativos** (activable por entidad): registro con NIF del donante, certificado anual en PDF y
+  fichero del **modelo 182**.
+- **Facturas emitidas a terceros** (activable por entidad, fase posterior): con **VeriFactu**.
+
+## 8. Censo de hermanos
+
+- La ficha existe **sin usuario**; el acceso a la aplicación es opcional y se vincula a una ficha.
+- Datos: número de hermano, nombre y apellidos, DNI, fecha de nacimiento, fechas de alta y baja,
+  contacto (correo, teléfono, dirección), IBAN con mandato SEPA (referencia y fecha de firma),
+  categoría de cuota, pagador.
+- **Historial de altas y bajas** y **antigüedad**; listados ordenados por antigüedad.
+- **Importación** inicial desde Excel o CSV, con validación previa e informe de errores.
+
+## 9. Reservas
+
+- La entidad define uno o varios **espacios reservables** y sus **franjas** (día completo, medio día,
+  horas).
+- El hermano solicita; aprueba Secretaría o quien tenga permiso de edición en Reservas.
+- **Coste opcional**: al aprobar, se genera un recibo en Tesorería.
+- Aviso por correo al aprobar o rechazar. Las reservas aprobadas aparecen en el calendario como
+  «ocupado», sin mostrar quién reserva.
+
+## 10. Requisitos transversales
+
+- **RGPD:** auditoría de accesos y cambios; DNI, IBAN y datos de contacto cifrados; exportación y
+  supresión de los datos personales de un hermano; retención definida.
+- **Correo:** buzón común de Mananta con el nombre de la entidad como remitente.
+- **Idioma:** español, con textos en ficheros de traducción.
+- **Dispositivos:** web adaptable al móvil, instalable como PWA.
+- **Despliegue:** VPS con Docker Compose; preparado para AWS (ECR, ECS, S3, RDS, balanceador, WAF).
+
+## 11. Decisiones pendientes
+
+| Id | Pregunta | Bloquea |
+|---|---|---|
+| D-1 | Lista de **actos propios** de cada tipo de entidad (por ejemplo, Semana Santa, Cuaresma, cultos…), para el calendario y las convocatorias. | S11 (se puede empezar con una lista vacía editable) |
+| D-2 | Formato del fichero de **devoluciones** que da el banco (pain.002, camt.054 o Norma 19 de devoluciones). | S31 |
+| D-3 | **Dominio** de producción. | S45 |

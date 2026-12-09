@@ -1,0 +1,355 @@
+# Mananta web — Backlog
+
+Única lista de trabajo del proyecto. Cada *slice* es una unidad vertical entregable en **un PR**
+(migración → dominio → API → frontend → pruebas → documentación).
+
+- **Estado:** `pendiente` · `en curso` · `hecho`.
+- **Ficha:** prompt detallado en `docs/slices/`. Los *slices* sin ficha se refinan con
+  `/refinar-slice Sxx` antes de implementarlos.
+- **v1:** alcance de la primera versión para entidades reales (épicas 0–6, 9 y los *slices*
+  transversales S44–S45).
+- Criterios comunes a todos los *slices* (no se repiten): CLAUDE.md §6 y §10. En especial, pruebas de
+  **autorización** y de **acceso cruzado entre entidades** en todo endpoint nuevo.
+
+## Resumen
+
+| Épica | Slices | v1 |
+|---|---|---|
+| E0 Cimientos técnicos | S01–S07 | Sí |
+| E1 Plataforma y entidades | S08–S11 | Sí |
+| E2 Perfiles, permisos y accesos | S12–S14 | Sí |
+| E3 Censo de hermanos | S15–S19 | Sí |
+| E4 Portal del hermano | S20–S23 | Sí |
+| E5 Secretaría | S24–S26 | Sí |
+| E6 Tesorería I: cuotas, recibos y remesas | S27–S32 | Sí |
+| E7 Tesorería II: contabilidad y proveedores | S33–S35 | No |
+| E8 Reservas | S36–S37 | No |
+| E9 Suscripción de Mananta | S38–S40 | Sí |
+| E10 Donativos | S41–S42 | No |
+| E11 Facturación emitida (VeriFactu) | S43 | No |
+| ET Transversales | S44–S48 | S44–S45 |
+
+---
+
+## E0 · Cimientos técnicos
+
+### S01 · Esqueleto del backend — `pendiente` — ficha ✔
+Depende de: —
+Proyecto Spring Boot 4.1.x con Java 25 y Maven Wrapper en `backend/`: Web, Validation, Security,
+Actuator, Data JPA, Flyway, PostgreSQL, springdoc-openapi, Testcontainers. Paquetes de dominio
+vacíos, `ProblemDetail` común, primera migración, prueba de arranque con PostgreSQL 18, pruebas de
+arquitectura (ArchUnit), Dockerfile y CI en GitHub Actions.
+**Hecho cuando:** `./mvnw verify` verde en CI con JDK 25; `/actuator/health` responde; Swagger UI
+visible solo en perfil `dev`.
+
+### S02 · Esqueleto del frontend — `pendiente` — ficha ✔
+Depende de: —
+Angular 22 en `frontend/`: estructura por funcionalidades, layout adaptable con menú, rutas
+perezosas, i18n en español con ficheros de traducción, tema con colores configurables por entidad
+(variables CSS), interceptores HTTP (CSRF, errores), página de error y de «sin permiso». CI de lint,
+pruebas y build.
+**Hecho cuando:** `npm run build` y `npm test` verdes en CI; layout usable a 360 px de ancho.
+
+### S03 · Entorno de desarrollo — `pendiente` — ficha ✔
+Depende de: S01
+`deploy/dev/compose.yaml` con PostgreSQL 18, MinIO, Mailpit y auth-server (imagen construida desde
+`Pontano10/auth-server`). Configuración importable de la aplicación `MANANTA` en
+`config/auth-server/mananta.json` (clientes web y de máquina, roles `superadmin` y `hermano`,
+webhook). Script de arranque y `.env.example`.
+**Hecho cuando:** un único comando levanta todo; se puede entrar en auth-server con usuarios
+sintéticos; la guía `docs/DESARROLLO.md` explica cómo.
+
+### S04 · Login con auth-server (BFF) — `pendiente` — ficha ✔
+Depende de: S01, S02, S03
+Cliente OIDC confidencial (código + PKCE), sesión en PostgreSQL (Spring Session JDBC), cookie
+`HttpOnly`/`Secure`/`SameSite=Lax`, CSRF, `GET /api/yo`, cierre de sesión local y en auth-server,
+Back-Channel Logout. Tabla `usuario` vinculada por `sub`.
+**Hecho cuando:** login y logout de extremo a extremo en local; pruebas de CSRF, sesión caducada y
+`sub` desconocido; ningún token llega al navegador.
+
+### S05 · Núcleo multientidad — `pendiente` — ficha ✔
+Depende de: S04
+Tablas `entidad`, `membresia`; `EntidadScoped`, filtro Hibernate, listener de verificación de
+`entidad_id`, `ContextoEntidad` desde la sesión, selector y cambio de entidad, kit reutilizable de
+pruebas de acceso cruzado y regla ArchUnit.
+**Hecho cuando:** un usuario con dos entidades cambia de una a otra sin volver a entrar; las pruebas
+de acceso cruzado del recurso de ejemplo devuelven `404`; una entidad JPA sin `EntidadScoped` rompe
+la build.
+
+### S06 · Auditoría, cifrado y errores — `pendiente` — ficha ✔
+Depende de: S05
+Tabla `auditoria` y API interna `Auditor`; conversor JPA de cifrado AES-256-GCM con versión de clave y
+HMAC para búsquedas; catálogo de códigos de error estables; logs estructurados sin datos personales.
+**Hecho cuando:** un campo cifrado no se lee en claro en la BD; rotación de clave probada; la
+auditoría registra quién, qué, cuándo y entidad.
+
+### S07 · Ficheros y correo — `pendiente` — ficha ✔
+Depende de: S05
+Interfaz `Almacen` con implementación S3/MinIO, límites de tamaño y tipos, descarga controlada.
+Correo con sendmail: plantillas HTML y texto, remitente con nombre de entidad, **outbox** con
+reintentos y envío por lotes; tareas programadas con ShedLock.
+**Hecho cuando:** subida y descarga probadas con MinIO en Testcontainers; un correo de prueba llega a
+Mailpit; un fallo SMTP se reintenta sin duplicar.
+
+## E1 · Plataforma y entidades
+
+### S08 · Alta y gestión de entidades (SuperAdmin) — `pendiente` — ficha ✔
+Depende de: S05, S06
+CRUD de entidades por el SuperAdmin (rol `superadmin` de auth-server): tipo, datos, logotipo, colores,
+IBAN, acreedor SEPA, inicio de ejercicio, estado (`PRUEBA`, `ACTIVA`, `SOLO_LECTURA`, `SUSPENDIDA`).
+Al crear, se generan los perfiles base y los cargos predefinidos del tipo.
+**Hecho cuando:** solo el SuperAdmin accede; `SUSPENDIDA` impide entrar a todos los miembros;
+`SOLO_LECTURA` rechaza toda escritura con `409 entidad_solo_lectura`.
+
+### S09 · Alta del Administrador e invitaciones — `pendiente` — ficha ✔
+Depende de: S07, S08
+Accesos pendientes, invitación mediante `MachineAdminClient` (`role=hermano`, `allowExisting`),
+vinculación en el primer login por correo verificado, reenvío y anulación de invitaciones; webhook de
+eventos de usuario firmado (`user.blocked`, `user.deleted`…).
+**Hecho cuando:** el SuperAdmin da de alta una entidad con su Administrador y este entra y ve solo su
+entidad; una invitación no se puede aprovechar con otro correo.
+
+### S10 · Configuración de la entidad — `pendiente` — ficha ✔
+Depende de: S08
+El Administrador edita los datos de la entidad, logotipo y colores, y activa o desactiva módulos
+opcionales (Reservas, Donativos, Facturación). El frontend aplica los colores y el logotipo.
+**Hecho cuando:** un módulo desactivado desaparece del menú y su API responde `404`.
+
+### S11 · Terminología, cargos y actos por tipo — `pendiente` — ficha ✔
+Depende de: S08
+Catálogo por tipo de entidad: nombre de la sede, nombre del perfil de presidencia, cargos
+predefinidos y actos propios (D-1: lista inicial editable). Servicio y pipe de terminología en el
+frontend.
+**Hecho cuando:** ninguna pantalla contiene «cuartel» o «casa hermandad» fijos (comprobación
+automática); cambiar el tipo cambia los textos.
+
+## E2 · Perfiles, permisos y accesos
+
+### S12 · Perfiles y matriz de permisos — `pendiente`
+Depende de: S08, S11
+Perfiles base, cargos y perfiles personalizados; pantalla de matriz perfil × módulo × nivel;
+permisos fijos del Administrador; permisos efectivos = máximo de los perfiles.
+**Hecho cuando:** el Administrador crea un cargo, le da `VER` en Tesorería y quien lo tiene ve
+Tesorería sin poder modificarla.
+
+### S13 · Usuarios de la entidad — `pendiente`
+Depende de: S09, S12
+Dar acceso a un hermano del censo o a una persona sin ficha (otro Administrador), asignar varios
+perfiles, retirar acceso, bloquear en la entidad y listado de usuarios con su estado de invitación.
+**Hecho cuando:** retirar el acceso cierra la sesión de esa persona en esa entidad en el siguiente
+request; un Administrador no puede quitarse a sí mismo el último perfil de Administrador.
+
+### S14 · Aplicación de permisos — `pendiente`
+Depende de: S12
+`@RequierePermiso` y `@SoloSuperAdmin` en todos los endpoints, prueba de arquitectura que falla si
+falta, `GET /api/yo` con permisos efectivos, guardas de ruta y directivas de visibilidad en Angular.
+**Hecho cuando:** matriz de pruebas automáticas perfil × endpoint; ningún endpoint sin declaración.
+
+## E3 · Censo de hermanos
+
+### S15 · Ficha de hermano — `pendiente`
+Depende de: S06, S14
+Alta, edición y consulta: número de hermano, datos personales, DNI (validación de letra), contacto,
+IBAN (validación ISO 13616), categoría de cuota. Datos sensibles cifrados. Búsqueda por nombre, número
+y DNI (HMAC).
+**Hecho cuando:** DNI e IBAN no se leen en claro en la BD; el número de hermano es único por entidad.
+
+### S16 · Altas, bajas y antigüedad — `pendiente`
+Depende de: S15
+Historial de altas y bajas con motivo, reingresos, cálculo de antigüedad acumulada, listado ordenado
+por antigüedad, renumeración opcional por antigüedad.
+**Hecho cuando:** un reingreso suma la antigüedad según la regla configurada por la entidad (decisión
+por defecto: solo cuenta el periodo actual).
+
+### S17 · Categorías, pagador y mandato SEPA — `pendiente`
+Depende de: S15
+Categorías de cuota de la entidad; pagador (otro hermano activo, sin ciclos); mandato SEPA (referencia
+única, fecha de firma, tipo CORE, estado) asociado a la cuenta del pagador.
+**Hecho cuando:** no se puede crear un ciclo de pagadores; dar de baja a un pagador avisa de los
+hermanos que dependen de él.
+
+### S18 · Importación y exportación — `pendiente`
+Depende de: S17
+Importación desde CSV o Excel con plantilla descargable, validación previa con informe de errores por
+fila, confirmación y alta en una transacción; exportación a Excel con los datos que el permiso
+permite.
+**Hecho cuando:** un fichero con errores no importa nada y explica cada error; importar el mismo
+fichero dos veces no duplica hermanos.
+
+### S19 · Listados y búsqueda avanzada — `pendiente`
+Depende de: S16
+Filtros (estado, categoría, antigüedad, edad, con o sin acceso), listados en PDF y Excel, etiquetas.
+**Hecho cuando:** la exportación queda auditada con quién la hizo y qué filtro usó.
+
+## E4 · Portal del hermano
+
+### S20 · Portal: inicio y mis datos — `pendiente`
+Depende de: S13, S15
+Inicio del portal con resumen (anuncios, próximos eventos, recibos pendientes), consulta de la propia
+ficha y de los hermanos de los que es pagador; solicitud de cambio de datos a Secretaría.
+**Hecho cuando:** un hermano no puede ver la ficha de otro que no paga él.
+
+### S21 · Tablón de anuncios — `pendiente`
+Depende de: S14, S07
+Anuncios con texto enriquecido y adjuntos, destinatarios (todos o selección), fecha de caducidad y
+aviso opcional por correo.
+**Hecho cuando:** un anuncio dirigido a una selección no lo ve nadie más; el aviso usa el outbox.
+
+### S22 · Calendario — `pendiente`
+Depende de: S11, S14
+Eventos con tipo de acto, fecha y hora, lugar y visibilidad (`TODOS` o `SOLO_CARGOS`); vistas de mes,
+semana y lista; adaptable a móvil.
+**Hecho cuando:** un evento `SOLO_CARGOS` no aparece a un hermano sin cargo.
+
+### S23 · Documentos — `pendiente`
+Depende de: S07, S14
+Biblioteca de documentos por carpetas, visibilidad (cargos, todos o selección), versiones y
+publicación en el portal.
+**Hecho cuando:** la descarga comprueba permisos y queda auditada.
+
+## E5 · Secretaría
+
+### S24 · Convocatorias — `pendiente`
+Depende de: S22, S07
+Convocatorias de reuniones y asambleas: tipo, fecha, lugar, orden del día, destinatarios, envío por
+correo, aparición en el calendario, asistencia y quórum.
+**Hecho cuando:** reenviar una convocatoria no duplica el correo a quien ya la recibió.
+
+### S25 · Actas — `pendiente`
+Depende de: S24
+Acta enlazada a su convocatoria, editor de texto enriquecido, estados `BORRADOR` → `APROBADA`
+(inmutable), exportación a PDF con los datos y el logotipo de la entidad, libro de actas.
+**Hecho cuando:** un acta aprobada no se puede modificar ni por API.
+
+### S26 · Envíos con enlace seguro — `pendiente`
+Depende de: S23, S25
+Envío de actas y documentos a hermanos seleccionados mediante enlace con caducidad (token de 256 bits,
+solo hash en BD), registro de envíos y de accesos, revocación del enlace.
+**Hecho cuando:** un enlace caducado o revocado devuelve la misma respuesta que uno inexistente.
+
+## E6 · Tesorería I: cuotas, recibos y remesas
+
+### S27 · Cuotas ordinarias y generación de recibos — `pendiente`
+Depende de: S17
+Configuración de cuotas (periodicidad, importe por categoría, ejercicio), generación de recibos por
+periodo de forma idempotente, prorrateo opcional en altas.
+**Hecho cuando:** generar dos veces el mismo periodo no duplica recibos.
+
+### S28 · Cuotas extraordinarias — `pendiente`
+Depende de: S27
+Cuota extraordinaria con concepto, importe y selección de hermanos (o todos); genera recibos.
+**Hecho cuando:** los recibos extraordinarios aparecen en la remesa junto con los ordinarios.
+
+### S29 · Cobros manuales y estados — `pendiente`
+Depende de: S27
+Cobro en efectivo o transferencia, cobros parciales, anulación con motivo, recibo en PDF, listado de
+pendientes y morosidad.
+**Hecho cuando:** un recibo cobrado no se puede incluir en una remesa.
+
+### S30 · Remesas SEPA (pain.008) — `pendiente`
+Depende de: S29
+Selección de recibos domiciliados, agrupación por pagador y mandato, secuencia FRST/RCUR, fecha de
+cobro, generación del XML validado contra el XSD y descarga.
+**Hecho cuando:** el XML valida contra el XSD oficial; el importe total cuadra con los recibos.
+
+### S31 · Devoluciones — `pendiente`
+Depende de: S30, D-2
+Importación del fichero de devoluciones del banco, marcado de recibos devueltos con motivo, gastos de
+devolución opcionales y nuevo intento de cobro.
+**Hecho cuando:** importar dos veces el mismo fichero no cambia nada.
+
+### S32 · Portal: mis recibos — `pendiente`
+Depende de: S20, S29
+El hermano ve sus recibos y los de los hermanos de los que es pagador, con su estado, y descarga el
+PDF.
+**Hecho cuando:** un pagador ve los recibos de sus dependientes y nadie más.
+
+## E7 · Tesorería II: contabilidad y proveedores
+
+### S33 · Ingresos y gastos — `pendiente`
+Depende de: S29
+Movimientos por categorías y cuentas (caja, bancos), apuntes automáticos de cobros, saldos, cierre de
+ejercicio (inmutable), diseño preparado para partida doble.
+**Hecho cuando:** un ejercicio cerrado rechaza cualquier cambio.
+
+### S34 · Proveedores y facturas recibidas — `pendiente`
+Depende de: S33, S07
+Proveedores, facturas con PDF, vencimiento, estado de pago y movimiento de gasto al pagar; aviso de
+vencimientos.
+**Hecho cuando:** una factura pagada genera exactamente un movimiento.
+
+### S35 · Informes de tesorería — `pendiente`
+Depende de: S33
+Cuenta de ingresos y gastos, morosidad, comparativa entre ejercicios y exportación a Excel y PDF.
+
+## E8 · Reservas
+
+### S36 · Espacios y franjas — `pendiente`
+Depende de: S10, S22
+Espacios reservables de la entidad, franjas configurables (día, medio día, horas), coste opcional,
+normas de uso.
+
+### S37 · Solicitud y aprobación de reservas — `pendiente`
+Depende de: S36, S29
+Solicitud del hermano, comprobación de solapes, aprobación o rechazo con aviso por correo, recibo si
+hay coste, aparición en el calendario como «ocupado».
+**Hecho cuando:** dos solicitudes aprobadas no pueden solaparse, ni con peticiones simultáneas.
+
+## E9 · Suscripción de Mananta
+
+### S38 · Planes y periodo de prueba — `pendiente`
+Depende de: S08
+Planes por tramos de hermanos activos, periodo de prueba configurable, cálculo de la cuota mensual de
+cada entidad y paso automático de `PRUEBA` a `ACTIVA`.
+
+### S39 · Cobro mensual por remesa SEPA — `pendiente`
+Depende de: S38, S30
+Datos de acreedor de Mananta, mandato de cada entidad, generación mensual de la remesa de Mananta
+reutilizando el generador SEPA, registro de cobros y devoluciones.
+
+### S40 · Impago y suspensión — `pendiente`
+Depende de: S39
+Avisos al Administrador, periodo de gracia configurable, paso a `SOLO_LECTURA`, suspensión total por
+decisión del SuperAdmin y reactivación al pagar. Los datos nunca se borran.
+
+## E10 · Donativos
+
+### S41 · Donativos y certificados — `pendiente`
+Depende de: S33
+Módulo activable: donantes (hermanos o terceros, con NIF), donativos, certificado anual en PDF.
+
+### S42 · Modelo 182 — `pendiente`
+Depende de: S41
+Generación del fichero del modelo 182 en el formato de la AEAT vigente, con validaciones previas.
+
+## E11 · Facturación emitida
+
+### S43 · Facturas a terceros con VeriFactu — `pendiente`
+Depende de: S33
+Requiere un análisis previo de la normativa vigente (registro de facturación encadenado, huella,
+código QR, envío a la AEAT). Se divide en *slices* al refinarlo.
+
+## ET · Transversales
+
+### S44 · RGPD — `pendiente` — v1
+Depende de: S15
+Exportación de los datos de un hermano, supresión o anonimización (respetando las obligaciones
+contables), registro de actividades de tratamiento, política de retención y textos legales.
+
+### S45 · Despliegue en VPS — `pendiente` — v1
+Depende de: S04, D-3
+Compose de producción con Nginx y TLS, migraciones en el arranque, copias de seguridad diarias de
+PostgreSQL y MinIO fuera del VPS con restauración probada, monitorización básica y guía de operación.
+
+### S46 · PWA instalable — `pendiente`
+Depende de: S02
+Manifest, iconos, service worker (sin cachear datos personales) e instalación en la pantalla de inicio.
+
+### S47 · Suscripción iCal — `pendiente`
+Depende de: S22
+URL personal secreta y revocable con los eventos visibles para el hermano.
+
+### S48 · Preparación para AWS — `pendiente`
+Depende de: S45
+Infraestructura como código (Terraform o CDK) para ECR, ECS, RDS, S3, ALB y WAF, y guía de migración
+desde el VPS.

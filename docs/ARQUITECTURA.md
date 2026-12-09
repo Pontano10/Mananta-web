@@ -1,0 +1,166 @@
+# Mananta web — Arquitectura
+
+## 1. Vista general
+
+```
+ Navegador (Angular, PWA)
+        │  cookie de sesión HttpOnly + CSRF   (mismo origen)
+        ▼
+ ┌──────────────────────────────┐     OIDC (código + PKCE)     ┌──────────────────────────┐
+ │ mananta-backend (Spring Boot)│ ───────────────────────────► │ auth-server (Pontano10)  │
+ │  · BFF: login, sesión        │ ◄─────────────────────────── │  identidad, MFA,         │
+ │  · API REST /api/**          │   API de máquina (invitar,   │  recuperación, invitación│
+ │  · reglas de negocio         │   bloquear) y webhooks       └──────────────────────────┘
+ └─────┬──────────┬─────────┬───┘
+       │          │         │ SMTP (sendmail)
+       ▼          ▼         ▼
+  PostgreSQL 18  MinIO/S3  Buzón común de Mananta
+  (datos, sesión, (ficheros)
+   outbox)
+```
+
+- **Un único backend** sirve el BFF y la API. El frontend se sirve desde el mismo origen (Nginx delante
+  en producción), así la cookie de sesión es `SameSite=Lax`, `HttpOnly` y `Secure`, sin CORS.
+- **Sin estado en memoria:** la sesión vive en PostgreSQL (Spring Session JDBC). Se pueden levantar
+  varias instancias detrás de un balanceador.
+
+## 2. Repositorio
+
+```
+mananta-web/
+├── backend/                 Spring Boot 4.1.x, Java 25, Maven Wrapper
+│   └── src/main/java/es/mananta/
+│       ├── comun/           seguridad, contexto de entidad, auditoría, cifrado, errores, outbox
+│       ├── plataforma/      SuperAdmin: entidades, planes, estados
+│       ├── entidad/         configuración de la entidad, terminología por tipo
+│       ├── acceso/          usuarios, membresías, perfiles, matriz de permisos, invitaciones
+│       ├── censo/           hermanos, altas/bajas, pagador, mandatos, importación
+│       ├── tablon/  calendario/  documentos/  secretaria/
+│       ├── tesoreria/       cuotas, recibos, cobros, remesas SEPA, devoluciones, ingresos/gastos, proveedores
+│       ├── reservas/  suscripcion/  donativos/  facturacion/
+├── frontend/                Angular 22, PWA
+├── deploy/
+│   ├── dev/compose.yaml     PostgreSQL 18, MinIO, Mailpit, auth-server
+│   └── vps/compose.yaml     producción en VPS
+├── config/auth-server/      configuración importable de la aplicación MANANTA en auth-server
+└── docs/
+```
+
+El paquete raíz `es.mananta` es provisional (ver `docs/plan/decisiones-por-defecto.md`).
+
+## 3. Identidad con auth-server (ADR-0001, ADR-0002)
+
+- En auth-server existe la **aplicación `MANANTA`** con:
+  - un **cliente web confidencial** (`mananta-web`): código de autorización + PKCE, `openid profile
+    email offline_access`, redirección exacta, Back-Channel Logout hacia Mananta;
+  - un **cliente de máquina** (`mananta-maquina`): `client_credentials` con `users.read`,
+    `users.invite`, `users.block`, `users.sessions.revoke`;
+  - los roles `superadmin` (SuperAdmin de Mananta, asignado a mano en auth-server) y `hermano`
+    (acceso genérico a la aplicación, se da por invitación);
+  - el webhook de eventos de usuario (`user.blocked`, `user.unblocked`, `user.deleted`,
+    `user.email_changed`) apuntando a `/api/integracion/auth/eventos` (firmado).
+- **auth-server solo gestiona la identidad** (cuenta, contraseña, MFA, recuperación, invitación).
+  **Mananta gestiona a qué entidades pertenece cada persona y sus perfiles en cada una.** Motivos:
+  respuesta 6 de PREGUNTAS.md; los roles de auth-server valen en todas las entidades a la vez; y
+  auth-server limita a 200 los grupos por aplicación (`MachineAdminService.MAX_GROUPS_PER_APP`), un
+  techo que Mananta podría superar.
+- **Librerías:** `es.construk.security:auth-rs-lib` (validación de tokens, `MachineAdminClient`) y
+  `es.construk.sendmail:sendmail-spring-boot4-starter`, desde Maven Central. Si los repositorios de
+  `Pontano10` se separan de los publicados, se publicarán desde allí (GitHub Packages) cambiando solo
+  la versión y el repositorio en el POM.
+
+### Flujo de acceso de una persona
+
+1. El Administrador marca en el censo «dar acceso» a un hermano con correo y elige sus perfiles.
+2. Mananta guarda un **acceso pendiente** (entidad, ficha de hermano, perfiles, correo) y llama a
+   `POST /provision/apps/MANANTA/invitations` con `role=hermano` y `allowExisting=true`.
+3. La persona acepta la invitación en auth-server (crea su cuenta o acepta con la que ya tenía).
+4. En su primer login en Mananta, el BFF recibe `sub` y el `email` verificado; Mananta vincula el
+   `sub` a los accesos pendientes con ese correo y crea las **membresías**.
+5. Si la persona tiene varias entidades, Mananta le muestra el **selector de entidad**; el cambio de
+   entidad no requiere volver a entrar.
+
+### Entidad activa
+
+- Se guarda en la **sesión del servidor**, tras comprobar que existe una membresía activa del usuario
+  en esa entidad y que la entidad no está `SUSPENDIDA`.
+- Cada petición reconstruye el `ContextoEntidad` (entidad, usuario, permisos efectivos) desde la
+  sesión. Ningún endpoint acepta `entidadId` del navegador para decidir qué datos ve.
+
+## 4. Multientidad en datos (ADR-0003)
+
+- Toda tabla de negocio tiene `entidad_id UUID NOT NULL` con clave foránea e índice compuesto
+  `(entidad_id, …)`.
+- Las entidades JPA de negocio extienden `EntidadScoped`. Un **filtro de Hibernate** activado en cada
+  petición añade `entidad_id = :activa` a todas las consultas, y un listener rellena y verifica
+  `entidad_id` al insertar o actualizar (si no coincide, error y auditoría).
+- Las consultas nativas solo se permiten en repositorios marcados y revisados, con prueba de acceso
+  cruzado propia.
+- **Pruebas de acceso cruzado** reutilizables: para cada recurso, un usuario de la entidad A intenta
+  leer, listar, modificar y borrar datos de B por ID; la respuesta debe ser `404` (no revelar que
+  existe).
+- Prueba de arquitectura (ArchUnit): toda `@Entity` de los paquetes de negocio extiende
+  `EntidadScoped` o está en la lista blanca de tablas de plataforma.
+
+## 5. Permisos (ADR-0004)
+
+```
+perfil (id, entidad_id, codigo, nombre, tipo: BASE | CARGO | PERSONALIZADO, editable)
+permiso_perfil (perfil_id, modulo, nivel: NINGUNO | VER | EDITAR)
+membresia (id, entidad_id, usuario_id, hermano_id?, estado, desde, hasta)
+membresia_perfil (membresia_id, perfil_id)
+```
+
+- Permiso efectivo de un módulo = máximo nivel entre los perfiles de la membresía.
+- **Administrador:** siempre `EDITAR` en Configuración y Accesos; el resto según su matriz.
+- **Hermano:** acceso al portal; solo ve lo suyo y lo publicado para él.
+- Backend: `@RequierePermiso(modulo = TESORERIA, nivel = EDITAR)` en cada endpoint; `@SoloSuperAdmin`
+  para la plataforma. Frontend: menú y botones según los permisos que devuelve `GET /api/yo`.
+
+## 6. Ficheros, correo y tareas
+
+- **Ficheros:** interfaz `Almacen` con implementación S3 (MinIO en el VPS, S3 en AWS). Claves
+  `entidades/{entidadId}/{modulo}/{uuid}`; nunca el nombre original en la clave. Límite de tamaño y
+  lista de tipos permitidos por módulo. Descarga siempre a través del backend (comprueba permisos) o
+  con URL prefirmada de vida corta.
+- **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
+  registro de cada acceso.
+- **Correo:** sendmail con plantillas HTML y texto, remitente `"<Entidad> vía Mananta" <no-reply@…>`
+  y `Reply-To` de la entidad. Envío mediante **outbox** en BD con reintentos; los envíos masivos se
+  hacen por lotes.
+- **Tareas programadas** (recibos, avisos de impago, caducidades): con bloqueo en BD (ShedLock) para
+  que solo una instancia las ejecute.
+
+## 7. Seguridad transversal
+
+- Cifrado en columna AES-256-GCM para DNI, IBAN, teléfono y dirección, con clave de entorno y versión
+  de clave para rotar. Para buscar por DNI se guarda además un HMAC del DNI normalizado.
+- Auditoría: tabla `auditoria` (cuándo, quién, entidad, acción, recurso, resultado, IP), sin valores
+  de datos personales. Accesos del SuperAdmin a datos de una entidad, siempre auditados.
+- CSRF con cookie `XSRF-TOKEN` (soporte nativo de Angular), cabeceras de seguridad (CSP estricta,
+  HSTS), límites de frecuencia en endpoints sensibles.
+- Validación con Jakarta Validation en la API y en el formulario; el backend nunca confía en el
+  frontend.
+
+## 8. Despliegue
+
+**Fase 1 — VPS con Docker Compose:** Nginx (TLS y estáticos del frontend) → `mananta-backend`
+(1..n réplicas) → PostgreSQL 18 + MinIO; auth-server y su PostgreSQL en el mismo VPS o en otro.
+Copias de seguridad diarias de PostgreSQL y MinIO fuera del VPS, con restauración probada.
+
+**Fase 2 — AWS (cuando crezca):** ECR (imágenes) → ECS Fargate (backend, auth-server) detrás de ALB
+con WAF; RDS PostgreSQL; S3 para ficheros; SES o el mismo SMTP para correo; Secrets Manager para
+secretos. Como la configuración es por variables de entorno y el almacenamiento es S3, el código no
+cambia.
+
+## 9. Tesorería: notas de diseño
+
+- **Recibo:** `(entidad_id, hermano_id, pagador_id, concepto, periodo, importe, estado, remesa_id)`;
+  clave única `(entidad_id, hermano_id, concepto_id, periodo)` para que regenerar no duplique.
+- **Remesa SEPA:** agrupa los recibos por pagador y mandato → un adeudo por pagador. XML pain.008
+  validado contra el XSD antes de entregarlo; la secuencia FRST/RCUR sale del historial del mandato.
+- **Libro:** `movimiento (entidad_id, fecha, tipo, categoria, importe, cuenta, origen)`. Los cobros de
+  recibos, las facturas de proveedores y las reservas con coste generan movimientos. Para pasar a
+  partida doble más adelante, cada movimiento podrá descomponerse en apuntes sin cambiar su origen.
+- **Ejercicio:** según la fecha de inicio configurada en la entidad; cerrado → movimientos
+  inmutables.
