@@ -59,8 +59,22 @@ leer() { grep -E "^$1=" .env | tail -n1 | cut -d= -f2- || true; }
 AUTH_PORT="$(leer AUTH_PORT)"; AUTH_PORT="${AUTH_PORT:-9000}"
 
 # 3. Arranque. auth-server se compila la primera vez (varios minutos).
+# Docker Hub y Maven Central limitan las descargas anónimas (HTTP 429): se reintenta con espera.
+reintentar() { # reintentar descripción comando...
+  local desc="$1"; shift
+  for intento in 1 2 3 4; do
+    "$@" && return 0
+    [ "$intento" -lt 4 ] || break
+    echo "Falló $desc (intento $intento de 4); se reintenta en $((intento * 30)) s..." >&2
+    sleep $((intento * 30))
+  done
+  error "$desc ha fallado 4 veces. Si es un 429, espera unos minutos o usa 'docker login'."
+}
+echo "Descargando imágenes y compilando auth-server..."
+reintentar "la descarga de imágenes" "${COMPOSE[@]}" pull --quiet --ignore-buildable
+reintentar "la compilación de auth-server" "${COMPOSE[@]}" build
 echo "Levantando contenedores..."
-"${COMPOSE[@]}" up -d --build --remove-orphans
+"${COMPOSE[@]}" up -d --remove-orphans
 
 # 4. Espera activa: siembra, bucket y auth-server respondiendo.
 esperar() { # esperar descripción segundos comando...

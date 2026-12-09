@@ -54,8 +54,23 @@ Asegurar 'MANANTA_AUTH_MAQUINA_SECRET' (Leer 'DEV_CLIENT_SECRET')
 $AuthPort = if (Leer 'AUTH_PORT') { Leer 'AUTH_PORT' } else { '9000' }
 
 # 3. Arranque. auth-server se compila la primera vez (varios minutos).
+# Docker Hub y Maven Central limitan las descargas anónimas (HTTP 429): se reintenta con espera.
+function Reintentar([string]$Desc, [string[]]$Argumentos) {
+  for ($intento = 1; $intento -le 4; $intento++) {
+    docker @Compose @Argumentos
+    if ($LASTEXITCODE -eq 0) { return }
+    if ($intento -lt 4) {
+      Write-Warning "Falló $Desc (intento $intento de 4); se reintenta en $($intento * 30) s..."
+      Start-Sleep -Seconds ($intento * 30)
+    }
+  }
+  throw "$Desc ha fallado 4 veces. Si es un 429, espera unos minutos o usa 'docker login'."
+}
+Write-Host 'Descargando imágenes y compilando auth-server...'
+Reintentar 'la descarga de imágenes' @('pull', '--quiet', '--ignore-buildable')
+Reintentar 'la compilación de auth-server' @('build')
 Write-Host 'Levantando contenedores...'
-docker @Compose up -d --build --remove-orphans
+docker @Compose up -d --remove-orphans
 if ($LASTEXITCODE -ne 0) { throw 'docker compose up ha fallado.' }
 
 # 4. Espera activa.
