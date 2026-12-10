@@ -34,6 +34,17 @@
     "titulo": "Plataforma",
     "proximamente": "Aquí estará la administración de entidades, planes y cobros."
   },
+  "entidad": {
+    "elegir_titulo": "Elige tu entidad",
+    "elegir_texto": "Perteneces a varias entidades. Elige con cuál quieres trabajar; podrás cambiar cuando quieras con «Cambiar de entidad», arriba.",
+    "sin_entidades": "Todavía no perteneces a ninguna entidad. Si crees que es un error, habla con la persona que administra tu corporación o cofradía.",
+    "activa": "Entidad actual",
+    "cambiando": "Cambiando de entidad…",
+    "tipo": {
+      "CORPORACION": "Corporación bíblica",
+      "COFRADIA": "Cofradía"
+    }
+  },
   "estado": {
     "cargando": "Cargando…",
     "vacio": "No hay nada que mostrar todavía.",
@@ -52,6 +63,8 @@
     "sin_conexion": "No hay conexión con el servidor. Comprueba tu conexión a internet.",
     "no_autenticado": "Tu sesión ha terminado. Vuelve a entrar.",
     "sin_permiso": "No tienes permiso para hacer esto.",
+    "entidad_suspendida": "Esta entidad está suspendida y no se puede usar. Elige otra o habla con Mananta.",
+    "sin_entidad_activa": "Elige primero con qué entidad quieres trabajar.",
     "no_encontrado": "Lo que buscas ya no existe.",
     "metodo_no_permitido": "Esta acción no está disponible.",
     "peticion_invalida": "La petición no es válida.",

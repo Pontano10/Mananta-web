@@ -1,19 +1,22 @@
-import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { Navegador } from '../navegacion/navegador';
+import { SesionService } from '../sesion/sesion.service';
+import { SIN_REDIRECCION_401 } from './contexto';
 import { aErrorApi } from './error-api';
 
-/**
- * Marca una petición cuyo 401 no debe llevar al login (p. ej. comprobar si hay sesión al arrancar:
- * sin sesión, la página pública se muestra igual).
- */
-export const SIN_REDIRECCION_401 = new HttpContextToken<boolean>(() => false);
+export { SIN_REDIRECCION_401 } from './contexto';
 
 /** Una dirección relativa del mismo origen (`/api/...`), nunca otro dominio. */
 function esMismoOrigen(url: string): boolean {
   return url.startsWith('/') && !url.startsWith('//');
+}
+
+/** El cambio de entidad gestiona sus propios errores en la pantalla que lo pide. */
+function esCambioDeEntidad(url: string): boolean {
+  return url === '/api/yo/entidad-activa';
 }
 
 /**
@@ -24,22 +27,30 @@ function esMismoOrigen(url: string): boolean {
 export const credencialesInterceptor: HttpInterceptorFn = (peticion, siguiente) =>
   siguiente(esMismoOrigen(peticion.url) ? peticion.clone({ withCredentials: true }) : peticion);
 
+/** Errores que significan que la entidad activa ya no sirve: hay que elegir otra (S05). */
+const SIN_ENTIDAD_VALIDA = new Set(['entidad_suspendida', 'sin_entidad_activa']);
+
 /**
- * Errores comunes: 401 lleva al login, 403 a «sin permiso». Todos los errores siguen su camino
- * como {@link ErrorApi}, con una clave de traducción para mostrarlos.
+ * Errores comunes: 401 lleva al login; una entidad suspendida o sin elegir, a elegir entidad (tras
+ * recargar la sesión); otro 403, a «sin permiso». Todos los errores siguen su camino como
+ * {@link ErrorApi}, con una clave de traducción para mostrarlos.
  */
 export const erroresInterceptor: HttpInterceptorFn = (peticion, siguiente) => {
   const navegador = inject(Navegador);
   const router = inject(Router);
+  const sesion = inject(SesionService);
   return siguiente(peticion).pipe(
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse)) return throwError(() => error);
+      const errorApi = aErrorApi(error);
       if (error.status === 401 && !peticion.context.get(SIN_REDIRECCION_401)) {
         navegador.irALogin();
-      } else if (error.status === 403) {
+      } else if (SIN_ENTIDAD_VALIDA.has(errorApi.codigo) && !esCambioDeEntidad(peticion.url)) {
+        void sesion.recargar().then(() => router.navigateByUrl('/elegir-entidad'));
+      } else if (error.status === 403 && !esCambioDeEntidad(peticion.url)) {
         void router.navigateByUrl('/sin-permiso');
       }
-      return throwError(() => aErrorApi(error));
+      return throwError(() => errorApi);
     }),
   );
 };

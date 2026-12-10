@@ -30,10 +30,41 @@
     <span class="hueco"></span>
 
     @if (sesion.yo(); as yo) {
-      <!-- Selector de entidad: se activa en S05 (núcleo multientidad). -->
-      <button mat-stroked-button type="button" class="selector-entidad" disabled>
-        {{ 'layout.cambiar_entidad' | translate }}
-      </button>
+      @if (sesion.entidades().length > 1) {
+        <button
+          mat-stroked-button
+          type="button"
+          class="selector-entidad"
+          [matMenuTriggerFor]="menuEntidades"
+        >
+          {{ 'layout.cambiar_entidad' | translate }}
+        </button>
+        <mat-menu #menuEntidades="matMenu" xPosition="before">
+          @for (entidad of sesion.entidades(); track entidad.id) {
+            @let activa = entidad.id === sesion.entidadActiva()?.id;
+            <button
+              mat-menu-item
+              type="button"
+              class="opcion-entidad"
+              [attr.aria-current]="activa ? 'true' : null"
+              (click)="cambiarEntidad(entidad.id)"
+            >
+              <span>{{ entidad.nombre }}</span>
+              @if (activa) {
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
+                </svg>
+              }
+            </button>
+          }
+        </mat-menu>
+      }
       <button
         mat-button
         type="button"
@@ -50,6 +81,11 @@
         <span class="nombre-usuario">{{ yo.usuario.nombre }}</span>
       </button>
       <mat-menu #menuUsuario="matMenu" xPosition="before">
+        @if (sesion.entidades().length > 1) {
+          <a mat-menu-item class="cambiar-entidad-movil" routerLink="/elegir-entidad">
+            {{ 'layout.cambiar_entidad' | translate }}
+          </a>
+        }
         <button mat-menu-item type="button" class="salir" (click)="salir()">
           {{ 'layout.salir' | translate }}
         </button>

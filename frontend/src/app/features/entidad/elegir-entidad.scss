@@ -1,0 +1,43 @@
+.entidades {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+}
+
+.entidad {
+  width: 100%;
+  min-height: 64px;
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+}
+
+.entidad ::ng-deep .mdc-button__label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 0;
+}
+
+.nombre {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.tipo,
+.activa {
+  font-size: 0.875rem;
+}
+
+.activa {
+  font-weight: 600;
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}

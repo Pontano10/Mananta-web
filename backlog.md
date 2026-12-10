@@ -67,7 +67,7 @@ Back-Channel Logout. Tabla `usuario` vinculada por `sub`.
 **Hecho cuando:** login y logout de extremo a extremo en local; pruebas de CSRF, sesión caducada y
 `sub` desconocido; ningún token llega al navegador.
 
-### S05 · Núcleo multientidad — `pendiente` — ficha ✔
+### S05 · Núcleo multientidad — `hecho` — ficha ✔
 Depende de: S04
 Tablas `entidad`, `membresia`; `EntidadScoped`, filtro Hibernate, listener de verificación de
 `entidad_id`, `ContextoEntidad` desde la sesión, selector y cambio de entidad, kit reutilizable de

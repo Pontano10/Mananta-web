@@ -31,6 +31,11 @@ public class UsuarioService {
         return usuarios.findBySub(sub);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<Usuario> buscar(UUID id) {
+        return usuarios.findById(id);
+    }
+
     private static String recortar(String valor, int maximo) {
         if (valor == null || valor.isBlank()) {
             return null;

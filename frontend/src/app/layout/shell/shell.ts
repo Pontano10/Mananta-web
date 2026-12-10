@@ -43,6 +43,7 @@ export const CONSULTA_MOVIL = '(max-width: 959.98px)';
 })
 export class Shell {
   protected readonly sesion = inject(SesionService);
+  private readonly router = inject(Router);
   protected readonly urlLogin = URL_LOGIN;
   private readonly menu = viewChild.required<MatSidenav>('menu');
   private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
@@ -68,13 +69,25 @@ export class Shell {
   constructor() {
     // Tras cada navegación (no en la carga inicial), el foco va al contenido nuevo: así un lector
     // de pantalla anuncia la página y el teclado no se queda en el menú.
-    inject(Router)
-      .events.pipe(
+    this.router.events
+      .pipe(
         filter((e) => e instanceof NavigationEnd),
         skip(1),
         takeUntilDestroyed(inject(DestroyRef)),
       )
       .subscribe(() => this.contenido().nativeElement.focus());
+  }
+
+  /**
+   * Cambia de entidad y vuelve al inicio, para no dejar en pantalla datos de la anterior. Si falla
+   * (p. ej. la entidad se ha suspendido), lleva a elegir entidad, que muestra la lista al día.
+   */
+  protected cambiarEntidad(entidadId: string): void {
+    if (entidadId === this.sesion.entidadActiva()?.id) return;
+    this.sesion
+      .cambiarEntidad(entidadId)
+      .then(() => this.router.navigateByUrl('/'))
+      .catch(() => this.sesion.recargar().then(() => this.router.navigateByUrl('/elegir-entidad')));
   }
 
   /** Cierra la sesión; si falla (p. ej. sin conexión), la persona sigue dentro y lo puede repetir. */

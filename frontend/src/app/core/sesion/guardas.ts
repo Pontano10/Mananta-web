@@ -16,6 +16,17 @@ export const sesionGuard: CanActivateFn = async () => {
   return false;
 };
 
+/**
+ * Con varias entidades y ninguna activa, lleva a elegir una antes de seguir (S05). No bloquea a quien
+ * no tiene sesión: la página de inicio es pública.
+ */
+export const entidadElegidaGuard: CanActivateFn = async () => {
+  const sesion = inject(SesionService);
+  const router = inject(Router);
+  await sesion.asegurarCargada();
+  return sesion.debeElegirEntidad() ? router.parseUrl('/elegir-entidad') : true;
+};
+
 /** Exige un permiso de la matriz (`MODULO:VER|EDITAR`). Se conecta a rutas reales en S14. */
 export function permisoGuard(permiso: string): CanActivateFn {
   return async () => {

@@ -1,4 +1,4 @@
-package es.mananta.acceso;
+package es.mananta;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -15,7 +15,6 @@ import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import es.mananta.ServidorOidcSimulado;
 import es.mananta.ServidorOidcSimulado.Persona;
 import jakarta.servlet.http.Cookie;
 
@@ -23,9 +22,9 @@ import jakarta.servlet.http.Cookie;
  * Un navegador de prueba sobre MockMvc: guarda las cookies que fija el backend y las envía en las
  * peticiones siguientes, y sabe recorrer el login con el auth-server simulado.
  */
-final class Navegador {
+public final class Navegador {
 
-    static final String COOKIE_SESION = "MANANTA_SESION";
+    public static final String COOKIE_SESION = "MANANTA_SESION";
 
     private final MockMvc mvc;
     private final ServidorOidcSimulado auth;
@@ -33,12 +32,12 @@ final class Navegador {
     /** Cabeceras {@code Set-Cookie} de la última respuesta. */
     private String[] ultimasCookies = new String[0];
 
-    Navegador(MockMvc mvc, ServidorOidcSimulado auth) {
+    public Navegador(MockMvc mvc, ServidorOidcSimulado auth) {
         this.mvc = mvc;
         this.auth = auth;
     }
 
-    MvcResult hacer(MockHttpServletRequestBuilder peticion) throws Exception {
+    public MvcResult hacer(MockHttpServletRequestBuilder peticion) throws Exception {
         cookies.forEach((nombre, valor) -> peticion.cookie(new Cookie(nombre, valor)));
         MvcResult resultado = mvc.perform((RequestBuilder) peticion).andReturn();
         guardarCookies(resultado.getResponse());
@@ -46,12 +45,12 @@ final class Navegador {
     }
 
     /** Recorre el login completo y devuelve la respuesta del callback. */
-    MvcResult entrar(Persona persona) throws Exception {
+    public MvcResult entrar(Persona persona) throws Exception {
         return completar(iniciar(), persona);
     }
 
     /** Primer paso: pide el login al BFF y devuelve los parámetros con los que redirige a auth-server. */
-    Map<String, String> iniciar() throws Exception {
+    public Map<String, String> iniciar() throws Exception {
         MvcResult inicio = hacer(get("/oauth2/authorization/auth"));
         assertThat(inicio.getResponse().getStatus()).isEqualTo(302);
         String destino = inicio.getResponse().getRedirectedUrl();
@@ -68,20 +67,31 @@ final class Navegador {
     }
 
     /** Segundo paso: la persona entra en auth-server y vuelve al callback con el código. */
-    MvcResult completar(Map<String, String> parametros, Persona persona) throws Exception {
+    public MvcResult completar(Map<String, String> parametros, Persona persona) throws Exception {
         String codigo = auth.autorizar(persona, parametros.get("nonce"), parametros.get("code_challenge"));
         return hacer(get("/login/oauth2/code/auth").param("code", codigo).param("state", parametros.get("state")));
     }
 
-    String cookie(String nombre) {
+    /**
+     * Hace una petición con el token CSRF, como Angular (cabecera {@code X-XSRF-TOKEN}). Si todavía no
+     * hay cookie {@code XSRF-TOKEN}, la pide antes con {@code GET /api/yo}.
+     */
+    public MvcResult hacerConCsrf(MockHttpServletRequestBuilder peticion) throws Exception {
+        if (cookie("XSRF-TOKEN") == null) {
+            hacer(get("/api/yo"));
+        }
+        return hacer(peticion.header("X-XSRF-TOKEN", cookie("XSRF-TOKEN")));
+    }
+
+    public String cookie(String nombre) {
         return cookies.get(nombre);
     }
 
-    void olvidarCookie(String nombre) {
+    public void olvidarCookie(String nombre) {
         cookies.remove(nombre);
     }
 
-    String[] ultimasCookies() {
+    public String[] ultimasCookies() {
         return ultimasCookies;
     }
 

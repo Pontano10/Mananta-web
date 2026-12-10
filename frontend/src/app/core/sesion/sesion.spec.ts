@@ -12,7 +12,7 @@ import {
 } from '@angular/router';
 import { erroresInterceptor } from '../api/interceptores';
 import { Navegador } from '../navegacion/navegador';
-import { permisoGuard, sesionGuard, superAdminGuard } from './guardas';
+import { entidadElegidaGuard, permisoGuard, sesionGuard, superAdminGuard } from './guardas';
 import { SesionService } from './sesion.service';
 import { SiPermiso } from './si-permiso';
 import { Yo, cumplePermiso } from './yo';
@@ -21,7 +21,19 @@ const HERMANO: Yo = {
   usuario: { id: 'u1', nombre: 'Ana', correo: 'ana@example.test' },
   superAdmin: false,
   entidadActiva: { id: 'e1', nombre: 'Corporación Los Apóstoles', tipo: 'CORPORACION' },
+  entidades: [{ id: 'e1', nombre: 'Corporación Los Apóstoles', tipo: 'CORPORACION' }],
   permisos: ['CENSO:VER', 'TESORERIA:EDITAR'],
+};
+
+/** Pertenece a dos entidades y aún no ha elegido. */
+const DE_DOS: Yo = {
+  ...HERMANO,
+  entidadActiva: null,
+  entidades: [
+    { id: 'e1', nombre: 'Corporación Los Apóstoles', tipo: 'CORPORACION' },
+    { id: 'e2', nombre: 'Cofradía del Silencio', tipo: 'COFRADIA' },
+  ],
+  permisos: [],
 };
 
 describe('cumplePermiso', () => {
@@ -160,6 +172,73 @@ describe('SesionService y guardas', () => {
     responderYo(null);
     expect(await ejecutar(permisoGuard('TESORERIA:VER'))).toBe(false);
     expect(navegador.irALogin).toHaveBeenCalledOnce();
+  });
+
+  it('con varias entidades y ninguna activa hay que elegir; con una o ninguna, no', async () => {
+    const carga = sesion.asegurarCargada();
+    responderYo(DE_DOS);
+    await carga;
+    expect(sesion.debeElegirEntidad()).toBe(true);
+    expect(sesion.entidades()).toHaveLength(2);
+
+    void sesion.recargar();
+    responderYo(HERMANO);
+    await sesion.asegurarCargada();
+    expect(sesion.debeElegirEntidad()).toBe(false);
+
+    void sesion.recargar();
+    responderYo({ ...HERMANO, entidadActiva: null, entidades: [] });
+    await sesion.asegurarCargada();
+    expect(sesion.debeElegirEntidad()).toBe(false);
+  });
+
+  it('cambiarEntidad hace PUT con el id y adopta el Yo que devuelve el backend', async () => {
+    const carga = sesion.asegurarCargada();
+    responderYo(DE_DOS);
+    await carga;
+
+    const cambio = sesion.cambiarEntidad('e2');
+    const peticion = backend.expectOne('/api/yo/entidad-activa');
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({ entidadId: 'e2' });
+    peticion.flush({ ...DE_DOS, entidadActiva: DE_DOS.entidades[1] });
+    await cambio;
+
+    expect(sesion.entidadActiva()?.nombre).toBe('Cofradía del Silencio');
+    expect(sesion.debeElegirEntidad()).toBe(false);
+    // No vuelve a pedir /api/yo: ya tiene la sesión al día.
+    await sesion.asegurarCargada();
+  });
+
+  it('si el cambio de entidad falla, la entidad activa no cambia', async () => {
+    const carga = sesion.asegurarCargada();
+    responderYo(HERMANO);
+    await carga;
+
+    const cambio = sesion.cambiarEntidad('otra');
+    backend
+      .expectOne('/api/yo/entidad-activa')
+      .flush({ error: 'no_encontrado' }, { status: 404, statusText: 'Not Found' });
+
+    await expect(cambio).rejects.toMatchObject({ codigo: 'no_encontrado' });
+    expect(sesion.entidadActiva()?.id).toBe('e1');
+  });
+
+  it('entidadElegidaGuard lleva a elegir entidad solo si hace falta', async () => {
+    const sinElegir = ejecutar(entidadElegidaGuard);
+    responderYo(DE_DOS);
+    expect(TestBed.inject(Router).serializeUrl((await sinElegir) as UrlTree)).toBe(
+      '/elegir-entidad',
+    );
+
+    void sesion.recargar();
+    responderYo(HERMANO);
+    expect(await ejecutar(entidadElegidaGuard)).toBe(true);
+
+    void sesion.recargar();
+    responderYo(null);
+    expect(await ejecutar(entidadElegidaGuard)).toBe(true);
+    expect(navegador.irALogin).not.toHaveBeenCalled();
   });
 
   it('superAdminGuard solo deja pasar al SuperAdmin', async () => {

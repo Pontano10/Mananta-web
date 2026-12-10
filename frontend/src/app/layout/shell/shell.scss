@@ -66,9 +66,13 @@
 }
 
 .selector-entidad {
-  --mat-button-outlined-disabled-label-text-color: var(--color-sobre-primario);
-  --mat-button-outlined-disabled-outline-color: var(--color-sobre-primario);
-  opacity: 0.85;
+  --mat-button-outlined-label-text-color: var(--color-sobre-primario);
+  --mat-button-outlined-outline-color: var(--color-sobre-primario);
+}
+
+// En pantallas anchas el cambio de entidad está en la barra; en móvil, en el menú de usuario.
+.cambiar-entidad-movil {
+  display: none;
 }
 
 .usuario {
@@ -118,5 +122,9 @@
 
   .usuario svg {
     margin-inline-end: 0;
+  }
+
+  .cambiar-entidad-movil {
+    display: flex;
   }
 }

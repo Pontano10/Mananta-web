@@ -32,6 +32,10 @@ const YO: Yo = {
   usuario: { id: 'u1', nombre: 'Ana', correo: 'ana@example.test' },
   superAdmin: false,
   entidadActiva: { id: 'e1', nombre: 'Cofradía del Silencio', tipo: 'COFRADIA' },
+  entidades: [
+    { id: 'e1', nombre: 'Cofradía del Silencio', tipo: 'COFRADIA' },
+    { id: 'e2', nombre: 'Corporación Los Romanos', tipo: 'CORPORACION' },
+  ],
   permisos: [],
 };
 
@@ -92,6 +96,66 @@ describe('Shell', () => {
     expect(barra).toContain('Cambiar de entidad');
     expect(barra).toContain('Ana');
     expect(barra).not.toContain('Iniciar sesión');
+  });
+
+  it('con una sola entidad no muestra el selector de entidad', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    await cargarSesion({ ...YO, entidades: [YO.entidadActiva!] });
+    await fixture.whenStable();
+    expect(textoBarra(fixture.nativeElement)).not.toContain('Cambiar de entidad');
+  });
+
+  it('el selector lista las entidades, marca la actual y cambia a otra', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    await cargarSesion(YO);
+    await fixture.whenStable();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    fixture.nativeElement.querySelector('header button.selector-entidad').click();
+    await fixture.whenStable();
+    const opciones = [
+      ...document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-panel button.opcion-entidad'),
+    ];
+    expect(opciones.map((o) => o.textContent?.trim())).toEqual([
+      'Cofradía del Silencio',
+      'Corporación Los Romanos',
+    ]);
+    expect(opciones[0].getAttribute('aria-current')).toBe('true');
+    expect(opciones[1].getAttribute('aria-current')).toBeNull();
+
+    opciones[1].click();
+    const peticion = TestBed.inject(HttpTestingController).expectOne('/api/yo/entidad-activa');
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({ entidadId: 'e2' });
+    peticion.flush({ ...YO, entidadActiva: YO.entidades[1] });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.marca')?.textContent).toContain(
+      'Corporación Los Romanos',
+    );
+    expect(navegar).toHaveBeenCalledWith('/');
+  });
+
+  it('si el cambio de entidad falla, recarga la sesión y lleva a elegir entidad', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    await cargarSesion(YO);
+    await fixture.whenStable();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const backend = TestBed.inject(HttpTestingController);
+
+    fixture.nativeElement.querySelector('header button.selector-entidad').click();
+    await fixture.whenStable();
+    document
+      .querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-panel button.opcion-entidad')[1]
+      .click();
+    backend
+      .expectOne('/api/yo/entidad-activa')
+      .flush({ error: 'entidad_suspendida' }, { status: 403, statusText: 'Forbidden' });
+    await fixture.whenStable();
+    backend.expectOne('/api/yo').flush({ ...YO, entidades: [YO.entidadActiva!] });
+    await fixture.whenStable();
+
+    await vi.waitFor(() => expect(navegar).toHaveBeenCalledWith('/elegir-entidad'));
   });
 
   it('el menú de usuario ofrece «Salir», que cierra la sesión en el BFF', async () => {

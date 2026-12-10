@@ -1,0 +1,38 @@
+<h1>{{ 'entidad.elegir_titulo' | translate }}</h1>
+
+@if (error(); as clave) {
+  <p class="error" role="alert">{{ clave | translate }}</p>
+}
+
+@if (sesion.entidades().length === 0) {
+  <p>{{ 'entidad.sin_entidades' | translate }}</p>
+  <p>
+    <a routerLink="/">{{ 'errores.volver_inicio' | translate }}</a>
+  </p>
+} @else {
+  <p>{{ 'entidad.elegir_texto' | translate }}</p>
+  <ul class="entidades">
+    @for (entidad of sesion.entidades(); track entidad.id) {
+      @let activa = entidad.id === sesion.entidadActiva()?.id;
+      <li>
+        <button
+          mat-stroked-button
+          type="button"
+          class="entidad"
+          [disabled]="cambiando() !== null"
+          [attr.aria-current]="activa ? 'true' : null"
+          (click)="elegir(entidad)"
+        >
+          <span class="nombre">{{ entidad.nombre }}</span>
+          <span class="tipo">{{ 'entidad.tipo.' + entidad.tipo | translate }}</span>
+          @if (activa) {
+            <span class="activa">{{ 'entidad.activa' | translate }}</span>
+          }
+        </button>
+      </li>
+    }
+  </ul>
+  @if (cambiando()) {
+    <p role="status">{{ 'entidad.cambiando' | translate }}</p>
+  }
+}
