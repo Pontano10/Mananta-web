@@ -34,7 +34,26 @@
       <button mat-stroked-button type="button" class="selector-entidad" disabled>
         {{ 'layout.cambiar_entidad' | translate }}
       </button>
-      <span class="usuario">{{ yo.usuario.nombre }}</span>
+      <button
+        mat-button
+        type="button"
+        class="usuario"
+        [matMenuTriggerFor]="menuUsuario"
+        [attr.aria-label]="'layout.menu_usuario' | translate: { nombre: yo.usuario.nombre }"
+      >
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+          <path
+            fill="currentColor"
+            d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z"
+          />
+        </svg>
+        <span class="nombre-usuario">{{ yo.usuario.nombre }}</span>
+      </button>
+      <mat-menu #menuUsuario="matMenu" xPosition="before">
+        <button mat-menu-item type="button" class="salir" (click)="salir()">
+          {{ 'layout.salir' | translate }}
+        </button>
+      </mat-menu>
     } @else if (sesion.cargada()) {
       <!-- Enlace normal (no del router): el login lo inicia el BFF con una navegación completa. -->
       <a mat-stroked-button class="iniciar-sesion" [href]="urlLogin">

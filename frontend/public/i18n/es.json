@@ -7,7 +7,9 @@
     "menu": "Menú",
     "menu_principal": "Menú principal",
     "cambiar_entidad": "Cambiar de entidad",
-    "iniciar_sesion": "Iniciar sesión"
+    "iniciar_sesion": "Iniciar sesión",
+    "menu_usuario": "Menú de {{nombre}}",
+    "salir": "Salir"
   },
   "menu": {
     "inicio": "Inicio",

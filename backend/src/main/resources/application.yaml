@@ -19,6 +19,13 @@ spring:
   threads:
     virtual:
       enabled: true
+  # Sesión del BFF en PostgreSQL (ADR-0002): 8 h desde la última petición (deslizante). Las tablas
+  # las crea Flyway (V2), no Spring Session. La cookie se define en comun.seguridad.SesionConfig.
+  session:
+    timeout: 8h
+    jdbc:
+      initialize-schema: never
+      cleanup-cron: "0 */5 * * * *"
 
 server:
   forward-headers-strategy: framework
@@ -43,3 +50,13 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+# Login con auth-server (S04). Sin emisor ni secreto, la aplicación arranca, pero el login falla.
+mananta:
+  sesion:
+    # Cookie MANANTA_SESION solo por HTTPS.
+    cookie-segura: true
+  auth:
+    emisor: ${MANANTA_AUTH_ISSUER:}
+    cliente-id: ${MANANTA_AUTH_CLIENT_ID:mananta-web}
+    cliente-secreto: ${MANANTA_AUTH_CLIENT_SECRET:}

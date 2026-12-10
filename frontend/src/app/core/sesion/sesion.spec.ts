@@ -43,10 +43,11 @@ describe('cumplePermiso', () => {
 describe('SesionService y guardas', () => {
   let backend: HttpTestingController;
   let sesion: SesionService;
-  const navegador = { irALogin: vi.fn() };
+  const navegador = { irALogin: vi.fn(), ir: vi.fn() };
 
   beforeEach(() => {
     navegador.irALogin.mockReset();
+    navegador.ir.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -96,6 +97,37 @@ describe('SesionService y guardas', () => {
     expect(sesion.cargada()).toBe(true);
     expect(sesion.autenticado()).toBe(false);
     expect(navegador.irALogin).not.toHaveBeenCalled();
+  });
+
+  it('salir cierra la sesión en el BFF y va al cierre de auth-server', async () => {
+    const carga = sesion.asegurarCargada();
+    responderYo(HERMANO);
+    await carga;
+
+    const salida = sesion.salir();
+    const peticion = backend.expectOne('/api/salir');
+    expect(peticion.request.method).toBe('POST');
+    peticion.flush({ url: 'https://id.example.test/auth-server/logout?client_id=mananta-web' });
+    await salida;
+
+    expect(sesion.autenticado()).toBe(false);
+    expect(await sesion.asegurarCargada()).toBeNull();
+    expect(navegador.ir).toHaveBeenCalledWith(
+      'https://id.example.test/auth-server/logout?client_id=mananta-web',
+    );
+  });
+
+  it('si el cierre falla, la sesión sigue abierta y no se navega', async () => {
+    const carga = sesion.asegurarCargada();
+    responderYo(HERMANO);
+    await carga;
+
+    const salida = sesion.salir();
+    backend.expectOne('/api/salir').flush(null, { status: 500, statusText: 'Error' });
+
+    await expect(salida).rejects.toBeTruthy();
+    expect(sesion.autenticado()).toBe(true);
+    expect(navegador.ir).not.toHaveBeenCalled();
   });
 
   it('sesionGuard deja pasar con sesión', async () => {

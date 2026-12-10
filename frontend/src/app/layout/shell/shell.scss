@@ -72,7 +72,21 @@
 }
 
 .usuario {
+  --mat-button-text-label-text-color: var(--color-sobre-primario);
   font-size: 0.875rem;
+  min-width: 0;
+  max-width: 14rem;
+
+  svg {
+    flex: none;
+    margin-inline-end: 0.25rem;
+  }
+}
+
+.nombre-usuario {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .contenedor {
@@ -94,9 +108,15 @@
   }
 }
 
+// En móvil no caben el selector ni el nombre: el menú de usuario queda como un icono (con su
+// nombre accesible) para poder salir.
 @media (max-width: 599.98px) {
   .selector-entidad,
-  .usuario {
+  .nombre-usuario {
     display: none;
+  }
+
+  .usuario svg {
+    margin-inline-end: 0;
   }
 }

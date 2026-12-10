@@ -59,7 +59,7 @@ webhook y Back-Channel Logout se configuran en S45 porque exigen HTTPS). Script 
 **Hecho cuando:** un único comando levanta todo; se puede entrar en auth-server con usuarios
 sintéticos; la guía `docs/DESARROLLO.md` explica cómo.
 
-### S04 · Login con auth-server (BFF) — `pendiente` — ficha ✔
+### S04 · Login con auth-server (BFF) — `hecho` — ficha ✔
 Depende de: S01, S02, S03
 Cliente OIDC confidencial (código + PKCE), sesión en PostgreSQL (Spring Session JDBC), cookie
 `HttpOnly`/`Secure`/`SameSite=Lax`, CSRF, `GET /api/yo`, cierre de sesión local y en auth-server,

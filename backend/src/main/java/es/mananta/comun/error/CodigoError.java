@@ -10,6 +10,8 @@ public enum CodigoError {
 
     NO_AUTENTICADO("no_autenticado", HttpStatus.UNAUTHORIZED, "Hay que iniciar sesión."),
     SIN_PERMISO("sin_permiso", HttpStatus.FORBIDDEN, "No tienes permiso para esta acción."),
+    CSRF_INVALIDO("csrf_invalido", HttpStatus.FORBIDDEN,
+            "La comprobación de seguridad ha fallado. Recarga la página e inténtalo de nuevo."),
     NO_ENCONTRADO("no_encontrado", HttpStatus.NOT_FOUND, "El recurso no existe."),
     METODO_NO_PERMITIDO("metodo_no_permitido", HttpStatus.METHOD_NOT_ALLOWED, "Método no permitido."),
     PETICION_INVALIDA("peticion_invalida", HttpStatus.BAD_REQUEST, "La petición no es válida."),

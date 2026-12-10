@@ -14,3 +14,8 @@
 - S03: entorno de desarrollo con un comando (`scripts/dev.sh`): PostgreSQL 18, S3 (SeaweedFS),
   Mailpit y auth-server con la aplicación `MANANTA` sembrada; prueba de humo con login real en la CI;
   guía `docs/DESARROLLO.md`. MinIO se sustituye por SeaweedFS en la documentación.
+- S04: login con auth-server mediante el BFF (código + PKCE, cliente confidencial). Sesión de 8 h en
+  PostgreSQL (Spring Session JDBC) con cookie `MANANTA_SESION` `HttpOnly`/`Secure`/`SameSite=Lax` y
+  rotación al entrar; CSRF con cookie `XSRF-TOKEN`; tabla `usuario` vinculada por `sub`;
+  `GET /api/yo`, `POST /api/salir` (cierra también en auth-server) y receptor de Back-Channel Logout
+  con control de `jti` repetido. En el frontend, menú de usuario con «Salir» (también en móvil).

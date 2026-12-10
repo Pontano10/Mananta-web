@@ -57,6 +57,35 @@ async function barraDeVisitante(page: Page) {
   await login;
 }
 
+/** Con sesión: el menú de usuario ofrece «Salir», que cierra la sesión y va a donde diga el BFF. */
+async function salirDesdeLaBarra(page: Page) {
+  await sesion(page, YO);
+  let peticionSalir: { metodo: string; csrf: string | null } | null = null;
+  await page.route('**/api/salir', (ruta) => {
+    peticionSalir = {
+      metodo: ruta.request().method(),
+      csrf: ruta.request().headers()['x-xsrf-token'] ?? null,
+    };
+    return ruta.fulfill({ json: { url: '/?salida' } });
+  });
+  await page
+    .context()
+    .addCookies([{ name: 'XSRF-TOKEN', value: 'token-de-prueba', url: 'http://127.0.0.1:4300' }]);
+  await page.goto('/');
+  const barra = page.getByRole('banner');
+  const usuario = barra.getByRole('button', { name: 'Menú de Ana Pérez' });
+  await expect(usuario).toBeInViewport({ ratio: 1 });
+  await sinDesplazamientoHorizontal(page);
+  await usuario.click();
+  const salir = page.getByRole('menuitem', { name: 'Salir' });
+  await expect(salir).toBeVisible();
+  await sinErroresAccesibilidad(page);
+
+  await salir.click();
+  await page.waitForURL('**/?salida');
+  expect(peticionSalir).toEqual({ metodo: 'POST', csrf: 'token-de-prueba' });
+}
+
 test.describe('Móvil (360 px)', () => {
   test.use({ viewport: MOVIL });
 
@@ -72,7 +101,7 @@ test.describe('Móvil (360 px)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Inicio' })).toBeVisible();
     await sinDesplazamientoHorizontal(page);
 
-    const boton = page.getByRole('button', { name: 'Menú' });
+    const boton = page.getByRole('button', { name: 'Menú', exact: true });
     await expect(boton).toHaveAttribute('aria-expanded', 'false');
     const menu = page.getByRole('navigation', { name: 'Menú principal' });
     await expect(menu).toBeHidden();
@@ -111,6 +140,10 @@ test.describe('Móvil (360 px)', () => {
       await sinErroresAccesibilidad(page);
     }
   });
+
+  test('con sesión, el menú de usuario ofrece «Salir» y cierra la sesión', async ({ page }) => {
+    await salirDesdeLaBarra(page);
+  });
 });
 
 test.describe('Escritorio (1440 px)', () => {
@@ -121,7 +154,7 @@ test.describe('Escritorio (1440 px)', () => {
     await page.goto('/gestion');
     const menu = page.getByRole('navigation', { name: 'Menú principal' });
     await expect(menu).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Menú' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Menú', exact: true })).toHaveCount(0);
     await expect(menu.getByRole('link')).toHaveText([
       'Inicio',
       'Mi portal',
@@ -178,5 +211,9 @@ test.describe('Escritorio (1440 px)', () => {
     const login = page.waitForRequest('**/oauth2/authorization/auth');
     await page.goto('/portal');
     await login;
+  });
+
+  test('con sesión, el menú de usuario ofrece «Salir» y cierra la sesión', async ({ page }) => {
+    await salirDesdeLaBarra(page);
   });
 });

@@ -1,6 +1,6 @@
 # S04 · Login con auth-server (BFF)
 
-**Épica:** E0 · **Depende de:** S01, S02, S03 · **Estado:** pendiente
+**Épica:** E0 · **Depende de:** S01, S02, S03 · **Estado:** hecho (2026-12-10)
 
 ## Objetivo
 Que una persona entre en Mananta con su cuenta de auth-server y salga de forma segura, sin que ningún

@@ -5,6 +5,13 @@ spring:
     username: ${MANANTA_DB_USER}
     password: ${MANANTA_DB_PASSWORD}
 
+# Sin valores por defecto: si falta el emisor o el secreto del cliente, la aplicación no arranca.
+mananta:
+  auth:
+    emisor: ${MANANTA_AUTH_ISSUER}
+    cliente-id: ${MANANTA_AUTH_CLIENT_ID}
+    cliente-secreto: ${MANANTA_AUTH_CLIENT_SECRET}
+
 springdoc:
   api-docs:
     enabled: false
