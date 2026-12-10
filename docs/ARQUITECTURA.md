@@ -87,6 +87,27 @@ El paquete raíz `es.mananta` es provisional (ver `docs/plan/decisiones-por-defe
 - Cada petición reconstruye el `ContextoEntidad` (entidad, usuario, permisos efectivos) desde la
   sesión. Ningún endpoint acepta `entidadId` del navegador para decidir qué datos ve.
 
+### Sesión del BFF (S04)
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /oauth2/authorization/auth` | Inicia el login: redirige a auth-server con código + PKCE (S256), `state` y `nonce`. |
+| `GET /login/oauth2/code/auth` | Callback: canjea el código, valida el ID token, lee UserInfo, crea o actualiza el `usuario` (por `sub`), rota el identificador de sesión y vuelve a `/`. |
+| `GET /api/yo` | Persona con sesión (`usuario`, `superAdmin`, y desde S05 entidad activa y permisos). Nunca tokens. |
+| `POST /api/salir` | Con token CSRF. Cierra la sesión local y responde `{"url": …}` con el `end_session_endpoint` de auth-server (`id_token_hint`, `post_logout_redirect_uri`); la SPA navega a esa dirección. |
+| `POST /api/integracion/auth/backchannel-logout` | Público y sin CSRF: valida el `logout_token` (firma, `typ=logout+jwt`, `iss`, `aud`, tiempos, evento, `jti` no repetido, `sub`) y cierra las sesiones de ese `sub`/`sid`. 400 si no es válido. |
+
+- **Sesión:** Spring Session JDBC (tablas `spring_session*`, migración V2), 8 h desde la última
+  petición. Cookie `MANANTA_SESION` `HttpOnly`, `Secure` (salvo `dev`), `SameSite=Lax`, ruta `/`
+  (`comun.seguridad.SesionConfig`). Los tokens de auth-server viven en la sesión (PostgreSQL).
+- **CSRF:** cookie `XSRF-TOKEN` legible por Angular, emitida en cada respuesta; cabecera
+  `X-XSRF-TOKEN` obligatoria en métodos no seguros (error `csrf_invalido`).
+- **Registro OIDC perezoso:** el discovery de auth-server se hace en el primer login, no al arrancar.
+- **SuperAdmin:** rol `ROLE_MANANTA_superadmin` del claim `roles` de UserInfo, leído al entrar (un
+  cambio de rol se aplica en el siguiente login).
+- **Módulos:** la cadena de seguridad la monta `comun` y cada módulo la amplía con un
+  `AjusteSeguridad` (el login lo aporta `acceso`), para que `comun` no dependa de ningún dominio.
+
 ## 4. Multientidad en datos (ADR-0003)
 
 - Toda tabla de negocio tiene `entidad_id UUID NOT NULL` con clave foránea e índice compuesto

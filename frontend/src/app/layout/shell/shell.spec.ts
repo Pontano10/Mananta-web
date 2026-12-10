@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, TitleStrategy, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { Navegador } from '../../core/navegacion/navegador';
 import { TituloTraducido } from '../../core/navegacion/titulo';
 import { SesionService } from '../../core/sesion/sesion.service';
 import { Yo } from '../../core/sesion/yo';
@@ -20,6 +21,8 @@ const TEXTOS = {
     menu_principal: 'Menú principal',
     cambiar_entidad: 'Cambiar de entidad',
     iniciar_sesion: 'Iniciar sesión',
+    menu_usuario: 'Menú de {{nombre}}',
+    salir: 'Salir',
   },
   menu: { inicio: 'Inicio', portal: 'Mi portal', gestion: 'Gestión', plataforma: 'Plataforma' },
   inicio: { titulo: 'Inicio' },
@@ -33,9 +36,13 @@ const YO: Yo = {
 };
 
 describe('Shell', () => {
+  const navegador = { irALogin: vi.fn(), ir: vi.fn() };
+
   beforeEach(() => {
+    navegador.ir.mockReset();
     TestBed.configureTestingModule({
       providers: [
+        { provide: Navegador, useValue: navegador },
         provideRouter([{ path: '', component: Vacia, title: 'inicio.titulo' }]),
         { provide: TitleStrategy, useClass: TituloTraducido },
         provideHttpClient(),
@@ -85,6 +92,28 @@ describe('Shell', () => {
     expect(barra).toContain('Cambiar de entidad');
     expect(barra).toContain('Ana');
     expect(barra).not.toContain('Iniciar sesión');
+  });
+
+  it('el menú de usuario ofrece «Salir», que cierra la sesión en el BFF', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    await cargarSesion(YO);
+    await fixture.whenStable();
+    const usuario = fixture.nativeElement.querySelector(
+      'header button.usuario',
+    ) as HTMLButtonElement;
+    expect(usuario.getAttribute('aria-label')).toBe('Menú de Ana');
+
+    usuario.click();
+    await fixture.whenStable();
+    const salir = document.querySelector<HTMLButtonElement>('.mat-mdc-menu-panel button.salir');
+    expect(salir?.textContent?.trim()).toBe('Salir');
+    salir!.click();
+
+    const peticion = TestBed.inject(HttpTestingController).expectOne('/api/salir');
+    expect(peticion.request.method).toBe('POST');
+    peticion.flush({ url: '/' });
+    await fixture.whenStable();
+    expect(navegador.ir).toHaveBeenCalledWith('/');
   });
 
   it('sin sesión la barra ofrece «Iniciar sesión» (al BFF) y no el selector de entidad', async () => {

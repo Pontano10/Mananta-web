@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -28,6 +29,7 @@ export const CONSULTA_MOVIL = '(max-width: 959.98px)';
   imports: [
     MatButtonModule,
     MatListModule,
+    MatMenuModule,
     MatSidenavModule,
     MatToolbarModule,
     RouterLink,
@@ -73,6 +75,11 @@ export class Shell {
         takeUntilDestroyed(inject(DestroyRef)),
       )
       .subscribe(() => this.contenido().nativeElement.focus());
+  }
+
+  /** Cierra la sesión; si falla (p. ej. sin conexión), la persona sigue dentro y lo puede repetir. */
+  protected salir(): void {
+    this.sesion.salir().catch(() => undefined);
   }
 
   protected alternarMenu(): void {

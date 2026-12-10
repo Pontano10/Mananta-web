@@ -1,9 +1,20 @@
 # Perfil de desarrollo local (deploy/dev). Nunca se usa en producción.
 spring:
+  # Lee el .env de la raíz (lo crea scripts/dev.sh) para tener el secreto del cliente de auth-server
+  # sin exportar variables. Si no existe, se ignora.
+  config:
+    import: optional:file:../.env[.properties]
   datasource:
     url: ${MANANTA_DB_URL:jdbc:postgresql://localhost:5432/mananta}
     username: ${MANANTA_DB_USER:mananta}
     password: ${MANANTA_DB_PASSWORD:mananta-dev-only}
+
+mananta:
+  sesion:
+    # http://localhost: sin HTTPS no hay cookie Secure. Nunca así fuera del equipo local.
+    cookie-segura: false
+  auth:
+    emisor: ${MANANTA_AUTH_ISSUER:http://localhost:9000/auth-server}
 
 springdoc:
   api-docs:

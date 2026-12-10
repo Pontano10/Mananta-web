@@ -40,6 +40,8 @@ cd backend
 ```
 
 La API queda en `http://localhost:8080` y su documentación en `http://localhost:8080/swagger-ui.html`.
+El perfil `dev` lee el `.env` de la raíz, así que el backend ya tiene el secreto del cliente
+`mananta-web` y se conecta al auth-server local sin exportar variables.
 
 Y el frontend, en otra terminal:
 
@@ -76,6 +78,11 @@ código y el canje en `/token`. Como `curl` es un cliente automatizado, auth-ser
 segundo factor por correo. La prueba lo completa con el código que llega a Mailpit, así que también
 comprueba que el correo de auth-server funciona. La CI ejecuta lo mismo desde un clon limpio (`.github/workflows/entorno-dev.yml`).
 
+Con el backend arrancado (perfil `dev`), `scripts/dev-comprobar.sh --backend` hace además el login de
+Mananta de extremo a extremo por el BFF: entra como `mananta-hermano`, comprueba la cookie
+`MANANTA_SESION` y `/api/yo` (sin tokens), y sale con `POST /api/salir` (sin token CSRF debe dar 403).
+La CI también lo ejecuta.
+
 ## Qué se levanta
 
 | Servicio | Dirección | Notas |
@@ -106,17 +113,10 @@ La siembra de auth-server parte de [`config/auth-server/mananta.json`](../config
 | `mananta-web` | Código + PKCE, confidencial, propio (sin pantalla de consentimiento) | `MANANTA_AUTH_CLIENT_SECRET` |
 | `mananta-maquina` | `client_credentials` para la API de máquina | `MANANTA_AUTH_MAQUINA_SECRET` |
 
-auth-server solo muestra su pantalla de login dentro de un flujo `authorize` de una aplicación. A partir
-de S04, ese flujo lo inicia el botón «Entrar» de Mananta. Antes de S04, el login con un usuario
-sintético lo hace `scripts/dev-comprobar.sh`. Para probarlo a mano en el navegador, abre esta dirección
-(el estado y el reto PKCE son valores fijos de ejemplo, válidos solo en local):
-
-```text
-http://localhost:9000/auth-server/authorize?response_type=code&client_id=mananta-web&scope=openid&state=prueba&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Flogin%2Foauth2%2Fcode%2Fauth
-```
-
-Después del login, el navegador vuelve a `localhost:8080` con un `code`. Antes de S04 esa página da
-error, y es lo esperado.
+auth-server solo muestra su pantalla de login dentro de un flujo `authorize` de una aplicación. Ese
+flujo lo inicia el botón «Iniciar sesión» de Mananta (S04): con el backend y el frontend arrancados,
+abre `http://localhost:4200`, pulsa «Iniciar sesión» y entra con un usuario sintético. Al volver verás
+tu nombre en la barra; «Salir», en el menú de usuario, cierra la sesión en Mananta y en auth-server.
 
 El portal de administración de auth-server (`apps/portal-admin` del submódulo) no forma parte de este
 entorno.
@@ -170,8 +170,9 @@ Si todo pasa, sube el cambio del submódulo (`git add externo/auth-server`) en s
 ## Limitaciones conocidas
 
 - **Back-Channel Logout y webhook de eventos de usuario** no están en el entorno local: auth-server
-  solo los envía por HTTPS a direcciones autorizadas. Se configuran con el despliegue (S45). Hasta
-  entonces, el backend no depende de ellos para funcionar (S04 y S09 lo tienen en cuenta).
+  solo los envía por HTTPS a direcciones autorizadas. Se configuran con el despliegue (S45). El
+  receptor de Mananta (`POST /api/integracion/auth/backchannel-logout`) ya existe y está probado con un
+  auth-server simulado; en local, la sesión de Mananta se cierra con su propio «Salir».
 - Los usuarios sintéticos comparten contraseña y los dos clientes comparten secreto: es una
   simplificación de la siembra de desarrollo. En producción cada secreto es distinto y obligatorio.
 

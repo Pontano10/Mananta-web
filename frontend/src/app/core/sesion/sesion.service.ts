@@ -2,12 +2,14 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { SIN_REDIRECCION_401 } from '../api/interceptores';
+import { Navegador } from '../navegacion/navegador';
 import { cumplePermiso, Yo } from './yo';
 
 /** Estado de la sesión del navegador; la sesión real vive en el backend (BFF). */
 @Injectable({ providedIn: 'root' })
 export class SesionService {
   private readonly http = inject(HttpClient);
+  private readonly navegador = inject(Navegador);
   private readonly _yo = signal<Yo | null>(null);
   private readonly _cargada = signal(false);
   private carga: Promise<Yo | null> | null = null;
@@ -49,6 +51,17 @@ export class SesionService {
   recargar(): Promise<Yo | null> {
     this.carga = null;
     return this.asegurarCargada();
+  }
+
+  /**
+   * Cierra la sesión en el BFF (`POST /api/salir`, con token CSRF) y lleva al cierre de sesión de
+   * auth-server que indica el backend. Si el cierre falla, la sesión sigue abierta y se avisa.
+   */
+  async salir(): Promise<void> {
+    const respuesta = await firstValueFrom(this.http.post<{ url: string }>('/api/salir', null));
+    this._yo.set(null);
+    this.carga = Promise.resolve(null);
+    this.navegador.ir(respuesta.url);
   }
 
   tienePermiso(requerido: string): boolean {

@@ -24,4 +24,8 @@ registrada Mananta en el servidor de identidad:
 ## Lo que no está en el fichero
 
 - **Back-Channel Logout** y el **webhook de eventos de usuario**: auth-server exige HTTPS y una IP
-  autorizada, así que no se activan en desarrollo. Se configuran en producción (S04, S09 y S45).
+  autorizada, así que no se activan en desarrollo. Se configuran en producción (S45, S09):
+  - Back-Channel Logout del cliente `mananta-web`: `backchannelLogoutUri` =
+    `https://<dominio>/api/integracion/auth/backchannel-logout` y
+    `backchannelLogoutSessionRequired: true` (receptor hecho en S04). El operador de auth-server debe
+    autorizar el origen y su IP en `oidc.backchannel.destinations`.

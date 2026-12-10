@@ -1,15 +1,18 @@
 name: entorno-dev
 
 # Prueba de humo del entorno de desarrollo (S03): desde un clon limpio, scripts/dev.sh levanta todo,
-# scripts/dev-comprobar.sh inicia sesión con un usuario sintético y el backend arranca contra la base.
+# scripts/dev-comprobar.sh inicia sesión con un usuario sintético, el backend arranca contra la base y
+# una persona entra y sale de Mananta a través del BFF con el auth-server real (S04).
 on:
   push:
     branches: [main]
     paths: ['deploy/**', 'config/**', 'scripts/**', 'externo/**', '.gitmodules', '.env.example',
-            'backend/src/main/resources/**', '.github/workflows/entorno-dev.yml']
+            'backend/pom.xml', 'backend/src/main/resources/**', 'backend/src/main/java/es/mananta/acceso/**',
+            'backend/src/main/java/es/mananta/comun/seguridad/**', '.github/workflows/entorno-dev.yml']
   pull_request:
     paths: ['deploy/**', 'config/**', 'scripts/**', 'externo/**', '.gitmodules', '.env.example',
-            'backend/src/main/resources/**', '.github/workflows/entorno-dev.yml']
+            'backend/pom.xml', 'backend/src/main/resources/**', 'backend/src/main/java/es/mananta/acceso/**',
+            'backend/src/main/java/es/mananta/comun/seguridad/**', '.github/workflows/entorno-dev.yml']
 
 permissions:
   contents: read
@@ -46,6 +49,11 @@ jobs:
             sleep 2
           done
           cat ../backend.log; exit 1
+      - name: Entrar y salir de Mananta por el BFF con el auth-server real
+        run: scripts/dev-comprobar.sh --backend
+      - name: Registro del backend
+        if: failure()
+        run: cat backend.log || true
       - name: Registros de los contenedores
         if: failure()
         run: docker compose --env-file .env -f deploy/dev/compose.yaml logs --no-color --tail 200
