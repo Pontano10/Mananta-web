@@ -60,9 +60,12 @@ class CifradorTest {
     @Test
     void unValorManipuladoNoSeDescifra() {
         Cifrador cifrador = cifrador("v1=" + V1, "v1");
-        String guardado = cifrador.cifrar("dato");
-        char ultimo = guardado.charAt(guardado.length() - 1);
-        String manipulado = guardado.substring(0, guardado.length() - 1) + (ultimo == 'A' ? 'B' : 'A');
+        String[] partes = cifrador.cifrar("dato").split(":");
+        // Se altera un byte del cifrado (no un carácter Base64: el último puede llevar solo bits de relleno).
+        byte[] cifrado = Base64.getUrlDecoder().decode(partes[2]);
+        cifrado[0] ^= 0x01;
+        String manipulado = partes[0] + ":" + partes[1] + ":"
+                + Base64.getUrlEncoder().withoutPadding().encodeToString(cifrado);
 
         assertThatThrownBy(() -> cifrador.descifrar(manipulado)).hasMessageContaining("No se pudo descifrar");
         assertThatThrownBy(() -> cifrador.descifrar("sin-formato")).hasMessageContaining("formato desconocido");
