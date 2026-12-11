@@ -11,6 +11,29 @@ mananta:
     emisor: ${MANANTA_AUTH_ISSUER}
     cliente-id: ${MANANTA_AUTH_CLIENT_ID}
     cliente-secreto: ${MANANTA_AUTH_CLIENT_SECRET}
+  correo:
+    remitente: ${MANANTA_CORREO_REMITENTE}
+  # Sin valores por defecto: sin claves de cifrado la aplicación no arranca.
+  cifrado:
+    claves: ${MANANTA_CLAVES_CIFRADO}
+    activa: ${MANANTA_CLAVE_CIFRADO_ACTIVA}
+    clave-huella: ${MANANTA_CLAVE_HUELLA}
+
+# Logs estructurados en JSON (ECS) en la salida estándar, con el identificador de petición del MDC.
+logging:
+  structured:
+    format:
+      console: ecs
+
+# SMTP real: con TLS y autenticación; sin valores por defecto, si falta uno la aplicación no arranca.
+sendmail:
+  smtp:
+    host: ${MANANTA_SMTP_HOST}
+    port: ${MANANTA_SMTP_PORT:587}
+    auth: ${MANANTA_SMTP_AUTH:true}
+    username: ${MANANTA_SMTP_USERNAME}
+    password: ${MANANTA_SMTP_PASSWORD}
+    tls-mode: ${MANANTA_SMTP_TLS:STARTTLS}
 
 springdoc:
   api-docs:

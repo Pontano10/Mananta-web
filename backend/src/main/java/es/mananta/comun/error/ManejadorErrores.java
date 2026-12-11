@@ -1,5 +1,6 @@
 package es.mananta.comun.error;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -13,9 +14,12 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.multientidad.AccesoCruzadoException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 
 /**
@@ -26,6 +30,12 @@ import jakarta.validation.ConstraintViolationException;
 public class ManejadorErrores {
 
     private static final Logger LOG = LoggerFactory.getLogger(ManejadorErrores.class);
+
+    private final Auditor auditor;
+
+    ManejadorErrores(Auditor auditor) {
+        this.auditor = auditor;
+    }
 
     @ExceptionHandler(ExcepcionNegocio.class)
     ProblemDetail negocio(ExcepcionNegocio e) {
@@ -67,14 +77,22 @@ public class ManejadorErrores {
         return Problemas.de(CodigoError.NO_ENCONTRADO);
     }
 
+    /** Subida que supera el límite global de la petición (antes de llegar al servicio de ficheros). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ProblemDetail demasiadoGrande(MaxUploadSizeExceededException e) {
+        return Problemas.de(CodigoError.FICHERO_DEMASIADO_GRANDE);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
-    ProblemDetail sinPermiso(AccessDeniedException e) {
+    ProblemDetail sinPermiso(AccessDeniedException e, HttpServletRequest peticion) {
+        auditarSinPermiso(auditor, peticion);
         return Problemas.de(CodigoError.SIN_PERMISO);
     }
 
     /** Dato de otra entidad: igual que si no existiera (ya se registró en el log de seguridad). */
     @ExceptionHandler(AccesoCruzadoException.class)
     ProblemDetail accesoCruzado(AccesoCruzadoException e) {
+        auditarAccesoCruzado(e);
         return Problemas.de(CodigoError.NO_ENCONTRADO);
     }
 
@@ -82,11 +100,36 @@ public class ManejadorErrores {
     ProblemDetail inesperado(Exception e) {
         // Al confirmar la transacción, Hibernate y Spring envuelven el error de los listeners.
         for (Throwable causa = e.getCause(); causa != null; causa = causa.getCause()) {
-            if (causa instanceof AccesoCruzadoException) {
+            if (causa instanceof AccesoCruzadoException cruzado) {
+                auditarAccesoCruzado(cruzado);
                 return Problemas.de(CodigoError.NO_ENCONTRADO);
             }
         }
         LOG.error("Error no controlado", e);
         return Problemas.de(CodigoError.ERROR_INTERNO);
+    }
+
+    private void auditarAccesoCruzado(AccesoCruzadoException e) {
+        Map<String, Object> detalle = new HashMap<>();
+        detalle.put("operacion", e.operacion());
+        detalle.put("entidadDelDato", e.entidadDelDato());
+        try {
+            auditor.registrarDenegado("acceso.cruzado", e.recurso(), null, detalle);
+        } catch (RuntimeException fallo) {
+            LOG.error("No se pudo auditar un acceso cruzado", fallo);
+        }
+    }
+
+    /**
+     * Petición rechazada por falta de permiso (la usa también la cadena de seguridad). Se registra el
+     * método y la ruta, sin parámetros.
+     */
+    public static void auditarSinPermiso(Auditor auditor, HttpServletRequest peticion) {
+        try {
+            auditor.registrarDenegado("acceso.denegado", "endpoint", null,
+                    Map.of("metodo", peticion.getMethod(), "ruta", peticion.getRequestURI()));
+        } catch (RuntimeException fallo) {
+            LOG.error("No se pudo auditar un acceso denegado", fallo);
+        }
     }
 }

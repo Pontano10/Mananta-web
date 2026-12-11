@@ -1,20 +1,21 @@
 # Estado — punto de reanudación
 
-**Actualizado:** 2026-12-10
+**Actualizado:** 2026-12-11
 
 **Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S11);
-**S01–S03** esqueletos y entorno de desarrollo; **S04** login por el BFF (sesión en PostgreSQL, CSRF,
-`/api/yo`, `/api/salir`, Back-Channel Logout); **S05** núcleo multientidad: `entidad` y `membresia` (V4),
-`EntidadScoped` con filtro de Hibernate siempre activo (también por clave) y verificación de
-`entidad_id` al escribir y cargar, `ContextoEntidad` validado en cada petición, `PUT
-/api/yo/entidad-activa` (rota la sesión), `403 entidad_suspendida`, `409 sin_entidad_activa`, kit
-`PruebaAccesoCruzado` y reglas ArchUnit; frontend con «Elige tu entidad» y selector.
-Backend: 74 pruebas, cobertura 93,7 %. Frontend: 61 unitarias y 14 e2e.
+**S01–S03** esqueletos y entorno de desarrollo; **S04** login por el BFF; **S05** núcleo multientidad;
+**S07** ficheros en S3 y correo con cola de salida (V5); **S06** auditoría de solo inserción (V6) con
+login, salida, cambio de entidad, accesos denegados y cruzados, ficheros y correo; cifrado en columna
+AES-256-GCM con rotación de clave (`CampoCifrado`) y huella HMAC (`HuellaBusqueda`); `X-Request-Id` en
+respuesta, logs y auditoría; logs JSON en `prod`; catálogo de errores en OpenAPI.
+Backend: 157 pruebas, cobertura ≈ 93 %. Frontend: 62 unitarias y 14 e2e.
 
-**En curso:** nada. **Siguiente:** S06 (auditoría, cifrado y errores; depende de S05).
+**Pendiente de integrar:** PR #8 (S07) y el PR de S06, que va apilado sobre S07.
+**Siguiente:** S08 (alta de entidades por el SuperAdmin), que ya puede auditar y cifrar.
 
 **Decisiones pendientes del responsable:** D-1 actos propios por tipo, D-2 formato de devoluciones del
 banco, D-3 dominio (`docs/ESPECIFICACION.md` §11). Confirmar las de `decisiones-por-defecto.md`.
+Documentar en `.env.example` las variables nuevas de S07 y S06 (lista en `ARQUITECTURA.md` §6 y §7).
 
 **Riesgos:** sin JDK 25 ni auth-server en la nube (los verifica la CI); todo endpoint de negocio nuevo
-usa el kit de acceso cruzado. Ver `deuda-pruebas.md`.
+usa el kit de acceso cruzado y todo servicio con datos personales o dinero llama al `Auditor`.

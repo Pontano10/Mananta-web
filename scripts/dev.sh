@@ -50,6 +50,10 @@ asegurar MANANTA_DB_PASSWORD mananta-dev-only
 asegurar AUTH_DB_PASSWORD "auth-$(aleatorio)"
 asegurar MANANTA_S3_ACCESS_KEY "mananta-dev"
 asegurar MANANTA_S3_SECRET_KEY "s3-$(aleatorio)"
+clave32() { head -c 32 /dev/urandom | base64 | tr -d '\n'; }
+asegurar MANANTA_CLAVES_CIFRADO "v1=$(clave32)"
+asegurar MANANTA_CLAVE_CIFRADO_ACTIVA v1
+asegurar MANANTA_CLAVE_HUELLA "$(clave32)"
 asegurar DEV_USERS_PASSWORD "Dev-$(aleatorio)-A1!"
 asegurar DEV_CLIENT_SECRET "dev-$(aleatorio)"
 asegurar MANANTA_AUTH_CLIENT_SECRET "$(grep -E '^DEV_CLIENT_SECRET=' .env | tail -n1 | cut -d= -f2-)"

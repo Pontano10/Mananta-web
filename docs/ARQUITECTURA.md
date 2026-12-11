@@ -168,24 +168,85 @@ membresia_perfil (membresia_id, perfil_id)
 
 ## 6. Ficheros, correo y tareas
 
-- **Ficheros:** interfaz `Almacen` con implementación S3 (SeaweedFS en el VPS, S3 en AWS). Claves
-  `entidades/{entidadId}/{modulo}/{uuid}`; nunca el nombre original en la clave. Límite de tamaño y
-  lista de tipos permitidos por módulo. Descarga siempre a través del backend (comprueba permisos) o
-  con URL prefirmada de vida corta.
+- **Ficheros (S07, `comun.ficheros`):** `ServicioFicheros` sobre la interfaz `Almacen` (S3 con AWS SDK
+  v2: SeaweedFS en el VPS, S3 en AWS). Claves `entidades/{entidadId}/{modulo}/{uuid}`; nunca el nombre
+  original en la clave. Tabla `fichero` (`EntidadScoped`) con nombre, tipo, tamaño, SHA-256 y quién lo
+  subió. Cada módulo declara su `PoliticaFicheros` (tamaño máximo y tipos de `TipoFichero`: PDF, PNG,
+  JPEG, WEBP, DOCX, XLSX, CSV; nunca HTML, SVG ni ejecutables); el tipo se decide por el contenido y
+  debe coincidir con la extensión (`422 tipo_fichero_no_permitido`, `413 fichero_demasiado_grande`).
+  Un fichero de otra entidad **o de otro módulo** responde `404`. Descarga a través del backend
+  (`DescargaFichero.comoAdjunto`: `attachment`, `nosniff`, CSP `sandbox`, `no-store`) o con URL
+  prefirmada de vida corta (máx. 5 min). El bucket es privado.
 - **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
   registro de cada acceso.
-- **Correo:** sendmail con plantillas HTML y texto, remitente `"<Entidad> vía Mananta" <no-reply@…>`
-  y `Reply-To` de la entidad. Envío mediante **outbox** en BD con reintentos; los envíos masivos se
-  hacen por lotes.
-- **Tareas programadas** (recibos, avisos de impago, caducidades): con bloqueo en BD (ShedLock) para
-  que solo una instancia las ejecute.
+- **Correo (S07, `comun.correo`):** `ServicioCorreo.encolar(CorreoNuevo)` renderiza la plantilla
+  (Thymeleaf, `resources/correo/<plantilla>.html` y `.txt` dentro del marco con nombre, color y
+  logotipo de la entidad; textos fijos en `correo/mensajes.properties`) y la deja en la tabla
+  `correo_saliente` (outbox) en la transacción de quien llama. Remitente
+  `"<Entidad> vía Mananta" <no-reply@…>` y `Reply-To` de la entidad si lo tiene. La tarea
+  `EnvioCorreos` (cada 15 s, ShedLock) toma lotes con `FOR UPDATE SKIP LOCKED`, los envía con
+  sendmail por la misma conexión y reintenta con espera exponencial (1 min → 6 h, 8 intentos); un
+  rechazo 5xx queda `FALLIDO` al momento. Los envíos interrumpidos vuelven a la cola a los 15 min
+  (al menos una vez). Los correos terminados se purgan a los 90 días. La marca la da el módulo
+  `entidad` mediante la interfaz `ProveedorMarcaCorreo`.
+- **Tareas programadas** (recibos, avisos de impago, caducidades): con bloqueo en BD (ShedLock,
+  `comun.tareas`) para que solo una instancia las ejecute; `mananta.tareas.programadas=false` las
+  apaga (pruebas).
+- **Variables de entorno (S07):** `MANANTA_S3_ENDPOINT` (vacía en AWS), `MANANTA_S3_REGION`,
+  `MANANTA_S3_BUCKET`, `MANANTA_S3_ACCESS_KEY`/`MANANTA_S3_SECRET_KEY` (vacías en AWS: rol de la
+  tarea), `MANANTA_S3_PATH_STYLE`, `MANANTA_FICHEROS_TAMANO_MAXIMO` (25MB), `MANANTA_SMTP_HOST`,
+  `MANANTA_SMTP_PORT`, `MANANTA_SMTP_AUTH`, `MANANTA_SMTP_USERNAME`, `MANANTA_SMTP_PASSWORD`,
+  `MANANTA_SMTP_TLS` (`STARTTLS` en `prod`) y `MANANTA_CORREO_REMITENTE`. En `dev` todas tienen valor
+  por defecto contra SeaweedFS y Mailpit de `deploy/dev`.
 
 ## 7. Seguridad transversal
 
-- Cifrado en columna AES-256-GCM para DNI, IBAN, teléfono y dirección, con clave de entorno y versión
-  de clave para rotar. Para buscar por DNI se guarda además un HMAC del DNI normalizado.
-- Auditoría: tabla `auditoria` (cuándo, quién, entidad, acción, recurso, resultado, IP), sin valores
-  de datos personales. Accesos del SuperAdmin a datos de una entidad, siempre auditados.
+- **Cifrado en columna (S06, `comun.cifrado`)** para DNI, IBAN, teléfono y dirección: el campo JPA
+  lleva `@Convert(converter = CampoCifrado.class)` y se guarda como `vN:<iv>:<cifrado>` (AES-256-GCM,
+  IV aleatorio de 12 bytes por valor, la versión `vN` como dato autenticado). Columna `TEXT`. Las
+  claves vienen del entorno, nunca de la BD:
+  - `MANANTA_CLAVES_CIFRADO`: versiones de clave `v1=<Base64 32 bytes>,v2=<…>`;
+  - `MANANTA_CLAVE_CIFRADO_ACTIVA`: la versión con la que se cifra (`v2`);
+  - `MANANTA_CLAVE_HUELLA`: clave HMAC distinta para las huellas de búsqueda.
+  En `prod` las tres son obligatorias; `scripts/dev.sh` las genera en `.env`. Una clave nueva:
+  `head -c 32 /dev/urandom | base64`.
+- **Huella de búsqueda:** para buscar por DNI sin descifrar se guarda al lado `HuellaBusqueda.dni(…)`,
+  un HMAC-SHA256 del DNI normalizado (sin espacios, puntos ni guiones, en mayúsculas), con índice
+  `(entidad_id, <campo>_huella)`. Iguales valores dan la misma huella; distintos cifrados.
+- **Cómo rotar la clave de cifrado:**
+  1. Generar la clave nueva y añadirla sin quitar la anterior: `MANANTA_CLAVES_CIFRADO=v1=…,v2=…`.
+  2. Activarla: `MANANTA_CLAVE_CIFRADO_ACTIVA=v2` y reiniciar las instancias (todas a la vez o
+     primero desplegar la lista con las dos claves y después cambiar la activa).
+  3. Los datos se re-cifran solos con `v2` cuando se vuelven a guardar (re-cifrado perezoso). Lo
+     que queda con la anterior se ve con
+     `SELECT count(*) FROM <tabla> WHERE <campo> LIKE 'v1:%'`.
+  4. Solo cuando no quede ningún `v1:` en ninguna tabla cifrada (y haya caducado la última copia de
+     seguridad que los contenga), retirar `v1` de la lista. Un valor con una versión que ya no está
+     configurada no se puede leer: la aplicación da error, nunca devuelve el dato cifrado.
+  La clave de huellas no rota así: cambiarla obliga a recalcular todas las huellas (tarea aparte, si
+  algún día hace falta).
+- **Auditoría (S06, `comun.auditoria`):** tabla `auditoria` de solo inserción (disparadores que
+  rechazan `UPDATE`, `DELETE` y `TRUNCATE`; el repositorio no tiene métodos para ello). Cada fila:
+  instante, usuario, entidad (nula en eventos de plataforma), acción (`modulo.verbo`), recurso e id,
+  resultado (`EXITO`, `DENEGADO`, `ERROR`), IP y `detalle` JSON con valores técnicos simples (texto
+  corto, números, lógicos, UUID) y el identificador de petición; **nunca datos personales** (ni
+  nombres, ni correos, ni DNI). `Auditor.registrar(…)` toma usuario y entidad del contexto y se une a
+  la transacción de quien llama (si la operación se deshace, el registro también);
+  `registrarDenegado(…)` y `registrarPara(…)` van en transacción propia para que el rastro quede
+  aunque la operación falle. Hoy se registran: `sesion.entrar` (y su rechazo por usuario bloqueado),
+  `sesion.salir`, `sesion.cierre_remoto`, `entidad.cambiar`, `acceso.denegado` (sin permiso),
+  `acceso.cruzado`, `fichero.subir|descargar|enlace|borrar` y `correo.encolar`. Todo servicio que
+  escriba datos personales o dinero debe llamar al `Auditor` (lo vigila la revisión de cada *slice*).
+  Los rechazos por CSRF no se auditan (los provoca cualquier página ajena). Accesos del SuperAdmin a
+  datos de una entidad, siempre auditados (S08).
+- **Errores:** `ProblemDetail` (RFC 9457) con `error` estable (`CodigoError`). OpenAPI publica el
+  esquema `Problema` como respuesta `default` de cada operación y el catálogo de códigos en la
+  descripción de la API.
+- **Logs:** cada petición lleva un identificador (`X-Request-Id` del proxy si es válido, o uno nuevo)
+  que se devuelve en la respuesta, va en el MDC (`peticion`) y en el `detalle` de la auditoría. Una
+  línea por petición con método, ruta sin parámetros, estado y duración; nunca cabeceras (`Cookie`,
+  `Authorization`), parámetros ni cuerpos. En `prod` los logs salen en JSON (formato ECS de Spring
+  Boot) por la salida estándar.
 - CSRF con cookie `XSRF-TOKEN` (soporte nativo de Angular), cabeceras de seguridad (CSP estricta,
   HSTS), límites de frecuencia en endpoints sensibles.
 - Validación con Jakarta Validation en la API y en el formulario; el backend nunca confía en el

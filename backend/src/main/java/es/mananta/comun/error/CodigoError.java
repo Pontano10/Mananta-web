@@ -20,6 +20,10 @@ public enum CodigoError {
     PETICION_INVALIDA("peticion_invalida", HttpStatus.BAD_REQUEST, "La petición no es válida."),
     VALIDACION("validacion", HttpStatus.UNPROCESSABLE_CONTENT, "Hay datos que no son válidos."),
     CONFLICTO("conflicto", HttpStatus.CONFLICT, "La operación entra en conflicto con el estado actual."),
+    FICHERO_DEMASIADO_GRANDE("fichero_demasiado_grande", HttpStatus.CONTENT_TOO_LARGE,
+            "El fichero es demasiado grande."),
+    TIPO_FICHERO_NO_PERMITIDO("tipo_fichero_no_permitido", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Este tipo de fichero no se admite aquí."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

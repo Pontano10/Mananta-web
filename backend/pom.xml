@@ -21,10 +21,25 @@
         <springdoc.version>3.1.1</springdoc.version>
         <archunit.version>1.5.1</archunit.version>
         <jacoco.version>0.8.16</jacoco.version>
+        <sendmail.version>0.2.3</sendmail.version>
+        <awssdk.version>2.60.4</awssdk.version>
+        <shedlock.version>7.12.0</shedlock.version>
         <!-- Cobertura mínima de líneas (CLAUDE.md §6): solo sube. -->
         <cobertura.minima>0.85</cobertura.minima>
         <argLine></argLine>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${awssdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -72,6 +87,40 @@
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
+        </dependency>
+
+        <!-- Ficheros (S07): API S3 (SeaweedFS en el VPS, S3 en AWS). Cliente HTTP síncrono, sin Netty. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!-- Correo (S07): sendmail con su starter de Boot 4 y transporte Jakarta Mail. -->
+        <dependency>
+            <groupId>es.construk.sendmail</groupId>
+            <artifactId>sendmail-spring-boot4-starter</artifactId>
+            <version>${sendmail.version}</version>
+        </dependency>
+        <!-- Plantillas de correo (solo el motor; sin integración con Spring MVC). -->
+        <dependency>
+            <groupId>org.thymeleaf</groupId>
+            <artifactId>thymeleaf</artifactId>
+        </dependency>
+        <!-- Tareas programadas con bloqueo en BD (ADR-0005). -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+            <version>${shedlock.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+            <version>${shedlock.version}</version>
         </dependency>
 
         <dependency>
