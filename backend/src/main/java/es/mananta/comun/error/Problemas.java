@@ -14,6 +14,9 @@ public final class Problemas {
     /** Propiedad con la lista de campos inválidos en errores de validación. */
     public static final String PROPIEDAD_CAMPOS = "campos";
 
+    /** Propiedad con el identificador de la petición en errores internos (para buscarla en los logs). */
+    public static final String PROPIEDAD_PETICION = "peticion";
+
     private Problemas() {
     }
 

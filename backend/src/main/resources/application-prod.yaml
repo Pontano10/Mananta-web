@@ -11,9 +11,19 @@ mananta:
     emisor: ${MANANTA_AUTH_ISSUER}
     cliente-id: ${MANANTA_AUTH_CLIENT_ID}
     cliente-secreto: ${MANANTA_AUTH_CLIENT_SECRET}
+  # Sin claves de cifrado o de huella, la aplicación no arranca.
+  cifrado:
+    claves: ${MANANTA_CLAVES_CIFRADO}
+    clave-huella: ${MANANTA_CLAVE_HUELLA}
 
 springdoc:
   api-docs:
     enabled: false
   swagger-ui:
     enabled: false
+
+# Logs en JSON (ECS) con el identificador de petición (MDC «peticion»), listos para un agregador.
+logging:
+  structured:
+    format:
+      console: ecs

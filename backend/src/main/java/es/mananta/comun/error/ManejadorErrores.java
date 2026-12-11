@@ -1,6 +1,7 @@
 package es.mananta.comun.error;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -15,7 +16,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.multientidad.AccesoCruzadoException;
+import es.mananta.comun.registro.FiltroIdentificadorPeticion;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 
 /**
@@ -26,6 +30,12 @@ import jakarta.validation.ConstraintViolationException;
 public class ManejadorErrores {
 
     private static final Logger LOG = LoggerFactory.getLogger(ManejadorErrores.class);
+
+    private final Auditor auditor;
+
+    ManejadorErrores(Auditor auditor) {
+        this.auditor = auditor;
+    }
 
     @ExceptionHandler(ExcepcionNegocio.class)
     ProblemDetail negocio(ExcepcionNegocio e) {
@@ -68,25 +78,44 @@ public class ManejadorErrores {
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    ProblemDetail sinPermiso(AccessDeniedException e) {
+    ProblemDetail sinPermiso(AccessDeniedException e, HttpServletRequest peticion) {
+        auditor.registrarDenegado(Auditor.ACCESO_DENEGADO, "peticion", null,
+                Map.of("metodo", peticion.getMethod(), "ruta", recortar(peticion.getRequestURI())));
         return Problemas.de(CodigoError.SIN_PERMISO);
     }
 
-    /** Dato de otra entidad: igual que si no existiera (ya se registró en el log de seguridad). */
+    /** Dato de otra entidad: igual que si no existiera, pero queda en la auditoría. */
     @ExceptionHandler(AccesoCruzadoException.class)
-    ProblemDetail accesoCruzado(AccesoCruzadoException e) {
+    ProblemDetail accesoCruzado(AccesoCruzadoException e, HttpServletRequest peticion) {
+        auditarAccesoCruzado(e, peticion);
         return Problemas.de(CodigoError.NO_ENCONTRADO);
     }
 
     @ExceptionHandler(Exception.class)
-    ProblemDetail inesperado(Exception e) {
+    ProblemDetail inesperado(Exception e, HttpServletRequest peticion) {
         // Al confirmar la transacción, Hibernate y Spring envuelven el error de los listeners.
         for (Throwable causa = e.getCause(); causa != null; causa = causa.getCause()) {
-            if (causa instanceof AccesoCruzadoException) {
+            if (causa instanceof AccesoCruzadoException cruzado) {
+                auditarAccesoCruzado(cruzado, peticion);
                 return Problemas.de(CodigoError.NO_ENCONTRADO);
             }
         }
         LOG.error("Error no controlado", e);
-        return Problemas.de(CodigoError.ERROR_INTERNO);
+        ProblemDetail problema = Problemas.de(CodigoError.ERROR_INTERNO);
+        // Para que soporte encuentre el error en los logs a partir de lo que ve la persona.
+        FiltroIdentificadorPeticion.actual().ifPresent(id -> problema.setProperty(Problemas.PROPIEDAD_PETICION, id));
+        return problema;
+    }
+
+    private void auditarAccesoCruzado(AccesoCruzadoException e, HttpServletRequest peticion) {
+        // Nombre del tipo de dato sin sufijos de proxy: «Nota$HibernateProxy…» → «nota».
+        String recurso = e.recurso().split("\\$")[0].toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+        auditor.registrarDenegado(Auditor.ACCESO_CRUZADO, recurso.matches("[a-z].*") ? recurso : "dato", null,
+                Map.of("operacion", e.operacion(), "metodo", peticion.getMethod(),
+                        "ruta", recortar(peticion.getRequestURI())));
+    }
+
+    private static String recortar(String ruta) {
+        return ruta.length() <= 200 ? ruta : ruta.substring(0, 200);
     }
 }

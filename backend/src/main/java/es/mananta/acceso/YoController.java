@@ -1,6 +1,7 @@
 package es.mananta.acceso;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -15,6 +16,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import es.mananta.comun.auditoria.Auditor;
+import es.mananta.comun.auditoria.EventoAuditoria;
+import es.mananta.comun.auditoria.ResultadoAuditoria;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
@@ -36,10 +40,12 @@ class YoController {
 
     private final UsuarioService usuarios;
     private final MembresiaService membresias;
+    private final Auditor auditor;
 
-    YoController(UsuarioService usuarios, MembresiaService membresias) {
+    YoController(UsuarioService usuarios, MembresiaService membresias, Auditor auditor) {
         this.usuarios = usuarios;
         this.membresias = membresias;
+        this.auditor = auditor;
     }
 
     @GetMapping
@@ -58,14 +64,25 @@ class YoController {
             @Valid @RequestBody CambioEntidad cambio,
             HttpServletRequest peticion) {
         UUID usuarioId = usuario().getId();
-        EntidadResumen entidad = membresias.entidadConMembresia(usuarioId, cambio.entidadId())
-                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
+        EntidadResumen entidad = membresias.entidadConMembresia(usuarioId, cambio.entidadId()).orElse(null);
+        if (entidad == null) {
+            // Entidad inexistente o ajena: igual que si no existiera, pero queda el intento.
+            auditor.registrarDenegado(Auditor.CAMBIO_ENTIDAD, "entidad", cambio.entidadId(),
+                    Map.of("motivo", "sin_membresia"));
+            throw new ExcepcionNegocio(CodigoError.NO_ENCONTRADO);
+        }
         if (!entidad.estado().permiteEntrar()) {
+            auditor.registrarDenegado(Auditor.CAMBIO_ENTIDAD, "entidad", entidad.id(),
+                    Map.of("motivo", CodigoError.ENTIDAD_SUSPENDIDA.codigo()));
             throw new ExcepcionNegocio(CodigoError.ENTIDAD_SUSPENDIDA);
         }
+        UUID anterior = ContextoEntidad.entidadActiva().orElse(null);
         peticion.changeSessionId();
         peticion.getSession().setAttribute(FiltroContextoEntidad.ATRIBUTO_ENTIDAD_ACTIVA, entidad.id().toString());
         LOG.info("Cambio de entidad activa (usuario={}, entidad={})", usuarioId, entidad.id());
+        auditor.registrarIndependiente(new EventoAuditoria(Auditor.CAMBIO_ENTIDAD, "entidad", entidad.id(),
+                ResultadoAuditoria.EXITO, usuarioId, entidad.id(),
+                anterior == null ? null : Map.of("anterior", anterior)));
         return respuesta(yo(oidc, entidad.id()));
     }
 
