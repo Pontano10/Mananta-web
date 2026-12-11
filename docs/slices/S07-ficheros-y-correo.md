@@ -1,6 +1,6 @@
 # S07 · Ficheros y correo
 
-**Épica:** E0 · **Depende de:** S05 · **Estado:** en curso
+**Épica:** E0 · **Depende de:** S05 · **Estado:** hecho
 
 ## Objetivo
 Dar a todos los módulos una forma segura de guardar ficheros y de enviar correos, que funcione igual en

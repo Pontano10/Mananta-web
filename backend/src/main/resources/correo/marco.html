@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title th:text="${nombreEntidad}">Entidad</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f1ee;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f1ee;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+               style="max-width:600px;background-color:#ffffff;border-radius:8px;overflow:hidden;">
+          <tr>
+            <td th:style="'background-color:' + ${colorPrimario} + ';padding:20px 24px;'"
+                style="background-color:#6b1d2e;padding:20px 24px;">
+              <img th:if="${logotipoUrl != null}" th:src="${logotipoUrl}" th:alt="${nombreEntidad}"
+                   height="48" style="display:block;height:48px;max-width:100%;border:0;margin-bottom:8px;">
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:1.3;color:#ffffff;font-weight:bold;"
+                 th:text="${nombreEntidad}">Entidad</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#1f1f1f;"
+                th:utext="${contenido}">Contenido</td>
+          </tr>
+          <tr>
+            <td style="padding:16px 24px;border-top:1px solid #e5e0db;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#555555;">
+              <p style="margin:0 0 4px 0;" th:text="#{marco.pie(${nombreEntidad})}">Pie</p>
+              <p style="margin:0;" th:text="${responderA != null} ? #{marco.responder(${nombreEntidad})} : #{marco.no_responder}">Responder</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

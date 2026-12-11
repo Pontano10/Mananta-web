@@ -12,7 +12,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.RequestBuilder;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import es.mananta.ServidorOidcSimulado.Persona;
@@ -37,7 +37,7 @@ public final class Navegador {
         this.auth = auth;
     }
 
-    public MvcResult hacer(MockHttpServletRequestBuilder peticion) throws Exception {
+    public MvcResult hacer(AbstractMockHttpServletRequestBuilder<?> peticion) throws Exception {
         cookies.forEach((nombre, valor) -> peticion.cookie(new Cookie(nombre, valor)));
         MvcResult resultado = mvc.perform((RequestBuilder) peticion).andReturn();
         guardarCookies(resultado.getResponse());
@@ -76,7 +76,7 @@ public final class Navegador {
      * Hace una petición con el token CSRF, como Angular (cabecera {@code X-XSRF-TOKEN}). Si todavía no
      * hay cookie {@code XSRF-TOKEN}, la pide antes con {@code GET /api/yo}.
      */
-    public MvcResult hacerConCsrf(MockHttpServletRequestBuilder peticion) throws Exception {
+    public MvcResult hacerConCsrf(AbstractMockHttpServletRequestBuilder<?> peticion) throws Exception {
         if (cookie("XSRF-TOKEN") == null) {
             hacer(get("/api/yo"));
         }

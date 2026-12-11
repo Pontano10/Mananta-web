@@ -26,6 +26,11 @@ spring:
     jdbc:
       initialize-schema: never
       cleanup-cron: "0 */5 * * * *"
+  # Límite global de subida (S07); cada módulo fija el suyo, menor, en su PoliticaFicheros.
+  servlet:
+    multipart:
+      max-file-size: ${MANANTA_FICHEROS_TAMANO_MAXIMO:25MB}
+      max-request-size: 26MB
 
 server:
   forward-headers-strategy: framework
@@ -60,3 +65,30 @@ mananta:
     emisor: ${MANANTA_AUTH_ISSUER:}
     cliente-id: ${MANANTA_AUTH_CLIENT_ID:mananta-web}
     cliente-secreto: ${MANANTA_AUTH_CLIENT_SECRET:}
+  # Ficheros (S07): almacenamiento compatible con S3. Sin endpoint se usa AWS S3 de la región, y sin
+  # clave de acceso, las credenciales del entorno (rol de la tarea).
+  ficheros:
+    tamano-maximo: ${MANANTA_FICHEROS_TAMANO_MAXIMO:25MB}
+    s3:
+      endpoint: ${MANANTA_S3_ENDPOINT:}
+      region: ${MANANTA_S3_REGION:eu-south-2}
+      bucket: ${MANANTA_S3_BUCKET:mananta}
+      access-key: ${MANANTA_S3_ACCESS_KEY:}
+      secret-key: ${MANANTA_S3_SECRET_KEY:}
+      path-style: ${MANANTA_S3_PATH_STYLE:true}
+  # Correo (S07): buzón común de Mananta como remitente; el nombre visible es el de la entidad.
+  correo:
+    remitente: ${MANANTA_CORREO_REMITENTE:no-reply@mananta.localhost}
+
+# Servidor SMTP (librería sendmail). Los reintentos los hace la cola de correo (mananta.correo), no
+# el cliente: así ningún correo se reintenta dos veces a la vez.
+sendmail:
+  smtp:
+    host: ${MANANTA_SMTP_HOST:localhost}
+    port: ${MANANTA_SMTP_PORT:1025}
+    auth: ${MANANTA_SMTP_AUTH:false}
+    username: ${MANANTA_SMTP_USERNAME:}
+    password: ${MANANTA_SMTP_PASSWORD:}
+    tls-mode: ${MANANTA_SMTP_TLS:NONE}
+  retry:
+    max-attempts: 1
