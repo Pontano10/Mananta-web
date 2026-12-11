@@ -118,6 +118,12 @@ flujo lo inicia el botón «Iniciar sesión» de Mananta (S04): con el backend y
 abre `http://localhost:4200`, pulsa «Iniciar sesión» y entra con un usuario sintético. Al volver verás
 tu nombre en la barra; «Salir», en el menú de usuario, cierra la sesión en Mananta y en auth-server.
 
+**Entidades de prueba (hasta S08).** El alta de entidades por pantalla llega en S08. Hasta entonces,
+para probar el selector de entidad, entra una vez con `mananta-hermano` (así existe su `usuario`) y,
+en la base local, crea dos filas inventadas en `entidad` (`tipo` `CORPORACION`/`COFRADIA`, `estado`
+`ACTIVA`) y una fila en `membresia` por cada una con el `id` de ese usuario. Al recargar verás
+«Elige tu entidad» y, después, «Cambiar de entidad» en la barra.
+
 El portal de administración de auth-server (`apps/portal-admin` del submódulo) no forma parte de este
 entorno.
 

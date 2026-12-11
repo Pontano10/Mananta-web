@@ -32,6 +32,8 @@ public abstract class PruebaIntegracion {
         propiedades.add("mananta.auth.emisor", AUTH::emisor);
         propiedades.add("mananta.auth.cliente-id", () -> ServidorOidcSimulado.CLIENTE);
         propiedades.add("mananta.auth.cliente-secreto", () -> ServidorOidcSimulado.SECRETO);
+        // Tablas solo de pruebas (recurso de ejemplo del kit de acceso cruzado).
+        propiedades.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/prueba");
     }
 
     @Autowired

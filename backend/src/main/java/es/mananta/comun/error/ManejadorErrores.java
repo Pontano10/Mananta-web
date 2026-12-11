@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import es.mananta.comun.multientidad.AccesoCruzadoException;
 import jakarta.validation.ConstraintViolationException;
 
 /**
@@ -71,8 +72,20 @@ public class ManejadorErrores {
         return Problemas.de(CodigoError.SIN_PERMISO);
     }
 
+    /** Dato de otra entidad: igual que si no existiera (ya se registró en el log de seguridad). */
+    @ExceptionHandler(AccesoCruzadoException.class)
+    ProblemDetail accesoCruzado(AccesoCruzadoException e) {
+        return Problemas.de(CodigoError.NO_ENCONTRADO);
+    }
+
     @ExceptionHandler(Exception.class)
     ProblemDetail inesperado(Exception e) {
+        // Al confirmar la transacción, Hibernate y Spring envuelven el error de los listeners.
+        for (Throwable causa = e.getCause(); causa != null; causa = causa.getCause()) {
+            if (causa instanceof AccesoCruzadoException) {
+                return Problemas.de(CodigoError.NO_ENCONTRADO);
+            }
+        }
         LOG.error("Error no controlado", e);
         return Problemas.de(CodigoError.ERROR_INTERNO);
     }

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { sesionGuard, superAdminGuard } from './core/sesion/guardas';
+import { entidadElegidaGuard, sesionGuard, superAdminGuard } from './core/sesion/guardas';
 
 /**
  * Rutas de primer nivel. Cada área se carga de forma perezosa; `title` es una clave de traducción.
@@ -10,16 +10,17 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'inicio.titulo',
+    canActivate: [entidadElegidaGuard],
     loadComponent: () => import('./features/inicio/inicio').then((m) => m.InicioPagina),
   },
   {
     path: 'portal',
-    canActivate: [sesionGuard],
+    canActivate: [sesionGuard, entidadElegidaGuard],
     loadChildren: () => import('./features/portal/portal.routes').then((m) => m.RUTAS_PORTAL),
   },
   {
     path: 'gestion',
-    canActivate: [sesionGuard],
+    canActivate: [sesionGuard, entidadElegidaGuard],
     loadChildren: () => import('./features/gestion/gestion.routes').then((m) => m.RUTAS_GESTION),
   },
   {
@@ -27,6 +28,13 @@ export const routes: Routes = [
     canActivate: [superAdminGuard],
     loadChildren: () =>
       import('./features/plataforma/plataforma.routes').then((m) => m.RUTAS_PLATAFORMA),
+  },
+  {
+    path: 'elegir-entidad',
+    title: 'entidad.elegir_titulo',
+    canActivate: [sesionGuard],
+    loadComponent: () =>
+      import('./features/entidad/elegir-entidad').then((m) => m.ElegirEntidadPagina),
   },
   {
     path: 'sin-permiso',

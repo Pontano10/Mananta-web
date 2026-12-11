@@ -8,6 +8,10 @@ const YO = {
   usuario: { id: 'u1', nombre: 'Ana Pérez', correo: 'ana@example.test' },
   superAdmin: true,
   entidadActiva: { id: 'e1', nombre: 'Corporación Los Apóstoles', tipo: 'CORPORACION' },
+  entidades: [
+    { id: 'e1', nombre: 'Corporación Los Apóstoles', tipo: 'CORPORACION' },
+    { id: 'e2', nombre: 'Cofradía del Silencio', tipo: 'COFRADIA' },
+  ],
   permisos: [],
 };
 

@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { SIN_REDIRECCION_401 } from '../api/interceptores';
+import { SIN_REDIRECCION_401 } from '../api/contexto';
 import { Navegador } from '../navegacion/navegador';
 import { cumplePermiso, Yo } from './yo';
 
@@ -24,6 +24,12 @@ export class SesionService {
   readonly autenticado = computed(() => this._yo() !== null);
   readonly superAdmin = computed(() => this._yo()?.superAdmin === true);
   readonly entidadActiva = computed(() => this._yo()?.entidadActiva ?? null);
+  readonly entidades = computed(() => this._yo()?.entidades ?? []);
+  /** Con varias entidades y ninguna activa, hay que elegir con cuál trabajar. */
+  readonly debeElegirEntidad = computed(() => {
+    const yo = this._yo();
+    return yo !== null && yo.entidadActiva === null && yo.entidades.length > 1;
+  });
 
   /**
    * Carga `GET /api/yo` una sola vez. Sin sesión (401) o si el backend no responde, el resultado
@@ -47,7 +53,19 @@ export class SesionService {
     return this.carga;
   }
 
-  /** Vuelve a pedir `/api/yo` (p. ej. tras cambiar de entidad activa, S05). */
+  /**
+   * Cambia la entidad activa (`PUT /api/yo/entidad-activa`, con token CSRF). El backend comprueba la
+   * membresía y rota la sesión; la respuesta es el nuevo `Yo`.
+   */
+  async cambiarEntidad(entidadId: string): Promise<Yo> {
+    const yo = await firstValueFrom(this.http.put<Yo>('/api/yo/entidad-activa', { entidadId }));
+    this._yo.set(yo);
+    this._cargada.set(true);
+    this.carga = Promise.resolve(yo);
+    return yo;
+  }
+
+  /** Vuelve a pedir `/api/yo` (p. ej. si la entidad activa deja de estar disponible). */
   recargar(): Promise<Yo | null> {
     this.carga = null;
     return this.asegurarCargada();

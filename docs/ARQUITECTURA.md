@@ -87,6 +87,24 @@ El paquete raíz `es.mananta` es provisional (ver `docs/plan/decisiones-por-defe
 - Cada petición reconstruye el `ContextoEntidad` (entidad, usuario, permisos efectivos) desde la
   sesión. Ningún endpoint acepta `entidadId` del navegador para decidir qué datos ve.
 
+**Implementación (S05):**
+
+- `acceso.FiltroContextoEntidad` (añadido a la cadena con un `AjusteSeguridad`, tras la autorización)
+  lee el atributo de sesión `mananta.entidadActiva` y lo vuelve a validar en cada petición:
+  persona bloqueada → sesión cerrada y `401`; sin entidad activa y **una sola** entidad posible →
+  se activa sola; membresía retirada → la sesión se queda sin entidad activa; entidad `SUSPENDIDA`
+  → `403 entidad_suspendida` (salvo `/api/yo`, `/api/yo/entidad-activa` y `/api/salir`).
+- `comun.multientidad.ContextoEntidad` guarda el contexto en un `ThreadLocal` durante la petición.
+  Solo ese filtro puede abrirlo (regla ArchUnit). Las tareas usan `ejecutarPara(entidadId, …)` o
+  `ejecutarComoPlataforma(motivo, …)`, que se registra en el log `es.mananta.seguridad`.
+- Un endpoint de negocio sin entidad activa responde `409 sin_entidad_activa`
+  (`ContextoEntidad.entidadActivaObligatoria()`); la SPA lleva entonces a elegir entidad.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/yo` | Añade `entidades` (id, nombre, tipo; solo las no suspendidas con membresía activa) y `entidadActiva`. |
+| `PUT /api/yo/entidad-activa` | Con CSRF. `{entidadId}`: sin membresía activa → `404`; suspendida → `403 entidad_suspendida`; si no, rota el identificador de sesión y devuelve el nuevo `Yo`. |
+
 ### Sesión del BFF (S04)
 
 | Ruta | Qué hace |
@@ -115,11 +133,21 @@ El paquete raíz `es.mananta` es provisional (ver `docs/plan/decisiones-por-defe
 - Las entidades JPA de negocio extienden `EntidadScoped`. Un **filtro de Hibernate** activado en cada
   petición añade `entidad_id = :activa` a todas las consultas, y un listener rellena y verifica
   `entidad_id` al insertar o actualizar (si no coincide, error y auditoría).
+  - El filtro `filtroEntidad` se activa solo en **todas** las sesiones de Hibernate
+    (`autoEnabled`), también en las cargas por clave (`applyToLoadByKey`, así `findById` de otra
+    entidad devuelve vacío). Sus parámetros se resuelven en cada consulta desde `ContextoEntidad`;
+    sin contexto se filtra por un UUID que no existe, así que no se devuelve nada.
+  - `EscuchaEntidadScoped` rellena `entidad_id` al insertar y comprueba que coincide al cargar,
+    actualizar y borrar; si no, `AccesoCruzadoException` → `404 no_encontrado` y aviso en el log
+    `es.mananta.seguridad`. Cubre también las consultas nativas, que el filtro no ve.
+  - Tablas de plataforma sin `EntidadScoped` (lista blanca de ArchUnit): `entidad`, `usuario`,
+    `membresia`.
 - Las consultas nativas solo se permiten en repositorios marcados y revisados, con prueba de acceso
   cruzado propia.
 - **Pruebas de acceso cruzado** reutilizables: para cada recurso, un usuario de la entidad A intenta
   leer, listar, modificar y borrar datos de B por ID; la respuesta debe ser `404` (no revelar que
-  existe).
+  existe). Kit: `backend/src/test/java/es/mananta/PruebaAccesoCruzado.java`
+  (`comprobarInaccesibleDesdeB`, `comprobarListadoDeBSinIds`); ejemplo en `NotaAccesoCruzadoIT`.
 - Prueba de arquitectura (ArchUnit): toda `@Entity` de los paquetes de negocio extiende
   `EntidadScoped` o está en la lista blanca de tablas de plataforma.
 

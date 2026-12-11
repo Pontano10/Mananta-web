@@ -1,11 +1,13 @@
 /**
- * Respuesta de `GET /api/yo` (la implementa el backend en S04 y la amplían S05, S10 y S11).
+ * Respuesta de `GET /api/yo` y de `PUT /api/yo/entidad-activa` (S04, S05; la amplían S10 y S11).
  * Nunca contiene tokens: la sesión es una cookie HttpOnly del BFF.
  */
 export interface Yo {
   usuario: { id: string; nombre: string; correo: string };
   superAdmin: boolean;
   entidadActiva: EntidadResumen | null;
+  /** Entidades en las que la persona puede entrar (membresía activa y entidad no suspendida). */
+  entidades: EntidadResumen[];
   /** Permisos efectivos en la entidad activa, como `MODULO:VER` o `MODULO:EDITAR`. */
   permisos: string[];
 }

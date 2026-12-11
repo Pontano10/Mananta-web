@@ -14,6 +14,12 @@
 - S03: entorno de desarrollo con un comando (`scripts/dev.sh`): PostgreSQL 18, S3 (SeaweedFS),
   Mailpit y auth-server con la aplicación `MANANTA` sembrada; prueba de humo con login real en la CI;
   guía `docs/DESARROLLO.md`. MinIO se sustituye por SeaweedFS en la documentación.
+- S05: núcleo multientidad. Tablas `entidad` y `membresia`; `EntidadScoped` con filtro de Hibernate
+  activo en todas las consultas (también por clave) y verificación de `entidad_id` al insertar,
+  cargar, actualizar y borrar; `ContextoEntidad` validado en cada petición; `GET /api/yo` con
+  `entidades` y `entidadActiva`; `PUT /api/yo/entidad-activa` (rota la sesión); `403
+  entidad_suspendida` y `409 sin_entidad_activa`; kit de pruebas de acceso cruzado y reglas ArchUnit.
+  Frontend: pantalla «Elige tu entidad», selector en la barra (en móvil, en el menú de usuario).
 - S04: login con auth-server mediante el BFF (código + PKCE, cliente confidencial). Sesión de 8 h en
   PostgreSQL (Spring Session JDBC) con cookie `MANANTA_SESION` `HttpOnly`/`Secure`/`SameSite=Lax` y
   rotación al entrar; CSRF con cookie `XSRF-TOKEN`; tabla `usuario` vinculada por `sub`;

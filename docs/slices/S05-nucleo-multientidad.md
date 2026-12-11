@@ -1,6 +1,6 @@
 # S05 · Núcleo multientidad
 
-**Épica:** E0 · **Depende de:** S04 · **Estado:** pendiente
+**Épica:** E0 · **Depende de:** S04 · **Estado:** hecho
 
 ## Objetivo
 Garantizar desde el primer módulo que nadie puede ver ni modificar datos de una entidad a la que no

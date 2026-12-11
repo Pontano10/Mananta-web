@@ -15,6 +15,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import com.jayway.jsonpath.JsonPath;
 
+import es.mananta.Navegador;
 import es.mananta.PruebaIntegracion;
 import es.mananta.ServidorOidcSimulado;
 import es.mananta.ServidorOidcSimulado.Persona;

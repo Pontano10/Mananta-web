@@ -1,9 +1,11 @@
 package es.mananta;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import java.util.List;
+import java.util.Set;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -12,6 +14,10 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.CompositeArchRule;
+
+import es.mananta.comun.multientidad.ContextoEntidad;
+import es.mananta.comun.multientidad.EntidadScoped;
+import jakarta.persistence.Entity;
 
 /**
  * Reglas de arquitectura (CLAUDE.md §4, ADR-0005). Si una falla, no se relaja la regla: se corrige el
@@ -62,4 +68,34 @@ class ArquitecturaTest {
                 .should().dependOnClassesThat(internaDelModulo)
                 .because("los módulos se comunican solo por sus *Service y su paquete api");
     }
+
+    /**
+     * Tablas de plataforma, que no pertenecen a una sola entidad (ADR-0003). Añadir una aquí exige
+     * justificarlo en la revisión: todo lo demás es de una entidad y extiende {@link EntidadScoped}.
+     */
+    static final Set<String> TABLAS_DE_PLATAFORMA = Set.of(
+            "es.mananta.entidad.Entidad",
+            "es.mananta.acceso.Usuario",
+            "es.mananta.acceso.Membresia");
+
+    @ArchTest
+    static final ArchRule ENTIDADES_DE_NEGOCIO_EXTIENDEN_ENTIDAD_SCOPED = classes()
+            .that().areAnnotatedWith(Entity.class)
+            .and(new DescribedPredicate<JavaClass>("no son tablas de plataforma") {
+                @Override
+                public boolean test(JavaClass clase) {
+                    return !TABLAS_DE_PLATAFORMA.contains(clase.getName());
+                }
+            })
+            .should().beAssignableTo(EntidadScoped.class)
+            .because("los datos de negocio llevan entidad_id y pasan por el filtro común (ADR-0003)");
+
+    /** Solo el filtro de {@code acceso}, tras validar la membresía, abre el contexto de una petición. */
+    @ArchTest
+    static final ArchRule SOLO_EL_FILTRO_ABRE_EL_CONTEXTO = noClasses()
+            .that().doNotHaveFullyQualifiedName("es.mananta.acceso.FiltroContextoEntidad")
+            .and().resideOutsideOfPackage("es.mananta.comun.multientidad..")
+            .should().callMethod(ContextoEntidad.class, "abrir", java.util.UUID.class, java.util.UUID.class,
+                    Set.class)
+            .because("la entidad activa solo sale de la sesión validada contra las membresías");
 }

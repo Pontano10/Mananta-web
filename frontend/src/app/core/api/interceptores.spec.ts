@@ -102,6 +102,36 @@ describe('Interceptores HTTP', () => {
     expect(navegador.irALogin).not.toHaveBeenCalled();
   });
 
+  for (const [estado, codigo] of [
+    [403, 'entidad_suspendida'],
+    [409, 'sin_entidad_activa'],
+  ] as const) {
+    it(`${codigo} recarga la sesión y lleva a elegir entidad`, async () => {
+      const router = TestBed.inject(Router);
+      const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      const respuesta = firstValueFrom(http.get('/api/censo'));
+      backend
+        .expectOne('/api/censo')
+        .flush({ error: codigo, status: estado }, { status: estado, statusText: 'x' });
+      await expect(respuesta).rejects.toMatchObject({ estado, codigo, clave: `errores.${codigo}` });
+
+      backend.expectOne('/api/yo').flush(null, { status: 401, statusText: 'Unauthorized' });
+      await vi.waitFor(() => expect(navegar).toHaveBeenCalledWith('/elegir-entidad'));
+      expect(navegar).not.toHaveBeenCalledWith('/sin-permiso');
+    });
+  }
+
+  it('los errores del cambio de entidad no navegan: los trata quien lo pide', async () => {
+    const router = TestBed.inject(Router);
+    const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const respuesta = firstValueFrom(http.put('/api/yo/entidad-activa', { entidadId: 'x' }));
+    backend
+      .expectOne('/api/yo/entidad-activa')
+      .flush({ error: 'entidad_suspendida' }, { status: 403, statusText: 'Forbidden' });
+    await expect(respuesta).rejects.toMatchObject({ codigo: 'entidad_suspendida' });
+    expect(navegar).not.toHaveBeenCalled();
+  });
+
   it('convierte un ProblemDetail en un error con mensaje traducible', async () => {
     const respuesta = firstValueFrom(http.post('/api/hermanos', {}));
     backend.expectOne('/api/hermanos').flush(

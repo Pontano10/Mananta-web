@@ -2,7 +2,6 @@ package es.mananta.comun.error;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -10,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import es.mananta.PruebaIntegracion;
 
@@ -19,7 +19,7 @@ class ManejadorErroresIT extends PruebaIntegracion {
 
     @Test
     void validacionDevuelve422ConLosCampos() throws Exception {
-        mvc.perform(post("/api/prueba/errores/validacion").with(csrf())
+        mvc.perform(post("/api/prueba/errores/validacion").with(csrfReal())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"\"}"))
                 .andExpect(status().isUnprocessableContent())
@@ -30,7 +30,7 @@ class ManejadorErroresIT extends PruebaIntegracion {
 
     @Test
     void cuerpoIlegibleDevuelve400() throws Exception {
-        mvc.perform(post("/api/prueba/errores/validacion").with(csrf())
+        mvc.perform(post("/api/prueba/errores/validacion").with(csrfReal())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{no es json"))
                 .andExpect(status().isBadRequest())
@@ -83,7 +83,7 @@ class ManejadorErroresIT extends PruebaIntegracion {
 
     @Test
     void metodoNoSoportadoDevuelve405() throws Exception {
-        mvc.perform(post("/api/prueba/errores/negocio").with(csrf()))
+        mvc.perform(post("/api/prueba/errores/negocio").with(csrfReal()))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.error").value("metodo_no_permitido"));
     }
@@ -94,5 +94,20 @@ class ManejadorErroresIT extends PruebaIntegracion {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.error").value("error_interno"))
                 .andExpect(jsonPath("$.detail").value(CodigoError.ERROR_INTERNO.mensaje()));
+    }
+
+    /**
+     * Token CSRF real (cookie {@code XSRF-TOKEN} + cabecera), como Angular. No se usa {@code csrf()} de
+     * spring-security-test: sustituye el repositorio CSRF del filtro, que comparten todas las clases
+     * de prueba del mismo contexto, y las siguientes se quedaban sin la cookie.
+     */
+    private RequestPostProcessor csrfReal() throws Exception {
+        jakarta.servlet.http.Cookie cookie = mvc.perform(get("/api/no-existe")).andReturn().getResponse()
+                .getCookie("XSRF-TOKEN");
+        return peticion -> {
+            peticion.setCookies(cookie);
+            peticion.addHeader("X-XSRF-TOKEN", cookie.getValue());
+            return peticion;
+        };
     }
 }
