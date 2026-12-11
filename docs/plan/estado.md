@@ -11,7 +11,7 @@
 `PruebaAccesoCruzado` y reglas ArchUnit; frontend con «Elige tu entidad» y selector.
 Backend: 74 pruebas, cobertura 93,7 %. Frontend: 61 unitarias y 14 e2e.
 
-**En curso:** nada. **Siguiente:** S06 (auditoría, cifrado y errores; depende de S05).
+**En curso:** S06 (auditoría, cifrado y errores).
 
 **Decisiones pendientes del responsable:** D-1 actos propios por tipo, D-2 formato de devoluciones del
 banco, D-3 dominio (`docs/ESPECIFICACION.md` §11). Confirmar las de `decisiones-por-defecto.md`.
