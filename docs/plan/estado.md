@@ -11,7 +11,7 @@ tarea con ShedLock y purga; correo de prueba en `dev`. Las pruebas de integraci�
 SeaweedFS y Mailpit (con «chaos») en Testcontainers.
 Backend: 121 pruebas, cobertura ≈ 92 %. Frontend: 62 unitarias y 14 e2e.
 
-**En curso:** nada. **Siguiente:** S06 (auditoría, cifrado y errores; depende de S05). Al cerrarla,
+**En curso:** S06 (rama apilada sobre S07, PR #8 pendiente de integrar). Al cerrarla,
 auditar subidas, descargas y envíos de correo (ver `deuda-pruebas.md`).
 
 **Decisiones pendientes del responsable:** D-1 actos propios por tipo, D-2 formato de devoluciones del
