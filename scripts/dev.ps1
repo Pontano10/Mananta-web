@@ -47,6 +47,10 @@ Asegurar 'MANANTA_DB_PASSWORD' 'mananta-dev-only'
 Asegurar 'AUTH_DB_PASSWORD' "auth-$(Aleatorio)"
 Asegurar 'MANANTA_S3_ACCESS_KEY' 'mananta-dev'
 Asegurar 'MANANTA_S3_SECRET_KEY' "s3-$(Aleatorio)"
+function Clave32 { [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) }
+Asegurar 'MANANTA_CLAVES_CIFRADO' "v1=$(Clave32)"
+Asegurar 'MANANTA_CLAVE_CIFRADO_ACTIVA' 'v1'
+Asegurar 'MANANTA_CLAVE_HUELLA' (Clave32)
 Asegurar 'DEV_USERS_PASSWORD' "Dev-$(Aleatorio)-A1!"
 Asegurar 'DEV_CLIENT_SECRET' "dev-$(Aleatorio)"
 Asegurar 'MANANTA_AUTH_CLIENT_SECRET' (Leer 'DEV_CLIENT_SECRET')

@@ -201,10 +201,52 @@ membresia_perfil (membresia_id, perfil_id)
 
 ## 7. Seguridad transversal
 
-- Cifrado en columna AES-256-GCM para DNI, IBAN, teléfono y dirección, con clave de entorno y versión
-  de clave para rotar. Para buscar por DNI se guarda además un HMAC del DNI normalizado.
-- Auditoría: tabla `auditoria` (cuándo, quién, entidad, acción, recurso, resultado, IP), sin valores
-  de datos personales. Accesos del SuperAdmin a datos de una entidad, siempre auditados.
+- **Cifrado en columna (S06, `comun.cifrado`)** para DNI, IBAN, teléfono y dirección: el campo JPA
+  lleva `@Convert(converter = CampoCifrado.class)` y se guarda como `vN:<iv>:<cifrado>` (AES-256-GCM,
+  IV aleatorio de 12 bytes por valor, la versión `vN` como dato autenticado). Columna `TEXT`. Las
+  claves vienen del entorno, nunca de la BD:
+  - `MANANTA_CLAVES_CIFRADO`: versiones de clave `v1=<Base64 32 bytes>,v2=<…>`;
+  - `MANANTA_CLAVE_CIFRADO_ACTIVA`: la versión con la que se cifra (`v2`);
+  - `MANANTA_CLAVE_HUELLA`: clave HMAC distinta para las huellas de búsqueda.
+  En `prod` las tres son obligatorias; `scripts/dev.sh` las genera en `.env`. Una clave nueva:
+  `head -c 32 /dev/urandom | base64`.
+- **Huella de búsqueda:** para buscar por DNI sin descifrar se guarda al lado `HuellaBusqueda.dni(…)`,
+  un HMAC-SHA256 del DNI normalizado (sin espacios, puntos ni guiones, en mayúsculas), con índice
+  `(entidad_id, <campo>_huella)`. Iguales valores dan la misma huella; distintos cifrados.
+- **Cómo rotar la clave de cifrado:**
+  1. Generar la clave nueva y añadirla sin quitar la anterior: `MANANTA_CLAVES_CIFRADO=v1=…,v2=…`.
+  2. Activarla: `MANANTA_CLAVE_CIFRADO_ACTIVA=v2` y reiniciar las instancias (todas a la vez o
+     primero desplegar la lista con las dos claves y después cambiar la activa).
+  3. Los datos se re-cifran solos con `v2` cuando se vuelven a guardar (re-cifrado perezoso). Lo
+     que queda con la anterior se ve con
+     `SELECT count(*) FROM <tabla> WHERE <campo> LIKE 'v1:%'`.
+  4. Solo cuando no quede ningún `v1:` en ninguna tabla cifrada (y haya caducado la última copia de
+     seguridad que los contenga), retirar `v1` de la lista. Un valor con una versión que ya no está
+     configurada no se puede leer: la aplicación da error, nunca devuelve el dato cifrado.
+  La clave de huellas no rota así: cambiarla obliga a recalcular todas las huellas (tarea aparte, si
+  algún día hace falta).
+- **Auditoría (S06, `comun.auditoria`):** tabla `auditoria` de solo inserción (disparadores que
+  rechazan `UPDATE`, `DELETE` y `TRUNCATE`; el repositorio no tiene métodos para ello). Cada fila:
+  instante, usuario, entidad (nula en eventos de plataforma), acción (`modulo.verbo`), recurso e id,
+  resultado (`EXITO`, `DENEGADO`, `ERROR`), IP y `detalle` JSON con valores técnicos simples (texto
+  corto, números, lógicos, UUID) y el identificador de petición; **nunca datos personales** (ni
+  nombres, ni correos, ni DNI). `Auditor.registrar(…)` toma usuario y entidad del contexto y se une a
+  la transacción de quien llama (si la operación se deshace, el registro también);
+  `registrarDenegado(…)` y `registrarPara(…)` van en transacción propia para que el rastro quede
+  aunque la operación falle. Hoy se registran: `sesion.entrar` (y su rechazo por usuario bloqueado),
+  `sesion.salir`, `sesion.cierre_remoto`, `entidad.cambiar`, `acceso.denegado` (sin permiso),
+  `acceso.cruzado`, `fichero.subir|descargar|enlace|borrar` y `correo.encolar`. Todo servicio que
+  escriba datos personales o dinero debe llamar al `Auditor` (lo vigila la revisión de cada *slice*).
+  Los rechazos por CSRF no se auditan (los provoca cualquier página ajena). Accesos del SuperAdmin a
+  datos de una entidad, siempre auditados (S08).
+- **Errores:** `ProblemDetail` (RFC 9457) con `error` estable (`CodigoError`). OpenAPI publica el
+  esquema `Problema` como respuesta `default` de cada operación y el catálogo de códigos en la
+  descripción de la API.
+- **Logs:** cada petición lleva un identificador (`X-Request-Id` del proxy si es válido, o uno nuevo)
+  que se devuelve en la respuesta, va en el MDC (`peticion`) y en el `detalle` de la auditoría. Una
+  línea por petición con método, ruta sin parámetros, estado y duración; nunca cabeceras (`Cookie`,
+  `Authorization`), parámetros ni cuerpos. En `prod` los logs salen en JSON (formato ECS de Spring
+  Boot) por la salida estándar.
 - CSRF con cookie `XSRF-TOKEN` (soporte nativo de Angular), cabeceras de seguridad (CSP estricta,
   HSTS), límites de frecuencia en endpoints sensibles.
 - Validación con Jakarta Validation en la API y en el formulario; el backend nunca confía en el

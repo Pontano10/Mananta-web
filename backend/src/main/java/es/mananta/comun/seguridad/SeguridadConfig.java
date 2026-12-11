@@ -17,7 +17,9 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfFilter;
 
+import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.error.CodigoError;
+import es.mananta.comun.error.ManejadorErrores;
 import es.mananta.comun.error.Problemas;
 import jakarta.servlet.http.HttpServletResponse;
 import tools.jackson.databind.json.JsonMapper;
@@ -42,6 +44,7 @@ public class SeguridadConfig {
             HttpSecurity http,
             JsonMapper json,
             ObjectProvider<AjusteSeguridad> ajustes,
+            ObjectProvider<Auditor> auditor,
             @Value("${springdoc.api-docs.enabled:false}") boolean documentacionActiva) throws Exception {
 
         // CSRF con token sincronizado en cookie legible por Angular (ADR-0002). spa() acepta el valor
@@ -66,10 +69,14 @@ public class SeguridadConfig {
         http.exceptionHandling(errores -> errores
                 .authenticationEntryPoint((peticion, respuesta, e) ->
                         escribir(respuesta, json, Problemas.de(CodigoError.NO_AUTENTICADO)))
-                .accessDeniedHandler((peticion, respuesta, e) -> escribir(respuesta, json,
-                        Problemas.de(e instanceof CsrfException
-                                ? CodigoError.CSRF_INVALIDO
-                                : CodigoError.SIN_PERMISO))));
+                .accessDeniedHandler((peticion, respuesta, e) -> {
+                    if (e instanceof CsrfException) {
+                        escribir(respuesta, json, Problemas.de(CodigoError.CSRF_INVALIDO));
+                        return;
+                    }
+                    ManejadorErrores.auditarSinPermiso(auditor.getObject(), peticion);
+                    escribir(respuesta, json, Problemas.de(CodigoError.SIN_PERMISO));
+                }));
         return http.build();
     }
 

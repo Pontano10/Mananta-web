@@ -16,6 +16,9 @@ spring:
           time_zone: UTC
   flyway:
     locations: classpath:db/migration
+  # Nunca cabeceras, parámetros ni cuerpos en los logs de Spring MVC.
+  mvc:
+    log-request-details: false
   threads:
     virtual:
       enabled: true
@@ -77,6 +80,12 @@ mananta:
       secret-key: ${MANANTA_S3_SECRET_KEY:}
       path-style: ${MANANTA_S3_PATH_STYLE:true}
   # Correo (S07): buzón común de Mananta como remitente; el nombre visible es el de la entidad.
+  # Cifrado en columna (S06): claves AES-256 versionadas «v1=<base64>,v2=<base64>», la activa y la clave
+  # HMAC de las huellas de búsqueda. Sin claves la aplicación arranca, pero cifrar o descifrar falla.
+  cifrado:
+    claves: ${MANANTA_CLAVES_CIFRADO:}
+    activa: ${MANANTA_CLAVE_CIFRADO_ACTIVA:}
+    clave-huella: ${MANANTA_CLAVE_HUELLA:}
   correo:
     remitente: ${MANANTA_CORREO_REMITENTE:no-reply@mananta.localhost}
 
