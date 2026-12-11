@@ -168,17 +168,36 @@ membresia_perfil (membresia_id, perfil_id)
 
 ## 6. Ficheros, correo y tareas
 
-- **Ficheros:** interfaz `Almacen` con implementación S3 (SeaweedFS en el VPS, S3 en AWS). Claves
-  `entidades/{entidadId}/{modulo}/{uuid}`; nunca el nombre original en la clave. Límite de tamaño y
-  lista de tipos permitidos por módulo. Descarga siempre a través del backend (comprueba permisos) o
-  con URL prefirmada de vida corta.
+- **Ficheros (S07, `comun.ficheros`):** `ServicioFicheros` sobre la interfaz `Almacen` (S3 con AWS SDK
+  v2: SeaweedFS en el VPS, S3 en AWS). Claves `entidades/{entidadId}/{modulo}/{uuid}`; nunca el nombre
+  original en la clave. Tabla `fichero` (`EntidadScoped`) con nombre, tipo, tamaño, SHA-256 y quién lo
+  subió. Cada módulo declara su `PoliticaFicheros` (tamaño máximo y tipos de `TipoFichero`: PDF, PNG,
+  JPEG, WEBP, DOCX, XLSX, CSV; nunca HTML, SVG ni ejecutables); el tipo se decide por el contenido y
+  debe coincidir con la extensión (`422 tipo_fichero_no_permitido`, `413 fichero_demasiado_grande`).
+  Un fichero de otra entidad **o de otro módulo** responde `404`. Descarga a través del backend
+  (`DescargaFichero.comoAdjunto`: `attachment`, `nosniff`, CSP `sandbox`, `no-store`) o con URL
+  prefirmada de vida corta (máx. 5 min). El bucket es privado.
 - **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
   registro de cada acceso.
-- **Correo:** sendmail con plantillas HTML y texto, remitente `"<Entidad> vía Mananta" <no-reply@…>`
-  y `Reply-To` de la entidad. Envío mediante **outbox** en BD con reintentos; los envíos masivos se
-  hacen por lotes.
-- **Tareas programadas** (recibos, avisos de impago, caducidades): con bloqueo en BD (ShedLock) para
-  que solo una instancia las ejecute.
+- **Correo (S07, `comun.correo`):** `ServicioCorreo.encolar(CorreoNuevo)` renderiza la plantilla
+  (Thymeleaf, `resources/correo/<plantilla>.html` y `.txt` dentro del marco con nombre, color y
+  logotipo de la entidad; textos fijos en `correo/mensajes.properties`) y la deja en la tabla
+  `correo_saliente` (outbox) en la transacción de quien llama. Remitente
+  `"<Entidad> vía Mananta" <no-reply@…>` y `Reply-To` de la entidad si lo tiene. La tarea
+  `EnvioCorreos` (cada 15 s, ShedLock) toma lotes con `FOR UPDATE SKIP LOCKED`, los envía con
+  sendmail por la misma conexión y reintenta con espera exponencial (1 min → 6 h, 8 intentos); un
+  rechazo 5xx queda `FALLIDO` al momento. Los envíos interrumpidos vuelven a la cola a los 15 min
+  (al menos una vez). Los correos terminados se purgan a los 90 días. La marca la da el módulo
+  `entidad` mediante la interfaz `ProveedorMarcaCorreo`.
+- **Tareas programadas** (recibos, avisos de impago, caducidades): con bloqueo en BD (ShedLock,
+  `comun.tareas`) para que solo una instancia las ejecute; `mananta.tareas.programadas=false` las
+  apaga (pruebas).
+- **Variables de entorno (S07):** `MANANTA_S3_ENDPOINT` (vacía en AWS), `MANANTA_S3_REGION`,
+  `MANANTA_S3_BUCKET`, `MANANTA_S3_ACCESS_KEY`/`MANANTA_S3_SECRET_KEY` (vacías en AWS: rol de la
+  tarea), `MANANTA_S3_PATH_STYLE`, `MANANTA_FICHEROS_TAMANO_MAXIMO` (25MB), `MANANTA_SMTP_HOST`,
+  `MANANTA_SMTP_PORT`, `MANANTA_SMTP_AUTH`, `MANANTA_SMTP_USERNAME`, `MANANTA_SMTP_PASSWORD`,
+  `MANANTA_SMTP_TLS` (`STARTTLS` en `prod`) y `MANANTA_CORREO_REMITENTE`. En `dev` todas tienen valor
+  por defecto contra SeaweedFS y Mailpit de `deploy/dev`.
 
 ## 7. Seguridad transversal
 

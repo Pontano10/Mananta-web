@@ -130,6 +130,9 @@ entorno.
 ## Ver correos y ficheros
 
 - **Correos:** `http://localhost:8025`. Cada correo que envíen auth-server o Mananta aparece ahí.
+  Mananta los deja en la cola (`correo_saliente`) y los envía cada 5 s en `dev`. Para ver uno con la
+  marca de tu entidad activa, con sesión abierta y una entidad (desde S08):
+  `POST /api/dev/correo-prueba` (con la cabecera `X-XSRF-TOKEN`); te llega a tu propio correo.
 - **Ficheros:** el bucket se consulta con cualquier cliente S3, por ejemplo con la CLI de AWS:
 
   ```bash

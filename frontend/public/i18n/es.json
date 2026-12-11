@@ -70,6 +70,8 @@
     "peticion_invalida": "La petición no es válida.",
     "validacion": "Revisa los datos marcados.",
     "conflicto": "Otra persona ha cambiado estos datos. Recarga y vuelve a intentarlo.",
+    "fichero_demasiado_grande": "El fichero es demasiado grande. Prueba con uno más pequeño.",
+    "tipo_fichero_no_permitido": "Este tipo de fichero no se admite aquí. Revisa que sea del tipo indicado.",
     "error_interno": "Se ha producido un error inesperado. Inténtalo de nuevo más tarde.",
     "desconocido": "Se ha producido un error. Inténtalo de nuevo."
   }

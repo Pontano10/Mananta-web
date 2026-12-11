@@ -11,6 +11,18 @@ mananta:
     emisor: ${MANANTA_AUTH_ISSUER}
     cliente-id: ${MANANTA_AUTH_CLIENT_ID}
     cliente-secreto: ${MANANTA_AUTH_CLIENT_SECRET}
+  correo:
+    remitente: ${MANANTA_CORREO_REMITENTE}
+
+# SMTP real: con TLS y autenticación; sin valores por defecto, si falta uno la aplicación no arranca.
+sendmail:
+  smtp:
+    host: ${MANANTA_SMTP_HOST}
+    port: ${MANANTA_SMTP_PORT:587}
+    auth: ${MANANTA_SMTP_AUTH:true}
+    username: ${MANANTA_SMTP_USERNAME}
+    password: ${MANANTA_SMTP_PASSWORD}
+    tls-mode: ${MANANTA_SMTP_TLS:STARTTLS}
 
 springdoc:
   api-docs:

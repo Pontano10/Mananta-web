@@ -22,6 +22,15 @@ describe('aErrorApi', () => {
     });
   });
 
+  it('traduce los errores de subida de ficheros', () => {
+    expect(aErrorApi(respuesta(413, { error: 'fichero_demasiado_grande' })).clave).toBe(
+      'errores.fichero_demasiado_grande',
+    );
+    expect(aErrorApi(respuesta(422, { error: 'tipo_fichero_no_permitido' })).clave).toBe(
+      'errores.tipo_fichero_no_permitido',
+    );
+  });
+
   it('un código desconocido o un cuerpo que no es JSON da un mensaje genérico', () => {
     expect(aErrorApi(respuesta(418, { error: 'otro' })).clave).toBe('errores.desconocido');
     expect(aErrorApi(respuesta(502, '<html>Bad gateway</html>')).clave).toBe('errores.desconocido');

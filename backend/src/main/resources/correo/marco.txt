@@ -1,0 +1,8 @@
+[(${nombreEntidad})]
+==========
+
+[(${contenido})]
+
+--
+[(#{marco.pie(${nombreEntidad})})]
+[(${responderA != null} ? #{marco.responder(${nombreEntidad})} : #{marco.no_responder})]
