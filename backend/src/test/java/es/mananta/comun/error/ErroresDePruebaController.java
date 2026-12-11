@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import es.mananta.comun.multientidad.AccesoCruzadoException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
@@ -50,6 +51,12 @@ class ErroresDePruebaController {
     @GetMapping("/prohibido")
     void prohibido() {
         throw new AccessDeniedException("prueba");
+    }
+
+    /** Como lo lanza el núcleo multientidad al cargar un dato de otra entidad (a veces un proxy). */
+    @GetMapping("/acceso-cruzado")
+    void accesoCruzado() {
+        throw new AccesoCruzadoException("leer", "Nota$HibernateProxy$abc");
     }
 
     @GetMapping("/inesperado")

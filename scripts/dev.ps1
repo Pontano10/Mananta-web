@@ -51,6 +51,10 @@ Asegurar 'DEV_USERS_PASSWORD' "Dev-$(Aleatorio)-A1!"
 Asegurar 'DEV_CLIENT_SECRET' "dev-$(Aleatorio)"
 Asegurar 'MANANTA_AUTH_CLIENT_SECRET' (Leer 'DEV_CLIENT_SECRET')
 Asegurar 'MANANTA_AUTH_MAQUINA_SECRET' (Leer 'DEV_CLIENT_SECRET')
+# Claves de cifrado de datos sensibles y de huella (S06): 32 bytes aleatorios en Base64, solo para este equipo.
+function Clave32 { [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) }
+Asegurar 'MANANTA_CLAVES_CIFRADO' "1:$(Clave32)"
+Asegurar 'MANANTA_CLAVE_HUELLA' "$(Clave32)"
 $AuthPort = if (Leer 'AUTH_PORT') { Leer 'AUTH_PORT' } else { '9000' }
 
 # 3. Arranque. auth-server se compila la primera vez (varios minutos).

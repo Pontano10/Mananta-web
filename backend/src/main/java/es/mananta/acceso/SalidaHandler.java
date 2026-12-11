@@ -9,6 +9,10 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import es.mananta.comun.auditoria.Auditor;
+import es.mananta.comun.auditoria.EventoAuditoria;
+import es.mananta.comun.auditoria.ResultadoAuditoria;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import tools.jackson.databind.json.JsonMapper;
@@ -23,10 +27,14 @@ class SalidaHandler implements LogoutSuccessHandler {
 
     private final RegistroAuthServer registro;
     private final JsonMapper json;
+    private final UsuarioService usuarios;
+    private final Auditor auditor;
 
-    SalidaHandler(RegistroAuthServer registro, JsonMapper json) {
+    SalidaHandler(RegistroAuthServer registro, JsonMapper json, UsuarioService usuarios, Auditor auditor) {
         this.registro = registro;
         this.json = json;
+        this.usuarios = usuarios;
+        this.auditor = auditor;
     }
 
     @Override
@@ -36,6 +44,8 @@ class SalidaHandler implements LogoutSuccessHandler {
                 .replacePath("/").replaceQuery(null).build().toUriString();
         String destino = inicio;
         if (autenticacion != null && autenticacion.getPrincipal() instanceof OidcUser usuario) {
+            auditor.registrarIndependiente(new EventoAuditoria(Auditor.LOGOUT, "sesion", null, ResultadoAuditoria.EXITO,
+                    usuarios.buscarPorSub(usuario.getSubject()).map(Usuario::getId).orElse(null), null, null));
             Object finSesion = registro.registro().getProviderDetails()
                     .getConfigurationMetadata().get("end_session_endpoint");
             if (finSesion != null) {

@@ -14,6 +14,12 @@
 - S03: entorno de desarrollo con un comando (`scripts/dev.sh`): PostgreSQL 18, S3 (SeaweedFS),
   Mailpit y auth-server con la aplicación `MANANTA` sembrada; prueba de humo con login real en la CI;
   guía `docs/DESARROLLO.md`. MinIO se sustituye por SeaweedFS en la documentación.
+- S06: auditoría, cifrado y errores. Tabla `auditoria` (V5) solo de inserción (disparador) y
+  `Auditor` con usuario, entidad, IP y petición del contexto; se auditan login, salida, cambio de
+  entidad, accesos cruzados y permisos denegados. `CampoCifrado` (AES-256-GCM con versión de clave y
+  re-cifrado al guardar) y `HuellaBusqueda` (HMAC-SHA256); claves por entorno, obligatorias en `prod`.
+  Catálogo de códigos de error en OpenAPI. Identificador `X-Request-Id`, una línea de log por
+  petición, logs JSON en `prod` y filtro que descarta cookies, cabeceras, cuerpos y parámetros SQL.
 - S05: núcleo multientidad. Tablas `entidad` y `membresia`; `EntidadScoped` con filtro de Hibernate
   activo en todas las consultas (también por clave) y verificación de `entidad_id` al insertar,
   cargar, actualizar y borrar; `ContextoEntidad` validado en cada petición; `GET /api/yo` con

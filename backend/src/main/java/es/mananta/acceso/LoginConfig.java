@@ -8,6 +8,7 @@ import org.springframework.security.oauth2.client.web.DefaultOAuth2Authorization
 import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 
+import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.seguridad.AjusteSeguridad;
 import es.mananta.comun.seguridad.SesionConfig;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,7 +32,8 @@ class LoginConfig {
 
     @Bean
     @Order(0)
-    AjusteSeguridad loginAuthServer(RegistroAuthServer registro, UsuarioOidcService usuarios, JsonMapper json) {
+    AjusteSeguridad loginAuthServer(RegistroAuthServer registro, UsuarioOidcService usuariosOidc,
+            UsuarioService usuarios, Auditor auditor, JsonMapper json) {
         return http -> {
             DefaultOAuth2AuthorizationRequestResolver resolutor = new DefaultOAuth2AuthorizationRequestResolver(
                     registro, OAuth2AuthorizationRequestRedirectFilter.DEFAULT_AUTHORIZATION_REQUEST_BASE_URI);
@@ -43,16 +45,16 @@ class LoginConfig {
                     .authorizationEndpoint(autorizacion -> autorizacion.authorizationRequestResolver(resolutor))
                     // Tokens en la sesión (PostgreSQL), no en memoria: cualquier instancia atiende.
                     .authorizedClientRepository(new HttpSessionOAuth2AuthorizedClientRepository())
-                    .userInfoEndpoint(userInfo -> userInfo.oidcUserService(usuarios))
+                    .userInfoEndpoint(userInfo -> userInfo.oidcUserService(usuariosOidc))
                     .defaultSuccessUrl("/", true)
-                    .failureUrl("/error"));
+                    .failureHandler(new FalloLoginHandler(auditor)));
 
             http.logout(salir -> salir
                     .logoutUrl(RUTA_SALIR)
                     .invalidateHttpSession(true)
                     .clearAuthentication(true)
                     .deleteCookies(SesionConfig.COOKIE_SESION)
-                    .logoutSuccessHandler(new SalidaHandler(registro, json)));
+                    .logoutSuccessHandler(new SalidaHandler(registro, json, usuarios, auditor)));
 
             http.csrf(csrf -> csrf.ignoringRequestMatchers(RUTA_BACKCHANNEL));
             http.authorizeHttpRequests(peticiones -> peticiones.requestMatchers(RUTA_BACKCHANNEL).permitAll());

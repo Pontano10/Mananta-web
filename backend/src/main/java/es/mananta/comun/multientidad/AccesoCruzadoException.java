@@ -6,7 +6,24 @@ package es.mananta.comun.multientidad;
  */
 public class AccesoCruzadoException extends RuntimeException {
 
-    public AccesoCruzadoException(String mensaje) {
-        super(mensaje);
+    private final String operacion;
+    private final String recurso;
+
+    /**
+     * @param operacion {@code leer}, {@code insertar}, {@code modificar} o {@code borrar}
+     * @param recurso   tipo de dato (nombre simple de la clase), sin identificadores ni valores
+     */
+    public AccesoCruzadoException(String operacion, String recurso) {
+        super("Acceso cruzado entre entidades: " + operacion + " " + recurso);
+        this.operacion = operacion;
+        this.recurso = recurso;
+    }
+
+    public String operacion() {
+        return operacion;
+    }
+
+    public String recurso() {
+        return recurso;
     }
 }

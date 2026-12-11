@@ -19,6 +19,9 @@ spring:
   threads:
     virtual:
       enabled: true
+  mvc:
+    # Nunca volcar cabeceras ni parámetros de las peticiones en los logs (S06).
+    log-request-details: false
   # Sesión del BFF en PostgreSQL (ADR-0002): 8 h desde la última petición (deslizante). Las tablas
   # las crea Flyway (V2), no Spring Session. La cookie se define en comun.seguridad.SesionConfig.
   session:
@@ -60,3 +63,9 @@ mananta:
     emisor: ${MANANTA_AUTH_ISSUER:}
     cliente-id: ${MANANTA_AUTH_CLIENT_ID:mananta-web}
     cliente-secreto: ${MANANTA_AUTH_CLIENT_SECRET:}
+  # Cifrado de datos sensibles (S06, ADR-0006). Sin claves la aplicación arranca, pero no puede guardar
+  # datos sensibles; en prod son obligatorias. Rotación: docs/ARQUITECTURA.md §7.
+  cifrado:
+    claves: ${MANANTA_CLAVES_CIFRADO:}
+    clave-activa: ${MANANTA_CLAVE_CIFRADO_ACTIVA:}
+    clave-huella: ${MANANTA_CLAVE_HUELLA:}
