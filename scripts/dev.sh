@@ -54,6 +54,10 @@ asegurar DEV_USERS_PASSWORD "Dev-$(aleatorio)-A1!"
 asegurar DEV_CLIENT_SECRET "dev-$(aleatorio)"
 asegurar MANANTA_AUTH_CLIENT_SECRET "$(grep -E '^DEV_CLIENT_SECRET=' .env | tail -n1 | cut -d= -f2-)"
 asegurar MANANTA_AUTH_MAQUINA_SECRET "$(grep -E '^DEV_CLIENT_SECRET=' .env | tail -n1 | cut -d= -f2-)"
+# Claves de cifrado de datos sensibles y de huella (S06): 32 bytes aleatorios en Base64, solo para este equipo.
+clave32() { head -c 32 /dev/urandom | base64 | tr -d '\n'; }
+asegurar MANANTA_CLAVES_CIFRADO "1:$(clave32)"
+asegurar MANANTA_CLAVE_HUELLA "$(clave32)"
 
 leer() { grep -E "^$1=" .env | tail -n1 | cut -d= -f2- || true; }
 AUTH_PORT="$(leer AUTH_PORT)"; AUTH_PORT="${AUTH_PORT:-9000}"

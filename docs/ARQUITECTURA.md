@@ -184,8 +184,40 @@ membresia_perfil (membresia_id, perfil_id)
 
 - Cifrado en columna AES-256-GCM para DNI, IBAN, teléfono y dirección, con clave de entorno y versión
   de clave para rotar. Para buscar por DNI se guarda además un HMAC del DNI normalizado.
+  - Uso: `@Convert(converter = CampoCifrado.class)` en una columna `text`; la huella se calcula con
+    `HuellaBusqueda.deDocumento(dni)` y se guarda en su columna. Se busca por huella, nunca por valor.
+  - Formato en la base: `v{versión}:{iv}:{cifrado}` (Base64; la versión va autenticada).
+  - Variables: `MANANTA_CLAVES_CIFRADO` (`1:BASE64,2:BASE64`, claves de 32 bytes),
+    `MANANTA_CLAVE_CIFRADO_ACTIVA` (si falta, la mayor) y `MANANTA_CLAVE_HUELLA` (≥ 32 bytes, distinta).
+    En `prod` son obligatorias; sin ellas la aplicación no arranca. `scripts/dev.sh` las genera en `.env`.
+  - **Rotar la clave:** (1) generar una clave nueva (`head -c 32 /dev/urandom | base64`) y añadirla con
+    la versión siguiente sin quitar las anteriores (`1:…,2:…`); (2) desplegar con
+    `MANANTA_CLAVE_CIFRADO_ACTIVA=2`: lo que se guarde desde entonces queda con la v2 y lo antiguo se
+    sigue leyendo con la v1; (3) cada fila se re-cifra al guardarse por cualquier cambio (re-cifrado
+    perezoso); (4) solo se puede retirar la v1 cuando ninguna columna cifrada empiece por `v1:`
+    (consulta `… WHERE dni LIKE 'v1:%'`); hasta que exista una tarea de re-cifrado masivo, se deja.
+    Las claves se custodian fuera de la base y de las copias de seguridad de datos (ADR-0006).
+  - La clave de huella no rota sin recalcular todas las huellas (tarea de migración).
 - Auditoría: tabla `auditoria` (cuándo, quién, entidad, acción, recurso, resultado, IP), sin valores
   de datos personales. Accesos del SuperAdmin a datos de una entidad, siempre auditados.
+  - `Auditor.registrar(accion, recurso, id, detalle)` toma usuario, entidad activa, IP e identificador
+    de petición del contexto y escribe en la transacción del servicio (si se deshace, su rastro
+    también). `registrarDenegado` y `registrarIndependiente` escriben en su propia transacción.
+  - Se auditan desde S06: `LOGIN` (éxito, usuario bloqueado, error), `LOGOUT` (también el de
+    auth-server), `CAMBIO_ENTIDAD` (éxito y denegado), `ACCESO_CRUZADO` y `ACCESO_DENEGADO`.
+  - El `detalle` solo admite números, lógicos, UUID, enumerados y textos cortos, y rechaza claves que
+    parezcan datos personales (`dni`, `iban`, `nombre`, `correo`…).
+  - Solo inserción: un disparador de la base rechaza `UPDATE`, `DELETE` y `TRUNCATE`. En producción,
+    además, el usuario de la aplicación tendrá solo `SELECT, INSERT` sobre `auditoria` y las
+    migraciones se ejecutarán con el propietario (S45). La purga por retención la hará el propietario
+    desactivando el disparador en su transacción.
+- Logs: una línea por petición (método, ruta, estado, duración) con el identificador `X-Request-Id`
+  (se acepta el del proxy si es válido y se devuelve en la respuesta; en errores internos va también en
+  el cuerpo como `peticion`). En `prod`, JSON (ECS). Nunca se registran cadena de consulta, cabeceras ni
+  cuerpos; un filtro de Logback descarta líneas con `Cookie`, `Authorization` o tokens y el detalle
+  DEBUG/TRACE de clientes HTTP y de parámetros SQL.
+- Errores: catálogo `CodigoError` publicado en OpenAPI (esquema `Problema` con el `enum` de códigos y
+  respuesta `default` en cada operación); validación → `422 validacion` con `campos`.
 - CSRF con cookie `XSRF-TOKEN` (soporte nativo de Angular), cabeceras de seguridad (CSP estricta,
   HSTS), límites de frecuencia en endpoints sensibles.
 - Validación con Jakarta Validation en la API y en el formulario; el backend nunca confía en el

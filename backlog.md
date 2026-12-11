@@ -76,7 +76,7 @@ pruebas de acceso cruzado y regla ArchUnit.
 de acceso cruzado del recurso de ejemplo devuelven `404`; una entidad JPA sin `EntidadScoped` rompe
 la build.
 
-### S06 · Auditoría, cifrado y errores — `en curso` — ficha ✔
+### S06 · Auditoría, cifrado y errores — `hecho` — ficha ✔
 Depende de: S05
 Tabla `auditoria` y API interna `Auditor`; conversor JPA de cifrado AES-256-GCM con versión de clave y
 HMAC para búsquedas; catálogo de códigos de error estables; logs estructurados sin datos personales.
