@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import es.mananta.acceso.PerfilService;
+import es.mananta.calendario.TiposActoService;
 import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
@@ -56,12 +57,15 @@ class GestionEntidades {
 
     private final EntidadService entidades;
     private final PerfilService perfiles;
+    private final TiposActoService actos;
     private final ServicioFicheros ficheros;
     private final Auditor auditor;
 
-    GestionEntidades(EntidadService entidades, PerfilService perfiles, ServicioFicheros ficheros, Auditor auditor) {
+    GestionEntidades(EntidadService entidades, PerfilService perfiles, TiposActoService actos,
+            ServicioFicheros ficheros, Auditor auditor) {
         this.entidades = entidades;
         this.perfiles = perfiles;
+        this.actos = actos;
         this.ficheros = ficheros;
         this.auditor = auditor;
     }
@@ -76,7 +80,7 @@ class GestionEntidades {
         return new FichaEntidad(detalle, ContextoEntidad.ejecutarPara(id, perfiles::perfiles));
     }
 
-    /** Alta con sus perfiles base y cargos del tipo, todo en la misma transacción. */
+    /** Alta con sus perfiles base, cargos y actos del tipo, todo en la misma transacción. */
     @Transactional
     public FichaEntidad crear(AltaEntidad alta) {
         LocalDate finPrueba = alta.finPrueba() != null
@@ -85,8 +89,9 @@ class GestionEntidades {
         EntidadDetalle detalle = entidades.crear(alta.tipo(), alta.datos().datos(), finPrueba);
         return ContextoEntidad.ejecutarPara(detalle.id(), () -> {
             var creados = perfiles.crearPerfilesIniciales(alta.tipo());
-            auditor.registrar("entidad.crear", RECURSO, detalle.id(),
-                    Map.of("tipo", alta.tipo(), "estado", detalle.estado(), "perfiles", creados.size()));
+            var actosCreados = actos.crearIniciales(alta.tipo());
+            auditor.registrar("entidad.crear", RECURSO, detalle.id(), Map.of("tipo", alta.tipo(),
+                    "estado", detalle.estado(), "perfiles", creados.size(), "actos", actosCreados.size()));
             return new FichaEntidad(detalle, creados);
         });
     }

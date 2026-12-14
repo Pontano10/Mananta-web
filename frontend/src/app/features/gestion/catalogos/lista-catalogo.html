@@ -1,0 +1,124 @@
+<mn-estado-contenido
+  [estado]="estado()"
+  [mensaje]="estado() === 'vacio' ? 'catalogos.' + catalogo() + '.vacio' : null"
+  (reintentar)="cargar()"
+>
+  <ol class="lista">
+    @for (e of elementos(); track e.id; let i = $index, primero = $first, ultimo = $last) {
+      <li>
+        @if (editando() === e.id) {
+          <form
+            class="fila-edicion"
+            [formGroup]="formEdicion"
+            (ngSubmit)="guardarNombre(e)"
+            novalidate
+          >
+            <mat-form-field>
+              <mat-label>{{ 'catalogos.nombre' | translate }}</mat-label>
+              <input
+                #campoEdicion
+                matInput
+                [formControl]="nombreEditado"
+                maxlength="100"
+                autocomplete="off"
+              />
+              @if (errorCampo(nombreEditado); as clave) {
+                <mat-error>{{ clave | translate }}</mat-error>
+              }
+            </mat-form-field>
+            <button mat-flat-button type="submit" [disabled]="ocupado()">
+              {{ 'catalogos.guardar' | translate }}
+            </button>
+            <button mat-stroked-button type="button" (click)="cancelarEdicion()">
+              {{ 'catalogos.cancelar' | translate }}
+            </button>
+          </form>
+        } @else {
+          <span class="nombre">{{ e.nombre }}</span>
+          @if (puedeEditar()) {
+            <span class="botones">
+              <button
+                mat-button
+                type="button"
+                [disabled]="ocupado() || primero"
+                [attr.aria-label]="'catalogos.subir_elemento' | translate: { nombre: e.nombre }"
+                (click)="mover(i, -1)"
+              >
+                {{ 'catalogos.subir' | translate }}
+              </button>
+              <button
+                mat-button
+                type="button"
+                [disabled]="ocupado() || ultimo"
+                [attr.aria-label]="'catalogos.bajar_elemento' | translate: { nombre: e.nombre }"
+                (click)="mover(i, 1)"
+              >
+                {{ 'catalogos.bajar' | translate }}
+              </button>
+              <button
+                mat-button
+                type="button"
+                [disabled]="ocupado()"
+                [attr.aria-label]="'catalogos.renombrar_elemento' | translate: { nombre: e.nombre }"
+                (click)="empezarEdicion(e)"
+              >
+                {{ 'catalogos.renombrar' | translate }}
+              </button>
+              <button
+                mat-button
+                type="button"
+                [disabled]="ocupado()"
+                [attr.aria-label]="'catalogos.borrar_elemento' | translate: { nombre: e.nombre }"
+                (click)="pedirBorrado(e)"
+              >
+                {{ 'catalogos.borrar' | translate }}
+              </button>
+            </span>
+          }
+          @if (borrando() === e.id) {
+            <div class="confirmar" role="alertdialog" [attr.aria-labelledby]="'confirmar-' + e.id">
+              <p [id]="'confirmar-' + e.id">
+                {{ 'catalogos.confirmar_borrar' | translate: { nombre: e.nombre } }}
+              </p>
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="ocupado()"
+                (click)="confirmarBorrado(e)"
+              >
+                {{ 'catalogos.si_borrar' | translate }}
+              </button>
+              <button mat-stroked-button type="button" (click)="cancelarBorrado()">
+                {{ 'catalogos.cancelar' | translate }}
+              </button>
+            </div>
+          }
+        }
+      </li>
+    }
+  </ol>
+</mn-estado-contenido>
+
+@if (error(); as clave) {
+  <p class="error" role="alert">{{ clave | translate }}</p>
+}
+<p class="ok" role="status">
+  @if (aviso(); as clave) {
+    {{ clave | translate }}
+  }
+</p>
+
+@if (puedeEditar() && (estado() === 'listo' || estado() === 'vacio')) {
+  <form class="fila-edicion" [formGroup]="formNuevo" (ngSubmit)="anadir()" novalidate>
+    <mat-form-field>
+      <mat-label>{{ 'catalogos.' + catalogo() + '.nuevo' | translate }}</mat-label>
+      <input matInput [formControl]="nuevo" maxlength="100" autocomplete="off" />
+      @if (errorCampo(nuevo); as clave) {
+        <mat-error>{{ clave | translate }}</mat-error>
+      }
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="ocupado()">
+      {{ 'catalogos.anadir' | translate }}
+    </button>
+  </form>
+}

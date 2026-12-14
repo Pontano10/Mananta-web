@@ -17,7 +17,9 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
 import { startWith } from 'rxjs';
 import { CampoInvalido, ErrorApi, esErrorApi } from '../../../core/api/error-api';
+import { RouterLink } from '@angular/router';
 import { SesionService } from '../../../core/sesion/sesion.service';
+import { TerminoPipe } from '../../../core/terminologia/terminologia';
 import { ModuloOpcional } from '../../../core/sesion/yo';
 import { COLORES_POR_DEFECTO } from '../../../core/tema/tema.service';
 import { textoSobre } from '../../../core/tema/contraste';
@@ -40,7 +42,7 @@ const ALIAS_CAMPOS: Record<string, string> = { inicioEjercicioExiste: 'inicioEje
 
 /**
  * Configuración de la entidad activa (S10): datos de contacto, correo de respuesta, logotipo y
- * colores con vista previa, banco y ejercicio, y módulos opcionales. Tras cada cambio se recarga la
+ * colores con vista previa, banco y ejercicio, nombre de la sede (S11) y módulos opcionales. Tras cada cambio se recarga la
  * sesión para que el tema, el logotipo y el menú se vean al momento.
  */
 @Component({
@@ -54,6 +56,8 @@ const ALIAS_CAMPOS: Record<string, string> = { inicioEjercicioExiste: 'inicioEje
     MatSelectModule,
     MatSlideToggleModule,
     ReactiveFormsModule,
+    RouterLink,
+    TerminoPipe,
     TranslatePipe,
   ],
   templateUrl: './configuracion.html',
@@ -100,6 +104,7 @@ export class ConfiguracionPagina implements OnInit {
     acreedorSepa: ['', Validators.maxLength(40)],
     inicioEjercicioMes: [1, [Validators.required, Validators.min(1), Validators.max(12)]],
     inicioEjercicioDia: [1, [Validators.required, Validators.min(1), Validators.max(31)]],
+    nombreSede: ['', Validators.maxLength(60)],
   });
 
   private readonly colores = toSignal(
@@ -257,6 +262,7 @@ export class ConfiguracionPagina implements OnInit {
       acreedorSepa: config.acreedorSepa ?? '',
       inicioEjercicioMes: config.inicioEjercicioMes,
       inicioEjercicioDia: config.inicioEjercicioDia,
+      nombreSede: config.nombreSede ?? '',
     });
   }
 
@@ -277,6 +283,7 @@ export class ConfiguracionPagina implements OnInit {
       acreedorSepa: textoONulo(v.acreedorSepa),
       inicioEjercicioMes: Number(v.inicioEjercicioMes),
       inicioEjercicioDia: Number(v.inicioEjercicioDia),
+      nombreSede: textoONulo(v.nombreSede),
     };
   }
 

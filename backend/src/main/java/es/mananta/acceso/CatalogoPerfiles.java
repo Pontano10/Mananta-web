@@ -11,8 +11,10 @@ import es.mananta.comun.seguridad.NivelPermiso;
 import es.mananta.entidad.api.TipoEntidad;
 
 /**
- * Perfiles base y cargos predefinidos de cada tipo de entidad (ESPECIFICACION §3). Catálogo provisional:
- * S11 lo lleva al catálogo de terminología por tipo; los cargos los puede editar el Administrador (S12).
+ * Perfiles base y cargos predefinidos de cada tipo de entidad (ESPECIFICACION §3, S11). Son los valores con
+ * los que empieza cada entidad: después, los cargos los crea, renombra, ordena y borra el Administrador, y
+ * sus permisos llegan con la matriz de S12. El nombre del perfil de presidencia depende del tipo
+ * («Presidencia» o «Cofrade Mayor»), igual que su término en los ficheros de traducción.
  */
 final class CatalogoPerfiles {
 

@@ -115,7 +115,7 @@ El Administrador edita los datos de la entidad, logotipo y colores, y activa o d
 opcionales (Reservas, Donativos, Facturación). El frontend aplica los colores y el logotipo.
 **Hecho cuando:** un módulo desactivado desaparece del menú y su API responde `404`.
 
-### S11 · Terminología, cargos y actos por tipo — `pendiente` — ficha ✔
+### S11 · Terminología, cargos y actos por tipo — `hecho` — ficha ✔
 Depende de: S08
 Catálogo por tipo de entidad: nombre de la sede, nombre del perfil de presidencia, cargos
 predefinidos y actos propios (D-1: lista inicial editable). Servicio y pipe de terminología en el

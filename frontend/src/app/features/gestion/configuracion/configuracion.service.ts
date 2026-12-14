@@ -24,6 +24,8 @@ export interface ConfiguracionEntidad {
   acreedorSepa: string | null;
   inicioEjercicioMes: number;
   inicioEjercicioDia: number;
+  /** Nombre propio de la sede (S11); `null` usa el del tipo. */
+  nombreSede: string | null;
   logoUrl: string | null;
   modulos: { modulo: ModuloOpcional; activo: boolean }[];
 }
@@ -45,6 +47,7 @@ export interface CambiosConfiguracion {
   acreedorSepa: string | null;
   inicioEjercicioMes: number;
   inicioEjercicioDia: number;
+  nombreSede: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

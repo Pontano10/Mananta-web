@@ -16,7 +16,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Perfil de una entidad (ADR-0004). La matriz de permisos llega en S12. */
+/** Perfil de una entidad (ADR-0004). Los cargos los edita la entidad (S11); la matriz de permisos llega en S12. */
 @Entity
 @Table(name = "perfil")
 class Perfil extends EntidadScoped {
@@ -53,6 +53,34 @@ class Perfil extends EntidadScoped {
         this.nombre = nombre;
         this.tipo = tipo;
         this.editable = editable;
+        this.orden = orden;
+    }
+
+    UUID getId() {
+        return id;
+    }
+
+    String getCodigo() {
+        return codigo;
+    }
+
+    String getNombre() {
+        return nombre;
+    }
+
+    TipoPerfil getTipo() {
+        return tipo;
+    }
+
+    int getOrden() {
+        return orden;
+    }
+
+    void renombrar(String nombre) {
+        this.nombre = nombre;
+    }
+
+    void ordenar(int orden) {
         this.orden = orden;
     }
 

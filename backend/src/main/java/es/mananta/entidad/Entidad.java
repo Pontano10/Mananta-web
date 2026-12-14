@@ -71,6 +71,10 @@ public class Entidad {
     @Column(name = "email_respuesta")
     private String emailRespuesta;
 
+    /** Nombre propio de la sede (S11); {@code null} usa el del tipo, que sale de las traducciones. */
+    @Column(name = "nombre_sede")
+    private String nombreSede;
+
     @Column(name = "logo_fichero_id")
     private UUID logoFicheroId;
 
@@ -153,6 +157,7 @@ public class Entidad {
         this.acreedorSepa = c.acreedorSepa();
         this.inicioEjercicioMes = c.inicioEjercicioMes();
         this.inicioEjercicioDia = c.inicioEjercicioDia();
+        this.nombreSede = c.nombreSede();
     }
 
     void cambiarEstado(EstadoEntidad nuevo, String motivo, LocalDate finPrueba) {
@@ -209,6 +214,10 @@ public class Entidad {
         return emailRespuesta;
     }
 
+    String getNombreSede() {
+        return nombreSede;
+    }
+
     UUID getLogoFicheroId() {
         return logoFicheroId;
     }
@@ -217,7 +226,7 @@ public class Entidad {
     Configuracion configuracion() {
         return new Configuracion(direccion, localidad, provincia, codigoPostal, telefono, emailContacto,
                 emailRespuesta, colorPrimario, colorSecundario, false, null, acreedorSepa, inicioEjercicioMes,
-                inicioEjercicioDia);
+                inicioEjercicioDia, nombreSede);
     }
 
     /** Últimos cuatro caracteres del IBAN, o {@code null} si no hay. */

@@ -136,7 +136,7 @@ class ConfiguracionEntidades {
         return new ConfiguracionEntidad(entidad.getTipo(), entidad.getNombre(), entidad.getCif(), c.direccion(),
                 c.localidad(), c.provincia(), c.codigoPostal(), c.telefono(), c.emailContacto(), c.emailRespuesta(),
                 c.colorPrimario(), c.colorSecundario(), entidad.finalIban(), c.acreedorSepa(), c.inicioEjercicioMes(),
-                c.inicioEjercicioDia(), EntidadService.logoUrl(entidad), estados);
+                c.inicioEjercicioDia(), c.nombreSede(), EntidadService.logoUrl(entidad), estados);
     }
 
     private static void comprobarAcreedor(String acreedor, String cif) {
@@ -166,6 +166,7 @@ class ConfiguracionEntidades {
         comparar(campos, "acreedorSepa", antes.acreedorSepa(), despues.acreedorSepa());
         comparar(campos, "inicioEjercicio", antes.inicioEjercicioMes() * 100 + antes.inicioEjercicioDia(),
                 despues.inicioEjercicioMes() * 100 + despues.inicioEjercicioDia());
+        comparar(campos, "nombreSede", antes.nombreSede(), despues.nombreSede());
         return campos;
     }
 

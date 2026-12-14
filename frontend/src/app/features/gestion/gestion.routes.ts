@@ -13,6 +13,12 @@ export const RUTAS_GESTION: Routes = [
     canActivate: [permisoGuard('CONFIGURACION:VER')],
     loadComponent: () => import('./configuracion/configuracion').then((m) => m.ConfiguracionPagina),
   },
+  {
+    path: 'cargos-actos',
+    title: 'catalogos.titulo',
+    canActivate: [permisoGuard('CONFIGURACION:VER')],
+    loadComponent: () => import('./catalogos/catalogos').then((m) => m.CatalogosPagina),
+  },
   // Módulos opcionales (S10): solo existen si la entidad los ha activado. Sus pantallas llegan con
   // sus épicas; hasta entonces muestran que están en preparación.
   ...(['RESERVAS', 'DONATIVOS', 'FACTURACION'] as const).map((modulo) => ({

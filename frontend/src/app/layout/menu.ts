@@ -27,6 +27,11 @@ export const MENU: readonly EntradaMenu[] = [
     ruta: '/gestion/configuracion',
     requiere: { permiso: 'CONFIGURACION:VER' },
   },
+  {
+    clave: 'menu.cargos_actos',
+    ruta: '/gestion/cargos-actos',
+    requiere: { permiso: 'CONFIGURACION:VER' },
+  },
   { clave: 'menu.plataforma', ruta: '/plataforma', requiere: 'superAdmin' },
 ];
 

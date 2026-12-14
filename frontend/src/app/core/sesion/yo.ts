@@ -22,14 +22,19 @@ export const MODULOS_OPCIONALES: readonly ModuloOpcional[] = [
   'FACTURACION',
 ];
 
+/** Tipos de entidad: cambian la terminología, los cargos y los actos iniciales (S11). */
+export type TipoEntidad = 'CORPORACION' | 'COFRADIA';
+
 export interface EntidadResumen {
   id: string;
   nombre: string;
-  tipo: 'CORPORACION' | 'COFRADIA';
+  tipo: TipoEntidad;
   /** Solo en la entidad activa (S10): colores de marca y ruta del logotipo. */
   colorPrimario?: string | null;
   colorSecundario?: string | null;
   logoUrl?: string | null;
+  /** Solo en la entidad activa (S11): nombre propio de la sede, si la entidad le ha puesto uno. */
+  nombreSede?: string | null;
 }
 
 /** Niveles de la matriz de permisos (ESPECIFICACION §3): EDITAR incluye VER. */

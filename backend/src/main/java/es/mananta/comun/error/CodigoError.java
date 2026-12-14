@@ -26,6 +26,8 @@ public enum CodigoError {
             "El fichero es demasiado grande."),
     INVITACION_DUPLICADA("invitacion_duplicada", HttpStatus.CONFLICT,
             "Ya hay una invitación pendiente para ese correo. Puedes reenviarla desde la lista."),
+    NOMBRE_REPETIDO("nombre_repetido", HttpStatus.CONFLICT, "Ya hay otro con ese nombre."),
+    EN_USO("en_uso", HttpStatus.CONFLICT, "Está en uso y no se puede borrar."),
     DEMASIADAS_PETICIONES("demasiadas_peticiones", HttpStatus.TOO_MANY_REQUESTS,
             "Has hecho demasiadas peticiones seguidas. Espera un rato e inténtalo de nuevo."),
     SERVICIO_NO_DISPONIBLE("servicio_no_disponible", HttpStatus.SERVICE_UNAVAILABLE,

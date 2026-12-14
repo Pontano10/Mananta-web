@@ -44,13 +44,13 @@ public class EntidadService {
         this.modulos = modulos;
     }
 
-    /** Colores, logotipo y módulos opcionales activos de la entidad activa (S10), para {@code /api/yo}. */
+    /** Colores, logotipo, módulos opcionales activos (S10) y nombre de la sede (S11), para {@code /api/yo}. */
     @Transactional(readOnly = true)
     public Optional<AparienciaEntidad> apariencia() {
         return ContextoEntidad.entidadActiva()
                 .flatMap(entidades::findById)
                 .map(e -> new AparienciaEntidad(e.getColorPrimario(), e.getColorSecundario(), logoUrl(e),
-                        modulos.activos()));
+                        modulos.activos(), e.getNombreSede()));
     }
 
     /** Ruta del logotipo con su versión, para que el navegador no muestre uno antiguo; o {@code null}. */

@@ -29,6 +29,7 @@ const CONFIG: ConfiguracionEntidad = {
   acreedorSepa: null,
   inicioEjercicioMes: 1,
   inicioEjercicioDia: 1,
+  nombreSede: null,
   logoUrl: null,
   modulos: [
     { modulo: 'RESERVAS', activo: false },
@@ -53,9 +54,11 @@ describe('ConfiguracionPagina', () => {
   let backend: HttpTestingController;
   let permisos: string[];
   const recargar = vi.fn();
+  const entidadActiva = signal<{ tipo: string; nombreSede?: string | null } | null>(null);
 
   beforeEach(() => {
     permisos = ['CONFIGURACION:EDITAR'];
+    entidadActiva.set({ tipo: 'CORPORACION' });
     recargar.mockReset().mockResolvedValue(null);
     TestBed.configureTestingModule({
       providers: [
@@ -67,6 +70,7 @@ describe('ConfiguracionPagina', () => {
           provide: SesionService,
           useValue: {
             yo: signal(null),
+            entidadActiva,
             recargar,
             tienePermiso: (p: string) =>
               permisos.includes(p) || permisos.includes(p.replace(':VER', ':EDITAR')),
@@ -78,7 +82,9 @@ describe('ConfiguracionPagina', () => {
       configuracion: {
         revisar: 'Revisa los datos marcados.',
         iban_guardado: 'Hay una cuenta guardada que termina en {{final}}.',
+        ayuda: { nombre_sede: 'Si lo dejas vacío, se usará «{{porDefecto}}».' },
       },
+      termino: { sede: { CORPORACION: 'cuartel', COFRADIA: 'casa hermandad' } },
     });
     backend = TestBed.inject(HttpTestingController);
   });
@@ -139,6 +145,34 @@ describe('ConfiguracionPagina', () => {
     expect(cuerpo['quitarIban']).toBe(true);
     expect(cuerpo['iban']).toBeNull();
     peticion.flush({ ...CONFIG, ibanFinal: null });
+    await guardado;
+  });
+
+  it('el nombre de la sede por defecto depende del tipo de entidad (S11)', async () => {
+    const corporacion = await abrir();
+    expect(corporacion.nativeElement.textContent).toContain('se usará «cuartel»');
+
+    entidadActiva.set({ tipo: 'COFRADIA', nombreSede: 'Casa de la calle Don Gonzalo' });
+    const cofradia = await abrir({
+      ...CONFIG,
+      tipo: 'COFRADIA',
+      nombreSede: 'Casa de la calle Don Gonzalo',
+    });
+    expect(cofradia.nativeElement.textContent).toContain('se usará «casa hermandad»');
+    const campo: HTMLInputElement = cofradia.nativeElement.querySelector(
+      'input[formcontrolname="nombreSede"]',
+    );
+    expect(campo.value).toBe('Casa de la calle Don Gonzalo');
+  });
+
+  it('un nombre de sede vacío se envía como null para volver al del tipo', async () => {
+    const fixture = await abrir({ ...CONFIG, nombreSede: 'Mi cuartel' });
+    interna(fixture).formulario.patchValue({ nombreSede: '   ' });
+
+    const guardado = interna(fixture).guardar();
+    const peticion = backend.expectOne(API);
+    expect((peticion.request.body as Record<string, unknown>)['nombreSede']).toBeNull();
+    peticion.flush(CONFIG);
     await guardado;
   });
 

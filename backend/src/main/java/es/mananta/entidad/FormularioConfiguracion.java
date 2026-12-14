@@ -20,6 +20,7 @@ import jakarta.validation.constraints.Size;
  *
  * @param iban      IBAN nuevo; vacío o ausente deja el guardado tal cual
  * @param quitarIban {@code true} borra el IBAN guardado
+ * @param nombreSede nombre propio de la sede (S11); vacío usa el del tipo («cuartel» o «casa hermandad»)
  */
 record FormularioConfiguracion(
         @Size(max = 200) String direccion,
@@ -35,7 +36,8 @@ record FormularioConfiguracion(
         Boolean quitarIban,
         @AcreedorSepa @Size(max = 40) String acreedorSepa,
         @Min(1) @Max(12) Integer inicioEjercicioMes,
-        @Min(1) @Max(31) Integer inicioEjercicioDia) {
+        @Min(1) @Max(31) Integer inicioEjercicioDia,
+        @Size(max = 60) String nombreSede) {
 
     @AssertTrue(message = "Ese día no existe en el mes elegido.")
     boolean isInicioEjercicioExiste() {
@@ -71,7 +73,8 @@ record FormularioConfiguracion(
                 quitar ? null : ibanNuevo,
                 Identificadores.normalizar(acreedorSepa),
                 inicioEjercicioMes == null ? 1 : inicioEjercicioMes,
-                inicioEjercicioDia == null ? 1 : inicioEjercicioDia);
+                inicioEjercicioDia == null ? 1 : inicioEjercicioDia,
+                texto(nombreSede) == null ? null : texto(nombreSede).replaceAll("\\s+", " "));
     }
 
     private static String texto(String valor) {
