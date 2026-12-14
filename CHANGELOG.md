@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- S10: configuración de la entidad. Migración `V9` (`entidad_modulo` y `entidad.email_respuesta`). API
+  `/api/entidad/configuracion` para quien tiene Configuración (hoy, el Administrador): datos de
+  contacto, correo de respuesta (`Reply-To` de los correos de la entidad), logotipo, colores, IBAN
+  (solo se muestran sus 4 últimos caracteres), acreedor SEPA e inicio de ejercicio; tipo, nombre y CIF
+  siguen siendo del SuperAdmin. Módulos opcionales Reservas, Donativos y Facturación: desactivados al
+  crear la entidad; con el módulo apagado su API responde `404` y desaparece del menú.
+  `@RequierePermiso` en marcha con los permisos fijos del Administrador. `GET /api/yo` devuelve
+  colores, logotipo y módulos activos; el tema se aplica al entrar, al cambiar de entidad y al
+  guardar. Pantalla «Configuración» con vista previa de colores. Todo cambio, auditado.
 - Estabilización antes de S10 (recorrido real con auth-server): las invitaciones caducan a los 7 días,
   como su enlace en auth-server (antes 30: la pantalla mostraba «pendiente» con el enlace ya muerto);
   los mensajes de validación por defecto salen siempre en español (`ValidationMessages.properties`);

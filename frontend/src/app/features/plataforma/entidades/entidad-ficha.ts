@@ -14,7 +14,7 @@ import {
   EstadoEntidad,
   FichaEntidad,
 } from './entidades.service';
-import { textoONulo } from './formulario';
+import { textoONulo } from '../../../shared/formulario/formulario';
 import { InvitacionesEntidad } from './invitaciones-entidad';
 
 /** Estados que dejan a los miembros sin poder trabajar: piden confirmación. */

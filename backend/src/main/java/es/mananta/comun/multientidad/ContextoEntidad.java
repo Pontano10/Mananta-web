@@ -104,7 +104,7 @@ public final class ContextoEntidad {
         return Optional.ofNullable(datos == null ? null : datos.usuarioId());
     }
 
-    /** Permisos efectivos en la entidad activa ({@code MODULO:NIVEL}). Vacíos hasta S12. */
+    /** Permisos efectivos en la entidad activa ({@code MODULO:NIVEL}); hasta S12, solo los fijos del Administrador. */
     public static Set<String> permisos() {
         Datos datos = ACTUAL.get();
         return datos == null ? Set.of() : datos.permisos();

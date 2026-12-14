@@ -109,7 +109,7 @@ eventos de usuario firmado (`user.blocked`, `user.deleted`…).
 **Hecho cuando:** el SuperAdmin da de alta una entidad con su Administrador y este entra y ve solo su
 entidad; una invitación no se puede aprovechar con otro correo.
 
-### S10 · Configuración de la entidad — `pendiente` — ficha ✔
+### S10 · Configuración de la entidad — `hecho` — ficha ✔
 Depende de: S08
 El Administrador edita los datos de la entidad, logotipo y colores, y activa o desactiva módulos
 opcionales (Reservas, Donativos, Facturación). El frontend aplica los colores y el logotipo.

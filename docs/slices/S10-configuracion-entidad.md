@@ -1,6 +1,6 @@
 # S10 · Configuración de la entidad
 
-**Épica:** E1 · **Depende de:** S08 · **Estado:** pendiente
+**Épica:** E1 · **Depende de:** S08 · **Estado:** hecho
 
 ## Objetivo
 Que el Administrador mantenga los datos y la imagen de su entidad y decida qué módulos opcionales usa.

@@ -1,0 +1,272 @@
+<h1>{{ 'configuracion.titulo' | translate }}</h1>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (config(); as c) {
+    <section aria-labelledby="titulo-entidad">
+      <h2 id="titulo-entidad">{{ 'configuracion.seccion.entidad' | translate }}</h2>
+      <dl>
+        <dt>{{ 'plataforma.entidades.campo.nombre' | translate }}</dt>
+        <dd>{{ c.nombre }}</dd>
+        <dt>{{ 'plataforma.entidades.campo.tipo' | translate }}</dt>
+        <dd>{{ 'entidad.tipo.' + c.tipo | translate }}</dd>
+        <dt>{{ 'plataforma.entidades.campo.cif' | translate }}</dt>
+        <dd>{{ c.cif ?? ('configuracion.sin_dato' | translate) }}</dd>
+      </dl>
+      <p class="secundario">{{ 'configuracion.ayuda.datos_fijos' | translate }}</p>
+    </section>
+
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+      @if (error(); as clave) {
+        <div class="error" role="alert">
+          <p>{{ clave | translate }}</p>
+          @for (campo of erroresSueltos(); track campo.campo) {
+            <p>{{ campo.mensaje }}</p>
+          }
+        </div>
+      }
+
+      <section>
+        <h2>{{ 'plataforma.entidades.seccion.contacto' | translate }}</h2>
+        <div class="campos">
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.direccion' | translate }}</mat-label>
+            <input matInput formControlName="direccion" autocomplete="street-address" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.localidad' | translate }}</mat-label>
+            <input matInput formControlName="localidad" autocomplete="address-level2" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.provincia' | translate }}</mat-label>
+            <input matInput formControlName="provincia" autocomplete="address-level1" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.codigo_postal' | translate }}</mat-label>
+            <input matInput formControlName="codigoPostal" inputmode="numeric" maxlength="5" />
+            @if (errorDe('codigoPostal') ?? errorServidor('codigoPostal'); as e) {
+              <mat-error>{{ e | translate }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.telefono' | translate }}</mat-label>
+            <input matInput type="tel" formControlName="telefono" autocomplete="tel" />
+            @if (errorDe('telefono') ?? errorServidor('telefono'); as e) {
+              <mat-error>{{ e | translate }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.email' | translate }}</mat-label>
+            <input matInput type="email" formControlName="emailContacto" autocomplete="email" />
+            @if (errorDe('emailContacto') ?? errorServidor('emailContacto'); as e) {
+              <mat-error>{{ e | translate }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'configuracion.campo.email_respuesta' | translate }}</mat-label>
+            <input matInput type="email" formControlName="emailRespuesta" autocomplete="off" />
+            <mat-hint>{{ 'configuracion.ayuda.email_respuesta' | translate }}</mat-hint>
+            @if (errorDe('emailRespuesta') ?? errorServidor('emailRespuesta'); as e) {
+              <mat-error>{{ e | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+      </section>
+
+      <section>
+        <h2>{{ 'configuracion.seccion.imagen' | translate }}</h2>
+        <div class="campos">
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.color_primario' | translate }}</mat-label>
+            <input matInput formControlName="colorPrimario" maxlength="7" autocomplete="off" />
+            <mat-hint>{{ 'plataforma.entidades.ayuda.color' | translate }}</mat-hint>
+            @if (errorDe('colorPrimario') ?? errorServidor('colorPrimario'); as e) {
+              <mat-error>{{ e | translate }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.color_secundario' | translate }}</mat-label>
+            <input matInput formControlName="colorSecundario" maxlength="7" autocomplete="off" />
+            <mat-hint>{{ 'plataforma.entidades.ayuda.color' | translate }}</mat-hint>
+            @if (errorDe('colorSecundario') ?? errorServidor('colorSecundario'); as e) {
+              <mat-error>{{ e | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        @let vp = vistaPrevia();
+        <figure class="vista-previa">
+          <div class="vp-barra" [style.background]="vp.primario" [style.color]="vp.sobrePrimario">
+            @if (c.logoUrl) {
+              <img [src]="c.logoUrl" alt="" width="32" height="32" />
+            }
+            <span>{{ c.nombre }}</span>
+          </div>
+          <div class="vp-cuerpo">
+            <span
+              class="vp-boton"
+              [style.background]="vp.primario"
+              [style.color]="vp.sobrePrimario"
+              >{{ 'configuracion.vista_previa.boton' | translate }}</span
+            >
+            <span
+              class="vp-boton"
+              [style.background]="vp.secundario"
+              [style.color]="vp.sobreSecundario"
+              >{{ 'configuracion.vista_previa.secundario' | translate }}</span
+            >
+          </div>
+          <figcaption class="secundario">
+            {{ 'configuracion.vista_previa.titulo' | translate }}
+          </figcaption>
+        </figure>
+
+        <h3>{{ 'plataforma.entidades.seccion.logotipo' | translate }}</h3>
+        @if (c.logoUrl) {
+          <img
+            class="logotipo"
+            [src]="c.logoUrl"
+            [attr.alt]="'plataforma.entidades.logotipo_alt' | translate"
+          />
+        } @else {
+          <p>{{ 'plataforma.entidades.sin_logotipo' | translate }}</p>
+        }
+        @if (puedeEditar()) {
+          <div class="acciones">
+            <label for="logotipo">{{ 'plataforma.entidades.subir_logotipo' | translate }}</label>
+            <input
+              id="logotipo"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              [disabled]="subiendo()"
+              (change)="subirLogotipo($event)"
+            />
+            @if (c.logoUrl) {
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="subiendo()"
+                (click)="quitarLogotipo()"
+              >
+                {{ 'configuracion.quitar_logotipo' | translate }}
+              </button>
+            }
+          </div>
+          <p class="secundario">{{ 'plataforma.entidades.ayuda.logotipo' | translate }}</p>
+        }
+        @if (subiendo()) {
+          <p role="status">{{ 'configuracion.guardando_logotipo' | translate }}</p>
+        }
+        @if (errorLogotipo(); as clave) {
+          <p class="error" role="alert">{{ clave | translate }}</p>
+        }
+      </section>
+
+      <section>
+        <h2>{{ 'plataforma.entidades.seccion.banco' | translate }}</h2>
+        <p>
+          @if (c.ibanFinal) {
+            {{ 'configuracion.iban_guardado' | translate: { final: c.ibanFinal } }}
+          } @else {
+            {{ 'configuracion.sin_iban' | translate }}
+          }
+        </p>
+        <div class="campos">
+          <mat-form-field>
+            <mat-label>{{
+              (c.ibanFinal ? 'configuracion.campo.iban_nuevo' : 'plataforma.entidades.campo.iban')
+                | translate
+            }}</mat-label>
+            <input matInput formControlName="iban" autocomplete="off" />
+            <mat-hint>{{ 'configuracion.ayuda.iban' | translate }}</mat-hint>
+            @if (errorDe('iban') ?? errorServidor('iban'); as e) {
+              <mat-error>{{ e | translate }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.acreedor_sepa' | translate }}</mat-label>
+            <input matInput formControlName="acreedorSepa" autocomplete="off" />
+            <mat-hint>{{ 'plataforma.entidades.ayuda.acreedor_sepa' | translate }}</mat-hint>
+            @if (errorDe('acreedorSepa') ?? errorServidor('acreedorSepa'); as e) {
+              <mat-error>{{ e | translate }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.inicio_mes' | translate }}</mat-label>
+            <mat-select formControlName="inicioEjercicioMes">
+              @for (m of meses; track m) {
+                <mat-option [value]="m">{{
+                  'plataforma.entidades.mes.' + m | translate
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.inicio_dia' | translate }}</mat-label>
+            <input matInput type="number" min="1" max="31" formControlName="inicioEjercicioDia" />
+            <mat-hint>{{ 'plataforma.entidades.ayuda.inicio_ejercicio' | translate }}</mat-hint>
+            @if (errorDe('inicioEjercicioDia') ?? errorServidor('inicioEjercicioDia'); as e) {
+              <mat-error>{{ e | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        @if (c.ibanFinal) {
+          <mat-checkbox formControlName="quitarIban">{{
+            'configuracion.quitar_iban' | translate
+          }}</mat-checkbox>
+        }
+      </section>
+
+      @if (puedeEditar()) {
+        <div class="acciones">
+          <button mat-flat-button type="submit" [disabled]="enviando()">
+            {{
+              (enviando() ? 'plataforma.entidades.guardando' : 'plataforma.entidades.guardar')
+                | translate
+            }}
+          </button>
+        </div>
+        @if (guardado()) {
+          <p class="ok" role="status">{{ 'configuracion.guardado' | translate }}</p>
+        }
+      }
+    </form>
+
+    <section aria-labelledby="titulo-modulos">
+      <h2 id="titulo-modulos">{{ 'configuracion.seccion.modulos' | translate }}</h2>
+      <p class="secundario">{{ 'configuracion.ayuda.modulos' | translate }}</p>
+      <ul class="modulos">
+        @for (m of c.modulos; track m.modulo) {
+          <li>
+            <mat-slide-toggle
+              [checked]="m.activo"
+              [disabled]="!puedeEditar() || cambiandoModulo()"
+              (change)="alternarModulo(m.modulo, $event.checked); $event.source.checked = m.activo"
+            >
+              <span class="nombre-modulo">{{ 'menu.' + m.modulo.toLowerCase() | translate }}</span>
+              <span class="secundario">{{ 'configuracion.modulo.' + m.modulo | translate }}</span>
+            </mat-slide-toggle>
+            @if (desactivando() === m.modulo) {
+              <div class="confirmar" role="alertdialog" aria-labelledby="confirmar-modulo">
+                <p id="confirmar-modulo">{{ 'configuracion.confirmar_desactivar' | translate }}</p>
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="cambiandoModulo()"
+                  (click)="confirmarDesactivar()"
+                >
+                  {{ 'configuracion.si_desactivar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="cancelarDesactivar()">
+                  {{ 'plataforma.entidades.cancelar' | translate }}
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+      @if (errorModulo(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+    </section>
+  }
+</mn-estado-contenido>

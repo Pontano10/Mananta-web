@@ -6,6 +6,7 @@ import {
 } from '@angular/common/http';
 import {
   ApplicationConfig,
+  effect,
   inject,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
@@ -49,9 +50,23 @@ export const appConfig: ApplicationConfig = {
       fallbackLang: IDIOMA_POR_DEFECTO,
     }),
     provideAppInitializer(async () => {
-      inject(TemaService).aplicar();
+      const tema = inject(TemaService);
+      const sesion = inject(SesionService);
+      // Colores de la entidad activa (S10): se vuelven a aplicar al cargar la sesión, al cambiar de
+      // entidad y al guardar la configuración. Sin entidad, los de Mananta.
+      effect(() => {
+        const entidad = sesion.entidadActiva();
+        tema.aplicar(
+          entidad
+            ? {
+                primario: entidad.colorPrimario ?? undefined,
+                secundario: entidad.colorSecundario ?? undefined,
+              }
+            : null,
+        );
+      });
       // Textos antes de pintar (sin claves a la vista); la sesión se pide en paralelo.
-      void inject(SesionService).asegurarCargada();
+      void sesion.asegurarCargada();
       await inject(IdiomaService).usar(IDIOMA_POR_DEFECTO);
     }),
   ],

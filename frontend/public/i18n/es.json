@@ -15,7 +15,11 @@
     "inicio": "Inicio",
     "portal": "Mi portal",
     "gestion": "Gestión",
-    "plataforma": "Plataforma"
+    "plataforma": "Plataforma",
+    "reservas": "Reservas",
+    "donativos": "Donativos",
+    "facturacion": "Facturación",
+    "configuracion": "Configuración"
   },
   "inicio": {
     "titulo": "Inicio",
@@ -227,5 +231,44 @@
     "demasiadas_peticiones": "Has hecho demasiadas peticiones seguidas. Espera un rato e inténtalo de nuevo.",
     "servicio_no_disponible": "Un servicio necesario no responde ahora mismo. Inténtalo de nuevo más tarde.",
     "desconocido": "Se ha producido un error. Inténtalo de nuevo."
+  },
+  "configuracion": {
+    "titulo": "Configuración de la entidad",
+    "revisar": "Revisa los datos marcados.",
+    "guardado": "Cambios guardados.",
+    "sin_dato": "Sin indicar",
+    "guardando_logotipo": "Guardando el logotipo…",
+    "quitar_logotipo": "Quitar logotipo",
+    "iban_guardado": "Hay una cuenta guardada que termina en {{final}}.",
+    "sin_iban": "Todavía no hay ninguna cuenta guardada.",
+    "quitar_iban": "Quitar la cuenta guardada",
+    "modulo_en_preparacion": "Este módulo está activado. Sus pantallas llegarán pronto.",
+    "confirmar_desactivar": "Si lo desactivas, dejará de verse para todos los miembros. Lo que haya guardado no se borra y vuelve a verse si lo activas de nuevo. ¿Seguro?",
+    "si_desactivar": "Sí, desactivar",
+    "seccion": {
+      "entidad": "Datos de la entidad",
+      "imagen": "Logotipo y colores",
+      "modulos": "Módulos"
+    },
+    "campo": {
+      "email_respuesta": "Correo para respuestas",
+      "iban_nuevo": "Cambiar la cuenta (IBAN nuevo)"
+    },
+    "ayuda": {
+      "datos_fijos": "El nombre, el tipo y el CIF solo los puede cambiar Mananta. Si hay un error, escríbenos.",
+      "email_respuesta": "Cuando un hermano responda a un correo de la entidad, la respuesta llegará aquí.",
+      "iban": "Déjalo vacío para mantener la cuenta guardada. Por seguridad, nunca se muestra completa.",
+      "modulos": "Activa solo los módulos que vaya a usar la entidad. Los desactivados no aparecen en el menú."
+    },
+    "vista_previa": {
+      "titulo": "Así se verán la cabecera y los botones.",
+      "boton": "Botón principal",
+      "secundario": "Botón secundario"
+    },
+    "modulo": {
+      "RESERVAS": "Reservas de la sede y de sus espacios.",
+      "DONATIVOS": "Donativos y certificados para la declaración.",
+      "FACTURACION": "Facturas emitidas con VeriFactu."
+    }
   }
 }

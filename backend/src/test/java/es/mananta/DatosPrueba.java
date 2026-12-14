@@ -58,4 +58,20 @@ public final class DatosPrueba {
         jdbc.update("UPDATE membresia SET estado = 'BAJA', hasta = CURRENT_DATE WHERE usuario_id = ? AND entidad_id = ?",
                 usuario, entidad);
     }
+
+    /**
+     * Da a la persona el perfil indicado ({@code ADMINISTRADOR}, {@code TESORERIA}…) en la entidad,
+     * creando el perfil si la entidad aún no lo tiene.
+     */
+    public void perfil(UUID usuario, UUID entidad, String codigo) {
+        jdbc.update("""
+                INSERT INTO perfil (id, entidad_id, codigo, nombre, tipo, editable)
+                VALUES (?, ?, ?, ?, 'BASE', false) ON CONFLICT (entidad_id, codigo) DO NOTHING""",
+                UUID.randomUUID(), entidad, codigo, codigo);
+        jdbc.update("""
+                INSERT INTO membresia_perfil (membresia_id, perfil_id, entidad_id)
+                SELECT m.id, p.id, m.entidad_id FROM membresia m
+                JOIN perfil p ON p.entidad_id = m.entidad_id AND p.codigo = ?
+                WHERE m.usuario_id = ? AND m.entidad_id = ?""", codigo, usuario, entidad);
+    }
 }

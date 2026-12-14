@@ -1,6 +1,6 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
-import { CONTRASTE_MINIMO_AA, BLANCO, contraste, esColorHex } from '../../../core/tema/contraste';
-import { CampoInvalido } from '../../../core/api/error-api';
+import { CONTRASTE_MINIMO_AA, BLANCO, contraste, esColorHex } from '../../core/tema/contraste';
+import { CampoInvalido } from '../../core/api/error-api';
 
 /**
  * Color `#rrggbb` sobre el que el texto blanco se lee bien (WCAG 2.2 AA). El backend lo vuelve a

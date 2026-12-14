@@ -195,6 +195,15 @@ membresia_perfil (membresia_id, perfil_id)
 - **Hermano:** acceso al portal; solo ve lo suyo y lo publicado para él.
 - Backend: `@RequierePermiso(modulo = TESORERIA, nivel = EDITAR)` en cada endpoint; `@SoloSuperAdmin`
   para la plataforma. Frontend: menú y botones según los permisos que devuelve `GET /api/yo`.
+- **Desde S10:** `comun.seguridad.RequierePermiso` lo aplica `InterceptorPermisos` (sin entidad activa
+  → `409 sin_entidad_activa`; sin permiso → `403 sin_permiso`, auditado). `FiltroContextoEntidad`
+  calcula los permisos efectivos en cada petición con `MembresiaService.permisosEfectivos`; hasta la
+  matriz de S12 solo cuentan los fijos del Administrador (`CONFIGURACION:EDITAR`, `ACCESOS:EDITAR`).
+- **Módulos opcionales (S10):** Reservas, Donativos y Facturación (`entidad.api.ModuloOpcional`), en
+  `entidad_modulo` (`EntidadScoped`; sin fila = desactivado, como empieza toda entidad).
+  `entidad.InterceptorModulos` responde `404 no_encontrado` en toda la API del módulo desactivado
+  (`/api/reservas/**`, `/api/donativos/**`, `/api/facturacion/**`) antes de mirar permisos, para no
+  revelar que existe. `GET /api/yo` devuelve `modulos` y el menú y las rutas los respetan.
 
 ## 6. Ficheros, correo y tareas
 

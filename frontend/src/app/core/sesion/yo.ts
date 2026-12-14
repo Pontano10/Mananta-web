@@ -10,12 +10,25 @@ export interface Yo {
   entidades: EntidadResumen[];
   /** Permisos efectivos en la entidad activa, como `MODULO:VER` o `MODULO:EDITAR`. */
   permisos: string[];
+  /** Módulos opcionales activos en la entidad activa (S10). */
+  modulos: ModuloOpcional[];
 }
+
+/** Módulos que cada entidad decide si usa (S10); el resto están siempre activos. */
+export type ModuloOpcional = 'RESERVAS' | 'DONATIVOS' | 'FACTURACION';
+export const MODULOS_OPCIONALES: readonly ModuloOpcional[] = [
+  'RESERVAS',
+  'DONATIVOS',
+  'FACTURACION',
+];
 
 export interface EntidadResumen {
   id: string;
   nombre: string;
   tipo: 'CORPORACION' | 'COFRADIA';
+  /** Solo en la entidad activa (S10): colores de marca y ruta del logotipo. */
+  colorPrimario?: string | null;
+  colorSecundario?: string | null;
   logoUrl?: string | null;
 }
 

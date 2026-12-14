@@ -9,7 +9,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CampoInvalido, ErrorApi, esErrorApi } from '../../../core/api/error-api';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { DatosEntidad, EntidadesService, TIPOS_ENTIDAD, TipoEntidad } from './entidades.service';
-import { aplicarErroresServidor, colorAccesible, textoONulo } from './formulario';
+import {
+  aplicarErroresServidor,
+  colorAccesible,
+  textoONulo,
+} from '../../../shared/formulario/formulario';
 
 const MESES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
