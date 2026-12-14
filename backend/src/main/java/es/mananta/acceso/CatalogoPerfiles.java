@@ -1,0 +1,55 @@
+package es.mananta.acceso;
+
+import java.util.List;
+import java.util.stream.Stream;
+
+import es.mananta.acceso.api.TipoPerfil;
+import es.mananta.entidad.api.TipoEntidad;
+
+/**
+ * Perfiles base y cargos predefinidos de cada tipo de entidad (ESPECIFICACION §3). Catálogo provisional:
+ * S11 lo lleva al catálogo de terminología por tipo; los cargos los puede editar el Administrador (S12).
+ */
+final class CatalogoPerfiles {
+
+    record Definicion(String codigo, String nombre, TipoPerfil tipo, boolean editable) {
+    }
+
+    private CatalogoPerfiles() {
+    }
+
+    static List<Definicion> de(TipoEntidad tipo) {
+        String presidencia = tipo == TipoEntidad.COFRADIA ? "Cofrade Mayor" : "Presidencia";
+        List<Definicion> base = List.of(
+                new Definicion("ADMINISTRADOR", "Administrador", TipoPerfil.BASE, false),
+                new Definicion("PRESIDENCIA", presidencia, TipoPerfil.BASE, false),
+                new Definicion("TESORERIA", "Tesorería", TipoPerfil.BASE, false),
+                new Definicion("SECRETARIA", "Secretaría", TipoPerfil.BASE, false),
+                new Definicion("HERMANO", "Hermano", TipoPerfil.BASE, false));
+        List<Definicion> cargos = switch (tipo) {
+            case CORPORACION -> List.of(
+                    cargo("VICEPRESIDENCIA_1", "Vicepresidencia 1.ª"),
+                    cargo("VICEPRESIDENCIA_2", "Vicepresidencia 2.ª"),
+                    cargo("ECONOMO", "Ecónomo"),
+                    cargo("RESPONSABLE_FIGURAS", "Responsable de figuras"),
+                    cargo("MANTENIMIENTO_CUARTEL", "Mantenimiento del cuartel"),
+                    cargo("JEFE_BARRA", "Jefe de barra"),
+                    cargo("PROTOCOLO", "Protocolo"),
+                    cargo("VOCAL", "Vocal"));
+            case COFRADIA -> List.of(
+                    cargo("VICECOFRADE", "Vicecofrade"),
+                    cargo("PRIOSTE", "Prioste"),
+                    cargo("FISCAL", "Fiscal"),
+                    cargo("HERMANO_MAYOR", "Hermano Mayor"),
+                    cargo("TENIENTE_HERMANO_MAYOR", "Teniente de Hermano Mayor"),
+                    cargo("MAYORDOMIA", "Mayordomía"),
+                    cargo("CAMARERIA", "Camarería"),
+                    cargo("VOCAL", "Vocal"));
+        };
+        return Stream.concat(base.stream(), cargos.stream()).toList();
+    }
+
+    private static Definicion cargo(String codigo, String nombre) {
+        return new Definicion(codigo, nombre, TipoPerfil.CARGO, true);
+    }
+}

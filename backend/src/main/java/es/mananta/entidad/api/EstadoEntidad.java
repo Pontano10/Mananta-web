@@ -1,8 +1,9 @@
 package es.mananta.entidad.api;
 
 /**
- * Ciclo de vida de una entidad (ESPECIFICACION §2). Solo {@link #SUSPENDIDA} impide entrar; el modo
- * {@link #SOLO_LECTURA} lo aplica la suscripción más adelante.
+ * Ciclo de vida de una entidad (ESPECIFICACION §2). {@link #SUSPENDIDA} impide entrar a sus miembros y
+ * {@link #SOLO_LECTURA} rechaza toda escritura (S08). Lo cambia el SuperAdmin; la suscripción (E9) lo
+ * cambiará también de forma automática.
  */
 public enum EstadoEntidad {
     PRUEBA,
@@ -12,5 +13,9 @@ public enum EstadoEntidad {
 
     public boolean permiteEntrar() {
         return this != SUSPENDIDA;
+    }
+
+    public boolean permiteEscribir() {
+        return this == PRUEBA || this == ACTIVA;
     }
 }

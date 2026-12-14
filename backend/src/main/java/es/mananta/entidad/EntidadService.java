@@ -1,19 +1,37 @@
 package es.mananta.entidad;
 
+import java.text.Normalizer;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.mananta.comun.error.CodigoError;
+import es.mananta.comun.error.ExcepcionNegocio;
+import es.mananta.entidad.api.DatosEntidad;
+import es.mananta.entidad.api.EntidadDetalle;
+import es.mananta.entidad.api.EntidadListada;
 import es.mananta.entidad.api.EntidadResumen;
+import es.mananta.entidad.api.EstadoEntidad;
+import es.mananta.entidad.api.FiltroEntidades;
+import es.mananta.entidad.api.TipoEntidad;
 
-/** Consulta de entidades para el resto de módulos. */
+/**
+ * Consulta de entidades para el resto de módulos y operaciones de alta y gestión que usa la
+ * plataforma (S08). La autorización (solo SuperAdmin) y la auditoría las pone quien llama.
+ */
 @Service
 public class EntidadService {
+
+    private static final int LONGITUD_SLUG = 80;
 
     private final EntidadRepository entidades;
 
@@ -36,5 +54,88 @@ public class EntidadService {
                 .map(Entidad::resumen)
                 .sorted(Comparator.comparing(EntidadResumen::nombre, String.CASE_INSENSITIVE_ORDER))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<EntidadDetalle> detalle(UUID id) {
+        return entidades.findById(id).map(Entidad::detalle);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<EntidadListada> listar(FiltroEntidades filtro, Pageable pagina) {
+        String texto = filtro.texto() == null ? null : filtro.texto().strip().toLowerCase(Locale.ROOT);
+        String patron = texto == null || texto.isEmpty() ? null : "%" + escaparLike(texto) + "%";
+        return entidades.buscar(patron, filtro.tipo(), filtro.estado(), pagina).map(Entidad::listada);
+    }
+
+    /**
+     * Da de alta una entidad en {@code PRUEBA}. La dirección corta ({@code slug}) se genera a partir del
+     * nombre y no cambia después.
+     *
+     * @throws ExcepcionNegocio {@code 409 conflicto} si el CIF ya es de otra entidad
+     */
+    @Transactional
+    public EntidadDetalle crear(TipoEntidad tipo, DatosEntidad datos, LocalDate finPrueba) {
+        comprobarCifLibre(datos.cif(), null);
+        Entidad entidad = new Entidad(tipo, slugLibre(datos.nombre()), datos, finPrueba);
+        return entidades.saveAndFlush(entidad).detalle();
+    }
+
+    @Transactional
+    public EntidadDetalle modificar(UUID id, DatosEntidad datos) {
+        Entidad entidad = obligatoria(id);
+        comprobarCifLibre(datos.cif(), id);
+        entidad.aplicar(datos);
+        return entidades.saveAndFlush(entidad).detalle();
+    }
+
+    /** Cambia el estado; la fecha de fin de prueba solo se conserva en {@code PRUEBA}. */
+    @Transactional
+    public EntidadDetalle cambiarEstado(UUID id, EstadoEntidad estado, String motivo, LocalDate finPrueba) {
+        Entidad entidad = obligatoria(id);
+        entidad.cambiarEstado(estado, motivo, finPrueba);
+        return entidades.saveAndFlush(entidad).detalle();
+    }
+
+    /** Asigna el fichero de logotipo y devuelve el anterior, para que quien llama lo borre. */
+    @Transactional
+    public Optional<UUID> asignarLogotipo(UUID id, UUID ficheroId) {
+        Entidad entidad = obligatoria(id);
+        UUID anterior = entidad.asignarLogotipo(ficheroId);
+        entidades.saveAndFlush(entidad);
+        return Optional.ofNullable(anterior);
+    }
+
+    private Entidad obligatoria(UUID id) {
+        return entidades.findById(id).orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
+    }
+
+    private void comprobarCifLibre(String cif, UUID id) {
+        if (cif != null && entidades.existsByCifAndIdNot(cif, id == null ? new UUID(0L, 0L) : id)) {
+            throw new ExcepcionNegocio(CodigoError.CONFLICTO, "Ya hay otra entidad con ese CIF.");
+        }
+    }
+
+    private String slugLibre(String nombre) {
+        String base = slug(nombre);
+        String candidato = base;
+        for (int n = 2; entidades.existsBySlug(candidato); n++) {
+            candidato = base + "-" + n;
+        }
+        return candidato;
+    }
+
+    /** «Cofradía de la Humildad» → {@code cofradia-de-la-humildad}. */
+    static String slug(String nombre) {
+        String sinTildes = Normalizer.normalize(nombre, Normalizer.Form.NFKD).replaceAll("\\p{M}", "");
+        String slug = sinTildes.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
+        if (slug.length() > LONGITUD_SLUG) {
+            slug = slug.substring(0, LONGITUD_SLUG).replaceAll("-+$", "");
+        }
+        return slug.isEmpty() ? "entidad" : slug;
+    }
+
+    private static String escaparLike(String texto) {
+        return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

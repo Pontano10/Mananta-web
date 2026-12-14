@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
@@ -27,9 +28,10 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Seguridad base: todo se deniega salvo lo declarado aquí o por un {@link AjusteSeguridad} de un
  * módulo (el login con auth-server lo aporta {@code acceso}). Son públicos el estado de salud y, si
- * están activos, los documentos de la API.
+ * están activos, los documentos de la API. {@code /api/plataforma/**} exige el rol de SuperAdmin.
  */
 @Configuration
+@EnableMethodSecurity
 public class SeguridadConfig {
 
     /** Cookie del token CSRF; Angular la lee y la devuelve en la cabecera {@code X-XSRF-TOKEN}. */
@@ -62,6 +64,8 @@ public class SeguridadConfig {
             if (documentacionActiva) {
                 peticiones.requestMatchers(RUTAS_DOCUMENTACION).permitAll();
             }
+            // API de plataforma: solo el SuperAdmin (además de @SoloSuperAdmin en cada controlador).
+            peticiones.requestMatchers("/api/plataforma/**").hasRole(SoloSuperAdmin.ROL);
             peticiones.anyRequest().authenticated();
         });
         http.httpBasic(AbstractHttpConfigurer::disable);

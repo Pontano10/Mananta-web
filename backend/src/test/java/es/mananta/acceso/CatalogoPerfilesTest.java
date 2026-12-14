@@ -1,0 +1,40 @@
+package es.mananta.acceso;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+import es.mananta.acceso.api.TipoPerfil;
+import es.mananta.entidad.api.TipoEntidad;
+
+class CatalogoPerfilesTest {
+
+    @Test
+    void laPresidenciaSeLlamaSegunElTipo() {
+        assertThat(nombre(TipoEntidad.CORPORACION, "PRESIDENCIA")).isEqualTo("Presidencia");
+        assertThat(nombre(TipoEntidad.COFRADIA, "PRESIDENCIA")).isEqualTo("Cofrade Mayor");
+    }
+
+    @Test
+    void cincoPerfilesBaseFijosYCargosEditablesDelTipo() {
+        for (TipoEntidad tipo : TipoEntidad.values()) {
+            var catalogo = CatalogoPerfiles.de(tipo);
+            assertThat(catalogo).filteredOn(d -> d.tipo() == TipoPerfil.BASE)
+                    .extracting(CatalogoPerfiles.Definicion::codigo)
+                    .containsExactly("ADMINISTRADOR", "PRESIDENCIA", "TESORERIA", "SECRETARIA", "HERMANO");
+            assertThat(catalogo).filteredOn(d -> d.tipo() == TipoPerfil.CARGO).isNotEmpty()
+                    .allMatch(CatalogoPerfiles.Definicion::editable);
+            assertThat(catalogo).extracting(CatalogoPerfiles.Definicion::codigo).doesNotHaveDuplicates()
+                    .allMatch(c -> c.matches("^[A-Z][A-Z0-9_]*$") && c.length() <= 40);
+        }
+        assertThat(CatalogoPerfiles.de(TipoEntidad.CORPORACION)).extracting(CatalogoPerfiles.Definicion::nombre)
+                .contains("Mantenimiento del cuartel").doesNotContain("Prioste");
+        assertThat(CatalogoPerfiles.de(TipoEntidad.COFRADIA)).extracting(CatalogoPerfiles.Definicion::nombre)
+                .contains("Prioste").doesNotContain("Mantenimiento del cuartel");
+    }
+
+    private static String nombre(TipoEntidad tipo, String codigo) {
+        return CatalogoPerfiles.de(tipo).stream().filter(d -> d.codigo().equals(codigo)).findFirst().orElseThrow()
+                .nombre();
+    }
+}

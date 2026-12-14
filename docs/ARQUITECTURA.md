@@ -93,7 +93,10 @@ El paquete raíz `es.mananta` es provisional (ver `docs/plan/decisiones-por-defe
   lee el atributo de sesión `mananta.entidadActiva` y lo vuelve a validar en cada petición:
   persona bloqueada → sesión cerrada y `401`; sin entidad activa y **una sola** entidad posible →
   se activa sola; membresía retirada → la sesión se queda sin entidad activa; entidad `SUSPENDIDA`
-  → `403 entidad_suspendida` (salvo `/api/yo`, `/api/yo/entidad-activa` y `/api/salir`).
+  → `403 entidad_suspendida` (salvo `/api/yo`, `/api/yo/entidad-activa` y `/api/salir`); entidad
+  `SOLO_LECTURA` → toda petición que escribe (`POST`, `PUT`, `PATCH`, `DELETE`) responde
+  `409 entidad_solo_lectura`, con las mismas excepciones (S08). Las rutas `/api/plataforma/**` no
+  usan la entidad activa: su estado no les afecta y se atienden sin ella.
 - `comun.multientidad.ContextoEntidad` guarda el contexto en un `ThreadLocal` durante la petición.
   Solo ese filtro puede abrirlo (regla ArchUnit). Las tareas usan `ejecutarPara(entidadId, …)` o
   `ejecutarComoPlataforma(motivo, …)`, que se registra en el log `es.mananta.seguridad`.
@@ -122,7 +125,10 @@ El paquete raíz `es.mananta` es provisional (ver `docs/plan/decisiones-por-defe
   `X-XSRF-TOKEN` obligatoria en métodos no seguros (error `csrf_invalido`).
 - **Registro OIDC perezoso:** el discovery de auth-server se hace en el primer login, no al arrancar.
 - **SuperAdmin:** rol `ROLE_MANANTA_superadmin` del claim `roles` de UserInfo, leído al entrar (un
-  cambio de rol se aplica en el siguiente login).
+  cambio de rol se aplica en el siguiente login). Dos barreras (S08): `/api/plataforma/**` exige el
+  rol en la cadena de seguridad y cada controlador de `plataforma` lleva `@SoloSuperAdmin`
+  (`@PreAuthorize`, comprobado por ArchUnit). Lo que el SuperAdmin hace sobre los datos de una
+  entidad (perfiles, logotipo, auditoría) va dentro de `ContextoEntidad.ejecutarPara(entidad, …)`.
 - **Módulos:** la cadena de seguridad la monta `comun` y cada módulo la amplía con un
   `AjusteSeguridad` (el login lo aporta `acceso`), para que `comun` no dependa de ningún dominio.
 
@@ -160,6 +166,9 @@ membresia (id, entidad_id, usuario_id, hermano_id?, estado, desde, hasta)
 membresia_perfil (membresia_id, perfil_id)
 ```
 
+- S08 crea la tabla `perfil` (más `orden`) y, al dar de alta una entidad, sus cinco perfiles `BASE`
+  y los `CARGO` del tipo (catálogo provisional en `acceso.CatalogoPerfiles` hasta S11). El resto de
+  tablas llega en S12.
 - Permiso efectivo de un módulo = máximo nivel entre los perfiles de la membresía.
 - **Administrador:** siempre `EDITAR` en Configuración y Accesos; el resto según su matriz.
 - **Hermano:** acceso al portal; solo ve lo suyo y lo publicado para él.

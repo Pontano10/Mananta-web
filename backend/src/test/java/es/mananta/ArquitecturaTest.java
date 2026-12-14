@@ -15,8 +15,11 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.CompositeArchRule;
 
+import org.springframework.web.bind.annotation.RestController;
+
 import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.comun.multientidad.EntidadScoped;
+import es.mananta.comun.seguridad.SoloSuperAdmin;
 import jakarta.persistence.Entity;
 
 /**
@@ -98,4 +101,12 @@ class ArquitecturaTest {
             .should().callMethod(ContextoEntidad.class, "abrir", java.util.UUID.class, java.util.UUID.class,
                     Set.class)
             .because("la entidad activa solo sale de la sesión validada contra las membresías");
+
+    /** Toda la API de plataforma es solo del SuperAdmin (además de la regla de rutas de la seguridad). */
+    @ArchTest
+    static final ArchRule CONTROLADORES_DE_PLATAFORMA_SOLO_SUPERADMIN = classes()
+            .that().resideInAPackage("es.mananta.plataforma..")
+            .and().areAnnotatedWith(RestController.class)
+            .should().beAnnotatedWith(SoloSuperAdmin.class)
+            .because("solo el SuperAdmin gestiona entidades (S08)");
 }

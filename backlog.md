@@ -93,7 +93,7 @@ Mailpit; un fallo SMTP se reintenta sin duplicar.
 
 ## E1 · Plataforma y entidades
 
-### S08 · Alta y gestión de entidades (SuperAdmin) — `pendiente` — ficha ✔
+### S08 · Alta y gestión de entidades (SuperAdmin) — `hecho` — ficha ✔
 Depende de: S05, S06
 CRUD de entidades por el SuperAdmin (rol `superadmin` de auth-server): tipo, datos, logotipo, colores,
 IBAN, acreedor SEPA, inicio de ejercicio, estado (`PRUEBA`, `ACTIVA`, `SOLO_LECTURA`, `SUSPENDIDA`).

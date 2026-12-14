@@ -1,0 +1,168 @@
+<p>
+  <a routerLink="/plataforma/entidades">{{ 'plataforma.entidades.volver' | translate }}</a>
+</p>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (ficha(); as f) {
+    @let e = f.entidad;
+    <div class="cabecera">
+      <h1>{{ e.datos.nombre }}</h1>
+      <span class="insignia" [attr.data-estado]="e.estado">
+        {{ 'plataforma.entidades.estado.' + e.estado | translate }}
+      </span>
+    </div>
+    <p>{{ 'entidad.tipo.' + e.tipo | translate }}</p>
+    <div class="acciones">
+      <a mat-flat-button [routerLink]="['/plataforma/entidades', e.id, 'editar']">
+        {{ 'plataforma.entidades.editar' | translate }}
+      </a>
+    </div>
+
+    <section>
+      <h2>{{ 'plataforma.entidades.seccion.datos' | translate }}</h2>
+      <dl>
+        <dt>{{ 'plataforma.entidades.campo.cif' | translate }}</dt>
+        <dd>{{ e.datos.cif ?? '—' }}</dd>
+        <dt>{{ 'plataforma.entidades.campo.direccion' | translate }}</dt>
+        <dd>
+          {{ e.datos.direccion ?? '—' }}
+          @if (e.datos.codigoPostal || e.datos.localidad) {
+            <br />{{ e.datos.codigoPostal }} {{ e.datos.localidad }}
+            @if (e.datos.provincia) {
+              ({{ e.datos.provincia }})
+            }
+          }
+        </dd>
+        <dt>{{ 'plataforma.entidades.campo.telefono' | translate }}</dt>
+        <dd>{{ e.datos.telefono ?? '—' }}</dd>
+        <dt>{{ 'plataforma.entidades.campo.email' | translate }}</dt>
+        <dd>{{ e.datos.emailContacto ?? '—' }}</dd>
+        <dt>{{ 'plataforma.entidades.campo.iban' | translate }}</dt>
+        <dd>{{ e.datos.iban ?? '—' }}</dd>
+        <dt>{{ 'plataforma.entidades.campo.acreedor_sepa' | translate }}</dt>
+        <dd>{{ e.datos.acreedorSepa ?? '—' }}</dd>
+        <dt>{{ 'plataforma.entidades.campo.inicio_ejercicio' | translate }}</dt>
+        <dd>
+          {{ e.datos.inicioEjercicioDia }}
+          {{ 'plataforma.entidades.mes.' + e.datos.inicioEjercicioMes | translate }}
+        </dd>
+        <dt>{{ 'plataforma.entidades.campo.colores' | translate }}</dt>
+        <dd>
+          @if (e.datos.colorPrimario || e.datos.colorSecundario) {
+            @for (color of [e.datos.colorPrimario, e.datos.colorSecundario]; track $index) {
+              @if (color) {
+                <span class="muestra" [style.background]="color" aria-hidden="true"></span>
+                <span class="color">{{ color }}</span>
+              }
+            }
+          } @else {
+            —
+          }
+        </dd>
+        <dt>{{ 'plataforma.entidades.campo.direccion_corta' | translate }}</dt>
+        <dd>{{ e.slug }}</dd>
+        @if (e.finPrueba) {
+          <dt>{{ 'plataforma.entidades.campo.fin_prueba' | translate }}</dt>
+          <dd>{{ e.finPrueba }}</dd>
+        }
+        @if (e.motivoEstado) {
+          <dt>{{ 'plataforma.entidades.campo.motivo_estado' | translate }}</dt>
+          <dd>{{ e.motivoEstado }}</dd>
+        }
+      </dl>
+    </section>
+
+    <section>
+      <h2>{{ 'plataforma.entidades.seccion.logotipo' | translate }}</h2>
+      @if (servicio.urlLogotipo(e); as url) {
+        <img
+          class="logotipo"
+          [src]="url"
+          [attr.alt]="'plataforma.entidades.logotipo_alt' | translate"
+        />
+      } @else {
+        <p>{{ 'plataforma.entidades.sin_logotipo' | translate }}</p>
+      }
+      <label for="logotipo">
+        {{ 'plataforma.entidades.subir_logotipo' | translate }}
+      </label>
+      <input
+        id="logotipo"
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        [disabled]="subiendo()"
+        (change)="subirLogotipo($event)"
+      />
+      <p class="secundario">{{ 'plataforma.entidades.ayuda.logotipo' | translate }}</p>
+      @if (subiendo()) {
+        <p role="status">{{ 'plataforma.entidades.subiendo' | translate }}</p>
+      }
+      @if (errorLogotipo(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+    </section>
+
+    <section>
+      <h2>{{ 'plataforma.entidades.seccion.estado' | translate }}</h2>
+      <p>{{ 'plataforma.entidades.ayuda.estado' | translate }}</p>
+      <form class="campos" [formGroup]="cambioEstado" (ngSubmit)="cambiarEstado()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.estado' | translate }}</mat-label>
+          <mat-select formControlName="estado" (selectionChange)="cancelarConfirmacion()">
+            @for (opcion of estados; track opcion) {
+              <mat-option [value]="opcion">
+                {{ 'plataforma.entidades.estado.' + opcion | translate }}
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.motivo' | translate }}</mat-label>
+          <textarea matInput formControlName="motivo" rows="2" maxlength="500" required></textarea>
+          <mat-hint>{{ 'plataforma.entidades.ayuda.motivo' | translate }}</mat-hint>
+        </mat-form-field>
+        @if (cambioEstado.controls.estado.value === 'PRUEBA') {
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.fin_prueba' | translate }}</mat-label>
+            <input matInput type="date" formControlName="finPrueba" />
+          </mat-form-field>
+        }
+        <div class="acciones">
+          @if (confirmando()) {
+            <p class="error" role="alert">
+              {{
+                'plataforma.entidades.confirmar.' + cambioEstado.controls.estado.value | translate
+              }}
+            </p>
+            <button mat-flat-button type="submit" [disabled]="guardandoEstado()">
+              {{ 'plataforma.entidades.confirmar_boton' | translate }}
+            </button>
+            <button mat-stroked-button type="button" (click)="cancelarConfirmacion()">
+              {{ 'plataforma.entidades.cancelar' | translate }}
+            </button>
+          } @else {
+            <button mat-flat-button type="submit" [disabled]="guardandoEstado()">
+              {{ 'plataforma.entidades.cambiar_estado' | translate }}
+            </button>
+          }
+        </div>
+        @if (errorEstado(); as clave) {
+          <p class="error" role="alert">{{ clave | translate }}</p>
+        }
+        @if (avisoEstado(); as clave) {
+          <p class="ok" role="status">{{ clave | translate }}</p>
+        }
+      </form>
+    </section>
+
+    <section>
+      <h2>{{ 'plataforma.entidades.seccion.perfiles' | translate }}</h2>
+      <p>{{ 'plataforma.entidades.ayuda.perfiles' | translate }}</p>
+      <ul class="perfiles">
+        @for (perfil of f.perfiles; track perfil.id) {
+          <li>{{ perfil.nombre }}</li>
+        }
+      </ul>
+    </section>
+  }
+</mn-estado-contenido>

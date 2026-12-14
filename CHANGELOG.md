@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- S08: alta y gestión de entidades por el SuperAdmin. Migración `V7` (datos de la entidad con IBAN
+  cifrado, logotipo, colores, acreedor SEPA, inicio de ejercicio, fin de prueba y motivo de estado;
+  tabla `perfil`). API `/api/plataforma/entidades` con `@SoloSuperAdmin` y regla de rutas: listado
+  paginado con búsqueda, ficha, alta, edición, cambio de estado con motivo y logotipo. Al crear se
+  generan los perfiles base y los cargos del tipo. Validación de NIF/CIF, IBAN, acreedor SEPA y
+  contraste de colores (`comun.validacion`). `SOLO_LECTURA` rechaza toda escritura con
+  `409 entidad_solo_lectura`. Pantallas `/plataforma/entidades` (listado, ficha y formulario).
 - S06: auditoría, cifrado y errores. Tabla `auditoria` de solo inserción (V6) y `Auditor` con login,
   salida, cierre remoto, cambio de entidad, accesos sin permiso y cruzados, ficheros y correo, sin
   datos personales. Cifrado en columna AES-256-GCM con versiones de clave y re-cifrado al guardar

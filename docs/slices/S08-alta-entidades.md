@@ -1,6 +1,6 @@
 # S08 · Alta y gestión de entidades (SuperAdmin)
 
-**Épica:** E1 · **Depende de:** S05, S06 · **Estado:** pendiente
+**Épica:** E1 · **Depende de:** S05, S06 · **Estado:** hecho
 
 ## Objetivo
 Que el SuperAdmin dé de alta corporaciones y cofradías, las configure y controle su estado.

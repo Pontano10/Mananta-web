@@ -23,6 +23,7 @@ const CODIGOS_CONOCIDOS = new Set([
   'no_autenticado',
   'sin_permiso',
   'entidad_suspendida',
+  'entidad_solo_lectura',
   'sin_entidad_activa',
   'no_encontrado',
   'metodo_no_permitido',
