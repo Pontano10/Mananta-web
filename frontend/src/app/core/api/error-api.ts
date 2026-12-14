@@ -29,6 +29,8 @@ const CODIGOS_CONOCIDOS = new Set([
   'peticion_invalida',
   'validacion',
   'conflicto',
+  'fichero_demasiado_grande',
+  'tipo_fichero_no_permitido',
   'error_interno',
 ]);
 

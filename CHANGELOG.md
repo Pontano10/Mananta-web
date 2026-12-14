@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- S07: ficheros y correo. `ServicioFicheros` sobre S3 (SeaweedFS/AWS) con tabla `fichero`, límite de
+  tamaño y lista cerrada de tipos por módulo comprobados por el contenido (un ejecutable renombrado a
+  `.pdf` se rechaza), descarga como adjunto y URL firmadas de 5 min como mucho. `ServicioCorreo` con
+  plantillas HTML y texto con la marca de la entidad, remitente «<Entidad> vía Mananta», cola
+  `correo_saliente` con reintentos exponenciales, rechazo 5xx definitivo, purga a 90 días y tarea con
+  ShedLock. Errores `413 fichero_demasiado_grande` y `422 tipo_fichero_no_permitido` (traducidos en
+  el frontend). Correo de prueba en `dev`: `POST /api/dev/correo-prueba`.
 - Especificación, arquitectura, ADR 0001–0006, backlog y fichas de S01–S11.
 - S01: esqueleto del backend (Spring Boot 4.1.3, Java 25, PostgreSQL 18 con Flyway, OpenAPI en `dev`,
   errores `ProblemDetail` con código estable, reglas de arquitectura, Dockerfile y CI).

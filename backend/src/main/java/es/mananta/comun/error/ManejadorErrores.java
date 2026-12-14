@@ -13,6 +13,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import es.mananta.comun.multientidad.AccesoCruzadoException;
@@ -65,6 +66,12 @@ public class ManejadorErrores {
     @ExceptionHandler(NoResourceFoundException.class)
     ProblemDetail noEncontrado(NoResourceFoundException e) {
         return Problemas.de(CodigoError.NO_ENCONTRADO);
+    }
+
+    /** Subida que supera el límite global de la petición (antes de llegar al servicio de ficheros). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ProblemDetail demasiadoGrande(MaxUploadSizeExceededException e) {
+        return Problemas.de(CodigoError.FICHERO_DEMASIADO_GRANDE);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

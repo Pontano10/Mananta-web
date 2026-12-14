@@ -15,6 +15,21 @@ mananta:
     cookie-segura: false
   auth:
     emisor: ${MANANTA_AUTH_ISSUER:http://localhost:9000/auth-server}
+  # SeaweedFS de deploy/dev (claves en .env, las crea scripts/dev.sh).
+  ficheros:
+    s3:
+      endpoint: ${MANANTA_S3_ENDPOINT:http://localhost:${MANANTA_S3_PORT:8333}}
+  correo:
+    remitente: ${MANANTA_CORREO_REMITENTE:no-reply@mananta.test}
+    intervalo: PT5S
+
+# Mailpit de deploy/dev: SMTP sin TLS ni autenticación, solo en 127.0.0.1.
+sendmail:
+  smtp:
+    host: ${MANANTA_SMTP_HOST:localhost}
+    port: ${MAILPIT_SMTP_PORT:1025}
+    auth: false
+    tls-mode: NONE
 
 springdoc:
   api-docs:
