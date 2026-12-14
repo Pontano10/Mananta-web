@@ -28,6 +28,17 @@ class ManejadorErroresIT extends PruebaIntegracion {
                 .andExpect(jsonPath("$.campos[0].campo").value("nombre"));
     }
 
+    /** Regresión: con un navegador o cliente en inglés el mensaje salía como «must not be blank». */
+    @Test
+    void mensajeDeValidacionEnEspanolAunqueSePidaIngles() throws Exception {
+        mvc.perform(post("/api/prueba/errores/validacion").with(csrfReal())
+                        .header("Accept-Language", "en-US")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"\"}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.campos[0].mensaje").value("Este dato es obligatorio."));
+    }
+
     @Test
     void cuerpoIlegibleDevuelve400() throws Exception {
         mvc.perform(post("/api/prueba/errores/validacion").with(csrfReal())

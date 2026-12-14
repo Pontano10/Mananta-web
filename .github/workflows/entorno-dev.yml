@@ -8,11 +8,11 @@ on:
     branches: [main]
     paths: ['deploy/**', 'config/**', 'scripts/**', 'externo/**', '.gitmodules', '.env.example',
             'backend/pom.xml', 'backend/src/main/resources/**', 'backend/src/main/java/es/mananta/acceso/**',
-            'backend/src/main/java/es/mananta/comun/seguridad/**', '.github/workflows/entorno-dev.yml']
+            'backend/src/main/java/es/mananta/comun/seguridad/**', 'backend/src/main/java/es/mananta/plataforma/**', '.github/workflows/entorno-dev.yml']
   pull_request:
     paths: ['deploy/**', 'config/**', 'scripts/**', 'externo/**', '.gitmodules', '.env.example',
             'backend/pom.xml', 'backend/src/main/resources/**', 'backend/src/main/java/es/mananta/acceso/**',
-            'backend/src/main/java/es/mananta/comun/seguridad/**', '.github/workflows/entorno-dev.yml']
+            'backend/src/main/java/es/mananta/comun/seguridad/**', 'backend/src/main/java/es/mananta/plataforma/**', '.github/workflows/entorno-dev.yml']
 
 permissions:
   contents: read

@@ -11,13 +11,14 @@ vinculación en el login solo con correo verificado, reenviar y anular, límite 
 «Administrador de la entidad» en la ficha del SuperAdmin y webhook `/api/integracion/auth/eventos`
 (firma, idempotencia, orden; bloqueo, borrado y cambio de correo).
 
-**Integrado en `main`:** S01–S08 (#8, #9, #10). **Pendiente de integrar:** PR de S09.
+**Integrado en `main`:** S01–S09 (#8–#11). **Estabilización antes de S10:** recorrido real S04–S09 con
+auth-server en `deploy/dev` (verde); arreglados la caducidad de invitaciones (7 días) y los mensajes de
+validación en inglés; el recorrido S08–S09 queda en `dev-comprobar.sh --backend` (CI `entorno-dev`).
 **Siguiente:** S10 (configuración de la entidad) o S11 (terminología por tipo); S13 reutiliza la
 mecánica de invitaciones para el resto de usuarios.
 
 **Pendiente del responsable:** D-1, D-2, D-3 (`ESPECIFICACION.md` §11) y las decisiones de S09 en
-`decisiones-por-defecto.md` (cliente de máquina propio, validez de 30 días, bloqueo por usuario).
+`decisiones-por-defecto.md` (cliente de máquina propio, bloqueo por usuario).
 
-**Riesgos:** sin JDK 25 ni auth-server real en la nube (Docker sí arranca con `sudo dockerd`: las
-pruebas con Testcontainers corren aquí); el recorrido real de invitación en `deploy/dev` está en
-`deuda-pruebas.md`. Todo endpoint de negocio nuevo usa el kit de acceso cruzado.
+**Riesgos:** en la nube auth-server no compila dentro de Docker por el proxy; se compila el JAR aparte
+(ver `deuda-pruebas.md`, S03). El webhook real solo se probará al desplegar. Todo endpoint de negocio nuevo usa el kit de acceso cruzado.

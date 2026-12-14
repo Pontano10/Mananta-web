@@ -159,6 +159,8 @@ if [ "${1:-}" = "--backend" ]; then
   estado="$(curl -sS -b "$NAV" -c "$NAV" -o "$TMP/yo.json" -w '%{http_code}' "$BACKEND/api/yo")"
   comprobar "/api/yo devuelve la persona" sh -c "test '$estado' = 200 && grep -q '\"usuario\"' '$TMP/yo.json'"
   comprobar "/api/yo no lleva ningún token" sh -c "! grep -qiE 'token|eyJ' '$TMP/yo.json'"
+  estado="$(curl -sS -b "$NAV" -c "$NAV" -o /dev/null -w '%{http_code}' "$BACKEND/api/plataforma/entidades")"
+  comprobar "un hermano no entra en la API de plataforma (403)" test "$estado" = 403
   XSRF_MANANTA="$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$NAV" | tail -n1)"
   estado="$(curl -sS -b "$NAV" -c "$NAV" -X POST -o /dev/null -w '%{http_code}' "$BACKEND/api/salir")"
   comprobar "salir sin token CSRF se rechaza (403)" test "$estado" = 403
@@ -169,6 +171,68 @@ if [ "${1:-}" = "--backend" ]; then
     sh -c "test '$estado' = 200 && test -n '$FIN_SESION' && grep -q '\"url\":\"$FIN_SESION?' '$TMP/salir.json'"
   estado="$(curl -sS -b "$NAV" -c "$NAV" -o /dev/null -w '%{http_code}' "$BACKEND/api/yo")"
   comprobar "tras salir, /api/yo responde 401" test "$estado" = 401
+fi
+
+if [ "${1:-}" = "--backend" ]; then
+  echo "Alta de entidad e invitación del Administrador (S08 y S09)"
+  # entrar_bff USUARIO CLAVE COOKIES: login completo por el BFF (con segundo factor si lo pide).
+  entrar_bff() {
+    USUARIO="$1"; CLAVE="$2"; NAV="$3"; JAR="$TMP/cookies-auth-$1"
+    url="$(curl -sS -b "$NAV" -c "$NAV" -o /dev/null -w '%{redirect_url}' "$BACKEND/oauth2/authorization/auth")"
+    entrar
+    vuelta="$(curl -sS -b "$NAV" -c "$NAV" -o /dev/null -w '%{http_code} %{redirect_url}' "$url")"
+    comprobar "$USUARIO entra en Mananta" test "$vuelta" = "302 $BACKEND/"
+  }
+  # api COOKIES MÉTODO RUTA [JSON]: llamada a la API con el token CSRF; deja el cuerpo en $TMP/api.json.
+  api() {
+    curl -sS -b "$1" -c "$1" -o /dev/null "$BACKEND/api/yo"
+    local xsrf; xsrf="$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$1" | tail -n1)"
+    curl -sS -b "$1" -c "$1" -X "$2" -H "X-XSRF-TOKEN: $xsrf" -H 'Content-Type: application/json' \
+      ${4:+-d "$4"} -o "$TMP/api.json" -w '%{http_code}' "$BACKEND$3"
+  }
+  SA="$TMP/cookies-superadmin"
+  entrar_bff mananta-superadmin "$(leer DEV_USERS_PASSWORD)" "$SA"
+  marca="$(date +%s)"
+  estado="$(api "$SA" POST /api/plataforma/entidades \
+    "{\"tipo\":\"COFRADIA\",\"datos\":{\"nombre\":\"Cofradía de comprobación $marca\"}}")"
+  ENTIDAD="$(grep -o '"id":"[^"]*"' "$TMP/api.json" | head -n1 | cut -d'"' -f4)"   # el primero es el de la entidad
+  comprobar "el SuperAdmin da de alta una cofradía (201)" sh -c "test '$estado' = 201 && test -n '$ENTIDAD'"
+  estado="$(api "$SA" POST "/api/plataforma/entidades/$ENTIDAD/estado" '{"estado":"ACTIVA","motivo":"Comprobación"}')"
+  comprobar "la pasa a activa" sh -c "test '$estado' = 200 && grep -q '\"estado\":\"ACTIVA\"' '$TMP/api.json'"
+  ADMIN="admin-$marca"
+  estado="$(api "$SA" POST "/api/plataforma/entidades/$ENTIDAD/invitaciones" "{\"email\":\"$ADMIN@example.test\"}")"
+  comprobar "invita al Administrador y auth-server acepta el envío" \
+    sh -c "test '$estado' = 201 && grep -q '\"envio\":\"ENVIADA\"' '$TMP/api.json'"
+  enlace=""
+  for _ in $(seq 1 30); do
+    id="$(curl -fsS -G "$MAILPIT/api/v1/search" --data-urlencode "query=to:$ADMIN@example.test" \
+      --data-urlencode limit=1 | sed -n 's/.*"ID":"\([^"]*\)".*/\1/p' | head -n1)"
+    if [ -n "$id" ]; then
+      enlace="$(curl -fsS "$MAILPIT/api/v1/message/$id" | grep -o 'http://[^" \\]*invitation.html#[A-Za-z0-9._-]*' | head -n1)"
+      [ -n "$enlace" ] && break
+    fi
+    sleep 1
+  done
+  comprobar "el correo de invitación llega a Mailpit con su enlace" test -n "$enlace"
+  # La persona abre el enlace y crea su cuenta, como haría la página invitation.html.
+  JAR="$TMP/cookies-invitacion"; CLAVE_ADMIN="Dev-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')-A1!"
+  curl -sS -b "$JAR" -c "$JAR" -o /dev/null "${enlace%%#*}"
+  XSRF="$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$JAR" | tail -n1)"
+  estado="$(curl -sS -b "$JAR" -c "$JAR" -H "Origin: http://localhost:$(valor AUTH_PORT 9000)" -H 'Accept: application/json' \
+    --data-urlencode "credential=${enlace#*#}" --data-urlencode "_csrf=$XSRF" --data-urlencode "username=$ADMIN" \
+    --data-urlencode "newPwd=$CLAVE_ADMIN" --data-urlencode "confirmPwd=$CLAVE_ADMIN" \
+    -o "$TMP/aceptar.json" -w '%{http_code}' "$AUTH/invitation/accept")"
+  comprobar "la persona crea su cuenta desde el enlace" sh -c "test '$estado' = 200 && grep -q created '$TMP/aceptar.json'"
+  AD="$TMP/cookies-admin"
+  entrar_bff "$ADMIN" "$CLAVE_ADMIN" "$AD"
+  estado="$(api "$AD" GET /api/yo)"
+  comprobar "entra directamente en su entidad (correo verificado)" \
+    sh -c "test '$estado' = 200 && grep -q '\"entidadActiva\":{\"id\":\"$ENTIDAD\"' '$TMP/api.json'"
+  api "$SA" GET "/api/plataforma/entidades/$ENTIDAD/invitaciones" >/dev/null
+  comprobar "la invitación queda aceptada" grep -q '"estado":"ACEPTADO"' "$TMP/api.json"
+  api "$SA" POST "/api/plataforma/entidades/$ENTIDAD/estado" '{"estado":"SUSPENDIDA","motivo":"Comprobación"}' >/dev/null
+  estado="$(api "$AD" GET /api/yo)"
+  comprobar "al suspenderla, el Administrador deja de verla" sh -c "test '$estado' = 200 && grep -q '\"entidades\":\[\]' '$TMP/api.json'"
 fi
 
 echo

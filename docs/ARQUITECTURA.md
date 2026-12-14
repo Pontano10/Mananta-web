@@ -83,7 +83,7 @@ El paquete raíz `es.mananta` es provisional (ver `docs/plan/decisiones-por-defe
 **Implementación (S09):**
 
 - `acceso_pendiente` (V8, `EntidadScoped`) guarda correo normalizado, perfiles (códigos), estado
-  (`PENDIENTE`, `ACEPTADO`, `ANULADO`, `CADUCADO`, a los 30 días) y hace de outbox: `operacion`
+  (`PENDIENTE`, `ACEPTADO`, `ANULADO`, `CADUCADO`, a los 7 días, como el enlace de auth-server) y hace de outbox: `operacion`
   (`INVITAR` o `ANULAR`) la ejecuta `EnvioInvitaciones` justo al confirmar la transacción y, si
   falla, con reintentos (429 con `Retry-After`, 5xx y red; espera de 30 s ×2 hasta 1 h, 10 intentos).
   Un rechazo definitivo deja la invitación como fallida con el código de auth-server.

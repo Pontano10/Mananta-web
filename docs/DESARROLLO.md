@@ -81,6 +81,9 @@ comprueba que el correo de auth-server funciona. La CI ejecuta lo mismo desde un
 Con el backend arrancado (perfil `dev`), `scripts/dev-comprobar.sh --backend` hace además el login de
 Mananta de extremo a extremo por el BFF: entra como `mananta-hermano`, comprueba la cookie
 `MANANTA_SESION` y `/api/yo` (sin tokens), y sale con `POST /api/salir` (sin token CSRF debe dar 403).
+Después recorre S08 y S09: el SuperAdmin da de alta una cofradía, la activa e invita a un
+Administrador; el enlace del correo de Mailpit crea la cuenta, la persona entra directamente en su
+entidad y, al suspenderla, deja de verla. Cada ejecución crea una cofradía nueva en la base local.
 La CI también lo ejecuta.
 
 ## Qué se levanta
@@ -118,11 +121,11 @@ flujo lo inicia el botón «Iniciar sesión» de Mananta (S04): con el backend y
 abre `http://localhost:4200`, pulsa «Iniciar sesión» y entra con un usuario sintético. Al volver verás
 tu nombre en la barra; «Salir», en el menú de usuario, cierra la sesión en Mananta y en auth-server.
 
-**Entidades de prueba (hasta S08).** El alta de entidades por pantalla llega en S08. Hasta entonces,
-para probar el selector de entidad, entra una vez con `mananta-hermano` (así existe su `usuario`) y,
-en la base local, crea dos filas inventadas en `entidad` (`tipo` `CORPORACION`/`COFRADIA`, `estado`
-`ACTIVA`) y una fila en `membresia` por cada una con el `id` de ese usuario. Al recargar verás
-«Elige tu entidad» y, después, «Cambiar de entidad» en la barra.
+**Entidades de prueba.** Entra con `mananta-superadmin` y, en «Plataforma», da de alta una entidad
+(S08). En su ficha, «Administrador de la entidad» envía la invitación (S09): el correo llega a Mailpit,
+el enlace crea la cuenta en auth-server y, al entrar en Mananta con ella, la persona queda como
+Administrador de esa entidad. El enlace caduca a los 7 días (igual que la invitación en Mananta).
+`scripts/dev-comprobar.sh --backend` hace este recorrido entero de forma automática.
 
 El portal de administración de auth-server (`apps/portal-admin` del submódulo) no forma parte de este
 entorno.
