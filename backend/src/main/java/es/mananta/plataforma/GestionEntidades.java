@@ -16,7 +16,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 
 import es.mananta.acceso.PerfilService;
@@ -27,7 +26,6 @@ import es.mananta.comun.ficheros.ContenidoFichero;
 import es.mananta.comun.ficheros.FicheroInfo;
 import es.mananta.comun.ficheros.PoliticaFicheros;
 import es.mananta.comun.ficheros.ServicioFicheros;
-import es.mananta.comun.ficheros.TipoFichero;
 import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.entidad.EntidadService;
 import es.mananta.entidad.api.DatosEntidad;
@@ -35,6 +33,7 @@ import es.mananta.entidad.api.EntidadDetalle;
 import es.mananta.entidad.api.EntidadListada;
 import es.mananta.entidad.api.EstadoEntidad;
 import es.mananta.entidad.api.FiltroEntidades;
+import es.mananta.entidad.api.Logotipo;
 
 /**
  * Alta y gestión de entidades por el SuperAdmin (S08). Todo lo que se hace sobre una entidad (sus
@@ -46,8 +45,7 @@ import es.mananta.entidad.api.FiltroEntidades;
 class GestionEntidades {
 
     /** Logotipo de la entidad: imagen de 1 MB como mucho. */
-    static final PoliticaFicheros LOGOTIPO =
-            new PoliticaFicheros("logotipo", DataSize.ofMegabytes(1), TipoFichero.IMAGENES);
+    static final PoliticaFicheros LOGOTIPO = Logotipo.POLITICA;
 
     private static final String RECURSO = "entidad";
 

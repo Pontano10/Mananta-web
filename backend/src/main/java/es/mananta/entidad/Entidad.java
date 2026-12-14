@@ -67,6 +67,10 @@ public class Entidad {
     @Column(name = "email_contacto")
     private String emailContacto;
 
+    /** Dirección de respuesta ({@code Reply-To}) de los correos de la entidad (S10). */
+    @Column(name = "email_respuesta")
+    private String emailRespuesta;
+
     @Column(name = "logo_fichero_id")
     private UUID logoFicheroId;
 
@@ -129,6 +133,28 @@ public class Entidad {
         this.inicioEjercicioDia = datos.inicioEjercicioDia();
     }
 
+    /**
+     * Cambios del Administrador (S10): todo menos nombre, tipo, CIF y estado, que son del SuperAdmin.
+     * El IBAN solo cambia si {@code cambiarIban}; con {@code iban} nulo se quita.
+     */
+    void configurar(Configuracion c) {
+        this.direccion = c.direccion();
+        this.localidad = c.localidad();
+        this.provincia = c.provincia();
+        this.codigoPostal = c.codigoPostal();
+        this.telefono = c.telefono();
+        this.emailContacto = c.emailContacto();
+        this.emailRespuesta = c.emailRespuesta();
+        this.colorPrimario = c.colorPrimario();
+        this.colorSecundario = c.colorSecundario();
+        if (c.cambiarIban()) {
+            this.iban = c.iban();
+        }
+        this.acreedorSepa = c.acreedorSepa();
+        this.inicioEjercicioMes = c.inicioEjercicioMes();
+        this.inicioEjercicioDia = c.inicioEjercicioDia();
+    }
+
     void cambiarEstado(EstadoEntidad nuevo, String motivo, LocalDate finPrueba) {
         this.estado = nuevo;
         this.motivoEstado = motivo;
@@ -169,6 +195,34 @@ public class Entidad {
 
     String getCif() {
         return cif;
+    }
+
+    String getColorPrimario() {
+        return colorPrimario;
+    }
+
+    String getColorSecundario() {
+        return colorSecundario;
+    }
+
+    String getEmailRespuesta() {
+        return emailRespuesta;
+    }
+
+    UUID getLogoFicheroId() {
+        return logoFicheroId;
+    }
+
+    /** Configuración tal como la ve el Administrador: el IBAN, enmascarado. */
+    Configuracion configuracion() {
+        return new Configuracion(direccion, localidad, provincia, codigoPostal, telefono, emailContacto,
+                emailRespuesta, colorPrimario, colorSecundario, false, null, acreedorSepa, inicioEjercicioMes,
+                inicioEjercicioDia);
+    }
+
+    /** Últimos cuatro caracteres del IBAN, o {@code null} si no hay. */
+    String finalIban() {
+        return iban == null || iban.length() < 4 ? null : iban.substring(iban.length() - 4);
     }
 
     EntidadResumen resumen() {

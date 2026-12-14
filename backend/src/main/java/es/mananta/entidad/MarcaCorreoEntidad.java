@@ -9,8 +9,8 @@ import es.mananta.comun.correo.MarcaCorreo;
 import es.mananta.comun.correo.ProveedorMarcaCorreo;
 
 /**
- * Marca de los correos de cada entidad. Hoy solo el nombre (colores de Mananta, sin logotipo ni
- * {@code Reply-To}); el logotipo, los colores y la dirección de respuesta llegan con S08 y S10.
+ * Marca de los correos de cada entidad. Nombre, color primario y dirección de respuesta
+ * ({@code Reply-To}) que configura el Administrador (S10). Sin logotipo todavía.
  */
 @Component
 class MarcaCorreoEntidad implements ProveedorMarcaCorreo {
@@ -26,6 +26,7 @@ class MarcaCorreoEntidad implements ProveedorMarcaCorreo {
     public MarcaCorreo marcaDe(UUID entidadId) {
         Entidad entidad = entidades.findById(entidadId)
                 .orElseThrow(() -> new IllegalStateException("Entidad inexistente: " + entidadId));
-        return MarcaCorreo.deNombre(entidad.getNombre());
+        // El logotipo necesita una dirección HTTPS pública: llegará con los enlaces firmados de ficheros.
+        return new MarcaCorreo(entidad.getNombre(), entidad.getColorPrimario(), null, entidad.getEmailRespuesta());
     }
 }

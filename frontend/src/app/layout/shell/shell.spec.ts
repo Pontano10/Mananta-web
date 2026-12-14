@@ -37,6 +37,7 @@ const YO: Yo = {
     { id: 'e2', nombre: 'Corporación Los Romanos', tipo: 'CORPORACION' },
   ],
   permisos: [],
+  modulos: [],
 };
 
 describe('Shell', () => {

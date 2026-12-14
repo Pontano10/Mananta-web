@@ -60,6 +60,7 @@ export class Shell {
       autenticado: this.sesion.autenticado(),
       superAdmin: this.sesion.superAdmin(),
       tienePermiso: (p) => this.sesion.tienePermiso(p),
+      moduloActivo: (m) => this.sesion.moduloActivo(m),
     }),
   );
 

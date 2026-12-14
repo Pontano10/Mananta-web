@@ -1,5 +1,11 @@
-/** Quién ve una entrada del menú. La autorización real la hace siempre el backend. */
-export type Requisito = 'publico' | 'sesion' | 'superAdmin' | { permiso: string };
+import { ModuloOpcional } from '../core/sesion/yo';
+
+/**
+ * Quién ve una entrada del menú. La autorización real la hace siempre el backend. Un módulo opcional
+ * desactivado no sale en el menú (S10); sus permisos llegan con la matriz de S12.
+ */
+export type Requisito =
+  'publico' | 'sesion' | 'superAdmin' | { permiso: string } | { modulo: ModuloOpcional };
 
 export interface EntradaMenu {
   /** Clave de traducción del texto. */
@@ -13,6 +19,14 @@ export const MENU: readonly EntradaMenu[] = [
   { clave: 'menu.inicio', ruta: '/', requiere: 'publico' },
   { clave: 'menu.portal', ruta: '/portal', requiere: 'sesion' },
   { clave: 'menu.gestion', ruta: '/gestion', requiere: 'sesion' },
+  { clave: 'menu.reservas', ruta: '/gestion/reservas', requiere: { modulo: 'RESERVAS' } },
+  { clave: 'menu.donativos', ruta: '/gestion/donativos', requiere: { modulo: 'DONATIVOS' } },
+  { clave: 'menu.facturacion', ruta: '/gestion/facturacion', requiere: { modulo: 'FACTURACION' } },
+  {
+    clave: 'menu.configuracion',
+    ruta: '/gestion/configuracion',
+    requiere: { permiso: 'CONFIGURACION:VER' },
+  },
   { clave: 'menu.plataforma', ruta: '/plataforma', requiere: 'superAdmin' },
 ];
 
@@ -20,6 +34,7 @@ export interface ContextoMenu {
   autenticado: boolean;
   superAdmin: boolean;
   tienePermiso: (permiso: string) => boolean;
+  moduloActivo: (modulo: ModuloOpcional) => boolean;
 }
 
 export function entradasVisibles(menu: readonly EntradaMenu[], ctx: ContextoMenu): EntradaMenu[] {
@@ -27,6 +42,7 @@ export function entradasVisibles(menu: readonly EntradaMenu[], ctx: ContextoMenu
     if (requiere === 'publico') return true;
     if (requiere === 'sesion') return ctx.autenticado;
     if (requiere === 'superAdmin') return ctx.superAdmin;
+    if ('modulo' in requiere) return ctx.autenticado && ctx.moduloActivo(requiere.modulo);
     return ctx.tienePermiso(requiere.permiso);
   });
 }

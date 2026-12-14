@@ -13,7 +13,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { fechaHora, Invitacion, InvitacionesService } from './invitaciones.service';
-import { textoONulo } from './formulario';
+import { textoONulo } from '../../../shared/formulario/formulario';
 
 /** Correo válido sin tener en cuenta los espacios de los lados (al pegarlo suelen colarse). */
 export function correoValido(control: AbstractControl<string>): ValidationErrors | null {

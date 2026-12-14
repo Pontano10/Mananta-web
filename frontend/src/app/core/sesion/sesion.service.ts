@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { SIN_REDIRECCION_401 } from '../api/contexto';
 import { Navegador } from '../navegacion/navegador';
-import { cumplePermiso, Yo } from './yo';
+import { cumplePermiso, ModuloOpcional, Yo } from './yo';
 
 /** Estado de la sesión del navegador; la sesión real vive en el backend (BFF). */
 @Injectable({ providedIn: 'root' })
@@ -80,6 +80,11 @@ export class SesionService {
     this._yo.set(null);
     this.carga = Promise.resolve(null);
     this.navegador.ir(respuesta.url);
+  }
+
+  /** El módulo opcional está activo en la entidad activa (S10). */
+  moduloActivo(modulo: ModuloOpcional): boolean {
+    return this._yo()?.modulos?.includes(modulo) ?? false;
   }
 
   tienePermiso(requerido: string): boolean {

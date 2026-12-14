@@ -1,0 +1,203 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { erroresInterceptor } from '../../../core/api/interceptores';
+import { SesionService } from '../../../core/sesion/sesion.service';
+import { COLORES_POR_DEFECTO } from '../../../core/tema/tema.service';
+import { ConfiguracionPagina } from './configuracion';
+import { ConfiguracionEntidad } from './configuracion.service';
+
+const API = '/api/entidad/configuracion';
+
+const CONFIG: ConfiguracionEntidad = {
+  tipo: 'CORPORACION',
+  nombre: 'Corporación de prueba',
+  cif: 'G12345674',
+  direccion: null,
+  localidad: 'Puente Genil',
+  provincia: null,
+  codigoPostal: null,
+  telefono: null,
+  emailContacto: null,
+  emailRespuesta: null,
+  colorPrimario: '#1D3B6B',
+  colorSecundario: null,
+  ibanFinal: '1332',
+  acreedorSepa: null,
+  inicioEjercicioMes: 1,
+  inicioEjercicioDia: 1,
+  logoUrl: null,
+  modulos: [
+    { modulo: 'RESERVAS', activo: false },
+    { modulo: 'DONATIVOS', activo: true },
+    { modulo: 'FACTURACION', activo: false },
+  ],
+};
+
+interface Interna {
+  formulario: {
+    patchValue: (v: object) => void;
+    disabled: boolean;
+    controls: Record<string, { markAsTouched: () => void; errors: unknown }>;
+  };
+  vistaPrevia: () => { primario: string; secundario: string };
+  guardar: () => Promise<void>;
+  alternarModulo: (m: string, activo: boolean) => void;
+  confirmarDesactivar: () => void;
+}
+
+describe('ConfiguracionPagina', () => {
+  let backend: HttpTestingController;
+  let permisos: string[];
+  const recargar = vi.fn();
+
+  beforeEach(() => {
+    permisos = ['CONFIGURACION:EDITAR'];
+    recargar.mockReset().mockResolvedValue(null);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([erroresInterceptor])),
+        provideHttpClientTesting(),
+        provideTranslateService({ lang: 'es' }),
+        {
+          provide: SesionService,
+          useValue: {
+            yo: signal(null),
+            recargar,
+            tienePermiso: (p: string) =>
+              permisos.includes(p) || permisos.includes(p.replace(':VER', ':EDITAR')),
+          },
+        },
+      ],
+    });
+    TestBed.inject(TranslateService).setTranslation('es', {
+      configuracion: {
+        revisar: 'Revisa los datos marcados.',
+        iban_guardado: 'Hay una cuenta guardada que termina en {{final}}.',
+      },
+    });
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => backend.verify());
+
+  async function abrir(config = CONFIG): Promise<ComponentFixture<ConfiguracionPagina>> {
+    const fixture = TestBed.createComponent(ConfiguracionPagina);
+    fixture.detectChanges();
+    backend.expectOne(API).flush(config);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const interna = (f: ComponentFixture<ConfiguracionPagina>) =>
+    f.componentInstance as unknown as Interna;
+
+  it('muestra los datos fijos y solo el final del IBAN', async () => {
+    const fixture = await abrir();
+    const texto: string = fixture.nativeElement.textContent;
+    expect(texto).toContain('Corporación de prueba');
+    expect(texto).toContain('G12345674');
+    expect(texto).toContain('termina en 1332');
+    const iban: HTMLInputElement = fixture.nativeElement.querySelector(
+      'input[formcontrolname="iban"]',
+    );
+    expect(iban.value).toBe('');
+  });
+
+  it('al guardar no envía tipo, nombre ni CIF, mantiene el IBAN si no se escribe y recarga la sesión', async () => {
+    const fixture = await abrir();
+    interna(fixture).formulario.patchValue({ localidad: '  Lucena ', emailRespuesta: 'a@b.es' });
+
+    const guardado = interna(fixture).guardar();
+    const peticion = backend.expectOne(API);
+    expect(peticion.request.method).toBe('PUT');
+    const cuerpo = peticion.request.body as Record<string, unknown>;
+    expect(cuerpo).not.toHaveProperty('tipo');
+    expect(cuerpo).not.toHaveProperty('nombre');
+    expect(cuerpo).not.toHaveProperty('cif');
+    expect(cuerpo['localidad']).toBe('Lucena');
+    expect(cuerpo['emailRespuesta']).toBe('a@b.es');
+    expect(cuerpo['iban']).toBeNull();
+    expect(cuerpo['quitarIban']).toBe(false);
+    peticion.flush({ ...CONFIG, localidad: 'Lucena' });
+    await guardado;
+    expect(recargar).toHaveBeenCalledOnce();
+  });
+
+  it('quitar la cuenta envía quitarIban y nunca un IBAN', async () => {
+    const fixture = await abrir();
+    interna(fixture).formulario.patchValue({ iban: 'ES9121000418450200051332', quitarIban: true });
+
+    const guardado = interna(fixture).guardar();
+    const peticion = backend.expectOne(API);
+    const cuerpo = peticion.request.body as Record<string, unknown>;
+    expect(cuerpo['quitarIban']).toBe(true);
+    expect(cuerpo['iban']).toBeNull();
+    peticion.flush({ ...CONFIG, ibanFinal: null });
+    await guardado;
+  });
+
+  it('la vista previa usa los colores escritos y, si no se leen bien, los de Mananta', async () => {
+    const fixture = await abrir();
+    expect(interna(fixture).vistaPrevia().primario).toBe('#1D3B6B');
+    expect(interna(fixture).vistaPrevia().secundario).toBe(COLORES_POR_DEFECTO.secundario);
+
+    interna(fixture).formulario.patchValue({ colorPrimario: '#FFFF00' });
+    expect(interna(fixture).vistaPrevia().primario).toBe(COLORES_POR_DEFECTO.primario);
+  });
+
+  it('un error del servidor en un campo se muestra en ese campo', async () => {
+    const fixture = await abrir();
+    interna(fixture).formulario.patchValue({ acreedorSepa: 'ES00000G00000000' });
+
+    const guardado = interna(fixture).guardar();
+    backend.expectOne(API).flush(
+      {
+        error: 'validacion',
+        campos: [{ campo: 'acreedorSepa', mensaje: 'Debe llevar el CIF de la entidad.' }],
+      },
+      { status: 422, statusText: 'Unprocessable' },
+    );
+    await guardado;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Debe llevar el CIF de la entidad.');
+  });
+
+  it('activar un módulo es inmediato; desactivarlo pide confirmación', async () => {
+    const fixture = await abrir();
+
+    interna(fixture).alternarModulo('RESERVAS', true);
+    const activar = backend.expectOne(`${API}/modulos/RESERVAS`);
+    expect(activar.request.method).toBe('PUT');
+    expect(activar.request.body).toEqual({ activo: true });
+    activar.flush(CONFIG);
+    await fixture.whenStable();
+    expect(recargar).toHaveBeenCalledOnce();
+
+    interna(fixture).alternarModulo('DONATIVOS', false);
+    fixture.detectChanges();
+    backend.expectNone(`${API}/modulos/DONATIVOS`);
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).not.toBeNull();
+
+    interna(fixture).confirmarDesactivar();
+    const desactivar = backend.expectOne(`${API}/modulos/DONATIVOS`);
+    expect(desactivar.request.body).toEqual({ activo: false });
+    desactivar.flush(CONFIG);
+    await fixture.whenStable();
+  });
+
+  it('con permiso solo de ver, el formulario es de consulta y no se guarda', async () => {
+    permisos = ['CONFIGURACION:VER'];
+    const fixture = await abrir();
+
+    expect(interna(fixture).formulario.disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('button[type="submit"]')).toBeNull();
+    await interna(fixture).guardar();
+    backend.expectNone(API);
+  });
+});

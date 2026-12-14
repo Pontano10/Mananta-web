@@ -1,9 +1,13 @@
 package es.mananta.acceso;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import es.mananta.acceso.api.TipoPerfil;
+import es.mananta.comun.seguridad.Modulo;
+import es.mananta.comun.seguridad.NivelPermiso;
 import es.mananta.entidad.api.TipoEntidad;
 
 /**
@@ -21,7 +25,7 @@ final class CatalogoPerfiles {
     static List<Definicion> de(TipoEntidad tipo) {
         String presidencia = tipo == TipoEntidad.COFRADIA ? "Cofrade Mayor" : "Presidencia";
         List<Definicion> base = List.of(
-                new Definicion("ADMINISTRADOR", "Administrador", TipoPerfil.BASE, false),
+                new Definicion(ADMINISTRADOR, "Administrador", TipoPerfil.BASE, false),
                 new Definicion("PRESIDENCIA", presidencia, TipoPerfil.BASE, false),
                 new Definicion("TESORERIA", "Tesorería", TipoPerfil.BASE, false),
                 new Definicion("SECRETARIA", "Secretaría", TipoPerfil.BASE, false),
@@ -51,5 +55,19 @@ final class CatalogoPerfiles {
 
     private static Definicion cargo(String codigo, String nombre) {
         return new Definicion(codigo, nombre, TipoPerfil.CARGO, true);
+    }
+
+    /** Código del perfil base del Administrador. */
+    static final String ADMINISTRADOR = "ADMINISTRADOR";
+
+    /**
+     * Permisos fijos de los perfiles (ADR-0004): el Administrador siempre edita Configuración y Accesos.
+     * La matriz configurable de S12 se sumará a estos.
+     */
+    static Set<String> permisosFijos(Collection<String> codigosDePerfiles) {
+        if (!codigosDePerfiles.contains(ADMINISTRADOR)) {
+            return Set.of();
+        }
+        return Set.of(NivelPermiso.EDITAR.de(Modulo.CONFIGURACION), NivelPermiso.EDITAR.de(Modulo.ACCESOS));
     }
 }

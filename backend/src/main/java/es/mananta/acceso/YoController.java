@@ -3,10 +3,12 @@ package es.mananta.acceso;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,7 +24,10 @@ import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.auditoria.ResultadoAuditoria;
 import es.mananta.comun.multientidad.ContextoEntidad;
+import es.mananta.entidad.EntidadService;
+import es.mananta.entidad.api.AparienciaEntidad;
 import es.mananta.entidad.api.EntidadResumen;
+import es.mananta.entidad.api.ModuloOpcional;
 import es.mananta.entidad.api.TipoEntidad;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -40,17 +45,20 @@ class YoController {
 
     private final UsuarioService usuarios;
     private final MembresiaService membresias;
+    private final EntidadService entidadesService;
     private final Auditor auditor;
 
-    YoController(UsuarioService usuarios, MembresiaService membresias, Auditor auditor) {
+    YoController(UsuarioService usuarios, MembresiaService membresias, EntidadService entidadesService,
+            Auditor auditor) {
         this.usuarios = usuarios;
         this.membresias = membresias;
+        this.entidadesService = entidadesService;
         this.auditor = auditor;
     }
 
     @GetMapping
     ResponseEntity<Yo> yo(@AuthenticationPrincipal OidcUser oidc) {
-        return respuesta(yo(oidc, ContextoEntidad.entidadActiva().orElse(null)));
+        return respuesta(yo(oidc, ContextoEntidad.entidadActiva().orElse(null), ContextoEntidad.permisos()));
     }
 
     /**
@@ -77,25 +85,32 @@ class YoController {
         detalle.put("entidadAnterior", anterior);
         auditor.registrarPara(usuarioId, entidad.id(), "entidad.cambiar", "entidad", entidad.id(),
                 ResultadoAuditoria.EXITO, detalle);
-        return respuesta(yo(oidc, entidad.id()));
+        Set<String> permisos = membresias.permisosEfectivos(usuarioId, entidad.id());
+        return respuesta(ContextoEntidad.ejecutarPara(entidad.id(), () -> yo(oidc, entidad.id(), permisos)));
     }
 
-    private Yo yo(OidcUser oidc, UUID entidadActivaId) {
+    /** Con {@code entidadActivaId}, el contexto en curso tiene que ser el de esa entidad. */
+    private Yo yo(OidcUser oidc, UUID entidadActivaId, Set<String> permisos) {
         Usuario usuario = usuario();
         List<EntidadResumen> entidades = membresias.entidadesDe(usuario.getId());
+        boolean pertenece = entidadActivaId != null
+                && entidades.stream().anyMatch(entidad -> entidad.id().equals(entidadActivaId));
+        AparienciaEntidad apariencia = pertenece ? entidadesService.apariencia().orElse(null) : null;
         EntidadYo activa = entidades.stream()
                 .filter(entidad -> entidad.id().equals(entidadActivaId))
                 .findFirst()
-                .map(EntidadYo::de)
+                .map(entidad -> EntidadYo.de(entidad, apariencia))
                 .orElse(null);
+        List<ModuloOpcional> modulos = apariencia == null ? List.of() : apariencia.modulos();
         boolean superAdmin = oidc.getAuthorities().stream()
                 .anyMatch(a -> UsuarioOidcService.ROL_SUPERADMIN.equals(a.getAuthority()));
         return new Yo(
                 new UsuarioResumen(usuario.getId(), usuario.getNombre(), usuario.getEmail()),
                 superAdmin,
                 activa,
-                entidades.stream().map(EntidadYo::de).toList(),
-                List.copyOf(ContextoEntidad.permisos()));
+                entidades.stream().map(entidad -> EntidadYo.de(entidad, null)).toList(),
+                permisos.stream().sorted().toList(),
+                modulos);
     }
 
     /** El filtro de contexto ya ha comprobado que la persona existe y está activa. */
@@ -118,15 +133,22 @@ class YoController {
             boolean superAdmin,
             EntidadYo entidadActiva,
             List<EntidadYo> entidades,
-            List<String> permisos) {
+            List<String> permisos,
+            List<ModuloOpcional> modulos) {
     }
 
     record UsuarioResumen(UUID id, String nombre, String correo) {
     }
 
-    record EntidadYo(UUID id, String nombre, TipoEntidad tipo) {
-        static EntidadYo de(EntidadResumen entidad) {
-            return new EntidadYo(entidad.id(), entidad.nombre(), entidad.tipo());
+    /** Entidad; los colores y el logotipo solo vienen en la activa. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record EntidadYo(UUID id, String nombre, TipoEntidad tipo, String colorPrimario, String colorSecundario,
+            String logoUrl) {
+        static EntidadYo de(EntidadResumen entidad, AparienciaEntidad apariencia) {
+            return apariencia == null
+                    ? new EntidadYo(entidad.id(), entidad.nombre(), entidad.tipo(), null, null, null)
+                    : new EntidadYo(entidad.id(), entidad.nombre(), entidad.tipo(), apariencia.colorPrimario(),
+                            apariencia.colorSecundario(), apariencia.logoUrl());
         }
     }
 }

@@ -16,4 +16,13 @@ interface MembresiaRepository extends JpaRepository<Membresia, UUID> {
     List<UUID> entidadesActivas(@Param("usuarioId") UUID usuarioId);
 
     boolean existsByUsuarioIdAndEntidadIdAndEstado(UUID usuarioId, UUID entidadId, EstadoMembresia estado);
+
+    /** Códigos de los perfiles de la membresía activa de la persona en la entidad. */
+    @Query(nativeQuery = true, value = """
+            SELECT p.codigo FROM membresia m
+            JOIN membresia_perfil mp ON mp.membresia_id = m.id AND mp.entidad_id = m.entidad_id
+            JOIN perfil p ON p.id = mp.perfil_id AND p.entidad_id = m.entidad_id
+            WHERE m.usuario_id = :usuarioId AND m.entidad_id = :entidadId AND m.estado = 'ACTIVA'
+            """)
+    List<String> codigosDePerfiles(@Param("usuarioId") UUID usuarioId, @Param("entidadId") UUID entidadId);
 }

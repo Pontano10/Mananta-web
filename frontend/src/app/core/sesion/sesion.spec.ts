@@ -12,7 +12,13 @@ import {
 } from '@angular/router';
 import { erroresInterceptor } from '../api/interceptores';
 import { Navegador } from '../navegacion/navegador';
-import { entidadElegidaGuard, permisoGuard, sesionGuard, superAdminGuard } from './guardas';
+import {
+  entidadElegidaGuard,
+  moduloGuard,
+  permisoGuard,
+  sesionGuard,
+  superAdminGuard,
+} from './guardas';
 import { SesionService } from './sesion.service';
 import { SiPermiso } from './si-permiso';
 import { Yo, cumplePermiso } from './yo';
@@ -23,6 +29,7 @@ const HERMANO: Yo = {
   entidadActiva: { id: 'e1', nombre: 'Corporación Los Apóstoles', tipo: 'CORPORACION' },
   entidades: [{ id: 'e1', nombre: 'Corporación Los Apóstoles', tipo: 'CORPORACION' }],
   permisos: ['CENSO:VER', 'TESORERIA:EDITAR'],
+  modulos: ['RESERVAS'],
 };
 
 /** Pertenece a dos entidades y aún no ha elegido. */
@@ -34,6 +41,7 @@ const DE_DOS: Yo = {
     { id: 'e2', nombre: 'Cofradía del Silencio', tipo: 'COFRADIA' },
   ],
   permisos: [],
+  modulos: [],
 };
 
 describe('cumplePermiso', () => {
@@ -160,6 +168,17 @@ describe('SesionService y guardas', () => {
     responderYo(HERMANO);
     const arbol = await resultado;
     expect(TestBed.inject(Router).serializeUrl(arbol as UrlTree)).toBe('/sin-permiso');
+  });
+
+  it('moduloGuard deja pasar a un módulo activo y da «no encontrado» si está desactivado', async () => {
+    const activo = ejecutar(moduloGuard('RESERVAS'));
+    responderYo(HERMANO);
+    expect(await activo).toBe(true);
+    expect(sesion.moduloActivo('RESERVAS')).toBe(true);
+    expect(sesion.moduloActivo('DONATIVOS')).toBe(false);
+
+    const arbol = await ejecutar(moduloGuard('DONATIVOS'));
+    expect(TestBed.inject(Router).serializeUrl(arbol as UrlTree)).toBe('/no-encontrado');
   });
 
   it('permisoGuard con el permiso deja pasar; sin sesión lleva al login', async () => {

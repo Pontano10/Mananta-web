@@ -16,12 +16,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
+import es.mananta.comun.multientidad.ContextoEntidad;
+import es.mananta.entidad.api.AparienciaEntidad;
 import es.mananta.entidad.api.DatosEntidad;
 import es.mananta.entidad.api.EntidadDetalle;
 import es.mananta.entidad.api.EntidadListada;
 import es.mananta.entidad.api.EntidadResumen;
 import es.mananta.entidad.api.EstadoEntidad;
 import es.mananta.entidad.api.FiltroEntidades;
+import es.mananta.entidad.api.Logotipo;
 import es.mananta.entidad.api.TipoEntidad;
 
 /**
@@ -34,9 +37,26 @@ public class EntidadService {
     private static final int LONGITUD_SLUG = 80;
 
     private final EntidadRepository entidades;
+    private final ModuloService modulos;
 
-    EntidadService(EntidadRepository entidades) {
+    EntidadService(EntidadRepository entidades, ModuloService modulos) {
         this.entidades = entidades;
+        this.modulos = modulos;
+    }
+
+    /** Colores, logotipo y módulos opcionales activos de la entidad activa (S10), para {@code /api/yo}. */
+    @Transactional(readOnly = true)
+    public Optional<AparienciaEntidad> apariencia() {
+        return ContextoEntidad.entidadActiva()
+                .flatMap(entidades::findById)
+                .map(e -> new AparienciaEntidad(e.getColorPrimario(), e.getColorSecundario(), logoUrl(e),
+                        modulos.activos()));
+    }
+
+    /** Ruta del logotipo con su versión, para que el navegador no muestre uno antiguo; o {@code null}. */
+    static String logoUrl(Entidad entidad) {
+        UUID fichero = entidad.getLogoFicheroId();
+        return fichero == null ? null : Logotipo.RUTA + "?v=" + fichero;
     }
 
     @Transactional(readOnly = true)

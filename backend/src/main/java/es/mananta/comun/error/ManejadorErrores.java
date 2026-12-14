@@ -40,6 +40,9 @@ public class ManejadorErrores {
 
     @ExceptionHandler(ExcepcionNegocio.class)
     ProblemDetail negocio(ExcepcionNegocio e) {
+        if (e.campo() != null) {
+            return Problemas.deValidacion(List.of(Map.of("campo", e.campo(), "mensaje", e.getMessage())));
+        }
         return Problemas.de(e.codigo(), e.getMessage());
     }
 

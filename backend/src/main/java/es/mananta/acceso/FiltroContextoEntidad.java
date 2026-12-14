@@ -118,8 +118,8 @@ final class FiltroContextoEntidad extends OncePerRequestFilter {
             entidadId = null;
         }
 
-        // Los permisos efectivos llegan con la matriz de S12.
-        try (ContextoEntidad.Ambito ambito = ContextoEntidad.abrir(usuarioId, entidadId, Set.of())) {
+        Set<String> permisos = entidadId == null ? Set.of() : membresias.permisosEfectivos(usuarioId, entidadId);
+        try (ContextoEntidad.Ambito ambito = ContextoEntidad.abrir(usuarioId, entidadId, permisos)) {
             cadena.doFilter(peticion, respuesta);
         }
     }

@@ -17,6 +17,7 @@ const DE_DOS: Yo = {
     { id: 'e2', nombre: 'Cofradía del Silencio', tipo: 'COFRADIA' },
   ],
   permisos: [],
+  modulos: [],
 };
 
 describe('ElegirEntidadPagina', () => {

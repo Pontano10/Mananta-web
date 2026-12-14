@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { moduloGuard, permisoGuard } from '../../core/sesion/guardas';
 
 export const RUTAS_GESTION: Routes = [
   {
@@ -6,4 +7,19 @@ export const RUTAS_GESTION: Routes = [
     title: 'gestion.titulo',
     loadComponent: () => import('./gestion-inicio').then((m) => m.GestionInicioPagina),
   },
+  {
+    path: 'configuracion',
+    title: 'configuracion.titulo',
+    canActivate: [permisoGuard('CONFIGURACION:VER')],
+    loadComponent: () => import('./configuracion/configuracion').then((m) => m.ConfiguracionPagina),
+  },
+  // Módulos opcionales (S10): solo existen si la entidad los ha activado. Sus pantallas llegan con
+  // sus épicas; hasta entonces muestran que están en preparación.
+  ...(['RESERVAS', 'DONATIVOS', 'FACTURACION'] as const).map((modulo) => ({
+    path: modulo.toLowerCase(),
+    title: `menu.${modulo.toLowerCase()}`,
+    canActivate: [moduloGuard(modulo)],
+    data: { modulo },
+    loadComponent: () => import('./modulo-en-preparacion').then((m) => m.ModuloEnPreparacionPagina),
+  })),
 ];

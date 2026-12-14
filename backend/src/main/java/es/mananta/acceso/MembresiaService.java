@@ -2,6 +2,7 @@ package es.mananta.acceso;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -41,5 +42,14 @@ public class MembresiaService {
             return Optional.empty();
         }
         return entidades.buscar(entidadId);
+    }
+
+    /**
+     * Permisos efectivos ({@code MODULO:NIVEL}) de la persona en la entidad (ADR-0004). Hasta la matriz
+     * de S12 solo cuentan los permisos fijos del Administrador.
+     */
+    @Transactional(readOnly = true)
+    public Set<String> permisosEfectivos(UUID usuarioId, UUID entidadId) {
+        return CatalogoPerfiles.permisosFijos(membresias.codigosDePerfiles(usuarioId, entidadId));
     }
 }

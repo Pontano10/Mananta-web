@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { Navegador } from '../navegacion/navegador';
 import { SesionService } from './sesion.service';
+import { ModuloOpcional } from './yo';
 
 // Nota: `inject()` solo funciona antes del primer `await`; por eso cada guarda obtiene todo al
 // principio (la prueba «sesionGuard sin sesión lleva al login» lo comprueba).
@@ -27,7 +28,7 @@ export const entidadElegidaGuard: CanActivateFn = async () => {
   return sesion.debeElegirEntidad() ? router.parseUrl('/elegir-entidad') : true;
 };
 
-/** Exige un permiso de la matriz (`MODULO:VER|EDITAR`). Se conecta a rutas reales en S14. */
+/** Exige un permiso de la matriz (`MODULO:VER|EDITAR`). */
 export function permisoGuard(permiso: string): CanActivateFn {
   return async () => {
     const sesion = inject(SesionService);
@@ -54,3 +55,16 @@ export const superAdminGuard: CanActivateFn = async () => {
   }
   return yo.superAdmin ? true : router.parseUrl('/sin-permiso');
 };
+
+/**
+ * Exige que el módulo opcional esté activo en la entidad activa (S10). Desactivado, la pantalla no
+ * existe: se muestra «no encontrado», como hace la API con su `404`.
+ */
+export function moduloGuard(modulo: ModuloOpcional): CanActivateFn {
+  return async () => {
+    const sesion = inject(SesionService);
+    const router = inject(Router);
+    await sesion.asegurarCargada();
+    return sesion.moduloActivo(modulo) ? true : router.parseUrl('/no-encontrado');
+  };
+}
