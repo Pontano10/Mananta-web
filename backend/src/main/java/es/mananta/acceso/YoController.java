@@ -1,6 +1,8 @@
 package es.mananta.acceso;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -17,6 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
+import es.mananta.comun.auditoria.Auditor;
+import es.mananta.comun.auditoria.ResultadoAuditoria;
 import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.entidad.api.EntidadResumen;
 import es.mananta.entidad.api.TipoEntidad;
@@ -36,10 +40,12 @@ class YoController {
 
     private final UsuarioService usuarios;
     private final MembresiaService membresias;
+    private final Auditor auditor;
 
-    YoController(UsuarioService usuarios, MembresiaService membresias) {
+    YoController(UsuarioService usuarios, MembresiaService membresias, Auditor auditor) {
         this.usuarios = usuarios;
         this.membresias = membresias;
+        this.auditor = auditor;
     }
 
     @GetMapping
@@ -63,9 +69,14 @@ class YoController {
         if (!entidad.estado().permiteEntrar()) {
             throw new ExcepcionNegocio(CodigoError.ENTIDAD_SUSPENDIDA);
         }
+        UUID anterior = ContextoEntidad.entidadActiva().orElse(null);
         peticion.changeSessionId();
         peticion.getSession().setAttribute(FiltroContextoEntidad.ATRIBUTO_ENTIDAD_ACTIVA, entidad.id().toString());
         LOG.info("Cambio de entidad activa (usuario={}, entidad={})", usuarioId, entidad.id());
+        Map<String, Object> detalle = new HashMap<>();
+        detalle.put("entidadAnterior", anterior);
+        auditor.registrarPara(usuarioId, entidad.id(), "entidad.cambiar", "entidad", entidad.id(),
+                ResultadoAuditoria.EXITO, detalle);
         return respuesta(yo(oidc, entidad.id()));
     }
 

@@ -68,6 +68,10 @@ class CorreoIT extends PruebaAccesoCruzado {
                 Map.of("nombrePersona", "Hermano <de> prueba"), List.of(acta.id()))));
         assertThat(estado(id)).isEqualTo("PENDIENTE");
         assertThat(mailpit.mensajesPara(para)).as("encolar no envía").isEmpty();
+        String auditado = jdbc.queryForObject("SELECT detalle::text FROM auditoria "
+                + "WHERE accion = 'correo.encolar' AND recurso_id = ?", String.class, id.toString());
+        assertThat(auditado).contains("\"plantilla\": \"prueba\"").contains("\"adjuntos\": 1")
+                .as("sin la dirección ni el asunto").doesNotContain(para).doesNotContain("Convocatoria");
 
         envio.enviarPendientes();
 

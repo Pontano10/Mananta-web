@@ -73,6 +73,6 @@ public class EscuchaEntidadScoped {
         LOG_SEGURIDAD.warn("Acceso cruzado bloqueado: {} {} de la entidad {} con entidad activa {} (usuario={})",
                 operacion, dato.getClass().getSimpleName(), dato.getEntidadId(), activa,
                 ContextoEntidad.usuario().orElse(null));
-        return new AccesoCruzadoException("Acceso cruzado entre entidades: " + operacion);
+        return new AccesoCruzadoException(operacion, dato.getClass().getSimpleName(), dato.getEntidadId());
     }
 }

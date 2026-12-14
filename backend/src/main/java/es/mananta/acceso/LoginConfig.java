@@ -10,6 +10,7 @@ import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequest
 
 import es.mananta.comun.seguridad.AjusteSeguridad;
 import es.mananta.comun.seguridad.SesionConfig;
+import es.mananta.comun.auditoria.Auditor;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -31,7 +32,8 @@ class LoginConfig {
 
     @Bean
     @Order(0)
-    AjusteSeguridad loginAuthServer(RegistroAuthServer registro, UsuarioOidcService usuarios, JsonMapper json) {
+    AjusteSeguridad loginAuthServer(RegistroAuthServer registro, UsuarioOidcService usuarios, JsonMapper json,
+            UsuarioService personas, Auditor auditor) {
         return http -> {
             DefaultOAuth2AuthorizationRequestResolver resolutor = new DefaultOAuth2AuthorizationRequestResolver(
                     registro, OAuth2AuthorizationRequestRedirectFilter.DEFAULT_AUTHORIZATION_REQUEST_BASE_URI);
@@ -52,6 +54,7 @@ class LoginConfig {
                     .invalidateHttpSession(true)
                     .clearAuthentication(true)
                     .deleteCookies(SesionConfig.COOKIE_SESION)
+                    .addLogoutHandler(new AuditoriaSalida(personas, auditor))
                     .logoutSuccessHandler(new SalidaHandler(registro, json)));
 
             http.csrf(csrf -> csrf.ignoringRequestMatchers(RUTA_BACKCHANNEL));

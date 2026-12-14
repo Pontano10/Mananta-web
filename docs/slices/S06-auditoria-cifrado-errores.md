@@ -1,6 +1,6 @@
 # S06 · Auditoría, cifrado y errores
 
-**Épica:** E0 · **Depende de:** S05 · **Estado:** pendiente
+**Épica:** E0 · **Depende de:** S05 · **Estado:** hecho
 
 ## Objetivo
 Tener las piezas de seguridad y RGPD que usarán todos los módulos: registrar quién hace qué, guardar

@@ -85,6 +85,21 @@ public abstract class PruebaIntegracion {
         propiedades.add("sendmail.circuit-breaker.enabled", () -> false);
         propiedades.add("mananta.correo.remitente", () -> "no-reply@mananta.test");
         propiedades.add("mananta.tareas.programadas", () -> false);
+        // Claves aleatorias en cada ejecución: dos versiones (la activa es v2) para probar la rotación.
+        propiedades.add("mananta.cifrado.claves", () -> "v1=" + CLAVE_V1 + ",v2=" + CLAVE_V2);
+        propiedades.add("mananta.cifrado.activa", () -> "v2");
+        propiedades.add("mananta.cifrado.clave-huella", () -> CLAVE_HUELLA);
+    }
+
+    protected static final String CLAVE_V1 = claveAleatoria();
+    protected static final String CLAVE_V2 = claveAleatoria();
+    protected static final String CLAVE_HUELLA = claveAleatoria();
+
+    /** Clave de 256 bits en Base64, generada para la ejecución: nunca una clave real. */
+    protected static String claveAleatoria() {
+        byte[] clave = new byte[32];
+        new java.security.SecureRandom().nextBytes(clave);
+        return java.util.Base64.getEncoder().encodeToString(clave);
     }
 
     @Autowired

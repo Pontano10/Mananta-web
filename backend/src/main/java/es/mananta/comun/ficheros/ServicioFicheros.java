@@ -12,6 +12,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.HexFormat;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
@@ -46,15 +48,18 @@ import es.mananta.comun.multientidad.ContextoEntidad;
 public class ServicioFicheros {
 
     private static final Logger LOG = LoggerFactory.getLogger(ServicioFicheros.class);
+    private static final String RECURSO = "fichero";
 
     private final FicheroRepository ficheros;
     private final Almacen almacen;
     private final PropiedadesFicheros propiedades;
+    private final Auditor auditor;
 
-    ServicioFicheros(FicheroRepository ficheros, Almacen almacen, PropiedadesFicheros propiedades) {
+    ServicioFicheros(FicheroRepository ficheros, Almacen almacen, PropiedadesFicheros propiedades, Auditor auditor) {
         this.ficheros = ficheros;
         this.almacen = almacen;
         this.propiedades = propiedades;
+        this.auditor = auditor;
     }
 
     /**
@@ -87,7 +92,10 @@ public class ServicioFicheros {
             try {
                 Fichero fichero = ficheros.save(new Fichero(politica.modulo(), clave, nombre, tipo.tipoMime(), tamano,
                         sha256, ContextoEntidad.usuario().orElse(null)));
-                return fichero.info();
+                FicheroInfo info = fichero.info();
+                auditor.registrar("fichero.subir", RECURSO, info.id(),
+                        Map.of("modulo", info.modulo(), "tipo", info.tipoMime(), "tamano", info.tamano()));
+                return info;
             } catch (RuntimeException e) {
                 borrarDelAlmacen(clave);
                 throw e;
@@ -106,9 +114,10 @@ public class ServicioFicheros {
     }
 
     /** Abre el fichero para leerlo; {@code 404 no_encontrado} si no existe o no es de la entidad y módulo. */
-    @Transactional(readOnly = true)
+    @Transactional
     public ContenidoFichero abrir(PoliticaFicheros politica, UUID id) {
         Fichero fichero = obligatorio(politica, id);
+        auditor.registrar("fichero.descargar", RECURSO, fichero.getId(), Map.of("modulo", fichero.getModulo()));
         return new ContenidoFichero(fichero.info(), almacen.abrir(fichero.getClave()));
     }
 
@@ -116,7 +125,7 @@ public class ServicioFicheros {
      * Dirección firmada para descargar el fichero directamente del almacén, con vida corta (como mucho
      * {@code mananta.ficheros.vida-maxima-url}). Preferir la descarga a través del backend.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public URI urlTemporal(PoliticaFicheros politica, UUID id, Duration vida) {
         if (vida.isNegative() || vida.isZero()) {
             throw new IllegalArgumentException("La vida de la dirección debe ser positiva");
@@ -124,6 +133,8 @@ public class ServicioFicheros {
         Fichero fichero = obligatorio(politica, id);
         Duration acotada = vida.compareTo(propiedades.vidaMaximaUrl()) > 0 ? propiedades.vidaMaximaUrl() : vida;
         FicheroInfo info = fichero.info();
+        auditor.registrar("fichero.enlace", RECURSO, info.id(),
+                Map.of("modulo", info.modulo(), "vidaSegundos", acotada.toSeconds()));
         return almacen.urlTemporal(fichero.getClave(), acotada, info.nombre(), info.tipoMime());
     }
 
@@ -132,6 +143,7 @@ public class ServicioFicheros {
     public void borrar(PoliticaFicheros politica, UUID id) {
         Fichero fichero = obligatorio(politica, id);
         ficheros.delete(fichero);
+        auditor.registrar("fichero.borrar", RECURSO, fichero.getId(), Map.of("modulo", fichero.getModulo()));
         String clave = fichero.getClave();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override

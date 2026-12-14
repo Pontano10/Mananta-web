@@ -1,11 +1,13 @@
 package es.mananta.comun.correo;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.ficheros.ServicioFicheros;
@@ -29,9 +31,11 @@ public class ServicioCorreo {
     private final PlantillasCorreo plantillas;
     private final ProveedorMarcaCorreo marcas;
     private final ServicioFicheros ficheros;
+    private final Auditor auditor;
 
     ServicioCorreo(CorreoSalienteRepository correos, PlantillasCorreo plantillas, ProveedorMarcaCorreo marcas,
-            ServicioFicheros ficheros) {
+            ServicioFicheros ficheros, Auditor auditor) {
+        this.auditor = auditor;
         this.correos = correos;
         this.plantillas = plantillas;
         this.marcas = marcas;
@@ -58,8 +62,12 @@ public class ServicioCorreo {
         PlantillasCorreo.Renderizado cuerpo = plantillas.renderizar(correo.plantilla(), correo.variables(), marca);
         String remitente = recortar(plantillas.texto("remitente", marca.nombre()), LONGITUD_REMITENTE);
         String responderA = marca.responderA() == null ? null : direccion(marca.responderA());
-        return correos.save(new CorreoSaliente(para, remitente, responderA, asunto, cuerpo.html(), cuerpo.texto(),
+        UUID id = correos.save(new CorreoSaliente(para, remitente, responderA, asunto, cuerpo.html(), cuerpo.texto(),
                 correo.adjuntos())).getId();
+        // Sin la dirección ni el asunto: la auditoría no guarda datos personales.
+        auditor.registrar("correo.encolar", "correo", id,
+                Map.of("plantilla", correo.plantilla(), "adjuntos", correo.adjuntos().size()));
+        return id;
     }
 
     /** Texto fijo de los correos ({@code correo/mensajes.properties}), p. ej. para el asunto. */

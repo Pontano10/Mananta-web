@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- S06: auditoría, cifrado y errores. Tabla `auditoria` de solo inserción (V6) y `Auditor` con login,
+  salida, cierre remoto, cambio de entidad, accesos sin permiso y cruzados, ficheros y correo, sin
+  datos personales. Cifrado en columna AES-256-GCM con versiones de clave y re-cifrado al guardar
+  (`CampoCifrado`) y huella HMAC para buscar por DNI (`HuellaBusqueda`); claves
+  `MANANTA_CLAVES_CIFRADO`, `MANANTA_CLAVE_CIFRADO_ACTIVA` y `MANANTA_CLAVE_HUELLA`. Identificador de
+  petición `X-Request-Id` en respuesta, logs y auditoría; logs JSON (ECS) en `prod` sin cabeceras ni
+  cuerpos. Catálogo de códigos de error y esquema `Problema` en OpenAPI.
 - S07: ficheros y correo. `ServicioFicheros` sobre S3 (SeaweedFS/AWS) con tabla `fichero`, límite de
   tamaño y lista cerrada de tipos por módulo comprobados por el contenido (un ejecutable renombrado a
   `.pdf` se rechaza), descarga como adjunto y URL firmadas de 5 min como mucho. `ServicioCorreo` con

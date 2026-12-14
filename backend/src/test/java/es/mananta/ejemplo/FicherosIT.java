@@ -12,6 +12,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -169,6 +170,35 @@ class FicherosIT extends PruebaAccesoCruzado {
         comprobar404(deA.hacer(get(FICHEROS + "/" + id)));
         assertThatThrownBy(() -> s3.headObject(p -> p.bucket(S3_BUCKET).key(clave)))
                 .isInstanceOf(NoSuchKeyException.class);
+    }
+
+    @Test
+    void subirDescargarEnlazarYBorrarQuedanAuditadosEnLaEntidad() throws Exception {
+        String id = idDe(subir(deA, "Acta de Persona Concreta.pdf", MuestrasFicheros.pdf()));
+        deA.hacer(get(FICHEROS + "/" + id + "/contenido"));
+        deA.hacer(get(FICHEROS + "/" + id + "/enlace"));
+        deA.hacerConCsrf(delete(FICHEROS + "/" + id));
+
+        List<Map<String, Object>> filas = jdbc.queryForList(
+                "SELECT accion, entidad_id, usuario_id, detalle::text AS detalle FROM auditoria "
+                        + "WHERE recurso = 'fichero' AND recurso_id = ? ORDER BY instante, id", id);
+        assertThat(filas).extracting(f -> f.get("accion"))
+                .containsExactly("fichero.subir", "fichero.descargar", "fichero.enlace", "fichero.borrar");
+        assertThat(filas).allSatisfy(f -> {
+            assertThat(f.get("entidad_id")).isEqualTo(entidadA);
+            assertThat(f.get("usuario_id")).isNotNull();
+            assertThat((String) f.get("detalle")).contains("\"modulo\"").doesNotContain("Persona Concreta");
+        });
+    }
+
+    @Test
+    void unIntentoFallidoDesdeOtraEntidadNoDejaRastroComoSiExistiera() throws Exception {
+        String id = idDe(subir(deA, "acta.pdf", MuestrasFicheros.pdf()));
+
+        comprobar404(deB.hacer(get(FICHEROS + "/" + id + "/contenido")));
+
+        assertThat(jdbc.queryForList("SELECT accion FROM auditoria WHERE recurso_id = ? ORDER BY instante, id",
+                String.class, id)).containsExactly("fichero.subir");
     }
 
     @Test
