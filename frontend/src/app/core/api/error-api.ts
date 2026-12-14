@@ -31,6 +31,8 @@ const CODIGOS_CONOCIDOS = new Set([
   'validacion',
   'conflicto',
   'invitacion_duplicada',
+  'nombre_repetido',
+  'en_uso',
   'demasiadas_peticiones',
   'servicio_no_disponible',
   'fichero_demasiado_grande',

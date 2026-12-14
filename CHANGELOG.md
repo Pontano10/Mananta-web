@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- S11: terminología, cargos y actos por tipo. Migración `V10` (`tipo_acto`, `entidad.nombre_sede` y
+  nombres de perfil únicos por entidad). Cada entidad nueva recibe los cargos de su tipo y seis actos
+  iniciales (Junta ordinaria, Junta extraordinaria, Asamblea general, Culto, Salida procesional y
+  Convivencia); las que ya existían reciben los actos en la migración. API `/api/entidad/cargos` y
+  `/api/entidad/actos` (ver con Configuración, cambiar con Configuración en edición): añadir,
+  renombrar, ordenar y borrar, con `409 nombre_repetido` y `409 en_uso`. Nombre propio de la sede en
+  la configuración y en `GET /api/yo`. Frontend: *pipe* `termino` con claves por tipo en `es.json`
+  («cuartel» / «casa hermandad», «Presidencia» / «Cofrade Mayor»), pantalla «Cargos y actos» y script
+  de CI que falla si una pantalla lleva esos términos escritos a mano.
 - S10: configuración de la entidad. Migración `V9` (`entidad_modulo` y `entidad.email_respuesta`). API
   `/api/entidad/configuracion` para quien tiene Configuración (hoy, el Administrador): datos de
   contacto, correo de respuesta (`Reply-To` de los correos de la entidad), logotipo, colores, IBAN

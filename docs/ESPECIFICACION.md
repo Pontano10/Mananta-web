@@ -16,13 +16,17 @@ datos y cada usuario solo ve las entidades a las que pertenece. Mananta cobra a 
 | | Corporación | Cofradía |
 |---|---|---|
 | Miembro | Hermano | Hermano |
-| Sede | Cuartel | Casa hermandad |
+| Sede (la entidad puede darle un nombre propio) | Cuartel | Casa hermandad |
 | Perfil de presidencia | Presidencia | Cofrade Mayor |
 | Cargos predefinidos (editables) | Vicepresidencia 1.ª, Vicepresidencia 2.ª, Ecónomo, Responsable de figuras, Mantenimiento del cuartel, Jefe de barra, Protocolo, Vocal | Vicecofrade, Prioste, Fiscal, Hermano Mayor, Teniente de Hermano Mayor, Mayordomía, Camarería, Vocal |
-| Actos propios | Pendiente de definir (D-1) | Pendiente de definir (D-1) |
+| Actos propios iniciales (editables; D-1 sigue abierta) | Junta ordinaria, Junta extraordinaria, Asamblea general, Culto, Salida procesional, Convivencia | Los mismos |
 
 La terminología se resuelve siempre desde el tipo de la entidad; nunca se escribe «cuartel» o «casa
-hermandad» fijo en una pantalla.
+hermandad» fijo en una pantalla. Los textos viven en los ficheros de traducción con una clave por tipo
+(`termino.sede.CORPORACION`) y se muestran con el *pipe* `termino`; un script de la CI
+(`frontend/scripts/comprobar-terminos.mjs`) falla si una plantilla o una traducción genérica los lleva
+escritos (S11). El Administrador crea, renombra, ordena y borra cargos y actos en «Cargos y actos»; un
+cargo que alguien tiene o que está en una invitación pendiente no se puede borrar.
 
 ## 3. Perfiles y permisos
 

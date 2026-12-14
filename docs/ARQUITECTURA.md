@@ -204,6 +204,14 @@ membresia_perfil (membresia_id, perfil_id)
   `entidad.InterceptorModulos` responde `404 no_encontrado` en toda la API del módulo desactivado
   (`/api/reservas/**`, `/api/donativos/**`, `/api/facturacion/**`) antes de mirar permisos, para no
   revelar que existe. `GET /api/yo` devuelve `modulos` y el menú y las rutas los respetan.
+- **Terminología, cargos y actos (S11):** los cargos son perfiles `CARGO` (`acceso.PerfilService`,
+  `/api/entidad/cargos`) y los actos propios, la tabla `tipo_acto` del módulo `calendario`
+  (`TiposActoService`, `/api/entidad/actos`). Sus valores iniciales están en `CatalogoPerfiles` y
+  `CatalogoActos` y se crean en el alta de la entidad (`plataforma.GestionEntidades`). Los textos que
+  dependen del tipo («cuartel», «Cofrade Mayor»…) solo están en `es.json` bajo `termino.*`; la SPA los
+  resuelve con `TerminologiaService` y el *pipe* `termino` a partir del tipo y de
+  `entidadActiva.nombreSede` de `GET /api/yo`. `frontend/scripts/comprobar-terminos.mjs` (en `npm run
+  lint`) falla si una plantilla o una traducción genérica los lleva escritos.
 
 ## 6. Ficheros, correo y tareas
 

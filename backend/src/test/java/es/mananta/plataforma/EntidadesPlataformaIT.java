@@ -145,6 +145,27 @@ class EntidadesPlataformaIT extends PruebaIntegracion {
     }
 
     @Test
+    void unaCorporacionYUnaCofradiaNuevasRecibenSusCargosYActos() throws Exception {
+        UUID corporacion = UUID.fromString(JsonPath.read(crear("CORPORACION", "Corporación con actos"), "$.entidad.id"));
+        UUID cofradia = UUID.fromString(JsonPath.read(crear("COFRADIA", "Cofradía con actos"), "$.entidad.id"));
+
+        String cargos = "SELECT nombre FROM perfil WHERE entidad_id = ? AND tipo = 'CARGO' ORDER BY orden";
+        assertThat(jdbc.queryForList(cargos, String.class, corporacion)).containsExactly("Vicepresidencia 1.ª",
+                "Vicepresidencia 2.ª", "Ecónomo", "Responsable de figuras", "Mantenimiento del cuartel",
+                "Jefe de barra", "Protocolo", "Vocal");
+        assertThat(jdbc.queryForList(cargos, String.class, cofradia)).containsExactly("Vicecofrade", "Prioste",
+                "Fiscal", "Hermano Mayor", "Teniente de Hermano Mayor", "Mayordomía", "Camarería", "Vocal");
+        String actos = "SELECT nombre FROM tipo_acto WHERE entidad_id = ? ORDER BY orden";
+        for (UUID entidad : List.of(corporacion, cofradia)) {
+            assertThat(jdbc.queryForList(actos, String.class, entidad)).containsExactly("Junta ordinaria",
+                    "Junta extraordinaria", "Asamblea general", "Culto", "Salida procesional", "Convivencia");
+        }
+        // Cada entidad tiene sus propias filas: no se comparten.
+        assertThat(jdbc.queryForObject("SELECT count(DISTINCT entidad_id) FROM tipo_acto WHERE entidad_id IN (?, ?)",
+                Long.class, corporacion, cofradia)).isEqualTo(2);
+    }
+
+    @Test
     void dosEntidadesConElMismoNombreTienenDireccionesDistintas() throws Exception {
         String nombre = "Corporación repetida " + UUID.randomUUID().toString().substring(0, 6);
         String a = JsonPath.read(crear("CORPORACION", nombre), "$.entidad.slug");

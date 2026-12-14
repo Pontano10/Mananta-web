@@ -1,0 +1,15 @@
+<h1>{{ 'catalogos.titulo' | translate }}</h1>
+
+<section aria-labelledby="titulo-cargos">
+  <h2 id="titulo-cargos">{{ 'catalogos.cargos.titulo' | translate }}</h2>
+  <p class="secundario">
+    {{ 'catalogos.cargos.ayuda' | translate: { presidencia: 'presidencia' | termino } }}
+  </p>
+  <mn-lista-catalogo catalogo="cargos" [puedeEditar]="puedeEditar()" />
+</section>
+
+<section aria-labelledby="titulo-actos">
+  <h2 id="titulo-actos">{{ 'catalogos.actos.titulo' | translate }}</h2>
+  <p class="secundario">{{ 'catalogos.actos.ayuda' | translate }}</p>
+  <mn-lista-catalogo catalogo="actos" [puedeEditar]="puedeEditar()" />
+</section>

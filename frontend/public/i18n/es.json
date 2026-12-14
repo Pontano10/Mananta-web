@@ -19,7 +19,8 @@
     "reservas": "Reservas",
     "donativos": "Donativos",
     "facturacion": "Facturación",
-    "configuracion": "Configuración"
+    "configuracion": "Configuración",
+    "cargos_actos": "Cargos y actos"
   },
   "inicio": {
     "titulo": "Inicio",
@@ -230,7 +231,9 @@
     "invitacion_duplicada": "Ya hay una invitación pendiente para ese correo. Puedes reenviarla desde la lista.",
     "demasiadas_peticiones": "Has hecho demasiadas peticiones seguidas. Espera un rato e inténtalo de nuevo.",
     "servicio_no_disponible": "Un servicio necesario no responde ahora mismo. Inténtalo de nuevo más tarde.",
-    "desconocido": "Se ha producido un error. Inténtalo de nuevo."
+    "desconocido": "Se ha producido un error. Inténtalo de nuevo.",
+    "nombre_repetido": "Ya hay otro con ese nombre. Elige uno distinto.",
+    "en_uso": "No se puede borrar porque está en uso: alguien lo tiene o hay una invitación pendiente con él. Quítalo primero."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -248,17 +251,21 @@
     "seccion": {
       "entidad": "Datos de la entidad",
       "imagen": "Logotipo y colores",
-      "modulos": "Módulos"
+      "modulos": "Módulos",
+      "sede": "Sede"
     },
     "campo": {
       "email_respuesta": "Correo para respuestas",
-      "iban_nuevo": "Cambiar la cuenta (IBAN nuevo)"
+      "iban_nuevo": "Cambiar la cuenta (IBAN nuevo)",
+      "nombre_sede": "Nombre de la sede"
     },
     "ayuda": {
       "datos_fijos": "El nombre, el tipo y el CIF solo los puede cambiar Mananta. Si hay un error, escríbenos.",
       "email_respuesta": "Cuando un hermano responda a un correo de la entidad, la respuesta llegará aquí.",
       "iban": "Déjalo vacío para mantener la cuenta guardada. Por seguridad, nunca se muestra completa.",
-      "modulos": "Activa solo los módulos que vaya a usar la entidad. Los desactivados no aparecen en el menú."
+      "modulos": "Activa solo los módulos que vaya a usar la entidad. Los desactivados no aparecen en el menú.",
+      "nombre_sede": "Así se llamará la sede en toda la aplicación. Si lo dejas vacío, se usará «{{porDefecto}}».",
+      "cargos_actos": "Los cargos de la junta y los actos propios se cambian en «Cargos y actos»."
     },
     "vista_previa": {
       "titulo": "Así se verán la cabecera y los botones.",
@@ -269,6 +276,55 @@
       "RESERVAS": "Reservas de la sede y de sus espacios.",
       "DONATIVOS": "Donativos y certificados para la declaración.",
       "FACTURACION": "Facturas emitidas con VeriFactu."
+    }
+  },
+  "catalogos": {
+    "titulo": "Cargos y actos",
+    "nombre": "Nombre",
+    "anadir": "Añadir",
+    "guardar": "Guardar",
+    "cancelar": "Cancelar",
+    "subir": "Subir",
+    "bajar": "Bajar",
+    "renombrar": "Cambiar nombre",
+    "borrar": "Borrar",
+    "subir_elemento": "Subir «{{nombre}}»",
+    "bajar_elemento": "Bajar «{{nombre}}»",
+    "renombrar_elemento": "Cambiar nombre de «{{nombre}}»",
+    "borrar_elemento": "Borrar «{{nombre}}»",
+    "confirmar_borrar": "¿Seguro que quieres borrar «{{nombre}}»? No se puede deshacer.",
+    "si_borrar": "Sí, borrar",
+    "anadido": "Añadido.",
+    "guardado": "Nombre cambiado.",
+    "borrado": "Borrado.",
+    "ordenado": "Orden guardado.",
+    "error": {
+      "vacio": "Escribe un nombre.",
+      "largo": "El nombre tiene 100 caracteres como mucho."
+    },
+    "cargos": {
+      "titulo": "Cargos",
+      "nuevo": "Nombre del cargo nuevo",
+      "vacio": "Todavía no hay cargos.",
+      "ayuda": "Son los cargos de la junta. Los perfiles fijos (Administrador, {{presidencia}}, Tesorería, Secretaría y Hermano) no se cambian aquí. Qué puede hacer cada cargo se decidirá en los permisos."
+    },
+    "actos": {
+      "titulo": "Actos propios",
+      "nuevo": "Nombre del acto nuevo",
+      "vacio": "Todavía no hay actos.",
+      "ayuda": "Los actos que celebra la entidad. Se usarán en el calendario y en las convocatorias."
+    }
+  },
+  "termino": {
+    "sede": {
+      "CORPORACION": "cuartel",
+      "COFRADIA": "casa hermandad",
+      "GENERICO": "sede"
+    },
+    "presidencia": {
+      "CORPORACION": "Presidencia",
+      "COFRADIA": "Cofrade Mayor",
+      "GENERICO": "Presidencia"
     }
   }
 }

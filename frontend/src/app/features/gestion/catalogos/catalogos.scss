@@ -1,0 +1,58 @@
+:host {
+  display: block;
+  max-width: 960px;
+}
+
+section {
+  margin-block: 24px;
+}
+
+.lista {
+  padding-inline-start: 1.5em;
+  margin: 0;
+
+  li {
+    padding-block: 6px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.nombre {
+  display: inline-block;
+  min-width: 12em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.botones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fila-edicion,
+.confirmar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+
+  mat-form-field {
+    flex: 1 1 240px;
+  }
+}
+
+.secundario {
+  font-size: 0.9375rem;
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.ok {
+  font-weight: 600;
+  min-height: 1.5em;
+}

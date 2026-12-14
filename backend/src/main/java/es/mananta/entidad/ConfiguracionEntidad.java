@@ -26,6 +26,7 @@ record ConfiguracionEntidad(
         String acreedorSepa,
         int inicioEjercicioMes,
         int inicioEjercicioDia,
+        String nombreSede,
         String logoUrl,
         List<EstadoModulo> modulos) {
 

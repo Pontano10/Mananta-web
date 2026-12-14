@@ -73,6 +73,34 @@
       </section>
 
       <section>
+        <h2>{{ 'configuracion.seccion.sede' | translate }}</h2>
+        <div class="campos">
+          <mat-form-field>
+            <mat-label>{{ 'configuracion.campo.nombre_sede' | translate }}</mat-label>
+            <input
+              matInput
+              formControlName="nombreSede"
+              maxlength="60"
+              autocomplete="off"
+              [placeholder]="'sede' | termino: { delTipo: true, mayuscula: true }"
+            />
+            <mat-hint>{{
+              'configuracion.ayuda.nombre_sede'
+                | translate: { porDefecto: 'sede' | termino: { delTipo: true } }
+            }}</mat-hint>
+            @if (errorDe('nombreSede') ?? errorServidor('nombreSede'); as e) {
+              <mat-error>{{ e | translate }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <p class="secundario">
+          <a routerLink="/gestion/cargos-actos">{{
+            'configuracion.ayuda.cargos_actos' | translate
+          }}</a>
+        </p>
+      </section>
+
+      <section>
         <h2>{{ 'configuracion.seccion.imagen' | translate }}</h2>
         <div class="campos">
           <mat-form-field>

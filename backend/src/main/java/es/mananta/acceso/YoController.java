@@ -140,15 +140,18 @@ class YoController {
     record UsuarioResumen(UUID id, String nombre, String correo) {
     }
 
-    /** Entidad; los colores y el logotipo solo vienen en la activa. */
+    /**
+     * Entidad; los colores, el logotipo y el nombre propio de la sede solo vienen en la activa. Con el tipo
+     * y el nombre de la sede, la SPA resuelve la terminología (S11) desde sus ficheros de traducción.
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record EntidadYo(UUID id, String nombre, TipoEntidad tipo, String colorPrimario, String colorSecundario,
-            String logoUrl) {
+            String logoUrl, String nombreSede) {
         static EntidadYo de(EntidadResumen entidad, AparienciaEntidad apariencia) {
             return apariencia == null
-                    ? new EntidadYo(entidad.id(), entidad.nombre(), entidad.tipo(), null, null, null)
+                    ? new EntidadYo(entidad.id(), entidad.nombre(), entidad.tipo(), null, null, null, null)
                     : new EntidadYo(entidad.id(), entidad.nombre(), entidad.tipo(), apariencia.colorPrimario(),
-                            apariencia.colorSecundario(), apariencia.logoUrl());
+                            apariencia.colorSecundario(), apariencia.logoUrl(), apariencia.nombreSede());
         }
     }
 }

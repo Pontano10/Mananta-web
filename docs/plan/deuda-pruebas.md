@@ -22,3 +22,5 @@ quedar aquí antes de un despliegue con datos reales.
 | 2026-12-11 | S06 | Compilación y pruebas de S06 con JDK 25 | Alta | Probado aquí con JDK 21 (`-Djava.version=21`); lo cubre el job `verificar` de la CI. |
 | 2026-12-14 | S09 | Webhook enviado por el auth-server real | Media | auth-server solo lo envía por HTTPS a una IP autorizada; probado con avisos firmados por las pruebas (`EventosAuthIT`). Se prueba al desplegar (S45). |
 | 2026-12-14 | S09 | Compilación y pruebas de S09 con JDK 25 | Alta | Probado aquí con JDK 21 (`-Djava.version=21`); lo cubre el job `verificar` de la CI. |
+| 2026-12-14 | S11 | Actos que la migración `V10` da a las entidades que ya existían | Baja | Las pruebas crean sus entidades después de las migraciones; el alta nueva sí está probada (`EntidadesPlataformaIT`). Comprobarlo con `scripts/dev-comprobar.sh` sobre una base con entidades de S08–S10. |
+| 2026-12-14 | S11 | Compilación y pruebas de S11 con JDK 25 | Alta | Probado aquí con JDK 21 (`-Djava.version=21`); lo cubre el job `verificar` de la CI. |
