@@ -4,6 +4,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import es.mananta.comun.cifrado.CampoCifrado;
 import es.mananta.entidad.api.DatosEntidad;
 import es.mananta.entidad.api.EntidadDetalle;
@@ -80,9 +83,11 @@ public class Entidad {
     @Column(name = "acreedor_sepa_id")
     private String acreedorSepa;
 
+    @JdbcTypeCode(SqlTypes.SMALLINT)
     @Column(name = "inicio_ejercicio_mes", nullable = false)
     private int inicioEjercicioMes = 1;
 
+    @JdbcTypeCode(SqlTypes.SMALLINT)
     @Column(name = "inicio_ejercicio_dia", nullable = false)
     private int inicioEjercicioDia = 1;
 

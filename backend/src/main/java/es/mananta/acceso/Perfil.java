@@ -3,6 +3,9 @@ package es.mananta.acceso;
 import java.time.Instant;
 import java.util.UUID;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import es.mananta.acceso.api.PerfilResumen;
 import es.mananta.acceso.api.TipoPerfil;
 import es.mananta.comun.multientidad.EntidadScoped;
@@ -34,6 +37,7 @@ class Perfil extends EntidadScoped {
     @Column(nullable = false)
     private boolean editable;
 
+    @JdbcTypeCode(SqlTypes.SMALLINT)
     @Column(nullable = false)
     private int orden;
 
