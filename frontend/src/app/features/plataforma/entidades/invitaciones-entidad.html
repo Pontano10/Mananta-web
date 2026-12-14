@@ -1,0 +1,125 @@
+<section aria-labelledby="titulo-invitaciones">
+  <h2 id="titulo-invitaciones">{{ 'plataforma.invitaciones.titulo' | translate }}</h2>
+  <p>{{ 'plataforma.invitaciones.ayuda' | translate }}</p>
+
+  <form class="campos" [formGroup]="formulario" (ngSubmit)="invitar()" novalidate>
+    <mat-form-field>
+      <mat-label>{{ 'plataforma.invitaciones.campo.email' | translate }}</mat-label>
+      <input matInput type="email" formControlName="email" autocomplete="off" required />
+      @if (formulario.controls.email.touched && formulario.controls.email.invalid) {
+        <mat-error>{{ 'plataforma.invitaciones.email_no_valido' | translate }}</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'plataforma.invitaciones.campo.nombre' | translate }}</mat-label>
+      <input matInput formControlName="nombre" autocomplete="off" maxlength="200" />
+      <mat-hint>{{ 'plataforma.invitaciones.ayuda_nombre' | translate }}</mat-hint>
+    </mat-form-field>
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="enviando()">
+        {{
+          (enviando() ? 'plataforma.invitaciones.invitando' : 'plataforma.invitaciones.invitar')
+            | translate
+        }}
+      </button>
+    </div>
+  </form>
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  @if (aviso(); as clave) {
+    <p class="ok" role="status">{{ clave | translate }}</p>
+  }
+
+  <h3>{{ 'plataforma.invitaciones.lista' | translate }}</h3>
+  <mn-estado-contenido
+    [estado]="estado()"
+    [mensaje]="estado() === 'vacio' ? 'plataforma.invitaciones.vacio' : null"
+    (reintentar)="cargar()"
+  >
+    <ul class="lista">
+      @for (inv of invitaciones(); track inv.id) {
+        <li class="invitacion">
+          <div class="cabecera">
+            <span class="nombre">{{ inv.nombre ?? inv.email }}</span>
+            <span class="insignia" [attr.data-estado]="inv.estado">
+              {{ 'plataforma.invitaciones.estado.' + inv.estado | translate }}
+            </span>
+          </div>
+          @if (inv.nombre) {
+            <span class="secundario">{{ inv.email }}</span>
+          }
+          <span class="secundario">
+            {{ 'plataforma.invitaciones.creada' | translate: { fecha: fechaHora(inv.creado) } }}
+            @if (inv.estado === 'PENDIENTE') {
+              · {{ 'plataforma.invitaciones.caduca' | translate: { fecha: fechaHora(inv.caduca) } }}
+            }
+            @if (inv.aceptado) {
+              ·
+              {{
+                'plataforma.invitaciones.aceptada' | translate: { fecha: fechaHora(inv.aceptado) }
+              }}
+            }
+          </span>
+          @if (inv.estado === 'PENDIENTE') {
+            <span class="secundario">{{
+              'plataforma.invitaciones.envio.' + inv.envio | translate
+            }}</span>
+          }
+          @if (inv.envio === 'FALLIDA' && inv.error) {
+            <span class="error">{{
+              'plataforma.invitaciones.codigo_error' | translate: { codigo: inv.error }
+            }}</span>
+          }
+          @if (sePuedeReenviar(inv) || inv.estado === 'PENDIENTE') {
+            <div class="acciones">
+              @if (anulando() === inv.id) {
+                <p class="error" role="alert">
+                  {{ 'plataforma.invitaciones.confirmar_anular' | translate: { email: inv.email } }}
+                </p>
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="ocupada() !== null"
+                  (click)="anular(inv)"
+                >
+                  {{ 'plataforma.invitaciones.si_anular' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="cancelarAnular()">
+                  {{ 'plataforma.entidades.cancelar' | translate }}
+                </button>
+              } @else {
+                @if (sePuedeReenviar(inv)) {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="ocupada() !== null"
+                    [attr.aria-label]="
+                      'plataforma.invitaciones.reenviar_a' | translate: { email: inv.email }
+                    "
+                    (click)="reenviar(inv)"
+                  >
+                    {{ 'plataforma.invitaciones.reenviar' | translate }}
+                  </button>
+                }
+                @if (inv.estado === 'PENDIENTE') {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="ocupada() !== null"
+                    [attr.aria-label]="
+                      'plataforma.invitaciones.anular_a' | translate: { email: inv.email }
+                    "
+                    (click)="pedirAnular(inv)"
+                  >
+                    {{ 'plataforma.invitaciones.anular' | translate }}
+                  </button>
+                }
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  </mn-estado-contenido>
+</section>

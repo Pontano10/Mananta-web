@@ -41,6 +41,22 @@ public final class ServidorOidcSimulado {
     /** Se genera en cada ejecución: no hay ningún secreto fijo en el código. */
     public static final String SECRETO = UUID.randomUUID().toString();
 
+    /** Cliente de máquina ({@code client_credentials}) de la API {@code /provision/apps/MANANTA}. */
+    public static final String CLIENTE_MAQUINA = "mananta-maquina";
+    public static final String SECRETO_MAQUINA = UUID.randomUUID().toString();
+
+    /** Invitación recibida por la API de máquina, tal como llegó. */
+    public record InvitacionRecibida(String id, Map<String, Object> cuerpo) {
+
+        public String email() {
+            return (String) cuerpo.get("email");
+        }
+    }
+
+    /** Respuesta de error programada para la próxima llamada a la API de máquina. */
+    public record Fallo(int estado, String codigo, Integer reintentarTras) {
+    }
+
     /** Una persona de auth-server. {@code sid} identifica su sesión en auth-server. */
     public record Persona(String sub, String email, String nombre, List<String> roles, String sid) {
 
@@ -70,6 +86,15 @@ public final class ServidorOidcSimulado {
     private final Map<String, Persona> accesos = new ConcurrentHashMap<>();
     /** Tokens emitidos en el último canje, para comprobar que nunca llegan al navegador. */
     private final List<String> emitidos = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Tokens de máquina emitidos y su scope. */
+    private final Map<String, String> tokensMaquina = new ConcurrentHashMap<>();
+    private final List<InvitacionRecibida> invitaciones = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final List<String> anuladas = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final java.util.Queue<Fallo> fallos = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    /** Personas cuyo correo no está verificado (UserInfo con {@code email_verified=false}). */
+    private final java.util.Set<String> sinVerificar = ConcurrentHashMap.newKeySet();
+    /** Correo actual de cada persona para {@code GET …/users/{sub}} (cambios de correo). */
+    private final Map<String, String> correos = new ConcurrentHashMap<>();
 
     public ServidorOidcSimulado() {
         try {
@@ -83,6 +108,7 @@ public final class ServidorOidcSimulado {
         servidor.createContext("/auth-server/jwks", this::jwks);
         servidor.createContext("/auth-server/token", this::token);
         servidor.createContext("/auth-server/userinfo", this::userinfo);
+        servidor.createContext("/auth-server/provision/apps/MANANTA/", this::provision);
         servidor.start();
     }
 
@@ -92,6 +118,35 @@ public final class ServidorOidcSimulado {
 
     public List<String> tokensEmitidos() {
         return List.copyOf(emitidos);
+    }
+
+    /** Invitaciones recibidas para un correo, en orden de llegada. */
+    public List<InvitacionRecibida> invitacionesA(String email) {
+        return invitaciones.stream().filter(i -> email.equalsIgnoreCase(i.email())).toList();
+    }
+
+    /** Identificadores de las invitaciones anuladas por la API. */
+    public List<String> anuladas() {
+        return List.copyOf(anuladas);
+    }
+
+    /** La próxima llamada a la API de máquina responde con este error (se pueden encadenar varios). */
+    public void fallarProxima(int estado, String codigo, Integer reintentarTras) {
+        fallos.add(new Fallo(estado, codigo, reintentarTras));
+    }
+
+    public void olvidarFallos() {
+        fallos.clear();
+    }
+
+    /** UserInfo dirá {@code email_verified=false} para esta persona. */
+    public void correoSinVerificar(Persona persona) {
+        sinVerificar.add(persona.sub());
+    }
+
+    /** Correo que devuelve la API de máquina para la persona. */
+    public void correoActual(Persona persona, String email) {
+        correos.put(persona.sub(), email);
     }
 
     /** Simula que la persona entra en auth-server: devuelve el código para el callback. */
@@ -172,6 +227,10 @@ public final class ServidorOidcSimulado {
 
     private void token(HttpExchange intercambio) throws IOException {
         Map<String, String> form = formulario(intercambio);
+        if ("client_credentials".equals(form.get("grant_type"))) {
+            tokenMaquina(intercambio, form);
+            return;
+        }
         String basica = "Basic " + Base64.getEncoder().encodeToString(
                 (CLIENTE + ":" + SECRETO).getBytes(StandardCharsets.UTF_8));
         if (!basica.equals(intercambio.getRequestHeaders().getFirst("Authorization"))) {
@@ -210,6 +269,86 @@ public final class ServidorOidcSimulado {
         responder(intercambio, 200, respuesta);
     }
 
+    private void tokenMaquina(HttpExchange intercambio, Map<String, String> form) throws IOException {
+        String basica = "Basic " + Base64.getEncoder().encodeToString(
+                (CLIENTE_MAQUINA + ":" + SECRETO_MAQUINA).getBytes(StandardCharsets.UTF_8));
+        if (!basica.equals(intercambio.getRequestHeaders().getFirst("Authorization"))) {
+            responder(intercambio, 401, Map.of("error", "invalid_client"));
+            return;
+        }
+        if (!"auth-server-machine:MANANTA".equals(form.get("resource")) || form.get("scope") == null) {
+            responder(intercambio, 400, Map.of("error", "invalid_target"));
+            return;
+        }
+        String token = "maquina-" + UUID.randomUUID();
+        tokensMaquina.put(token, form.get("scope"));
+        responder(intercambio, 200, Map.of("access_token", token, "token_type", "Bearer", "expires_in", 300,
+                "scope", form.get("scope")));
+    }
+
+    /** API de máquina: invitar, anular invitaciones y leer una persona. */
+    private void provision(HttpExchange intercambio) throws IOException {
+        String ruta = intercambio.getRequestURI().getPath().substring("/auth-server/provision/apps/MANANTA".length());
+        String metodo = intercambio.getRequestMethod();
+        String cabecera = intercambio.getRequestHeaders().getFirst("Authorization");
+        String scope = cabecera == null ? null : tokensMaquina.get(cabecera.replaceFirst("^Bearer ", ""));
+        String necesario = metodo.equals("GET") ? "users.read" : "users.invite";
+        if (scope == null) {
+            responder(intercambio, 401, Map.of("error", "invalid_token"));
+            return;
+        }
+        if (!scope.equals(necesario)) {
+            responder(intercambio, 403, Map.of("error", "insufficient_scope"));
+            return;
+        }
+        if (!metodo.equals("GET") && !String.valueOf(intercambio.getRequestHeaders().getFirst("Content-Type"))
+                .startsWith("application/json")) {
+            responder(intercambio, 415, Map.of("error", "unsupported_media_type"));
+            return;
+        }
+        Fallo fallo = fallos.poll();
+        if (fallo != null) {
+            if (fallo.reintentarTras() != null) {
+                intercambio.getResponseHeaders().set("Retry-After", fallo.reintentarTras().toString());
+            }
+            responder(intercambio, fallo.estado(), Map.of("error", fallo.codigo()));
+            return;
+        }
+        if (metodo.equals("POST") && ruta.equals("/invitations")) {
+            String cuerpo = new String(intercambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            Map<String, Object> datos;
+            try {
+                datos = JSONObjectUtils.parse(cuerpo);
+            } catch (java.text.ParseException e) {
+                responder(intercambio, 400, Map.of("error", "bad_request"));
+                return;
+            }
+            String id = UUID.randomUUID().toString();
+            invitaciones.add(new InvitacionRecibida(id, datos));
+            responder(intercambio, 201, Map.of("id", id, "email", datos.get("email"), "role", datos.get("role")));
+        } else if (metodo.equals("DELETE") && ruta.startsWith("/invitations/")) {
+            String id = ruta.substring("/invitations/".length());
+            boolean existe = invitaciones.stream().anyMatch(i -> i.id().equals(id)) && !anuladas.contains(id);
+            if (!existe) {
+                responder(intercambio, 404, Map.of("error", "invitation_not_found"));
+                return;
+            }
+            anuladas.add(id);
+            intercambio.sendResponseHeaders(204, -1);
+            intercambio.close();
+        } else if (metodo.equals("GET") && ruta.startsWith("/users/")) {
+            String sub = ruta.substring("/users/".length());
+            String email = correos.get(sub);
+            if (email == null) {
+                responder(intercambio, 404, Map.of("error", "not_found"));
+                return;
+            }
+            responder(intercambio, 200, Map.of("sub", sub, "email", email, "enabled", true, "appBlocked", false));
+        } else {
+            responder(intercambio, 404, Map.of("error", "not_found"));
+        }
+    }
+
     private void userinfo(HttpExchange intercambio) throws IOException {
         String cabecera = intercambio.getRequestHeaders().getFirst("Authorization");
         Persona persona = cabecera == null ? null : accesos.get(cabecera.replaceFirst("^Bearer ", ""));
@@ -220,7 +359,7 @@ public final class ServidorOidcSimulado {
         Map<String, Object> datos = new LinkedHashMap<>();
         datos.put("sub", persona.sub());
         datos.put("email", persona.email());
-        datos.put("email_verified", true);
+        datos.put("email_verified", !sinVerificar.contains(persona.sub()));
         datos.put("name", persona.nombre());
         datos.put("roles", persona.roles().stream().map(r -> "ROLE_MANANTA_" + r).toList());
         responder(intercambio, 200, datos);

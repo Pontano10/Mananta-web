@@ -140,6 +140,47 @@
         "11": "noviembre",
         "12": "diciembre"
       }
+    },
+    "invitaciones": {
+      "titulo": "Administrador de la entidad",
+      "ayuda": "Invita a la persona que administrará esta entidad. Le llegará un correo para crear su cuenta o, si ya tiene una, para aceptar el acceso. Cuando entre en Mananta con ese correo verificado, quedará como Administrador.",
+      "campo": {
+        "email": "Correo de la persona",
+        "nombre": "Nombre completo (opcional)"
+      },
+      "ayuda_nombre": "Se le propone al crear su cuenta.",
+      "email_no_valido": "Escribe un correo válido.",
+      "revisar": "Revisa el correo antes de invitar.",
+      "invitar": "Invitar Administrador",
+      "invitando": "Enviando invitación…",
+      "enviada": "Invitación enviada. La persona recibirá un correo en unos minutos.",
+      "en_cola": "Invitación guardada. El correo saldrá en cuanto el servidor de acceso responda.",
+      "fallida": "La invitación se guardó, pero el servidor de acceso la rechazó. Revisa el correo o reenvíala.",
+      "anulada": "Invitación anulada. El enlace del correo ya no sirve.",
+      "lista": "Invitaciones",
+      "vacio": "Todavía no se ha invitado a nadie.",
+      "creada": "Creada el {{fecha}}",
+      "caduca": "válida hasta el {{fecha}}",
+      "aceptada": "entró el {{fecha}}",
+      "codigo_error": "El servidor de acceso respondió: {{codigo}}",
+      "estado": {
+        "PENDIENTE": "Pendiente",
+        "ACEPTADO": "Aceptada",
+        "ANULADO": "Anulada",
+        "CADUCADO": "Caducada"
+      },
+      "envio": {
+        "ENVIANDO": "Enviando el correo…",
+        "ENVIADA": "Correo enviado",
+        "FALLIDA": "No se pudo enviar",
+        "NO_ENVIADA": "No se envió"
+      },
+      "reenviar": "Reenviar",
+      "reenviar_a": "Reenviar la invitación a {{email}}",
+      "anular": "Anular",
+      "anular_a": "Anular la invitación a {{email}}",
+      "confirmar_anular": "Se anulará la invitación a {{email}} y el enlace del correo dejará de servir. ¿Seguro?",
+      "si_anular": "Sí, anular"
     }
   },
   "entidad": {
@@ -182,6 +223,9 @@
     "fichero_demasiado_grande": "El fichero es demasiado grande. Prueba con uno más pequeño.",
     "tipo_fichero_no_permitido": "Este tipo de fichero no se admite aquí. Revisa que sea del tipo indicado.",
     "error_interno": "Se ha producido un error inesperado. Inténtalo de nuevo más tarde.",
+    "invitacion_duplicada": "Ya hay una invitación pendiente para ese correo. Puedes reenviarla desde la lista.",
+    "demasiadas_peticiones": "Has hecho demasiadas peticiones seguidas. Espera un rato e inténtalo de nuevo.",
+    "servicio_no_disponible": "Un servicio necesario no responde ahora mismo. Inténtalo de nuevo más tarde.",
     "desconocido": "Se ha producido un error. Inténtalo de nuevo."
   }
 }

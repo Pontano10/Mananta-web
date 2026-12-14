@@ -19,7 +19,8 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>{@code GET /oauth2/authorization/auth} inicia el login (código + PKCE);</li>
  *   <li>{@code /login/oauth2/code/auth} recibe el código, valida el ID token y crea la sesión;</li>
  *   <li>{@code POST /api/salir} cierra la sesión local y devuelve la dirección de cierre en auth-server;</li>
- *   <li>{@code POST /api/integracion/auth/backchannel-logout} recibe los cierres de auth-server.</li>
+ *   <li>{@code POST /api/integracion/auth/backchannel-logout} recibe los cierres de auth-server;</li>
+ *   <li>{@code POST /api/integracion/auth/eventos} recibe los eventos de usuario de auth-server (S09).</li>
  * </ul>
  * Los tokens se guardan solo en la sesión del servidor (PostgreSQL); el navegador solo tiene la cookie.
  */
@@ -57,8 +58,10 @@ class LoginConfig {
                     .addLogoutHandler(new AuditoriaSalida(personas, auditor))
                     .logoutSuccessHandler(new SalidaHandler(registro, json)));
 
-            http.csrf(csrf -> csrf.ignoringRequestMatchers(RUTA_BACKCHANNEL));
-            http.authorizeHttpRequests(peticiones -> peticiones.requestMatchers(RUTA_BACKCHANNEL).permitAll());
+            // Avisos servidor a servidor de auth-server: los autentica su firma, no la sesión.
+            http.csrf(csrf -> csrf.ignoringRequestMatchers(RUTA_BACKCHANNEL, EventosAuthController.RUTA));
+            http.authorizeHttpRequests(peticiones -> peticiones
+                    .requestMatchers(RUTA_BACKCHANNEL, EventosAuthController.RUTA).permitAll());
         };
     }
 }

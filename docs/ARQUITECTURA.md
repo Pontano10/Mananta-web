@@ -80,6 +80,27 @@ El paquete raíz `es.mananta` es provisional (ver `docs/plan/decisiones-por-defe
 5. Si la persona tiene varias entidades, Mananta le muestra el **selector de entidad**; el cambio de
    entidad no requiere volver a entrar.
 
+**Implementación (S09):**
+
+- `acceso_pendiente` (V8, `EntidadScoped`) guarda correo normalizado, perfiles (códigos), estado
+  (`PENDIENTE`, `ACEPTADO`, `ANULADO`, `CADUCADO`, a los 30 días) y hace de outbox: `operacion`
+  (`INVITAR` o `ANULAR`) la ejecuta `EnvioInvitaciones` justo al confirmar la transacción y, si
+  falla, con reintentos (429 con `Retry-After`, 5xx y red; espera de 30 s ×2 hasta 1 h, 10 intentos).
+  Un rechazo definitivo deja la invitación como fallida con el código de auth-server.
+- `ClienteMaquinaAuth` llama a `/provision/apps/MANANTA/**` con el cliente `mananta-maquina`
+  (`client_credentials`, un token por scope). Siempre `role=hermano` y `allowExisting=true`.
+- La vinculación (`InvitacionService.vincular`) corre en el login, en `UsuarioOidcService`, solo con
+  `email_verified=true`: crea la membresía si no la hay y añade los perfiles (`membresia_perfil`).
+- SuperAdmin: `GET|POST /api/plataforma/entidades/{id}/invitaciones`, `POST …/{inv}/reenviar` y
+  `DELETE …/{inv}` (anular). Límite: 30 invitaciones por hora y persona (`429 demasiadas_peticiones`).
+- Webhook `POST /api/integracion/auth/eventos` (público, sin CSRF): firma HMAC con ventana de 5 min,
+  idempotencia por `id` (`evento_auth`) y orden por `timeMs` por persona y tipo de cambio
+  (`evento_auth_ultimo`). Los bloqueos se guardan por ámbito en `usuario` (`bloqueo_auth_cuenta`,
+  `bloqueo_auth_app`); `estado` es `BLOQUEADO` mientras quede alguno, y el filtro de contexto cierra
+  la sesión en la siguiente petición. `user.deleted` borra correo y nombre y da de baja las
+  membresías; `user.email_changed` consulta el correo nuevo en la API de máquina (si falla, `503`
+  para que auth-server reintente).
+
 ### Entidad activa
 
 - Se guarda en la **sesión del servidor**, tras comprobar que existe una membresía activa del usuario

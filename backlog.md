@@ -101,7 +101,7 @@ Al crear, se generan los perfiles base y los cargos predefinidos del tipo.
 **Hecho cuando:** solo el SuperAdmin accede; `SUSPENDIDA` impide entrar a todos los miembros;
 `SOLO_LECTURA` rechaza toda escritura con `409 entidad_solo_lectura`.
 
-### S09 · Alta del Administrador e invitaciones — `pendiente` — ficha ✔
+### S09 · Alta del Administrador e invitaciones — `hecho` — ficha ✔
 Depende de: S07, S08
 Accesos pendientes, invitación mediante `MachineAdminClient` (`role=hermano`, `allowExisting`),
 vinculación en el primer login por correo verificado, reenvío y anulación de invitaciones; webhook de

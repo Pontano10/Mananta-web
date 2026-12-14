@@ -1,6 +1,6 @@
 # S09 · Alta del Administrador e invitaciones
 
-**Épica:** E1 · **Depende de:** S07, S08 · **Estado:** pendiente
+**Épica:** E1 · **Depende de:** S07, S08 · **Estado:** hecho
 
 ## Objetivo
 Que el SuperAdmin invite al Administrador de una entidad y que este entre y vea solo su entidad; dejar
