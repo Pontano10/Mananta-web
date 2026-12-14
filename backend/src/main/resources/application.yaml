@@ -77,7 +77,8 @@ mananta:
       secreto: ${MANANTA_AUTH_WEBHOOK_SECRET:}
   # Invitaciones (S09): validez del acceso pendiente y límite de frecuencia por persona que invita.
   invitaciones:
-    validez: P30D
+    # 7 días, como el enlace de auth-server (TTL fijo): así «pendiente» nunca muestra un enlace ya muerto.
+    validez: P7D
     limite-por-hora: 30
   # Ficheros (S07): almacenamiento compatible con S3. Sin endpoint se usa AWS S3 de la región, y sin
   # clave de acceso, las credenciales del entorno (rol de la tarea).

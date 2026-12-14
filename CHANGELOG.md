@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- Estabilización antes de S10 (recorrido real con auth-server): las invitaciones caducan a los 7 días,
+  como su enlace en auth-server (antes 30: la pantalla mostraba «pendiente» con el enlace ya muerto);
+  los mensajes de validación por defecto salen siempre en español (`ValidationMessages.properties`);
+  `scripts/dev-comprobar.sh --backend` recorre además el alta de una cofradía, la invitación del
+  Administrador, la creación de su cuenta, su entrada y la suspensión; `DESARROLLO.md` al día.
 - S09: alta del Administrador e invitaciones. Migración `V8` (`acceso_pendiente` con outbox,
   `membresia_perfil`, motivos de bloqueo en `usuario` y eventos del webhook). El SuperAdmin invita
   al Administrador desde la ficha de la entidad (`/api/plataforma/entidades/{id}/invitaciones`:

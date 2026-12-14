@@ -99,6 +99,18 @@ class InvitacionesIT extends PruebaIntegracion {
         assertThat((List<String>) JsonPath.read(lista, "$[*].estado")).containsExactly("PENDIENTE");
     }
 
+    /** Regresión (estabilización antes de S10): caduca a los 7 días, como el enlace de auth-server. */
+    @Test
+    void laInvitacionCaducaALosSieteDiasComoElEnlaceDeAuthServer() throws Exception {
+        String entidad = crearEntidad("Cofradía de la Caducidad");
+        String cuerpo = invitar(entidad, correoNuevo(), null).getResponse().getContentAsString();
+
+        Instant creado = Instant.parse(JsonPath.read(cuerpo, "$.creado"));
+        Instant caduca = Instant.parse(JsonPath.read(cuerpo, "$.caduca"));
+        assertThat(java.time.Duration.between(creado, caduca))
+                .isBetween(java.time.Duration.ofDays(7).minusMinutes(1), java.time.Duration.ofDays(7).plusMinutes(1));
+    }
+
     @Test
     void unaSegundaInvitacionPendienteAlMismoCorreoDa409() throws Exception {
         String entidad = crearEntidad("Corporación Duplicada");

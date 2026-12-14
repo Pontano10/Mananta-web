@@ -64,7 +64,7 @@ public class InvitacionService {
 
     InvitacionService(AccesoPendienteRepository accesos, PerfilRepository perfiles, JdbcClient jdbc, Auditor auditor,
             ApplicationEventPublisher eventos,
-            @Value("${mananta.invitaciones.validez:P30D}") Duration validez,
+            @Value("${mananta.invitaciones.validez:P7D}") Duration validez,
             @Value("${mananta.invitaciones.limite-por-hora:30}") int limitePorHora) {
         this.accesos = accesos;
         this.perfiles = perfiles;
