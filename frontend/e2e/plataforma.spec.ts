@@ -96,6 +96,32 @@ async function simularApi(page: Page) {
     await ruta.fulfill({ status: 201, json: FICHA });
   });
   await page.route('**/api/plataforma/entidades/e9', (ruta) => ruta.fulfill({ json: FICHA }));
+  const invitaciones: object[] = [];
+  await page.route('**/api/plataforma/entidades/e9/invitaciones', async (ruta) => {
+    if (ruta.request().method() === 'POST') {
+      expect(ruta.request().postDataJSON()).toEqual({
+        email: 'ana.admin@example.test',
+        nombre: 'Ana Administradora',
+      });
+      const invitacion = {
+        id: 'i1',
+        email: 'ana.admin@example.test',
+        nombre: 'Ana Administradora',
+        perfiles: ['ADMINISTRADOR'],
+        estado: 'PENDIENTE',
+        envio: 'ENVIADA',
+        error: null,
+        creado: '2026-12-14T10:00:00Z',
+        enviado: '2026-12-14T10:00:01Z',
+        caduca: '2027-01-13T10:00:00Z',
+        aceptado: null,
+      };
+      invitaciones.push(invitacion);
+      await ruta.fulfill({ status: 201, json: invitacion });
+      return;
+    }
+    await ruta.fulfill({ json: invitaciones });
+  });
 }
 
 for (const [nombre, tamano] of [
@@ -134,6 +160,23 @@ for (const [nombre, tamano] of [
         page.getByRole('heading', { level: 1, name: 'Cofradía de la Humildad' }),
       ).toBeVisible();
       await expect(page.getByText('Cofrade Mayor')).toBeVisible();
+      await sinDesplazamientoHorizontal(page);
+      await sinErroresAccesibilidad(page);
+
+      // Invita a su Administrador (S09).
+      await expect(page.getByText('Todavía no se ha invitado a nadie.')).toBeVisible();
+      await page
+        .getByRole('textbox', { name: 'Correo de la persona' })
+        .fill('ana.admin@example.test');
+      await page
+        .getByRole('textbox', { name: 'Nombre completo (opcional)' })
+        .fill('Ana Administradora');
+      await page.getByRole('button', { name: 'Invitar Administrador' }).click();
+      await expect(page.getByText('Invitación enviada.')).toBeVisible();
+      await expect(page.getByText('ana.admin@example.test')).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Anular la invitación a ana.admin@example.test' }),
+      ).toBeVisible();
       await sinDesplazamientoHorizontal(page);
       await sinErroresAccesibilidad(page);
 

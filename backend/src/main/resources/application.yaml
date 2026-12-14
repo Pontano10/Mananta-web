@@ -68,6 +68,17 @@ mananta:
     emisor: ${MANANTA_AUTH_ISSUER:}
     cliente-id: ${MANANTA_AUTH_CLIENT_ID:mananta-web}
     cliente-secreto: ${MANANTA_AUTH_CLIENT_SECRET:}
+    # API de máquina de auth-server (S09): invitar a la aplicación y consultar personas.
+    maquina:
+      cliente-id: ${MANANTA_AUTH_MAQUINA_ID:mananta-maquina}
+      cliente-secreto: ${MANANTA_AUTH_MAQUINA_SECRET:}
+    # Webhook de eventos de usuario (S09). Sin secreto, el receptor rechaza todos los avisos.
+    webhook:
+      secreto: ${MANANTA_AUTH_WEBHOOK_SECRET:}
+  # Invitaciones (S09): validez del acceso pendiente y límite de frecuencia por persona que invita.
+  invitaciones:
+    validez: P30D
+    limite-por-hora: 30
   # Ficheros (S07): almacenamiento compatible con S3. Sin endpoint se usa AWS S3 de la región, y sin
   # clave de acceso, las credenciales del entorno (rol de la tarea).
   ficheros:

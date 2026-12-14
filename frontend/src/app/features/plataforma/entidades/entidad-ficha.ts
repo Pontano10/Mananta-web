@@ -15,15 +15,17 @@ import {
   FichaEntidad,
 } from './entidades.service';
 import { textoONulo } from './formulario';
+import { InvitacionesEntidad } from './invitaciones-entidad';
 
 /** Estados que dejan a los miembros sin poder trabajar: piden confirmación. */
 const ESTADOS_RESTRICTIVOS = new Set<EstadoEntidad>(['SUSPENDIDA', 'SOLO_LECTURA']);
 
-/** Ficha de una entidad: datos, perfiles, logotipo y cambio de estado (S08). */
+/** Ficha de una entidad: datos, perfiles, logotipo, cambio de estado (S08) e invitaciones (S09). */
 @Component({
   selector: 'mn-entidad-ficha',
   imports: [
     EstadoContenido,
+    InvitacionesEntidad,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,

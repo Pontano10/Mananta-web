@@ -29,3 +29,7 @@ registrada Mananta en el servidor de identidad:
     `https://<dominio>/api/integracion/auth/backchannel-logout` y
     `backchannelLogoutSessionRequired: true` (receptor hecho en S04). El operador de auth-server debe
     autorizar el origen y su IP en `oidc.backchannel.destinations`.
+  - Webhook de eventos de usuario de la aplicación `MANANTA` (receptor hecho en S09): en el portal,
+    Aplicación › Seguridad, activarlo con la URL `https://<dominio>/api/integracion/auth/eventos`.
+    El secreto (`whsec_…`) se muestra **una sola vez**: va a `MANANTA_AUTH_WEBHOOK_SECRET`. Sin él,
+    el receptor rechaza todos los avisos con `401`. Mismo requisito de origen e IP autorizados.

@@ -4,17 +4,20 @@
 
 **Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S11);
 **S01–S03** esqueletos y entorno de desarrollo; **S04** login por el BFF; **S05** núcleo multientidad;
-**S07** ficheros en S3 y correo con cola (V5); **S06** auditoría, cifrado en columna y errores (V6);
-**S08** alta y gestión de entidades por el SuperAdmin (V7): API `/api/plataforma/entidades`
-(`@SoloSuperAdmin`), perfiles base y cargos del tipo al crear, validación de CIF/IBAN/acreedor SEPA y
-colores, `SUSPENDIDA` y `SOLO_LECTURA` (`409 entidad_solo_lectura`) aplicados en el filtro común, y
-pantallas `/plataforma/entidades`.
+**S07** ficheros y correo (V5); **S06** auditoría, cifrado y errores (V6); **S08** alta y gestión de
+entidades por el SuperAdmin (V7); **S09** alta del Administrador e invitaciones (V8): accesos
+pendientes con outbox hacia `/provision/apps/MANANTA/invitations` (`role=hermano`, `allowExisting`),
+vinculación en el login solo con correo verificado, reenviar y anular, límite de 30 por hora, sección
+«Administrador de la entidad» en la ficha del SuperAdmin y webhook `/api/integracion/auth/eventos`
+(firma, idempotencia, orden; bloqueo, borrado y cambio de correo).
 
-**Pendiente de integrar (apilados):** PR #8 (S07) → #9 (S06) → PR de S08 (#7 duplicado). **Siguiente:** S09 (alta del Administrador e invitaciones) o S10/S11, que ya pueden empezar.
+**Integrado en `main`:** S01–S08 (#8, #9, #10). **Pendiente de integrar:** PR de S09.
+**Siguiente:** S10 (configuración de la entidad) o S11 (terminología por tipo); S13 reutiliza la
+mecánica de invitaciones para el resto de usuarios.
 
-**Pendiente del responsable:** D-1, D-2, D-3 (`ESPECIFICACION.md` §11) y el resto de
-`decisiones-por-defecto.md` (las cuatro principales de S08 ya están confirmadas).
+**Pendiente del responsable:** D-1, D-2, D-3 (`ESPECIFICACION.md` §11) y las decisiones de S09 en
+`decisiones-por-defecto.md` (cliente de máquina propio, validez de 30 días, bloqueo por usuario).
 
-**Riesgos:** sin JDK 25, Docker ni auth-server en la nube (las pruebas de integración las ejecuta la
-CI); todo endpoint de negocio nuevo usa el kit de acceso cruzado y todo servicio con datos personales
-o dinero llama al `Auditor`. Falta añadir el correo de prueba a `scripts/dev-comprobar.sh`.
+**Riesgos:** sin JDK 25 ni auth-server real en la nube (Docker sí arranca con `sudo dockerd`: las
+pruebas con Testcontainers corren aquí); el recorrido real de invitación en `deploy/dev` está en
+`deuda-pruebas.md`. Todo endpoint de negocio nuevo usa el kit de acceso cruzado.

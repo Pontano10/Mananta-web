@@ -71,6 +71,9 @@ public abstract class PruebaIntegracion {
         propiedades.add("mananta.auth.emisor", AUTH::emisor);
         propiedades.add("mananta.auth.cliente-id", () -> ServidorOidcSimulado.CLIENTE);
         propiedades.add("mananta.auth.cliente-secreto", () -> ServidorOidcSimulado.SECRETO);
+        propiedades.add("mananta.auth.maquina.cliente-id", () -> ServidorOidcSimulado.CLIENTE_MAQUINA);
+        propiedades.add("mananta.auth.maquina.cliente-secreto", () -> ServidorOidcSimulado.SECRETO_MAQUINA);
+        propiedades.add("mananta.auth.webhook.secreto", () -> SECRETO_WEBHOOK);
         // Tablas solo de pruebas (recurso de ejemplo del kit de acceso cruzado).
         propiedades.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/prueba");
 
@@ -94,6 +97,8 @@ public abstract class PruebaIntegracion {
     protected static final String CLAVE_V1 = claveAleatoria();
     protected static final String CLAVE_V2 = claveAleatoria();
     protected static final String CLAVE_HUELLA = claveAleatoria();
+    /** Secreto del webhook de eventos de auth-server, aleatorio en cada ejecución. */
+    protected static final String SECRETO_WEBHOOK = "whsec_" + claveAleatoria();
 
     /** Clave de 256 bits en Base64, generada para la ejecución: nunca una clave real. */
     protected static String claveAleatoria() {

@@ -11,6 +11,12 @@ mananta:
     emisor: ${MANANTA_AUTH_ISSUER}
     cliente-id: ${MANANTA_AUTH_CLIENT_ID}
     cliente-secreto: ${MANANTA_AUTH_CLIENT_SECRET}
+    # S09: invitar exige el cliente de máquina, y sin el secreto del webhook no llegarían los bloqueos.
+    maquina:
+      cliente-id: ${MANANTA_AUTH_MAQUINA_ID}
+      cliente-secreto: ${MANANTA_AUTH_MAQUINA_SECRET}
+    webhook:
+      secreto: ${MANANTA_AUTH_WEBHOOK_SECRET}
   correo:
     remitente: ${MANANTA_CORREO_REMITENTE}
   # Sin valores por defecto: sin claves de cifrado la aplicación no arranca.

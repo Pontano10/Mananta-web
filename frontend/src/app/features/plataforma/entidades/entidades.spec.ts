@@ -257,6 +257,9 @@ describe('Plataforma: entidades', () => {
       fixture.detectChanges();
       backend.expectOne(`${API}/e1`).flush(FICHA);
       await estable(fixture);
+      // La ficha incluye las invitaciones de la entidad (S09).
+      backend.expectOne(`${API}/e1/invitaciones`).flush([]);
+      await estable(fixture);
       return fixture;
     }
 

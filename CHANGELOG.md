@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- S09: alta del Administrador e invitaciones. Migración `V8` (`acceso_pendiente` con outbox,
+  `membresia_perfil`, motivos de bloqueo en `usuario` y eventos del webhook). El SuperAdmin invita
+  al Administrador desde la ficha de la entidad (`/api/plataforma/entidades/{id}/invitaciones`:
+  listar, invitar, reenviar y anular), con límite de 30 por hora. Mananta pide a auth-server
+  `role=hermano` con `allowExisting` y reintenta ante 429/5xx. En el login, un correo verificado igual
+  al de la invitación crea la membresía con sus perfiles. Webhook `/api/integracion/auth/eventos`
+  firmado, idempotente y ordenado: bloqueo, desbloqueo, borrado de cuenta y cambio de correo. Errores
+  nuevos `invitacion_duplicada`, `demasiadas_peticiones` y `servicio_no_disponible`. Variable nueva
+  `MANANTA_AUTH_WEBHOOK_SECRET`.
 - S08: alta y gestión de entidades por el SuperAdmin. Migración `V7` (datos de la entidad con IBAN
   cifrado, logotipo, colores, acreedor SEPA, inicio de ejercicio, fin de prueba y motivo de estado;
   tabla `perfil`). API `/api/plataforma/entidades` con `@SoloSuperAdmin` y regla de rutas: listado

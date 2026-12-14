@@ -24,6 +24,12 @@ public enum CodigoError {
     CONFLICTO("conflicto", HttpStatus.CONFLICT, "La operación entra en conflicto con el estado actual."),
     FICHERO_DEMASIADO_GRANDE("fichero_demasiado_grande", HttpStatus.CONTENT_TOO_LARGE,
             "El fichero es demasiado grande."),
+    INVITACION_DUPLICADA("invitacion_duplicada", HttpStatus.CONFLICT,
+            "Ya hay una invitación pendiente para ese correo. Puedes reenviarla desde la lista."),
+    DEMASIADAS_PETICIONES("demasiadas_peticiones", HttpStatus.TOO_MANY_REQUESTS,
+            "Has hecho demasiadas peticiones seguidas. Espera un rato e inténtalo de nuevo."),
+    SERVICIO_NO_DISPONIBLE("servicio_no_disponible", HttpStatus.SERVICE_UNAVAILABLE,
+            "Un servicio necesario no responde ahora mismo. Inténtalo de nuevo más tarde."),
     TIPO_FICHERO_NO_PERMITIDO("tipo_fichero_no_permitido", HttpStatus.UNPROCESSABLE_CONTENT,
             "Este tipo de fichero no se admite aquí."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
