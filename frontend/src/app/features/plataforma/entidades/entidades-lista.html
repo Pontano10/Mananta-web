@@ -1,0 +1,87 @@
+<div class="cabecera">
+  <h1>{{ 'plataforma.entidades.titulo' | translate }}</h1>
+  <a mat-flat-button routerLink="nueva">{{ 'plataforma.entidades.nueva' | translate }}</a>
+</div>
+
+<form class="filtros" (ngSubmit)="buscar()">
+  <mat-form-field>
+    <mat-label>{{ 'plataforma.entidades.buscar' | translate }}</mat-label>
+    <input matInput name="texto" type="search" maxlength="100" [(ngModel)]="texto" />
+    <mat-hint>{{ 'plataforma.entidades.buscar_ayuda' | translate }}</mat-hint>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'plataforma.entidades.campo.tipo' | translate }}</mat-label>
+    <mat-select name="tipo" [(ngModel)]="tipo" (selectionChange)="buscar()">
+      <mat-option [value]="null">{{ 'plataforma.entidades.todos' | translate }}</mat-option>
+      @for (t of tipos; track t) {
+        <mat-option [value]="t">{{ 'entidad.tipo.' + t | translate }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'plataforma.entidades.campo.estado' | translate }}</mat-label>
+    <mat-select name="estado" [(ngModel)]="estadoFiltro" (selectionChange)="buscar()">
+      <mat-option [value]="null">{{ 'plataforma.entidades.todos' | translate }}</mat-option>
+      @for (e of estados; track e) {
+        <mat-option [value]="e">{{ 'plataforma.entidades.estado.' + e | translate }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <button mat-stroked-button type="submit">
+    {{ 'plataforma.entidades.buscar_boton' | translate }}
+  </button>
+</form>
+
+<mn-estado-contenido
+  [estado]="estado()"
+  mensaje="plataforma.entidades.vacio"
+  (reintentar)="cargar()"
+>
+  <p class="total" role="status">
+    {{ 'plataforma.entidades.total' | translate: { total: total() } }}
+  </p>
+  <ul class="lista">
+    @for (entidad of entidades(); track entidad.id) {
+      <li>
+        <a class="tarjeta" [routerLink]="entidad.id">
+          <span class="nombre">{{ entidad.nombre }}</span>
+          <span class="secundario">
+            {{ 'entidad.tipo.' + entidad.tipo | translate }}
+            @if (entidad.localidad) {
+              · {{ entidad.localidad }}
+            }
+          </span>
+          <span class="insignia" [attr.data-estado]="entidad.estado">
+            {{ 'plataforma.entidades.estado.' + entidad.estado | translate }}
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+  @if (ultimaPagina() > 0) {
+    <nav class="paginas" [attr.aria-label]="'plataforma.entidades.paginas' | translate">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="pagina() === 0"
+        (click)="irA(pagina() - 1)"
+      >
+        {{ 'plataforma.entidades.anterior' | translate }}
+      </button>
+      <span>
+        {{
+          'plataforma.entidades.pagina_de'
+            | translate: { pagina: pagina() + 1, total: ultimaPagina() + 1 }
+        }}
+      </span>
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="pagina() >= ultimaPagina()"
+        (click)="irA(pagina() + 1)"
+      >
+        {{ 'plataforma.entidades.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>

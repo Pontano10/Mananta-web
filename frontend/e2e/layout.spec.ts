@@ -123,9 +123,12 @@ test.describe('Móvil (360 px)', () => {
     await expect(boton).toBeFocused();
 
     // Elegir una opción navega y cierra el cajón.
+    await page.route('**/api/plataforma/entidades?*', (ruta) =>
+      ruta.fulfill({ json: { elementos: [], pagina: 0, tamano: 20, total: 0 } }),
+    );
     await boton.click();
     await menu.getByRole('link', { name: 'Plataforma' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Plataforma' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Entidades' })).toBeVisible();
     await expect(menu).toBeHidden();
     await sinDesplazamientoHorizontal(page);
   });

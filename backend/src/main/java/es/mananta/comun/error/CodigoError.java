@@ -14,6 +14,8 @@ public enum CodigoError {
             "La comprobación de seguridad ha fallado. Recarga la página e inténtalo de nuevo."),
     ENTIDAD_SUSPENDIDA("entidad_suspendida", HttpStatus.FORBIDDEN,
             "Esta entidad está suspendida. Habla con Mananta o elige otra entidad."),
+    ENTIDAD_SOLO_LECTURA("entidad_solo_lectura", HttpStatus.CONFLICT,
+            "Esta entidad está en modo de solo lectura: se pueden consultar los datos, pero no cambiarlos."),
     SIN_ENTIDAD_ACTIVA("sin_entidad_activa", HttpStatus.CONFLICT, "Elige primero con qué entidad quieres trabajar."),
     NO_ENCONTRADO("no_encontrado", HttpStatus.NOT_FOUND, "El recurso no existe."),
     METODO_NO_PERMITIDO("metodo_no_permitido", HttpStatus.METHOD_NOT_ALLOWED, "Método no permitido."),

@@ -1,21 +1,28 @@
 package es.mananta.entidad;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
+import es.mananta.comun.cifrado.CampoCifrado;
+import es.mananta.entidad.api.DatosEntidad;
+import es.mananta.entidad.api.EntidadDetalle;
+import es.mananta.entidad.api.EntidadListada;
 import es.mananta.entidad.api.EntidadResumen;
 import es.mananta.entidad.api.EstadoEntidad;
 import es.mananta.entidad.api.TipoEntidad;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
 /**
- * Corporación bíblica o cofradía. Tabla de plataforma: no extiende {@code EntidadScoped}. El alta por
- * pantalla llega en S08.
+ * Corporación bíblica o cofradía. Tabla de plataforma: no extiende {@code EntidadScoped}. La da de
+ * alta y la gestiona el SuperAdmin (S08). El tipo no cambia nunca después del alta.
  */
 @Entity
 @Table(name = "entidad")
@@ -31,20 +38,108 @@ public class Entidad {
     @Column(nullable = false)
     private String nombre;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, updatable = false)
     private String slug;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EstadoEntidad estado;
 
-    @Column(nullable = false, updatable = false, insertable = false)
+    @Column(name = "motivo_estado")
+    private String motivoEstado;
+
+    @Column(name = "fin_prueba")
+    private LocalDate finPrueba;
+
+    private String cif;
+    private String direccion;
+    private String localidad;
+    private String provincia;
+
+    @Column(name = "codigo_postal")
+    private String codigoPostal;
+
+    private String telefono;
+
+    @Column(name = "email_contacto")
+    private String emailContacto;
+
+    @Column(name = "logo_fichero_id")
+    private UUID logoFicheroId;
+
+    @Column(name = "color_primario")
+    private String colorPrimario;
+
+    @Column(name = "color_secundario")
+    private String colorSecundario;
+
+    @Convert(converter = CampoCifrado.class)
+    @Column(name = "iban_cifrado")
+    private String iban;
+
+    @Column(name = "acreedor_sepa_id")
+    private String acreedorSepa;
+
+    @Column(name = "inicio_ejercicio_mes", nullable = false)
+    private int inicioEjercicioMes = 1;
+
+    @Column(name = "inicio_ejercicio_dia", nullable = false)
+    private int inicioEjercicioDia = 1;
+
+    @Column(nullable = false, updatable = false)
     private Instant creado;
 
-    @Column(nullable = false, insertable = false)
+    @Column(nullable = false)
     private Instant actualizado;
 
     protected Entidad() {
+    }
+
+    /** Entidad nueva en periodo de prueba. */
+    Entidad(TipoEntidad tipo, String slug, DatosEntidad datos, LocalDate finPrueba) {
+        this.id = UUID.randomUUID();
+        this.tipo = tipo;
+        this.slug = slug;
+        this.estado = EstadoEntidad.PRUEBA;
+        this.finPrueba = finPrueba;
+        this.creado = Instant.now();
+        this.actualizado = this.creado;
+        aplicar(datos);
+    }
+
+    void aplicar(DatosEntidad datos) {
+        this.nombre = datos.nombre();
+        this.cif = datos.cif();
+        this.direccion = datos.direccion();
+        this.localidad = datos.localidad();
+        this.provincia = datos.provincia();
+        this.codigoPostal = datos.codigoPostal();
+        this.telefono = datos.telefono();
+        this.emailContacto = datos.emailContacto();
+        this.colorPrimario = datos.colorPrimario();
+        this.colorSecundario = datos.colorSecundario();
+        this.iban = datos.iban();
+        this.acreedorSepa = datos.acreedorSepa();
+        this.inicioEjercicioMes = datos.inicioEjercicioMes();
+        this.inicioEjercicioDia = datos.inicioEjercicioDia();
+    }
+
+    void cambiarEstado(EstadoEntidad nuevo, String motivo, LocalDate finPrueba) {
+        this.estado = nuevo;
+        this.motivoEstado = motivo;
+        this.finPrueba = nuevo == EstadoEntidad.PRUEBA ? finPrueba : null;
+    }
+
+    /** Asigna el logotipo y devuelve el anterior, si lo había. */
+    UUID asignarLogotipo(UUID ficheroId) {
+        UUID anterior = this.logoFicheroId;
+        this.logoFicheroId = ficheroId;
+        return anterior;
+    }
+
+    @PreUpdate
+    void alActualizar() {
+        this.actualizado = Instant.now();
     }
 
     public UUID getId() {
@@ -67,7 +162,25 @@ public class Entidad {
         return estado;
     }
 
+    String getCif() {
+        return cif;
+    }
+
     EntidadResumen resumen() {
         return new EntidadResumen(id, nombre, tipo, estado);
+    }
+
+    EntidadListada listada() {
+        return new EntidadListada(id, tipo, nombre, localidad, estado, finPrueba, creado);
+    }
+
+    DatosEntidad datos() {
+        return new DatosEntidad(nombre, cif, direccion, localidad, provincia, codigoPostal, telefono, emailContacto,
+                colorPrimario, colorSecundario, iban, acreedorSepa, inicioEjercicioMes, inicioEjercicioDia);
+    }
+
+    EntidadDetalle detalle() {
+        return new EntidadDetalle(id, tipo, slug, estado, motivoEstado, finPrueba, logoFicheroId, datos(), creado,
+                actualizado);
     }
 }

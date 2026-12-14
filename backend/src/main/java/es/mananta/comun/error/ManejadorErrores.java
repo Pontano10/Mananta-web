@@ -13,6 +13,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -48,6 +49,18 @@ public class ManejadorErrores {
                 .map(error -> Map.of(
                         "campo", error.getField(),
                         "mensaje", String.valueOf(error.getDefaultMessage())))
+                .toList();
+        return Problemas.deValidacion(campos);
+    }
+
+    /** Restricciones en parámetros de un controlador sin {@code @Validated} (validación integrada de MVC). */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    ProblemDetail validacionDeParametros(HandlerMethodValidationException e) {
+        List<Map<String, String>> campos = e.getParameterValidationResults().stream()
+                .flatMap(resultado -> resultado.getResolvableErrors().stream()
+                        .map(error -> Map.of(
+                                "campo", String.valueOf(resultado.getMethodParameter().getParameterName()),
+                                "mensaje", String.valueOf(error.getDefaultMessage()))))
                 .toList();
         return Problemas.deValidacion(campos);
     }

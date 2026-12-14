@@ -33,8 +33,12 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>sin entidad activa y una sola entidad posible → se activa sola;</li>
  *   <li>membresía retirada → la sesión se queda sin entidad activa;</li>
  *   <li>entidad suspendida → {@code 403 entidad_suspendida}, salvo en {@code /api/yo} y
- *       {@code /api/salir}, para que la persona pueda elegir otra entidad o salir.</li>
+ *       {@code /api/salir}, para que la persona pueda elegir otra entidad o salir;</li>
+ *   <li>entidad en solo lectura → toda petición que escribe ({@code POST}, {@code PUT}, {@code PATCH},
+ *       {@code DELETE}) responde {@code 409 entidad_solo_lectura} (S08), con las mismas excepciones.</li>
  * </ul>
+ * Las rutas de plataforma ({@code /api/plataforma/**}, solo SuperAdmin) no usan datos de la entidad
+ * activa: no les afecta su estado y se atienden sin entidad activa.
  */
 final class FiltroContextoEntidad extends OncePerRequestFilter {
 
@@ -43,6 +47,11 @@ final class FiltroContextoEntidad extends OncePerRequestFilter {
 
     private static final Set<String> RUTAS_SIN_ENTIDAD =
             Set.of("/api/yo", YoController.RUTA_ENTIDAD_ACTIVA, LoginConfig.RUTA_SALIR);
+
+    /** Prefijo de la API de plataforma (SuperAdmin). */
+    static final String PREFIJO_PLATAFORMA = "/api/plataforma/";
+
+    private static final Set<String> METODOS_DE_LECTURA = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
 
     private static final Logger LOG = LoggerFactory.getLogger(FiltroContextoEntidad.class);
     private static final Logger LOG_SEGURIDAD = LoggerFactory.getLogger("es.mananta.seguridad");
@@ -94,18 +103,37 @@ final class FiltroContextoEntidad extends OncePerRequestFilter {
                 sesion.removeAttribute(ATRIBUTO_ENTIDAD_ACTIVA);
                 entidadId = null;
             } else if (!entidad.get().estado().permiteEntrar()) {
-                if (!RUTAS_SIN_ENTIDAD.contains(peticion.getRequestURI())) {
+                if (!sinEntidad(peticion)) {
                     SeguridadConfig.escribir(respuesta, json, Problemas.de(CodigoError.ENTIDAD_SUSPENDIDA));
                     return;
                 }
                 entidadId = null;
+            } else if (!entidad.get().estado().permiteEscribir() && escribe(peticion) && !sinEntidad(peticion)) {
+                SeguridadConfig.escribir(respuesta, json, Problemas.de(CodigoError.ENTIDAD_SOLO_LECTURA));
+                return;
             }
+        }
+        if (esPlataforma(peticion)) {
+            // La API de plataforma nunca trabaja con la entidad activa de la persona.
+            entidadId = null;
         }
 
         // Los permisos efectivos llegan con la matriz de S12.
         try (ContextoEntidad.Ambito ambito = ContextoEntidad.abrir(usuarioId, entidadId, Set.of())) {
             cadena.doFilter(peticion, respuesta);
         }
+    }
+
+    private static boolean sinEntidad(HttpServletRequest peticion) {
+        return RUTAS_SIN_ENTIDAD.contains(peticion.getRequestURI()) || esPlataforma(peticion);
+    }
+
+    private static boolean esPlataforma(HttpServletRequest peticion) {
+        return peticion.getRequestURI().startsWith(PREFIJO_PLATAFORMA);
+    }
+
+    private static boolean escribe(HttpServletRequest peticion) {
+        return !METODOS_DE_LECTURA.contains(peticion.getMethod());
     }
 
     private static UUID leerEntidadActiva(HttpSession sesion) {

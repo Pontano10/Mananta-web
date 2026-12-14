@@ -1,0 +1,173 @@
+<h1>
+  {{
+    (esAlta ? 'plataforma.entidades.alta_titulo' : 'plataforma.entidades.editar_titulo') | translate
+  }}
+</h1>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="reintentar()">
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+    @if (error(); as clave) {
+      <div class="error" role="alert">
+        <p>{{ clave | translate }}</p>
+        @for (campo of erroresSueltos(); track campo.campo) {
+          <p>{{ campo.mensaje }}</p>
+        }
+      </div>
+    }
+
+    <section>
+      <h2>{{ 'plataforma.entidades.seccion.general' | translate }}</h2>
+      <div class="campos">
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.tipo' | translate }}</mat-label>
+          <mat-select formControlName="tipo">
+            @for (t of tipos; track t) {
+              <mat-option [value]="t">{{ 'entidad.tipo.' + t | translate }}</mat-option>
+            }
+          </mat-select>
+          @if (esAlta) {
+            <mat-hint>{{ 'plataforma.entidades.ayuda.tipo' | translate }}</mat-hint>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.nombre' | translate }}</mat-label>
+          <input matInput formControlName="nombre" maxlength="200" required />
+          @if (errorDe('nombre') ?? errorServidor('nombre'); as e) {
+            <mat-error>{{ e | translate }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.cif' | translate }}</mat-label>
+          <input matInput formControlName="cif" autocomplete="off" />
+          @if (errorDe('cif') ?? errorServidor('cif'); as e) {
+            <mat-error>{{ e | translate }}</mat-error>
+          }
+        </mat-form-field>
+        @if (esAlta) {
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.entidades.campo.fin_prueba' | translate }}</mat-label>
+            <input matInput type="date" formControlName="finPrueba" />
+            <mat-hint>{{ 'plataforma.entidades.ayuda.fin_prueba' | translate }}</mat-hint>
+          </mat-form-field>
+        }
+      </div>
+    </section>
+
+    <section>
+      <h2>{{ 'plataforma.entidades.seccion.contacto' | translate }}</h2>
+      <div class="campos">
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.direccion' | translate }}</mat-label>
+          <input matInput formControlName="direccion" autocomplete="street-address" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.localidad' | translate }}</mat-label>
+          <input matInput formControlName="localidad" autocomplete="address-level2" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.provincia' | translate }}</mat-label>
+          <input matInput formControlName="provincia" autocomplete="address-level1" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.codigo_postal' | translate }}</mat-label>
+          <input matInput formControlName="codigoPostal" inputmode="numeric" maxlength="5" />
+          @if (errorDe('codigoPostal') ?? errorServidor('codigoPostal'); as e) {
+            <mat-error>{{ e | translate }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.telefono' | translate }}</mat-label>
+          <input matInput type="tel" formControlName="telefono" autocomplete="tel" />
+          @if (errorDe('telefono') ?? errorServidor('telefono'); as e) {
+            <mat-error>{{ e | translate }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.email' | translate }}</mat-label>
+          <input matInput type="email" formControlName="emailContacto" autocomplete="email" />
+          @if (errorDe('emailContacto') ?? errorServidor('emailContacto'); as e) {
+            <mat-error>{{ e | translate }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </section>
+
+    <section>
+      <h2>{{ 'plataforma.entidades.seccion.apariencia' | translate }}</h2>
+      <div class="campos">
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.color_primario' | translate }}</mat-label>
+          <input matInput formControlName="colorPrimario" maxlength="7" autocomplete="off" />
+          <mat-hint>{{ 'plataforma.entidades.ayuda.color' | translate }}</mat-hint>
+          @if (errorDe('colorPrimario') ?? errorServidor('colorPrimario'); as e) {
+            <mat-error>{{ e | translate }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.color_secundario' | translate }}</mat-label>
+          <input matInput formControlName="colorSecundario" maxlength="7" autocomplete="off" />
+          <mat-hint>{{ 'plataforma.entidades.ayuda.color' | translate }}</mat-hint>
+          @if (errorDe('colorSecundario') ?? errorServidor('colorSecundario'); as e) {
+            <mat-error>{{ e | translate }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </section>
+
+    <section>
+      <h2>{{ 'plataforma.entidades.seccion.banco' | translate }}</h2>
+      <div class="campos">
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.iban' | translate }}</mat-label>
+          <input matInput formControlName="iban" autocomplete="off" />
+          @if (errorDe('iban') ?? errorServidor('iban'); as e) {
+            <mat-error>{{ e | translate }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.acreedor_sepa' | translate }}</mat-label>
+          <input matInput formControlName="acreedorSepa" autocomplete="off" />
+          <mat-hint>{{ 'plataforma.entidades.ayuda.acreedor_sepa' | translate }}</mat-hint>
+          @if (errorDe('acreedorSepa') ?? errorServidor('acreedorSepa'); as e) {
+            <mat-error>{{ e | translate }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.inicio_mes' | translate }}</mat-label>
+          <mat-select formControlName="inicioEjercicioMes">
+            @for (m of meses; track m) {
+              <mat-option [value]="m">{{ 'plataforma.entidades.mes.' + m | translate }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.entidades.campo.inicio_dia' | translate }}</mat-label>
+          <input matInput type="number" min="1" max="31" formControlName="inicioEjercicioDia" />
+          <mat-hint>{{ 'plataforma.entidades.ayuda.inicio_ejercicio' | translate }}</mat-hint>
+          @if (errorDe('inicioEjercicioDia') ?? errorServidor('inicioEjercicioDia'); as e) {
+            <mat-error>{{ e | translate }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </section>
+
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="enviando()">
+        {{
+          (enviando()
+            ? 'plataforma.entidades.guardando'
+            : esAlta
+              ? 'plataforma.entidades.crear'
+              : 'plataforma.entidades.guardar'
+          ) | translate
+        }}
+      </button>
+      <a
+        mat-stroked-button
+        [routerLink]="esAlta ? ['/plataforma/entidades'] : ['/plataforma/entidades', id()]"
+      >
+        {{ 'plataforma.entidades.cancelar' | translate }}
+      </a>
+    </div>
+  </form>
+</mn-estado-contenido>
