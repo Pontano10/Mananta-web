@@ -29,10 +29,12 @@ public class TiposActoService {
     private static final String RECURSO = "tipo_acto";
 
     private final TipoActoRepository actos;
+    private final EventoRepository eventos;
     private final Auditor auditor;
 
-    TiposActoService(TipoActoRepository actos, Auditor auditor) {
+    TiposActoService(TipoActoRepository actos, EventoRepository eventos, Auditor auditor) {
         this.actos = actos;
+        this.eventos = eventos;
         this.auditor = auditor;
     }
 
@@ -81,10 +83,13 @@ public class TiposActoService {
         return acto.resumen();
     }
 
-    /** Borra el acto. Cuando llegue el calendario, no se podrá borrar uno que esté en uso ({@code 409 en_uso}). */
+    /** Borra el acto. Uno que tenga eventos en el calendario no se puede borrar ({@code 409 en_uso}, S22). */
     @Transactional
     public void borrar(UUID id) {
         TipoActo acto = buscar(id);
+        if (eventos.existsByTipoActoId(id)) {
+            throw new ExcepcionNegocio(CodigoError.EN_USO);
+        }
         actos.delete(acto);
         actos.flush();
         auditor.registrar("tipo_acto.borrar", RECURSO, id, Map.of("nombre", acto.getNombre()));
