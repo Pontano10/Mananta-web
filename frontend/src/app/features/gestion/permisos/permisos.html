@@ -1,0 +1,123 @@
+<h1>{{ 'permisos.titulo' | translate }}</h1>
+<p class="secundario">{{ 'permisos.ayuda' | translate }}</p>
+
+<section aria-labelledby="titulo-matriz">
+  <h2 id="titulo-matriz">{{ 'permisos.matriz' | translate }}</h2>
+  <p class="secundario" id="leyenda-niveles">{{ 'permisos.leyenda' | translate }}</p>
+
+  <mn-estado-contenido
+    [estado]="estado()"
+    [mensaje]="estado() === 'vacio' ? 'permisos.vacio' : null"
+    (reintentar)="cargar()"
+  >
+    <div class="contenedor-tabla">
+      <table class="matriz" aria-describedby="leyenda-niveles">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'permisos.perfil' | translate }}</th>
+            @for (m of modulos(); track m) {
+              <th scope="col" [class.atenuado]="desactivado(m)">
+                {{ 'permisos.modulo.' + m | translate }}
+                @if (desactivado(m)) {
+                  <span class="nota">{{ 'permisos.desactivado' | translate }}</span>
+                }
+              </th>
+            }
+            @if (puedeEditar()) {
+              <th scope="col">
+                <span class="oculto">{{ 'permisos.acciones' | translate }}</span>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of filas(); track f.id) {
+            <tr [class.cambiada]="cambiada(f)">
+              <th scope="row" class="perfil">
+                <span class="nombre">{{ f.nombre }}</span>
+                <span class="tipo">{{ 'permisos.tipo.' + f.tipo | translate }}</span>
+              </th>
+              @for (m of modulos(); track m) {
+                <td [class.atenuado]="desactivado(m)">
+                  <span class="etiqueta-movil" aria-hidden="true">
+                    {{ 'permisos.modulo.' + m | translate }}
+                    @if (desactivado(m)) {
+                      {{ 'permisos.desactivado' | translate }}
+                    }
+                  </span>
+                  @if (puedeEditar()) {
+                    <select
+                      [attr.aria-label]="
+                        'permisos.casilla'
+                          | translate
+                            : { perfil: f.nombre, modulo: ('permisos.modulo.' + m | translate) }
+                      "
+                      [disabled]="guardando() === f.id"
+                      (change)="cambiar(f, m, $any($event.target).value)"
+                    >
+                      @for (n of nivelesDe(f, m); track n) {
+                        <option [value]="n" [selected]="n === nivel(f, m)">
+                          {{ 'permisos.nivel.' + n | translate }}
+                        </option>
+                      }
+                    </select>
+                  } @else {
+                    <span class="valor">{{ 'permisos.nivel.' + nivel(f, m) | translate }}</span>
+                  }
+                  @if (esFijo(f, m)) {
+                    <span class="nota">{{ 'permisos.fijo' | translate }}</span>
+                  }
+                </td>
+              }
+              @if (puedeEditar()) {
+                <td class="acciones">
+                  <button
+                    mat-flat-button
+                    type="button"
+                    [disabled]="!cambiada(f) || guardando() !== null"
+                    [attr.aria-label]="'permisos.guardar_perfil' | translate: { nombre: f.nombre }"
+                    (click)="guardar(f)"
+                  >
+                    {{ 'permisos.guardar' | translate }}
+                  </button>
+                  @if (cambiada(f)) {
+                    <button
+                      mat-button
+                      type="button"
+                      [disabled]="guardando() !== null"
+                      [attr.aria-label]="
+                        'permisos.deshacer_perfil' | translate: { nombre: f.nombre }
+                      "
+                      (click)="deshacer(f)"
+                    >
+                      {{ 'permisos.deshacer' | translate }}
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </mn-estado-contenido>
+
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as a) {
+      {{ a.clave | translate: { nombre: a.nombre } }}
+    }
+  </p>
+</section>
+
+<section aria-labelledby="titulo-personalizados">
+  <h2 id="titulo-personalizados">{{ 'permisos.personalizados.titulo' | translate }}</h2>
+  <p class="secundario">{{ 'permisos.personalizados.ayuda' | translate }}</p>
+  <mn-lista-catalogo
+    catalogo="personalizados"
+    [puedeEditar]="puedeEditar()"
+    (cambiado)="cargar()"
+  />
+</section>

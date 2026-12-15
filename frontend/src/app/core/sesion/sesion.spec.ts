@@ -172,13 +172,19 @@ describe('SesionService y guardas', () => {
 
   it('moduloGuard deja pasar a un módulo activo y da «no encontrado» si está desactivado', async () => {
     const activo = ejecutar(moduloGuard('RESERVAS'));
-    responderYo(HERMANO);
+    responderYo({ ...HERMANO, permisos: [...HERMANO.permisos, 'RESERVAS:VER'] });
     expect(await activo).toBe(true);
     expect(sesion.moduloActivo('RESERVAS')).toBe(true);
     expect(sesion.moduloActivo('DONATIVOS')).toBe(false);
 
     const arbol = await ejecutar(moduloGuard('DONATIVOS'));
     expect(TestBed.inject(Router).serializeUrl(arbol as UrlTree)).toBe('/no-encontrado');
+  });
+
+  it('moduloGuard con el módulo activo pero sin permiso en la matriz da «sin permiso»', async () => {
+    const arbol = ejecutar(moduloGuard('RESERVAS'));
+    responderYo(HERMANO);
+    expect(TestBed.inject(Router).serializeUrl((await arbol) as UrlTree)).toBe('/sin-permiso');
   });
 
   it('permisoGuard con el permiso deja pasar; sin sesión lleva al login', async () => {

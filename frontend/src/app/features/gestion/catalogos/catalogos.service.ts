@@ -2,8 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-/** Listas que edita la entidad (S11): sus cargos y sus actos propios. */
-export type Catalogo = 'cargos' | 'actos';
+/** Listas que edita la entidad: sus cargos y sus actos propios (S11) y sus perfiles personalizados (S12). */
+export type Catalogo = 'cargos' | 'actos' | 'personalizados';
 
 export interface ElementoCatalogo {
   id: string;
@@ -13,6 +13,7 @@ export interface ElementoCatalogo {
 const API: Record<Catalogo, string> = {
   cargos: '/api/entidad/cargos',
   actos: '/api/entidad/actos',
+  personalizados: '/api/entidad/perfiles-personalizados',
 };
 
 @Injectable({ providedIn: 'root' })

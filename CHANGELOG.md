@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- S12: perfiles y matriz de permisos. Migración `V11` (`permiso_perfil`, con la matriz inicial de los
+  perfiles base para las entidades que ya existían). Once módulos en la matriz (Configuración, Accesos,
+  Censo, Tablón, Calendario, Documentos, Secretaría, Tesorería, Reservas, Donativos y Facturación).
+  Permisos efectivos = fijos del Administrador + el nivel más alto de la matriz entre los perfiles de la
+  persona, recalculados en cada petición. API `/api/entidad/permisos` (ver con Accesos, cambiar con
+  Accesos en edición; `422` si se intenta quitar un permiso fijo, `404` con perfiles de otra entidad) y
+  `/api/entidad/perfiles-personalizados`. Pantalla «Permisos» (tabla en escritorio, tarjetas en móvil)
+  con los perfiles personalizados; los módulos opcionales piden además `VER` para salir en el menú.
 - S11: terminología, cargos y actos por tipo. Migración `V10` (`tipo_acto`, `entidad.nombre_sede` y
   nombres de perfil únicos por entidad). Cada entidad nueva recibe los cargos de su tipo y seis actos
   iniciales (Junta ordinaria, Junta extraordinaria, Asamblea general, Culto, Salida procesional y

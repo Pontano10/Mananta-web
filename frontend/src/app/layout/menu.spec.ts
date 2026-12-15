@@ -40,7 +40,7 @@ describe('Menú principal', () => {
   });
 
   it('un módulo opcional desactivado no sale en el menú y activado sí', () => {
-    const ctx = { autenticado: true, superAdmin: false, tienePermiso: () => false };
+    const ctx = { autenticado: true, superAdmin: false, tienePermiso: () => true };
     const activos =
       (...m: ModuloOpcional[]) =>
       (x: ModuloOpcional) =>
@@ -61,5 +61,21 @@ describe('Menú principal', () => {
         moduloActivo: () => true,
       }),
     ).toEqual(['/']);
+  });
+
+  it('un módulo opcional activo solo sale con permiso de verlo en la matriz', () => {
+    const ctx = { autenticado: true, superAdmin: false, moduloActivo: () => true };
+    expect(rutas({ ...ctx, tienePermiso: () => false })).not.toContain('/gestion/reservas');
+    const soloReservas = rutas({ ...ctx, tienePermiso: (p) => p === 'RESERVAS:VER' });
+    expect(soloReservas).toContain('/gestion/reservas');
+    expect(soloReservas).not.toContain('/gestion/donativos');
+  });
+
+  it('los permisos solo los ve quien tiene Accesos', () => {
+    const ctx = { autenticado: true, superAdmin: false, moduloActivo: () => false };
+    expect(rutas({ ...ctx, tienePermiso: () => false })).not.toContain('/gestion/permisos');
+    expect(rutas({ ...ctx, tienePermiso: (p) => p === 'ACCESOS:VER' })).toContain(
+      '/gestion/permisos',
+    );
   });
 });

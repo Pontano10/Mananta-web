@@ -1,6 +1,6 @@
 # S12 · Perfiles y matriz de permisos
 
-**Épica:** E2 · **Depende de:** S08, S11 · **Estado:** pendiente
+**Épica:** E2 · **Depende de:** S08, S11 · **Estado:** hecho
 
 ## Objetivo
 Que cada entidad decida qué ve y qué edita cada perfil (base, cargo o personalizado) sin tocar código,

@@ -125,7 +125,7 @@ automática); cambiar el tipo cambia los textos.
 
 ## E2 · Perfiles, permisos y accesos
 
-### S12 · Perfiles y matriz de permisos — `pendiente`
+### S12 · Perfiles y matriz de permisos — `hecho` — ficha ✔
 Depende de: S08, S11
 Perfiles base, cargos y perfiles personalizados; pantalla de matriz perfil × módulo × nivel;
 permisos fijos del Administrador; permisos efectivos = máximo de los perfiles.
