@@ -1,0 +1,160 @@
+<div class="barra">
+  <div class="navegacion">
+    <button mat-stroked-button type="button" (click)="ir(-1)">
+      {{ 'calendario.anterior' | translate }}
+    </button>
+    <button mat-stroked-button type="button" (click)="irAHoy()">
+      {{ 'calendario.hoy' | translate }}
+    </button>
+    <button mat-stroked-button type="button" (click)="ir(1)">
+      {{ 'calendario.siguiente' | translate }}
+    </button>
+  </div>
+  <div class="vistas" role="group" [attr.aria-label]="'calendario.vista' | translate">
+    @for (v of vistas; track v) {
+      <button
+        mat-stroked-button
+        type="button"
+        [class.activa]="v === vista()"
+        [attr.aria-pressed]="v === vista()"
+        (click)="cambiarVista(v)"
+      >
+        {{ 'calendario.vista_' + v | translate }}
+      </button>
+    }
+  </div>
+</div>
+
+<h2 class="titulo" aria-live="polite">{{ titulo() }}</h2>
+
+@switch (vista()) {
+  @case ('mes') {
+    <table class="mes">
+      <caption class="cdk-visually-hidden">
+        {{
+          titulo()
+        }}
+        ·
+        {{
+          'calendario.ayuda_rejilla' | translate
+        }}
+      </caption>
+      <thead>
+        <tr>
+          @for (n of nombresDias; track $index) {
+            <th scope="col">{{ n }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (semana of rejilla(); track semana[0]) {
+          <tr>
+            @for (d of semana; track d) {
+              <td [class.fuera]="d.slice(0, 7) !== mesActual()">
+                <button
+                  type="button"
+                  class="casilla"
+                  [attr.data-dia]="d"
+                  [class.hoy]="d === hoy"
+                  [class.elegido]="d === dia()"
+                  [attr.aria-pressed]="d === dia()"
+                  [attr.aria-current]="d === hoy ? 'date' : null"
+                  [tabindex]="d === dia() ? 0 : -1"
+                  (click)="elegir(d)"
+                  (keydown)="tecla($event, d)"
+                >
+                  <span class="cdk-visually-hidden">
+                    {{ diaLargo(d) }}, {{ claveNumero(d) | translate: { n: eventosDe(d).length } }}
+                  </span>
+                  <span class="numero" aria-hidden="true">{{ numero(d) }}</span>
+                  <span class="marcas" aria-hidden="true">
+                    @for (e of enCasilla(d); track e.id) {
+                      <span class="marca" [class.cancelado]="e.cancelado">{{ e.titulo }}</span>
+                    }
+                    @if (restantes(d)) {
+                      <span class="mas">+{{ restantes(d) }}</span>
+                    }
+                  </span>
+                  @if (eventosDe(d).length) {
+                    <span class="punto" aria-hidden="true"></span>
+                  }
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <section class="dia" aria-labelledby="dia-elegido">
+      <h3 id="dia-elegido">{{ diaLargo(dia()) }}</h3>
+      <ng-container *ngTemplateOutlet="lista; context: { $implicit: eventosDe(dia()) }" />
+      @if (rutaNuevo(); as ruta) {
+        <a mat-stroked-button [routerLink]="ruta" [queryParams]="{ fecha: dia() }">
+          {{ 'calendario.nuevo_este_dia' | translate }}
+        </a>
+      }
+    </section>
+  }
+  @case ('semana') {
+    <ol class="semana">
+      @for (d of semana(); track d) {
+        <li [class.hoy]="d === hoy">
+          <h3 [attr.aria-current]="d === hoy ? 'date' : null">{{ diaLargo(d) }}</h3>
+          <ng-container *ngTemplateOutlet="lista; context: { $implicit: eventosDe(d) }" />
+        </li>
+      }
+    </ol>
+  }
+  @case ('lista') {
+    @for (d of diasLista(); track d) {
+      <section class="dia-lista" [attr.aria-labelledby]="'lista-' + d">
+        <h3 [id]="'lista-' + d" [attr.aria-current]="d === hoy ? 'date' : null">
+          {{ diaLargo(d) }}
+        </h3>
+        <ng-container *ngTemplateOutlet="lista; context: { $implicit: eventosDe(d) }" />
+      </section>
+    } @empty {
+      <p class="vacio">{{ 'calendario.sin_eventos_mes' | translate }}</p>
+    }
+  }
+}
+
+<ng-template #lista let-eventos>
+  @if (eventos.length) {
+    <ul class="eventos">
+      @for (e of eventos; track e.id) {
+        <li [class.cancelado]="e.cancelado">
+          <a [routerLink]="[rutaDetalle(), e.id]">
+            <span class="hora">
+              @if (e.todoElDia) {
+                {{ 'calendario.todo_el_dia' | translate }}
+              } @else {
+                {{ horario(e) }}
+              }
+            </span>
+            <span class="nombre">{{ e.titulo }}</span>
+          </a>
+          <span class="detalle">
+            {{ e.tipoActo?.nombre ?? ('calendario.otro' | translate) }}
+            @if (e.lugar) {
+              · {{ e.lugar }}
+            }
+          </span>
+          @if (e.cancelado || e.visibilidad === 'SOLO_CARGOS') {
+            <span class="etiquetas">
+              @if (e.cancelado) {
+                <span class="etiqueta aviso">{{ 'calendario.cancelado' | translate }}</span>
+              }
+              @if (e.visibilidad === 'SOLO_CARGOS') {
+                <span class="etiqueta">{{ 'calendario.solo_cargos' | translate }}</span>
+              }
+            </span>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="vacio">{{ 'calendario.dia_sin_eventos' | translate }}</p>
+  }
+</ng-template>

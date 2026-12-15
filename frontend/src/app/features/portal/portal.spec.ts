@@ -106,6 +106,7 @@ describe('Portal del hermano', () => {
     async function abrir(
       inicio: InicioPortal,
       anuncios: unknown[] | 'error' = [],
+      eventos: unknown[] = [],
     ): Promise<ComponentFixture<PortalInicioPagina>> {
       const f = TestBed.createComponent(PortalInicioPagina);
       f.detectChanges();
@@ -116,9 +117,39 @@ describe('Portal del hermano', () => {
       } else {
         tablon.flush({ elementos: anuncios, pagina: 0, tamano: 20, total: anuncios.length });
       }
+      backend.expectOne('/api/portal/calendario/proximos').flush(eventos);
       await esperar(f);
       return f;
     }
+
+    it('muestra los próximos eventos y enlaza al calendario', async () => {
+      const f = await abrir(
+        { ficha: YO, pagador: null, dependientes: [], solicitud: null },
+        [],
+        [
+          {
+            id: 'e-1',
+            titulo: 'Convivencia',
+            tipoActo: null,
+            inicio: '2030-03-14T23:00:00Z',
+            fin: '2030-03-15T23:00:00Z',
+            todoElDia: true,
+            fechaInicio: '2030-03-15',
+            horaInicio: null,
+            fechaFin: '2030-03-15',
+            horaFin: null,
+            lugar: null,
+            descripcion: null,
+            visibilidad: 'TODOS',
+            cancelado: false,
+          },
+        ],
+      );
+      const tarjeta = f.nativeElement.querySelector('.proximos') as HTMLElement;
+      expect(tarjeta.textContent).toContain('Convivencia');
+      expect(tarjeta.textContent).toContain('calendario.todo_el_dia');
+      expect(tarjeta.querySelector('a')?.getAttribute('href')).toBe('/portal/calendario/e-1');
+    });
 
     it('muestra los tres últimos anuncios y enlaza al tablón', async () => {
       const f = await abrir(
@@ -161,12 +192,13 @@ describe('Portal del hermano', () => {
       expect(f.nativeElement.textContent).toContain('portal.inicio.pagador');
     });
 
-    it('sin ficha vinculada explica qué hacer y solo muestra los anuncios', async () => {
+    it('sin ficha vinculada explica qué hacer y solo muestra anuncios y eventos', async () => {
       const f = await abrir({ ficha: null, pagador: null, dependientes: [], solicitud: null });
       expect(f.nativeElement.textContent).toContain('portal.sin_ficha');
       const tarjetas = f.nativeElement.querySelectorAll('.tarjeta');
-      expect(tarjetas.length).toBe(1);
+      expect(tarjetas.length).toBe(2);
       expect(tarjetas[0].textContent).toContain('portal.tablon.sin_anuncios');
+      expect(tarjetas[1].textContent).toContain('portal.calendario.sin_proximos');
     });
 
     it('muestra el motivo de una solicitud rechazada', async () => {

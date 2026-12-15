@@ -21,6 +21,11 @@ export const MENU: readonly EntradaMenu[] = [
   { clave: 'menu.gestion', ruta: '/gestion', requiere: 'sesion' },
   { clave: 'menu.censo', ruta: '/gestion/censo', requiere: { permiso: 'CENSO:VER' } },
   { clave: 'menu.tablon', ruta: '/gestion/tablon', requiere: { permiso: 'TABLON:VER' } },
+  {
+    clave: 'menu.calendario',
+    ruta: '/gestion/calendario',
+    requiere: { permiso: 'CALENDARIO:VER' },
+  },
   { clave: 'menu.reservas', ruta: '/gestion/reservas', requiere: { modulo: 'RESERVAS' } },
   { clave: 'menu.donativos', ruta: '/gestion/donativos', requiere: { modulo: 'DONATIVOS' } },
   { clave: 'menu.facturacion', ruta: '/gestion/facturacion', requiere: { modulo: 'FACTURACION' } },

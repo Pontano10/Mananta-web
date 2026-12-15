@@ -1,0 +1,45 @@
+<p>
+  <a routerLink="/portal/calendario" [queryParams]="vuelta()">{{
+    'portal.calendario.volver' | translate
+  }}</a>
+</p>
+
+<mn-estado-contenido [estado]="estado()" [mensaje]="mensaje()" (reintentar)="cargar()">
+  @if (evento(); as e) {
+    <article aria-labelledby="titulo-evento" class="evento" [class.cancelado]="e.cancelado">
+      <h1 id="titulo-evento">{{ e.titulo }}</h1>
+      @if (e.cancelado) {
+        <p class="aviso" role="status">{{ 'calendario.evento_cancelado' | translate }}</p>
+      }
+      <dl class="datos">
+        <dt>{{ 'calendario.cuando' | translate }}</dt>
+        <dd class="primera-mayuscula">
+          @if (fechas(e).hasta; as hasta) {
+            {{ 'calendario.del_al' | translate: { desde: fechas(e).desde, hasta: hasta } }}
+          } @else {
+            {{ fechas(e).desde }}
+          }
+          ·
+          @if (e.todoElDia) {
+            {{ 'calendario.todo_el_dia' | translate }}
+          } @else {
+            {{ horario(e) }}
+          }
+        </dd>
+        <dt>{{ 'calendario.campo.tipo' | translate }}</dt>
+        <dd>{{ e.tipoActo?.nombre ?? ('calendario.otro' | translate) }}</dd>
+        @if (e.lugar) {
+          <dt>{{ 'calendario.campo.lugar' | translate }}</dt>
+          <dd>{{ e.lugar }}</dd>
+        }
+        @if (e.visibilidad === 'SOLO_CARGOS') {
+          <dt>{{ 'calendario.campo.visibilidad' | translate }}</dt>
+          <dd>{{ 'calendario.visibilidad.SOLO_CARGOS' | translate }}</dd>
+        }
+      </dl>
+      @if (e.descripcion) {
+        <p class="descripcion">{{ e.descripcion }}</p>
+      }
+    </article>
+  }
+</mn-estado-contenido>

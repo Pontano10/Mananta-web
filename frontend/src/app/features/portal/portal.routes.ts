@@ -28,6 +28,16 @@ export const RUTAS_PORTAL: Routes = [
     loadComponent: () => import('./anuncio').then((m) => m.AnuncioPortalPagina),
   },
   {
+    path: 'calendario',
+    title: 'portal.calendario.titulo',
+    loadComponent: () => import('./calendario').then((m) => m.CalendarioPortalPagina),
+  },
+  {
+    path: 'calendario/:id',
+    title: 'portal.calendario.evento',
+    loadComponent: () => import('./evento').then((m) => m.EventoPortalPagina),
+  },
+  {
     path: 'solicitud',
     title: 'portal.solicitud.titulo',
     loadComponent: () => import('./solicitud-cambio').then((m) => m.SolicitudCambioPagina),

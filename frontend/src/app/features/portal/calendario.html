@@ -1,0 +1,15 @@
+<p>
+  <a routerLink="/portal">{{ 'portal.volver' | translate }}</a>
+</p>
+<h1>{{ 'portal.calendario.titulo' | translate }}</h1>
+
+<mn-vista-calendario
+  [eventos]="eventos()"
+  [vista]="posicion().vista"
+  [dia]="posicion().dia"
+  rutaDetalle="/portal/calendario"
+  (navegar)="navegar($event)"
+/>
+@if (estado() !== 'listo') {
+  <mn-estado-contenido [estado]="estado()" (reintentar)="recargar()" />
+}
