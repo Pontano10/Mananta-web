@@ -30,11 +30,11 @@
 mananta-web/
 ├── backend/                 Spring Boot 4.1.x, Java 25, Maven Wrapper
 │   └── src/main/java/es/mananta/
-│       ├── comun/           seguridad, contexto de entidad, auditoría, cifrado, errores, outbox
+│       ├── comun/           seguridad, contexto de entidad, auditoría, cifrado, errores, outbox, PDF
 │       ├── plataforma/      SuperAdmin: entidades, planes, estados
 │       ├── entidad/         configuración de la entidad, terminología por tipo
 │       ├── acceso/          usuarios, membresías, perfiles, matriz de permisos, invitaciones
-│       ├── censo/           hermanos, altas/bajas, pagador, mandatos, importación
+│       ├── censo/           hermanos, altas/bajas, pagador, mandatos, importación, listados
 │       ├── tablon/  calendario/  documentos/  secretaria/
 │       ├── tesoreria/       cuotas, recibos, cobros, remesas SEPA, devoluciones, ingresos/gastos, proveedores
 │       ├── reservas/  suscripcion/  donativos/  facturacion/
@@ -278,6 +278,16 @@ membresia_perfil (membresia_id, perfil_id)
   `commons-compress` contando los bytes reales (máx. 50 MB y relación ≤ 100); `.csv` en UTF-8 o
   Windows-1252 con `;` o `,`. La importación es una transacción con `pg_try_advisory_xact_lock` por
   entidad. La exportación se escribe con `fastexcel` (solo texto, números y fechas, nunca fórmulas).
+- **Filtros y listados del censo (S19):** `FiltroCenso` (búsqueda, estado, categoría, antigüedad, edad,
+  acceso, orden) se traduce a una única `Specification` JPA (`EspecificacionCenso`) que usan la lista,
+  el Excel, el listado PDF, las etiquetas y el recuento, siempre bajo el filtro común de entidad. La
+  edad se convierte en un intervalo de fechas de nacimiento; la antigüedad usa `age()` de PostgreSQL
+  sobre `fecha_antiguedad` hasta la baja o hoy (cuenta los años como `java.time.Period`). El filtro de
+  acceso pide a `UsuariosEntidadService` las fichas con acceso o invitación (censo → acceso). Los PDF
+  salen de `comun.pdf` (Apache PDFBox, fuente estándar Helvetica; lo que no admite se escribe «?»):
+  `TablaPdf` (cabecera, columnas con peso, celdas en varias líneas, «Página X de Y») y `EtiquetasPdf`
+  (A4 de 3 × 8, 70 × 37 mm, posición inicial). Límite de 5.000 filas y 10 exportaciones por minuto y
+  persona (contadas en la auditoría); cada una queda en `censo.exportar` con formato, filtros y filas.
 - **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
   registro de cada acceso.
 - **Correo (S07, `comun.correo`):** `ServicioCorreo.encolar(CorreoNuevo)` renderiza la plantilla

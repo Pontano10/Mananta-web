@@ -3,8 +3,8 @@ package es.mananta.censo;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.util.UUID;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -13,6 +13,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -20,9 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import es.mananta.censo.ImportacionService.ImportacionConErrores;
-import es.mananta.censo.api.FiltroEstado;
+import es.mananta.censo.api.FiltroCenso;
 import es.mananta.censo.api.InformeImportacion;
-import es.mananta.censo.api.OrdenCenso;
 import es.mananta.censo.api.ResultadoImportacion;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
@@ -33,7 +33,6 @@ import es.mananta.comun.seguridad.RequierePermiso;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 
 /** Importación desde Excel o CSV y exportación a Excel del censo de la entidad activa (S18). */
 @RestController
@@ -81,12 +80,10 @@ class ImportacionCensoController {
     @GetMapping("/api/censo/exportacion")
     @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.VER)
     @Operation(summary = "Exportar el censo a Excel",
-            description = "Con los mismos filtros que la lista. La cuenta sale enmascarada. Queda auditado.")
-    public ResponseEntity<byte[]> exportar(@RequestParam(required = false) @Size(max = 100) String buscar,
-            @RequestParam(defaultValue = "TODOS") FiltroEstado estado,
-            @RequestParam(defaultValue = "NUMERO") OrdenCenso orden,
-            @RequestParam(required = false) UUID categoria) {
-        return adjunto(exportacion.exportar(buscar, estado, orden, categoria), ExportacionCensoService.nombreFichero());
+            description = "Con los mismos filtros que la lista (hasta 5.000 hermanos). La cuenta sale enmascarada. "
+                    + "Queda auditado.")
+    public ResponseEntity<byte[]> exportar(@ParameterObject @ModelAttribute FiltroCenso filtro) {
+        return adjunto(exportacion.exportar(filtro), ExportacionCensoService.nombreFichero());
     }
 
     /** El informe acompaña al error para que la pantalla pueda enseñar qué falla. */

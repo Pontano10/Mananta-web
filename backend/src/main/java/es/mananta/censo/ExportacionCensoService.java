@@ -3,6 +3,7 @@ package es.mananta.censo;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -22,9 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
 import es.mananta.acceso.UsuariosEntidadService;
 import es.mananta.acceso.api.EstadoAccesoHermano;
 import es.mananta.censo.api.EstadoMandato;
-import es.mananta.censo.api.FiltroEstado;
-import es.mananta.censo.api.OrdenCenso;
+import es.mananta.censo.api.FiltroCenso;
 import es.mananta.comun.auditoria.Auditor;
+import es.mananta.comun.error.CodigoError;
+import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
 
 /**
@@ -63,10 +65,47 @@ public class ExportacionCensoService {
         return "censo-" + LocalDate.now(MADRID) + ".xlsx";
     }
 
+    /** Máximo de fichas por exportación (S19). */
+    static final int MAXIMO_FILAS = 5_000;
+    /** Exportaciones por minuto y persona (S19). */
+    static final int EXPORTACIONES_POR_MINUTO = 10;
+    static final String ACCION = "censo.exportar";
+
+    /** Excel con los filtros de la lista (S18, S19). Queda auditado. */
     @Transactional
-    public byte[] exportar(String buscar, FiltroEstado estado, OrdenCenso orden, UUID categoria) {
+    public byte[] exportar(FiltroCenso filtro) {
+        Datos datos = cargar(filtro, false);
+        byte[] fichero = escribir(datos.lista(), datos.categorias(), datos.pagadores(), datos.vigentes(), datos.accesos());
+        auditar(filtro, "EXCEL", datos.lista().size(), Map.of());
+        return fichero;
+    }
+
+    /** Lo que hace falta para escribir cualquier formato. */
+    record Datos(List<Hermano> lista, Map<UUID, String> categorias, Map<UUID, Hermano> pagadores,
+            Map<UUID, MandatoSepa> vigentes, Map<UUID, EstadoAccesoHermano> accesos) {
+    }
+
+    /**
+     * Comprueba el límite de peticiones y de filas y carga las fichas del filtro con sus datos
+     * relacionados. {@code 429} si se pasa del límite por minuto; {@code 422 demasiadas_filas} si son más
+     * de 5.000; con {@code exigirFilas}, {@code 422 listado_vacio} si no hay ninguna.
+     */
+    Datos cargar(FiltroCenso filtro, boolean exigirFilas) {
         ContextoEntidad.entidadActivaObligatoria();
-        List<Hermano> lista = servicioHermanos.paraExportar(buscar, estado, orden, categoria);
+        filtro.validado();
+        if (auditor.contarRecientes(ACCION, Duration.ofMinutes(1)) >= EXPORTACIONES_POR_MINUTO) {
+            auditor.registrarDenegado(ACCION, "censo", null, Map.of("motivo", "limite_por_minuto"));
+            throw new ExcepcionNegocio(CodigoError.DEMASIADAS_PETICIONES);
+        }
+        long total = servicioHermanos.contar(filtro);
+        if (total > MAXIMO_FILAS) {
+            throw new ExcepcionNegocio(CodigoError.DEMASIADAS_FILAS,
+                    "Salen más de 5.000 hermanos. Afina los filtros para sacar menos de una vez.");
+        }
+        if (exigirFilas && total == 0) {
+            throw new ExcepcionNegocio(CodigoError.LISTADO_VACIO);
+        }
+        List<Hermano> lista = servicioHermanos.paraExportar(filtro);
         List<UUID> ids = lista.stream().map(Hermano::getId).toList();
         Map<UUID, String> nombresCategoria = new HashMap<>();
         categorias.findAll().forEach(c -> nombresCategoria.put(c.getId(), c.getNombre()));
@@ -81,16 +120,17 @@ public class ExportacionCensoService {
             mandatos.findByHermanoIdInAndEstado(lote, EstadoMandato.VIGENTE).forEach(m -> vigentes.put(m.getHermanoId(), m));
             estadosAcceso.putAll(accesos.estadosDeAcceso(lote));
         }
+        return new Datos(lista, nombresCategoria, pagadores, vigentes, estadosAcceso);
+    }
 
-        byte[] fichero = escribir(lista, nombresCategoria, pagadores, vigentes, estadosAcceso);
+    /** Apunte {@code censo.exportar}: formato, filtros (sin el texto buscado) y filas. Nunca datos personales. */
+    void auditar(FiltroCenso filtro, String formato, int filas, Map<String, Object> extra) {
         Map<String, Object> detalle = new LinkedHashMap<>();
-        detalle.put("estado", estado == null ? FiltroEstado.TODOS : estado);
-        detalle.put("orden", orden == null ? OrdenCenso.NUMERO : orden);
-        detalle.put("categoria", categoria == null ? "" : categoria.toString());
-        detalle.put("busqueda", buscar != null && !buscar.isBlank());
-        detalle.put("filas", lista.size());
-        auditor.registrar("censo.exportar", "censo", null, detalle);
-        return fichero;
+        detalle.put("formato", formato);
+        detalle.putAll(filtro.paraAuditoria());
+        detalle.putAll(extra);
+        detalle.put("filas", filas);
+        auditor.registrar(ACCION, "censo", null, detalle);
     }
 
     private static byte[] escribir(List<Hermano> lista, Map<UUID, String> categorias, Map<UUID, Hermano> pagadores,
@@ -160,11 +200,11 @@ public class ExportacionCensoService {
         return salida.toByteArray();
     }
 
-    private static Integer numeroPagador(Hermano pagador) {
+    static Integer numeroPagador(Hermano pagador) {
         return pagador == null ? null : pagador.getNumero();
     }
 
-    private static String nombre(Hermano h) {
+    static String nombre(Hermano h) {
         if (h == null) {
             return null;
         }

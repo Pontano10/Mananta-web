@@ -357,6 +357,34 @@ public class UsuariosEntidadService {
     }
 
     /**
+     * Fichas de la entidad activa que tienen acceso o invitación pendiente, con su situación (S19, para
+     * filtrar el censo). Las que no aparecen no tienen acceso.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, EstadoAccesoHermano> estadosDeAccesoDeLaEntidad() {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        Map<UUID, EstadoAccesoHermano> estados = new HashMap<>();
+        jdbc.sql("""
+                SELECT hermano_id FROM acceso_pendiente
+                 WHERE entidad_id = :entidad AND hermano_id IS NOT NULL AND estado = 'PENDIENTE' AND caduca > now()
+                """)
+                .param("entidad", entidad)
+                .query((rs, n) -> estados.put(rs.getObject("hermano_id", UUID.class),
+                        EstadoAccesoHermano.INVITACION_PENDIENTE))
+                .list();
+        jdbc.sql("""
+                SELECT hermano_id, estado FROM membresia
+                 WHERE entidad_id = :entidad AND hermano_id IS NOT NULL AND estado IN ('ACTIVA', 'BLOQUEADA')
+                """)
+                .param("entidad", entidad)
+                .query((rs, n) -> estados.put(rs.getObject("hermano_id", UUID.class),
+                        "BLOQUEADA".equals(rs.getString("estado")) ? EstadoAccesoHermano.BLOQUEADO
+                                : EstadoAccesoHermano.CON_ACCESO))
+                .list();
+        return estados;
+    }
+
+    /**
      * Invita a la persona de una ficha (S15) con las reglas de {@link #invitar}. Exige además
      * {@code ACCESOS:EDITAR} (el endpoint exige {@code CENSO:EDITAR}). {@code 409 ficha_ya_vinculada} si la
      * ficha ya tiene acceso; {@code 409 invitacion_duplicada} si ya tiene una invitación pendiente.

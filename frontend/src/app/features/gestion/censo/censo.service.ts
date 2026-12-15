@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { FiltrosCenso, filtrosAApi } from './filtros-censo';
 import { Invitacion } from '../../plataforma/entidades/invitaciones.service';
 
 export type Sexo = 'MUJER' | 'HOMBRE' | 'OTRO';
@@ -220,6 +221,12 @@ export class CensoService {
     let params = new HttpParams().set('pagina', pagina).set('estado', estado).set('orden', orden);
     if (buscar.trim()) params = params.set('buscar', buscar.trim());
     if (categoria) params = params.set('categoria', categoria);
+    return firstValueFrom(this.http.get<PaginaHermanos>(HERMANOS, { params }));
+  }
+
+  /** Censo con todos los filtros (S19). */
+  listarConFiltros(filtros: FiltrosCenso, pagina: number): Promise<PaginaHermanos> {
+    const params = filtrosAApi(filtros, new HttpParams().set('pagina', pagina));
     return firstValueFrom(this.http.get<PaginaHermanos>(HERMANOS, { params }));
   }
 

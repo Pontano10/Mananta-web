@@ -29,3 +29,6 @@ quedar aquí antes de un despliegue con datos reales.
 | 2026-12-15 | S17 | Caracteres admitidos en la referencia del mandato por el banco de la primera entidad | Media | Se usa el juego reducido que acepta cualquier banco español; confirmarlo con el banco antes de la primera remesa (S30). |
 | 2026-12-15 | S18 | Compilación y pruebas de S18 con JDK 25 | Alta | Probado aquí con JDK 21 (`-Djava.version=21`); lo cubre el job `verificar` de la CI. |
 | 2026-12-15 | S18 | Ficheros reales de Excel y LibreOffice (no generados por las pruebas) | Media | Las pruebas generan los `.xlsx` con la misma librería; probar a mano con un Excel guardado por Microsoft Excel y otro por LibreOffice antes de la primera carga real. |
+| 2026-12-15 | S19 | Compilación y pruebas de S19 con JDK 25 | Alta | Probado aquí con JDK 21 (`-Djava.version=21`); lo cubre el job `verificar` de la CI. |
+| 2026-12-15 | S19 | Impresión real de las etiquetas en una hoja APLI 01273 (o equivalente) | Media | Las pruebas comprueban posiciones y saltos de hoja leyendo el PDF; imprimir una hoja de prueba antes del primer envío para ajustar márgenes si la impresora los desplaza. |
+| 2026-12-15 | S19 | Filtro de antigüedad con fechas de 29 de febrero | Baja | `age()` de PostgreSQL y `Period` de Java cuentan los años igual por diseño, pero no hay prueba de integración con un 29 de febrero. |

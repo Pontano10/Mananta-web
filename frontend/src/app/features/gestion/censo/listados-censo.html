@@ -1,0 +1,151 @@
+<p>
+  <a routerLink="/gestion/censo" [queryParams]="parametros()">{{
+    'censo.listados.volver' | translate
+  }}</a>
+</p>
+<h1>{{ 'censo.listados.titulo' | translate }}</h1>
+<p class="secundario">{{ 'censo.listados.ayuda' | translate }}</p>
+
+<section class="filtros" aria-labelledby="titulo-filtros">
+  <h2 id="titulo-filtros">{{ 'censo.listados.filtros' | translate }}</h2>
+  <ul>
+    <li>{{ 'censo.listados.estado_' + filtros().estado | translate }}</li>
+    @if (filtros().buscar) {
+      <li>{{ 'censo.listados.busqueda' | translate: { texto: filtros().buscar } }}</li>
+    }
+    @if (filtros().categoria) {
+      <li>{{ 'censo.filtro.categoria' | translate }}: {{ categoria()?.nombre ?? '…' }}</li>
+    }
+    @if (filtros().antiguedadDesde !== null || filtros().antiguedadHasta !== null) {
+      @let r = textoRango(filtros().antiguedadDesde, filtros().antiguedadHasta);
+      <li>{{ 'censo.avanzado.antiguedad' | translate }}: {{ r.clave | translate: r.params }}</li>
+    }
+    @if (filtros().edadDesde !== null || filtros().edadHasta !== null) {
+      @let r = textoRango(filtros().edadDesde, filtros().edadHasta);
+      <li>{{ 'censo.avanzado.edad' | translate }}: {{ r.clave | translate: r.params }}</li>
+    }
+    @if (filtros().acceso !== 'TODOS') {
+      <li>{{ 'censo.avanzado.acceso_' + filtros().acceso | translate }}</li>
+    }
+    <li>
+      {{ 'censo.listados.orden' | translate }}: {{ 'censo.orden.' + filtros().orden | translate }}
+    </li>
+  </ul>
+  <a routerLink="/gestion/censo" [queryParams]="parametros()">{{
+    'censo.listados.cambiar_filtros' | translate
+  }}</a>
+</section>
+
+<mn-estado-contenido
+  [estado]="estado()"
+  [mensaje]="estado() === 'vacio' ? 'censo.listados.vacio' : null"
+  (reintentar)="cargar()"
+>
+  @if (recuento(); as r) {
+    <p class="recuento" role="status" aria-live="polite">
+      {{ 'censo.listados.salen' | translate: { total: r.total } }}
+    </p>
+    @if (r.total > r.maximo) {
+      <p class="error" role="alert">
+        {{ 'censo.listados.demasiados' | translate: { maximo: r.maximo } }}
+      </p>
+    } @else {
+      <section class="bloque" aria-labelledby="titulo-listado">
+        <h2 id="titulo-listado">{{ 'censo.listados.pdf_titulo' | translate }}</h2>
+        <p class="secundario">{{ 'censo.listados.pdf_ayuda' | translate }}</p>
+        <form [formGroup]="listado" (ngSubmit)="descargarListado()">
+          <mat-form-field class="titulo">
+            <mat-label>{{ 'censo.listados.titulo_listado' | translate }}</mat-label>
+            <input
+              matInput
+              formControlName="titulo"
+              [maxlength]="maximoTitulo"
+              [placeholder]="'censo.listados.titulo_por_defecto' | translate"
+            />
+            <mat-hint>{{ 'censo.listados.titulo_ayuda' | translate }}</mat-hint>
+          </mat-form-field>
+          <fieldset>
+            <legend>
+              {{
+                'censo.listados.columnas'
+                  | translate: { elegidas: elegidas().length, maximo: maximoColumnas }
+              }}
+            </legend>
+            <div class="columnas">
+              @for (c of columnas; track c) {
+                <mat-checkbox
+                  [checked]="elegida(c)"
+                  [disabled]="bloqueada(c)"
+                  (change)="alternar(c, $event.checked)"
+                  >{{ 'censo.listados.columna.' + c | translate }}</mat-checkbox
+                >
+              }
+            </div>
+          </fieldset>
+          <p class="secundario" aria-live="polite">
+            {{ (apaisado() ? 'censo.listados.apaisado' : 'censo.listados.vertical') | translate }}
+          </p>
+          @if (errorListado(); as clave) {
+            <p class="error" role="alert">{{ clave | translate }}</p>
+          }
+          <button mat-flat-button type="submit" [disabled]="descargando() !== null">
+            {{
+              (descargando() === 'listado'
+                ? 'censo.listados.preparando'
+                : 'censo.listados.descargar_pdf'
+              ) | translate
+            }}
+          </button>
+        </form>
+      </section>
+
+      <section class="bloque" aria-labelledby="titulo-etiquetas">
+        <h2 id="titulo-etiquetas">{{ 'censo.listados.etiquetas_titulo' | translate }}</h2>
+        <p class="secundario">{{ 'censo.listados.etiquetas_ayuda' | translate }}</p>
+        <form [formGroup]="etiquetas" (ngSubmit)="descargarEtiquetas()">
+          <mat-form-field class="inicio">
+            <mat-label>{{ 'censo.listados.inicio' | translate }}</mat-label>
+            <input
+              matInput
+              type="number"
+              inputmode="numeric"
+              min="1"
+              [max]="porHoja"
+              formControlName="inicio"
+            />
+            <mat-hint>{{
+              'censo.listados.inicio_ayuda' | translate: { maximo: porHoja }
+            }}</mat-hint>
+          </mat-form-field>
+          <mat-checkbox formControlName="porFamilia">{{
+            'censo.listados.por_familia' | translate
+          }}</mat-checkbox>
+          <p class="secundario por-familia">{{ 'censo.listados.por_familia_ayuda' | translate }}</p>
+          <p aria-live="polite">
+            @if (etiquetasQueSalen() !== null) {
+              {{ 'censo.listados.etiquetas_salen' | translate: { total: etiquetasQueSalen() } }}
+            }
+            @if (r.sinDireccion) {
+              {{ 'censo.listados.sin_direccion' | translate: { total: r.sinDireccion } }}
+            }
+          </p>
+          @if (errorEtiquetas(); as clave) {
+            <p class="error" role="alert">{{ clave | translate }}</p>
+          }
+          <button
+            mat-flat-button
+            type="submit"
+            [disabled]="descargando() !== null || etiquetasQueSalen() === 0"
+          >
+            {{
+              (descargando() === 'etiquetas'
+                ? 'censo.listados.preparando'
+                : 'censo.listados.descargar_etiquetas'
+              ) | translate
+            }}
+          </button>
+        </form>
+      </section>
+    }
+  }
+</mn-estado-contenido>

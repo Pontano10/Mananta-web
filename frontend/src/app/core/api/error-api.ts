@@ -58,6 +58,7 @@ const CODIGOS_CONOCIDOS = new Set([
   'fichero_distinto',
   'importacion_en_curso',
   'importacion_con_errores',
+  'listado_vacio',
   'error_interno',
 ]);
 

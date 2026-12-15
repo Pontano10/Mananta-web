@@ -53,6 +53,11 @@ export const RUTAS_GESTION: Routes = [
         loadComponent: () => import('./censo/importar-censo').then((m) => m.ImportarCensoPagina),
       },
       {
+        path: 'listados',
+        title: 'censo.listados.titulo',
+        loadComponent: () => import('./censo/listados-censo').then((m) => m.ListadosCensoPagina),
+      },
+      {
         path: 'renumerar',
         title: 'censo.renumerar.titulo',
         canActivate: [permisoGuard('CENSO:EDITAR')],

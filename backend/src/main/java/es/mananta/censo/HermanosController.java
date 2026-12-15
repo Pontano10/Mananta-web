@@ -3,9 +3,11 @@ package es.mananta.censo;
 import java.util.List;
 import java.util.UUID;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -24,7 +26,7 @@ import es.mananta.censo.api.MandatoVista;
 import es.mananta.censo.api.DatosHermano;
 import es.mananta.censo.api.DatosPeriodo;
 import es.mananta.censo.api.DatosReingreso;
-import es.mananta.censo.api.FiltroEstado;
+import es.mananta.censo.api.FiltroCenso;
 import es.mananta.censo.api.OrdenCenso;
 import es.mananta.censo.api.PeriodoHermano;
 import es.mananta.censo.api.FichaHermano;
@@ -60,14 +62,11 @@ class HermanosController {
     @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.VER)
     @Operation(summary = "Ver el censo",
             description = "De 50 en 50, filtrado por estado (todos si no se indica) y ordenado por número, apellidos "
-                    + "o antigüedad, y por categoría de cuota si se indica. «buscar» admite un DNI o NIE completo, un número o "
-                    + "parte del nombre.")
-    public PaginaHermanos listar(@RequestParam(required = false) @Size(max = 100) String buscar,
-            @RequestParam(defaultValue = "0") int pagina,
-            @RequestParam(defaultValue = "TODOS") FiltroEstado estado,
-            @RequestParam(defaultValue = "NUMERO") OrdenCenso orden,
-            @RequestParam(required = false) UUID categoria) {
-        return hermanos.listar(buscar, pagina, estado, orden, categoria);
+                    + "o antigüedad, y por categoría de cuota, años de antigüedad, edad y acceso si se indican. «buscar» admite "
+                    + "un DNI o NIE completo, un número o parte del nombre.")
+    public PaginaHermanos listar(@ParameterObject @ModelAttribute FiltroCenso filtro,
+            @RequestParam(defaultValue = "0") int pagina) {
+        return hermanos.listar(filtro, pagina);
     }
 
     @GetMapping("/siguiente-numero")

@@ -68,6 +68,8 @@ public enum CodigoError {
             "Ya hay otra importación en marcha en esta entidad. Espera a que termine e inténtalo de nuevo."),
     IMPORTACION_CON_ERRORES("importacion_con_errores", HttpStatus.UNPROCESSABLE_CONTENT,
             "El fichero tiene errores: no se ha importado nada. Corrígelos y vuelve a intentarlo."),
+    LISTADO_VACIO("listado_vacio", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Ningún hermano cumple los filtros: no hay nada que sacar. Cambia los filtros e inténtalo de nuevo."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

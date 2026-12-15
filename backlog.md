@@ -177,7 +177,7 @@ permite.
 **Hecho cuando:** un fichero con errores no importa nada y explica cada error; importar el mismo
 fichero dos veces no duplica hermanos.
 
-### S19 · Listados y búsqueda avanzada — `pendiente`
+### S19 · Listados y búsqueda avanzada — `hecho` — ficha ✔
 Depende de: S16
 Filtros (estado, categoría, antigüedad, edad, con o sin acceso), listados en PDF y Excel, etiquetas.
 **Hecho cuando:** la exportación queda auditada con quién la hizo y qué filtro usó.

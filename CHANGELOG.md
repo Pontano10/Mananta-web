@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- S19: listados y búsqueda avanzada del censo. Sin migración. Filtros nuevos `antiguedadDesde`,
+  `antiguedadHasta`, `edadDesde`, `edadHasta` (años, 0–120) y `acceso` (`CON_ACCESO`,
+  `INVITACION_PENDIENTE`, `SIN_ACCESO`) en `/api/censo/hermanos` y `/api/censo/exportacion`; nuevos
+  `/api/censo/recuento`, `/api/censo/listado` (PDF con 1–8 columnas y título) y `/api/censo/etiquetas`
+  (A4 3 × 8 con posición inicial y «por familia»), todos con `CENSO:VER`. Hasta 5.000 hermanos y 10
+  exportaciones por minuto; auditoría `censo.exportar` con formato, filtros y filas. Código nuevo
+  `422 listado_vacio`. Dependencia Apache PDFBox 3.0.8. En el censo, «Más filtros» con los filtros en la
+  URL y pantalla «Listados y etiquetas». El interceptor lee los errores de las descargas.
 - S18: importación y exportación del censo. Sin migración. API `/api/censo/importacion/plantilla`
   (Excel con instrucciones y categorías), `/validacion` (sube un `.xlsx` o `.csv` de hasta 5 MB y 5.000
   filas y devuelve, sin guardar nada, qué filas se darían de alta, cuáles ya están en el censo y los
