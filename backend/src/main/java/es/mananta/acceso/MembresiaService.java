@@ -1,5 +1,6 @@
 package es.mananta.acceso;
 
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.mananta.acceso.api.PersonaConPerfil;
 import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.comun.seguridad.Modulo;
 import es.mananta.comun.seguridad.NivelPermiso;
@@ -64,6 +66,35 @@ public class MembresiaService {
             return Optional.empty();
         }
         return membresias.hermanoVinculado(usuario.get(), entidad.get());
+    }
+
+    /**
+     * Perfiles de la persona de la sesión en la entidad activa (S21), para decidir qué anuncios ve. Vacío
+     * si no hay entidad activa o no pertenece. Se calcula en cada petición.
+     */
+    @Transactional(readOnly = true)
+    public Set<UUID> perfilesDeLaSesion() {
+        Optional<UUID> usuario = ContextoEntidad.usuario();
+        Optional<UUID> entidad = ContextoEntidad.entidadActiva();
+        if (usuario.isEmpty() || entidad.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(membresias.perfilesDe(usuario.get(), entidad.get()));
+    }
+
+    /**
+     * Personas con membresía activa en la entidad activa que tienen alguno de los perfiles (S21): para el
+     * aviso por correo de un anuncio. Sin repetir personas.
+     */
+    @Transactional(readOnly = true)
+    public List<PersonaConPerfil> personasConPerfiles(Collection<UUID> perfiles) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        if (perfiles.isEmpty()) {
+            return List.of();
+        }
+        return membresias.personasConPerfiles(entidad, List.copyOf(perfiles)).stream()
+                .map(fila -> new PersonaConPerfil((UUID) fila[0], (UUID) fila[1], (String) fila[2], (String) fila[3]))
+                .toList();
     }
 
     /**

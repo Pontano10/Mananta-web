@@ -1,0 +1,7 @@
+[# th:if="${nombrePersona != ''}"][(#{anuncio.saludo(${nombrePersona})})][/][# th:if="${nombrePersona == ''}"][(#{anuncio.saludo_sin_nombre})][/]
+
+[(${titulo})]
+
+[(${texto})]
+
+[# th:if="${enlace != ''}"][(#{anuncio.ver})]: [(${enlace})][/][# th:if="${enlace == ''}"][(#{anuncio.en_portal})][/]

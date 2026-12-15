@@ -83,6 +83,28 @@ export const RUTAS_GESTION: Routes = [
     ],
   },
   {
+    path: 'tablon',
+    canActivate: [permisoGuard('TABLON:VER')],
+    children: [
+      {
+        path: '',
+        title: 'tablon.titulo',
+        loadComponent: () => import('./tablon/anuncios').then((m) => m.AnunciosPagina),
+      },
+      {
+        path: 'nuevo',
+        title: 'tablon.nuevo',
+        canActivate: [permisoGuard('TABLON:EDITAR')],
+        loadComponent: () => import('./tablon/anuncio-editor').then((m) => m.AnuncioEditorPagina),
+      },
+      {
+        path: ':id',
+        title: 'tablon.anuncio',
+        loadComponent: () => import('./tablon/anuncio-editor').then((m) => m.AnuncioEditorPagina),
+      },
+    ],
+  },
+  {
     path: 'cargos-actos',
     title: 'catalogos.titulo',
     canActivate: [permisoGuard('CONFIGURACION:VER')],

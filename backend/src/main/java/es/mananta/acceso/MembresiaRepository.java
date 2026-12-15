@@ -46,4 +46,24 @@ interface MembresiaRepository extends JpaRepository<Membresia, UUID> {
             WHERE m.usuario_id = :usuarioId AND m.entidad_id = :entidadId AND m.estado = 'ACTIVA'
             """)
     List<String> permisosDeMatriz(@Param("usuarioId") UUID usuarioId, @Param("entidadId") UUID entidadId);
+
+    /** Perfiles de la membresía activa de la persona en la entidad (S21). */
+    @Query(nativeQuery = true, value = """
+            SELECT mp.perfil_id FROM membresia m
+            JOIN membresia_perfil mp ON mp.membresia_id = m.id AND mp.entidad_id = m.entidad_id
+            WHERE m.usuario_id = :usuarioId AND m.entidad_id = :entidadId AND m.estado = 'ACTIVA'
+            """)
+    List<UUID> perfilesDe(@Param("usuarioId") UUID usuarioId, @Param("entidadId") UUID entidadId);
+
+    /**
+     * Personas con membresía activa en la entidad que tienen alguno de los perfiles (S21): usuario, ficha
+     * vinculada, nombre y correo de su cuenta. Sin repetir personas. SQL nativo: filtra por la entidad.
+     */
+    @Query(nativeQuery = true, value = """
+            SELECT DISTINCT m.usuario_id, m.hermano_id, u.nombre, u.email FROM membresia m
+            JOIN membresia_perfil mp ON mp.membresia_id = m.id AND mp.entidad_id = m.entidad_id
+            JOIN usuario u ON u.id = m.usuario_id
+            WHERE m.entidad_id = :entidadId AND m.estado = 'ACTIVA' AND mp.perfil_id IN (:perfiles)
+            """)
+    List<Object[]> personasConPerfiles(@Param("entidadId") UUID entidadId, @Param("perfiles") List<UUID> perfiles);
 }

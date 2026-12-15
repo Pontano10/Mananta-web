@@ -111,3 +111,60 @@ form {
 .confirmacion p {
   font-weight: 600;
 }
+
+.anuncios {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+
+  li {
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    padding-block: 8px;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+    margin: 0 0 4px;
+  }
+
+  a {
+    line-height: 1.5;
+  }
+}
+
+.fecha {
+  font-size: 0.9375rem;
+  margin: 0 0 8px;
+}
+
+.extracto {
+  white-space: pre-line;
+  margin: 0;
+}
+
+.cuerpo {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  max-width: 70ch;
+  overflow-wrap: anywhere;
+}
+
+.adjuntos {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+
+  button {
+    min-height: 44px;
+    text-align: start;
+  }
+}
+
+.paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 16px;
+}

@@ -1,0 +1,35 @@
+<p>
+  <a routerLink="/portal/tablon">{{ 'portal.tablon.volver' | translate }}</a>
+</p>
+
+<mn-estado-contenido [estado]="estado()" [mensaje]="mensaje()" (reintentar)="cargar()">
+  @if (anuncio(); as a) {
+    <article aria-labelledby="titulo-anuncio">
+      <h1 id="titulo-anuncio">{{ a.titulo }}</h1>
+      <p class="fecha">
+        {{ 'portal.tablon.publicado' | translate: { fecha: fechaHora(a.publicadoEn) } }}
+        @if (a.caducaEl) {
+          · {{ 'portal.tablon.hasta' | translate: { fecha: fechaCorta(a.caducaEl) } }}
+        }
+      </p>
+      <mn-texto-formato class="cuerpo" [html]="a.cuerpoHtml" />
+      @if (a.adjuntos.length) {
+        <section aria-labelledby="titulo-adjuntos">
+          <h2 id="titulo-adjuntos">{{ 'tablon.adjuntos' | translate }}</h2>
+          @if (error(); as clave) {
+            <p class="error" role="alert">{{ clave | translate }}</p>
+          }
+          <ul class="adjuntos">
+            @for (f of a.adjuntos; track f.id) {
+              <li>
+                <button mat-stroked-button type="button" (click)="descargar(f)">
+                  {{ f.nombre }} ({{ tamanoLegible(f.tamano) }})
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </article>
+  }
+</mn-estado-contenido>

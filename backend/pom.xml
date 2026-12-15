@@ -24,6 +24,7 @@
         <sendmail.version>0.2.3</sendmail.version>
         <awssdk.version>2.60.4</awssdk.version>
         <pdfbox.version>3.0.8</pdfbox.version>
+        <owasp-html-sanitizer.version>20261110.1</owasp-html-sanitizer.version>
         <fastexcel.version>0.20.4</fastexcel.version>
         <commons-compress.version>1.28.0</commons-compress.version>
         <shedlock.version>7.12.0</shedlock.version>
@@ -136,6 +137,12 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>${pdfbox.version}</version>
+        </dependency>
+        <!-- Saneado del texto con formato del tablón (S21): lista blanca de etiquetas y atributos. -->
+        <dependency>
+            <groupId>com.googlecode.owasp-java-html-sanitizer</groupId>
+            <artifactId>owasp-java-html-sanitizer</artifactId>
+            <version>${owasp-html-sanitizer.version}</version>
         </dependency>
         <!-- Tareas programadas con bloqueo en BD (ADR-0005). -->
         <dependency>

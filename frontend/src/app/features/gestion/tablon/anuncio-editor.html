@@ -1,0 +1,360 @@
+<p>
+  <a routerLink="/gestion/tablon">{{ 'tablon.volver' | translate }}</a>
+</p>
+<h1>
+  @if (esNuevo()) {
+    {{ 'tablon.nuevo' | translate }}
+  } @else if (anuncio(); as a) {
+    {{ a.titulo }}
+  } @else {
+    {{ 'tablon.cargando' | translate }}
+  }
+</h1>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <div class="error" role="alert">
+        <p>{{ clave | translate }}</p>
+      </div>
+    }
+    <p class="ok" role="status">
+      @if (aviso(); as clave) {
+        {{ clave | translate }}
+      }
+    </p>
+  </div>
+
+  @if (anuncio(); as a) {
+    <p>
+      <span class="etiqueta">{{ claveEstado(a) | translate }}</span>
+      @if (a.publicadoEn) {
+        · {{ 'tablon.publicado_el' | translate: { fecha: fechaHora(a.publicadoEn) } }}
+      }
+      @if (a.avisoEnviadoEn) {
+        · {{ 'tablon.aviso_enviado_el' | translate: { fecha: fechaHora(a.avisoEnviadoEn) } }}
+      }
+    </p>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+    <mat-form-field>
+      <mat-label>{{ 'tablon.campo.titulo' | translate }}</mat-label>
+      <input matInput formControlName="titulo" maxlength="150" required autocomplete="off" />
+      @if (formulario.controls.titulo.touched && formulario.controls.titulo.invalid) {
+        <mat-error>{{ 'tablon.error.titulo' | translate }}</mat-error>
+      } @else if (errorServidor('titulo'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
+    </mat-form-field>
+
+    <div>
+      <p class="etiqueta" id="etiqueta-cuerpo">{{ 'tablon.campo.cuerpo' | translate }}</p>
+      <mn-editor-texto
+        idArea="cuerpo-anuncio"
+        etiqueta="tablon.campo.cuerpo"
+        formControlName="cuerpoHtml"
+        describidoPor="ayuda-cuerpo error-cuerpo"
+        [invalido]="
+          (formulario.controls.cuerpoHtml.touched && formulario.controls.cuerpoHtml.invalid) ||
+          !!errorServidor('cuerpoHtml')
+        "
+      />
+      <p class="ayuda" id="ayuda-cuerpo">{{ 'tablon.ayuda_cuerpo' | translate }}</p>
+      <p class="error" id="error-cuerpo">
+        @if (formulario.controls.cuerpoHtml.touched && formulario.controls.cuerpoHtml.invalid) {
+          {{ 'tablon.error.cuerpo' | translate }}
+        } @else if (errorServidor('cuerpoHtml'); as e) {
+          {{ e }}
+        }
+      </p>
+      <button
+        mat-stroked-button
+        type="button"
+        (click)="vistaPrevia.set(!vistaPrevia())"
+        [attr.aria-expanded]="vistaPrevia()"
+        aria-controls="vista-previa"
+      >
+        {{ (vistaPrevia() ? 'tablon.ocultar_vista_previa' : 'tablon.vista_previa') | translate }}
+      </button>
+      @if (vistaPrevia()) {
+        <div class="vista-previa" id="vista-previa">
+          <h2>{{ formulario.controls.titulo.value }}</h2>
+          <mn-texto-formato [html]="formulario.controls.cuerpoHtml.value" />
+        </div>
+      }
+    </div>
+
+    <fieldset>
+      <legend>{{ 'tablon.campo.destino' | translate }}</legend>
+      <mat-radio-group formControlName="destino" class="opciones">
+        <mat-radio-button value="TODOS">{{ 'tablon.destino.TODOS' | translate }}</mat-radio-button>
+        <mat-radio-button value="SELECCION">{{
+          'tablon.destino.SELECCION' | translate
+        }}</mat-radio-button>
+      </mat-radio-group>
+      @if (errorServidor('destino'); as e) {
+        <p class="error" role="alert">{{ e }}</p>
+      }
+
+      @if (formulario.controls.destino.value === 'SELECCION') {
+        <p class="ayuda">{{ 'tablon.ayuda_seleccion' | translate }}</p>
+        <fieldset>
+          <legend>{{ 'tablon.perfiles' | translate }}</legend>
+          <div class="perfiles">
+            @for (p of perfiles(); track p.id) {
+              <mat-checkbox
+                [checked]="perfilElegido(p.id)"
+                [disabled]="!puedeEditar()"
+                (change)="cambiarPerfil(p.id, $event.checked)"
+                >{{ p.nombre }}</mat-checkbox
+              >
+            }
+          </div>
+          @if (errorServidor('perfiles'); as e) {
+            <p class="error" role="alert">{{ e }}</p>
+          }
+        </fieldset>
+
+        <fieldset>
+          <legend>{{ 'tablon.hermanos' | translate }}</legend>
+          @if (hermanos().length) {
+            <ul class="elegidos" [attr.aria-label]="'tablon.hermanos_elegidos' | translate">
+              @for (h of hermanos(); track h.id) {
+                <li>
+                  <span
+                    >{{ 'censo.numero_corto' | translate: { numero: h.numero } }} ·
+                    {{ nombreHermano(h) }}</span
+                  >
+                  @if (puedeEditar()) {
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="quitarHermano(h)"
+                      [attr.aria-label]="
+                        'tablon.quitar_hermano' | translate: { nombre: nombreHermano(h) }
+                      "
+                    >
+                      {{ 'tablon.quitar' | translate }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="ayuda">{{ 'tablon.sin_hermanos' | translate }}</p>
+          }
+          @if (puedeEditar()) {
+            <div class="busqueda">
+              <mat-form-field>
+                <mat-label>{{ 'tablon.buscar_hermano' | translate }}</mat-label>
+                <input
+                  matInput
+                  [formControl]="buscar"
+                  autocomplete="off"
+                  (keydown.enter)="$event.preventDefault(); buscarHermanos()"
+                />
+              </mat-form-field>
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="buscando()"
+                (click)="buscarHermanos()"
+              >
+                {{ 'tablon.buscar' | translate }}
+              </button>
+            </div>
+            @if (resultados(); as lista) {
+              <p role="status">{{ 'tablon.resultados' | translate: { n: lista.length } }}</p>
+              <ul class="resultados">
+                @for (h of lista; track h.id) {
+                  <li>
+                    <span
+                      >{{ 'censo.numero_corto' | translate: { numero: h.numero } }} ·
+                      {{ nombreHermano(h) }}</span
+                    >
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="anadirHermano(h)"
+                      [attr.aria-label]="
+                        'tablon.anadir_hermano' | translate: { nombre: nombreHermano(h) }
+                      "
+                    >
+                      {{ 'tablon.anadir' | translate }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @if (errorServidor('hermanos'); as e) {
+            <p class="error" role="alert">{{ e }}</p>
+          }
+        </fieldset>
+      }
+    </fieldset>
+
+    <div class="campo-fecha">
+      <label for="caduca-el">{{ 'tablon.campo.caduca_el' | translate }}</label>
+      <input
+        id="caduca-el"
+        type="date"
+        formControlName="caducaEl"
+        [min]="hoy"
+        aria-describedby="ayuda-caducidad"
+      />
+      <p class="ayuda" id="ayuda-caducidad">{{ 'tablon.ayuda_caducidad' | translate }}</p>
+      @if (errorServidor('caducaEl'); as e) {
+        <p class="error" role="alert">{{ e }}</p>
+      }
+    </div>
+
+    @if (puedeEditar()) {
+      <div class="acciones">
+        <button mat-flat-button type="submit" [disabled]="ocupado()">
+          {{ (esNuevo() ? 'tablon.guardar_borrador' : 'tablon.guardar') | translate }}
+        </button>
+      </div>
+    }
+  </form>
+
+  @if (anuncio(); as a) {
+    <section class="seccion" aria-labelledby="titulo-adjuntos">
+      <h2 id="titulo-adjuntos">{{ 'tablon.adjuntos' | translate }}</h2>
+      @if (a.adjuntos.length) {
+        <ul class="adjuntos">
+          @for (f of a.adjuntos; track f.id) {
+            <li>
+              <button mat-button type="button" (click)="descargar(f)">
+                {{ f.nombre }} ({{ tamanoLegible(f.tamano) }})
+              </button>
+              @if (puedeEditar()) {
+                <button
+                  mat-button
+                  type="button"
+                  (click)="quitarAdjunto(f)"
+                  [attr.aria-label]="'tablon.quitar_adjunto' | translate: { nombre: f.nombre }"
+                >
+                  {{ 'tablon.quitar' | translate }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="ayuda">{{ 'tablon.sin_adjuntos' | translate }}</p>
+      }
+      @if (puedeEditar() && a.adjuntos.length < 5) {
+        <div class="subir">
+          <label for="adjunto">{{ 'tablon.subir_adjunto' | translate }}</label>
+          <input
+            id="adjunto"
+            type="file"
+            aria-describedby="ayuda-adjunto"
+            accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx"
+            [disabled]="ocupado()"
+            (change)="subir($event)"
+          />
+          <p class="ayuda" id="ayuda-adjunto">{{ 'tablon.ayuda_adjunto' | translate }}</p>
+        </div>
+      }
+    </section>
+
+    @if (puedeEditar()) {
+      <section class="seccion" aria-labelledby="titulo-publicacion">
+        <h2 id="titulo-publicacion">{{ 'tablon.publicacion' | translate }}</h2>
+        @switch (confirmar()) {
+          @case ('publicar') {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-publicar">
+              <p id="pregunta-publicar">
+                @if (alcance(); as al) {
+                  {{ 'tablon.confirmar_publicar' | translate: { personas: al.personas } }}
+                }
+              </p>
+              @if (a.avisoEnviadoEn) {
+                <p>{{ 'tablon.aviso_ya_enviado' | translate }}</p>
+              } @else {
+                <mat-checkbox [checked]="avisar()" (change)="avisar.set($event.checked)">
+                  {{ 'tablon.avisar' | translate: { correos: alcance()?.correos ?? 0 } }}
+                </mat-checkbox>
+              }
+              <div class="acciones">
+                <button mat-flat-button type="button" [disabled]="ocupado()" (click)="publicar()">
+                  {{ 'tablon.si_publicar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                  {{ 'tablon.cancelar' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+          @case ('retirar') {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-retirar">
+              <p id="pregunta-retirar">{{ 'tablon.confirmar_retirar' | translate }}</p>
+              <div class="acciones">
+                <button
+                  mat-flat-button
+                  class="peligro"
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="retirar()"
+                >
+                  {{ 'tablon.si_retirar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                  {{ 'tablon.cancelar' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+          @case ('borrar') {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-borrar">
+              <p id="pregunta-borrar">{{ 'tablon.confirmar_borrar' | translate }}</p>
+              <div class="acciones">
+                <button
+                  mat-flat-button
+                  class="peligro"
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="borrar()"
+                >
+                  {{ 'tablon.si_borrar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                  {{ 'tablon.cancelar' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+          @default {
+            <div class="acciones">
+              @if (a.estado !== 'PUBLICADO') {
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="pedirPublicar()"
+                >
+                  {{
+                    (a.estado === 'RETIRADO' ? 'tablon.volver_a_publicar' : 'tablon.publicar')
+                      | translate
+                  }}
+                </button>
+              } @else {
+                <button mat-stroked-button type="button" (click)="confirmar.set('retirar')">
+                  {{ 'tablon.retirar' | translate }}
+                </button>
+              }
+              @if (a.estado === 'BORRADOR') {
+                <button mat-stroked-button type="button" (click)="confirmar.set('borrar')">
+                  {{ 'tablon.borrar' | translate }}
+                </button>
+              }
+            </div>
+          }
+        }
+      </section>
+    }
+  }
+</mn-estado-contenido>

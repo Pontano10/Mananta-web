@@ -98,6 +98,8 @@ mananta:
     claves: ${MANANTA_CLAVES_CIFRADO:}
     activa: ${MANANTA_CLAVE_CIFRADO_ACTIVA:}
     clave-huella: ${MANANTA_CLAVE_HUELLA:}
+  # Dirección pública de la aplicación, para los enlaces de los correos (S21). Vacía: sin enlace.
+  url-publica: ${MANANTA_URL_PUBLICA:}
   correo:
     remitente: ${MANANTA_CORREO_REMITENTE:no-reply@mananta.localhost}
 

@@ -62,6 +62,10 @@ const CODIGOS_CONOCIDOS = new Set([
   'sin_ficha',
   'solicitud_pendiente',
   'solicitud_resuelta',
+  'anuncio_publicado',
+  'estado_no_valido',
+  'caducado',
+  'max_adjuntos',
   'error_interno',
 ]);
 

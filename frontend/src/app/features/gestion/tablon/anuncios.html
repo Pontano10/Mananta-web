@@ -1,0 +1,61 @@
+<h1>{{ 'tablon.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tablon.ayuda' | translate }}</p>
+
+<div class="cabecera">
+  <mat-form-field class="filtro">
+    <mat-label>{{ 'tablon.filtro' | translate }}</mat-label>
+    <mat-select [value]="filtro()" (selectionChange)="cambiarFiltro($event.value)">
+      @for (f of filtros; track f) {
+        <mat-option [value]="f">{{ 'tablon.filtros.' + f | translate }}</mat-option>
+      }
+      <mat-option value="TODOS">{{ 'tablon.filtros.TODOS' | translate }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+  @if (puedeEditar()) {
+    <a mat-flat-button routerLink="/gestion/tablon/nuevo">{{ 'tablon.nuevo' | translate }}</a>
+  }
+</div>
+
+<mn-estado-contenido [estado]="estado()" mensaje="tablon.vacio" (reintentar)="cargar()">
+  <p role="status">{{ 'tablon.total' | translate: { total: total() } }}</p>
+  <ul class="lista">
+    @for (a of anuncios(); track a.id) {
+      <li>
+        <a [routerLink]="['/gestion/tablon', a.id]">
+          <span class="nombre">{{ a.titulo }}</span>
+          <span class="detalle">
+            <span class="etiqueta" [attr.data-estado]="a.caducado ? 'CADUCADO' : a.estado">{{
+              claveEstado(a) | translate
+            }}</span>
+            @if (a.publicadoEn) {
+              · {{ 'tablon.publicado_el' | translate: { fecha: fechaHora(a.publicadoEn) } }}
+            } @else {
+              · {{ 'tablon.editado_el' | translate: { fecha: fechaHora(a.actualizado) } }}
+            }
+            · {{ 'tablon.destino.' + a.destino | translate }}
+            @if (a.caducaEl) {
+              · {{ 'tablon.caduca_el' | translate: { fecha: fechaCorta(a.caducaEl) } }}
+            }
+            @if (a.adjuntos) {
+              · {{ 'tablon.n_adjuntos' | translate: { n: a.adjuntos } }}
+            }
+            @if (a.avisoEnviado) {
+              · {{ 'tablon.con_aviso' | translate }}
+            }
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+  @if (hayAnterior() || haySiguiente()) {
+    <nav class="paginacion" [attr.aria-label]="'tablon.paginacion' | translate">
+      <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+        {{ 'censo.anterior' | translate }}
+      </button>
+      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+        {{ 'censo.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>

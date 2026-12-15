@@ -1,0 +1,97 @@
+<div class="editor" [class.invalido]="invalido()" [class.desactivado]="desactivado()">
+  <div
+    class="barra"
+    role="toolbar"
+    [attr.aria-label]="'editor.barra' | translate"
+    [attr.aria-controls]="idArea()"
+  >
+    @for (b of botones; track b.comando) {
+      <button
+        type="button"
+        [class]="'boton ' + b.comando"
+        [disabled]="desactivado()"
+        [attr.aria-label]="b.clave | translate"
+        [title]="b.clave | translate"
+        (mousedown)="$event.preventDefault()"
+        (click)="aplicar(b.comando)"
+      >
+        @if (b.comando === 'insertOrderedList') {
+          <!-- Icono dibujado: un «1.» como texto no coincidiría con su nombre accesible. -->
+          <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24">
+            <path
+              d="M4 4v5M3 11.5h3l-3 3.5h3M3 17h3l-2 1.75L6 20.5H3M10 6.5h11M10 12.5h11M10 18.5h11"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        } @else {
+          <span aria-hidden="true">{{ b.texto }}</span>
+        }
+      </button>
+    }
+    <button
+      type="button"
+      class="boton enlace"
+      [disabled]="desactivado()"
+      [attr.aria-label]="'editor.enlace' | translate"
+      [title]="'editor.enlace' | translate"
+      [attr.aria-expanded]="pidiendoEnlace()"
+      (mousedown)="$event.preventDefault()"
+      (click)="pedirEnlace()"
+    >
+      <span aria-hidden="true">🔗</span>
+    </button>
+  </div>
+
+  @if (pidiendoEnlace()) {
+    <div class="panel-enlace" role="group" [attr.aria-label]="'editor.enlace' | translate">
+      <label [for]="idArea() + '-enlace'">{{ 'editor.direccion_enlace' | translate }}</label>
+      <input
+        #campoEnlace
+        [id]="idArea() + '-enlace'"
+        type="text"
+        inputmode="url"
+        autocomplete="url"
+        [attr.aria-invalid]="enlaceNoValido()"
+        [attr.aria-describedby]="enlaceNoValido() ? idArea() + '-enlace-error' : null"
+        (keydown.enter)="$event.preventDefault(); ponerEnlace(campoEnlace.value)"
+        (keydown.escape)="cerrarEnlace()"
+      />
+      @if (enlaceNoValido()) {
+        <p class="error" [id]="idArea() + '-enlace-error'" role="alert">
+          {{ 'editor.enlace_no_valido' | translate }}
+        </p>
+      }
+      <div class="acciones-enlace">
+        <button mat-flat-button type="button" (click)="ponerEnlace(campoEnlace.value)">
+          {{ 'editor.poner_enlace' | translate }}
+        </button>
+        <button mat-stroked-button type="button" (click)="quitarEnlace()">
+          {{ 'editor.quitar_enlace' | translate }}
+        </button>
+        <button mat-button type="button" (click)="cerrarEnlace()">
+          {{ 'editor.cancelar' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <div
+    #area
+    class="area"
+    [id]="idArea()"
+    role="textbox"
+    aria-multiline="true"
+    tabindex="0"
+    [attr.contenteditable]="desactivado() ? 'false' : 'true'"
+    [attr.aria-label]="etiqueta() | translate"
+    [attr.aria-describedby]="describidoPor()"
+    [attr.aria-invalid]="invalido()"
+    [attr.aria-disabled]="desactivado()"
+    (input)="alEscribir()"
+    (blur)="alSalir()"
+  ></div>
+</div>

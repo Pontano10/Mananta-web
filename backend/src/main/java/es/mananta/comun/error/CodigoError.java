@@ -76,6 +76,13 @@ public enum CodigoError {
             "Ya tienes una solicitud de cambio pendiente. Espera a que Secretaría la resuelva o anúlala."),
     SOLICITUD_RESUELTA("solicitud_resuelta", HttpStatus.CONFLICT,
             "Esta solicitud ya está resuelta o anulada."),
+    ANUNCIO_PUBLICADO("anuncio_publicado", HttpStatus.CONFLICT,
+            "Este anuncio ya se ha publicado: no se puede borrar, solo retirar."),
+    ESTADO_NO_VALIDO("estado_no_valido", HttpStatus.CONFLICT,
+            "El anuncio ha cambiado de estado mientras tanto. Recarga la página para ver cómo está."),
+    ANUNCIO_CADUCADO("caducado", HttpStatus.UNPROCESSABLE_CONTENT,
+            "La fecha de caducidad ya ha pasado. Cámbiala o quítala antes de publicar."),
+    MAX_ADJUNTOS("max_adjuntos", HttpStatus.CONFLICT, "El anuncio ya tiene el máximo de adjuntos (5)."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

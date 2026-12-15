@@ -18,6 +18,16 @@ export const RUTAS_PORTAL: Routes = [
     loadComponent: () => import('./dependiente').then((m) => m.DependientePagina),
   },
   {
+    path: 'tablon',
+    title: 'portal.tablon.titulo',
+    loadComponent: () => import('./tablon').then((m) => m.TablonPortalPagina),
+  },
+  {
+    path: 'tablon/:id',
+    title: 'portal.tablon.anuncio',
+    loadComponent: () => import('./anuncio').then((m) => m.AnuncioPortalPagina),
+  },
+  {
     path: 'solicitud',
     title: 'portal.solicitud.titulo',
     loadComponent: () => import('./solicitud-cambio').then((m) => m.SolicitudCambioPagina),
