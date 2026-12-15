@@ -20,7 +20,8 @@
     "donativos": "Donativos",
     "facturacion": "Facturación",
     "configuracion": "Configuración",
-    "cargos_actos": "Cargos y actos"
+    "cargos_actos": "Cargos y actos",
+    "permisos": "Permisos"
   },
   "inicio": {
     "titulo": "Inicio",
@@ -306,13 +307,18 @@
       "titulo": "Cargos",
       "nuevo": "Nombre del cargo nuevo",
       "vacio": "Todavía no hay cargos.",
-      "ayuda": "Son los cargos de la junta. Los perfiles fijos (Administrador, {{presidencia}}, Tesorería, Secretaría y Hermano) no se cambian aquí. Qué puede hacer cada cargo se decidirá en los permisos."
+      "ayuda": "Son los cargos de la junta. Los perfiles fijos (Administrador, {{presidencia}}, Tesorería, Secretaría y Hermano) no se cambian aquí. Qué puede hacer cada cargo se decide en «Permisos»."
     },
     "actos": {
       "titulo": "Actos propios",
       "nuevo": "Nombre del acto nuevo",
       "vacio": "Todavía no hay actos.",
       "ayuda": "Los actos que celebra la entidad. Se usarán en el calendario y en las convocatorias."
+    },
+    "personalizados": {
+      "titulo": "Perfiles personalizados",
+      "nuevo": "Nombre del perfil nuevo",
+      "vacio": "Todavía no hay perfiles personalizados."
     }
   },
   "termino": {
@@ -325,6 +331,50 @@
       "CORPORACION": "Presidencia",
       "COFRADIA": "Cofrade Mayor",
       "GENERICO": "Presidencia"
+    }
+  },
+  "permisos": {
+    "titulo": "Permisos",
+    "ayuda": "Aquí decides qué puede ver y qué puede cambiar cada perfil en cada parte de la aplicación. Si una persona tiene varios perfiles, se suman y cuenta el permiso más alto. Los cambios valen desde la siguiente acción de cada persona.",
+    "matriz": "Qué puede hacer cada perfil",
+    "leyenda": "«Ver» permite consultar. «Editar» permite consultar y cambiar. «Ninguno» oculta esa parte. Lo marcado como «Fijo» lo tiene siempre el Administrador y no se puede quitar.",
+    "perfil": "Perfil",
+    "acciones": "Acciones",
+    "casilla": "Permiso de {{perfil}} en {{modulo}}",
+    "fijo": "Fijo",
+    "desactivado": "(desactivado)",
+    "guardar": "Guardar",
+    "guardar_perfil": "Guardar los permisos de «{{nombre}}»",
+    "deshacer": "Deshacer",
+    "deshacer_perfil": "Deshacer los cambios de «{{nombre}}»",
+    "guardado": "Permisos de «{{nombre}}» guardados.",
+    "vacio": "Todavía no hay perfiles.",
+    "nivel": {
+      "NINGUNO": "Ninguno",
+      "VER": "Ver",
+      "EDITAR": "Editar"
+    },
+    "tipo": {
+      "BASE": "Perfil fijo",
+      "CARGO": "Cargo",
+      "PERSONALIZADO": "Personalizado"
+    },
+    "modulo": {
+      "CONFIGURACION": "Configuración",
+      "ACCESOS": "Accesos",
+      "CENSO": "Censo",
+      "TABLON": "Tablón",
+      "CALENDARIO": "Calendario",
+      "DOCUMENTOS": "Documentos",
+      "SECRETARIA": "Secretaría",
+      "TESORERIA": "Tesorería",
+      "RESERVAS": "Reservas",
+      "DONATIVOS": "Donativos",
+      "FACTURACION": "Facturación"
+    },
+    "personalizados": {
+      "titulo": "Perfiles personalizados",
+      "ayuda": "Crea un perfil cuando ningún perfil fijo ni cargo encaje (por ejemplo, «Archivero»). Empieza sin permisos: dáselos en la tabla de arriba."
     }
   }
 }

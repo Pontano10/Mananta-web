@@ -5,6 +5,7 @@ import {
   OnInit,
   inject,
   input,
+  output,
   signal,
   viewChildren,
 } from '@angular/core';
@@ -20,7 +21,7 @@ import { Catalogo, CatalogosService, ElementoCatalogo } from './catalogos.servic
 const LARGO_MAXIMO = 100;
 
 /**
- * Lista editable de cargos o de actos (S11): añadir, cambiar el nombre, subir o bajar y borrar con
+ * Lista editable de cargos, actos (S11) o perfiles personalizados (S12): añadir, cambiar el nombre, subir o bajar y borrar con
  * confirmación. Sin permiso de edición, solo se consulta. Los botones llevan texto (no solo iconos)
  * para que se entiendan sin ayuda.
  */
@@ -44,6 +45,8 @@ export class ListaCatalogo implements OnInit {
 
   readonly catalogo = input.required<Catalogo>();
   readonly puedeEditar = input(false);
+  /** Avisa tras cada cambio guardado (alta, nombre, orden o borrado). */
+  readonly cambiado = output<void>();
 
   protected readonly estado = signal<Estado>('cargando');
   protected readonly elementos = signal<ElementoCatalogo[]>([]);
@@ -172,6 +175,7 @@ export class ListaCatalogo implements OnInit {
     this.aviso.set(null);
     try {
       await accion();
+      this.cambiado.emit();
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
     } finally {

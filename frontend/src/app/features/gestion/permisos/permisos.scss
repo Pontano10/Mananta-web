@@ -1,0 +1,137 @@
+:host {
+  display: block;
+}
+
+section {
+  margin-block: 24px;
+}
+
+.secundario {
+  font-size: 0.9375rem;
+  max-width: 70ch;
+}
+
+.contenedor-tabla {
+  overflow-x: auto;
+}
+
+.matriz {
+  border-collapse: collapse;
+  min-width: 100%;
+
+  th,
+  td {
+    padding: 8px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  thead th {
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  select {
+    font: inherit;
+    min-height: 44px;
+    padding-inline: 6px;
+  }
+
+  tr.cambiada {
+    background: var(--mat-sys-surface-container);
+  }
+}
+
+.perfil {
+  min-width: 10em;
+
+  .nombre {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.tipo,
+.nota {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.atenuado {
+  background: var(--mat-sys-surface-container-low);
+}
+
+.acciones {
+  white-space: nowrap;
+}
+
+.etiqueta-movil {
+  display: none;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.ok {
+  font-weight: 600;
+  min-height: 1.5em;
+}
+
+// Móvil: una tarjeta por perfil, con el nombre del módulo junto a cada casilla.
+@media (max-width: 760px) {
+  .matriz {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+
+    tr {
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      padding: 8px;
+    }
+
+    td {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 12px;
+    }
+
+    .nota {
+      flex-basis: 100%;
+    }
+  }
+
+  .etiqueta-movil {
+    display: inline;
+    font-weight: 600;
+  }
+}

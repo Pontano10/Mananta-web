@@ -44,7 +44,8 @@ async function simularApi(page: Page) {
         superAdmin: false,
         entidadActiva: { ...ENTIDAD, colorPrimario: estado.color },
         entidades: [ENTIDAD],
-        permisos: ['ACCESOS:EDITAR', 'CONFIGURACION:EDITAR'],
+        // El Administrador empieza con Editar en todos los módulos (matriz inicial de S12).
+        permisos: ['ACCESOS:EDITAR', 'CONFIGURACION:EDITAR', 'RESERVAS:EDITAR'],
         modulos: estado.reservas ? ['RESERVAS'] : [],
       },
     }),

@@ -57,14 +57,16 @@ export const superAdminGuard: CanActivateFn = async () => {
 };
 
 /**
- * Exige que el módulo opcional esté activo en la entidad activa (S10). Desactivado, la pantalla no
- * existe: se muestra «no encontrado», como hace la API con su `404`.
+ * Exige que el módulo opcional esté activo en la entidad activa (S10) y que la persona pueda verlo en
+ * la matriz de permisos (S12). Desactivado, la pantalla no existe: se muestra «no encontrado», como
+ * hace la API con su `404`; activo pero sin permiso, «sin permiso».
  */
 export function moduloGuard(modulo: ModuloOpcional): CanActivateFn {
   return async () => {
     const sesion = inject(SesionService);
     const router = inject(Router);
     await sesion.asegurarCargada();
-    return sesion.moduloActivo(modulo) ? true : router.parseUrl('/no-encontrado');
+    if (!sesion.moduloActivo(modulo)) return router.parseUrl('/no-encontrado');
+    return sesion.tienePermiso(`${modulo}:VER`) ? true : router.parseUrl('/sin-permiso');
   };
 }

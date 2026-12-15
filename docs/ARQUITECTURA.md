@@ -182,14 +182,17 @@ El paquete raíz `es.mananta` es provisional (ver `docs/plan/decisiones-por-defe
 
 ```
 perfil (id, entidad_id, codigo, nombre, tipo: BASE | CARGO | PERSONALIZADO, editable)
-permiso_perfil (perfil_id, modulo, nivel: NINGUNO | VER | EDITAR)
+permiso_perfil (entidad_id, perfil_id, modulo, nivel: VER | EDITAR; sin fila = NINGUNO)
 membresia (id, entidad_id, usuario_id, hermano_id?, estado, desde, hasta)
 membresia_perfil (membresia_id, perfil_id)
 ```
 
 - S08 crea la tabla `perfil` (más `orden`) y, al dar de alta una entidad, sus cinco perfiles `BASE`
-  y los `CARGO` del tipo (catálogo provisional en `acceso.CatalogoPerfiles` hasta S11). El resto de
-  tablas llega en S12.
+  y los `CARGO` del tipo (catálogo en `acceso.CatalogoPerfiles`). S12 añade `permiso_perfil` (V11),
+  los perfiles `PERSONALIZADO` (`/api/entidad/perfiles-personalizados`) y la matriz
+  (`acceso.MatrizPermisosService`, `GET /api/entidad/permisos` con `ACCESOS:VER`, `PUT
+  /api/entidad/permisos/{perfilId}` con `ACCESOS:EDITAR`, auditado). La matriz inicial de los perfiles
+  base está en `CatalogoPerfiles.permisosIniciales`; cargos y personalizados empiezan sin permisos.
 - Permiso efectivo de un módulo = máximo nivel entre los perfiles de la membresía.
 - **Administrador:** siempre `EDITAR` en Configuración y Accesos; el resto según su matriz.
 - **Hermano:** acceso al portal; solo ve lo suyo y lo publicado para él.
@@ -197,10 +200,12 @@ membresia_perfil (membresia_id, perfil_id)
   para la plataforma. Frontend: menú y botones según los permisos que devuelve `GET /api/yo`.
 - **Desde S10:** `comun.seguridad.RequierePermiso` lo aplica `InterceptorPermisos` (sin entidad activa
   → `409 sin_entidad_activa`; sin permiso → `403 sin_permiso`, auditado). `FiltroContextoEntidad`
-  calcula los permisos efectivos en cada petición con `MembresiaService.permisosEfectivos`; hasta la
-  matriz de S12 solo cuentan los fijos del Administrador (`CONFIGURACION:EDITAR`, `ACCESOS:EDITAR`).
+  calcula los permisos efectivos en cada petición con `MembresiaService.permisosEfectivos`: los fijos
+  del Administrador (`CONFIGURACION:EDITAR`, `ACCESOS:EDITAR`) más el máximo de la matriz entre sus
+  perfiles (S12). Sin caché: un cambio de la matriz vale desde la siguiente petición.
 - **Módulos opcionales (S10):** Reservas, Donativos y Facturación (`entidad.api.ModuloOpcional`), en
   `entidad_modulo` (`EntidadScoped`; sin fila = desactivado, como empieza toda entidad).
+  Además del módulo activo, el menú y la ruta piden `MODULO:VER` (S12).
   `entidad.InterceptorModulos` responde `404 no_encontrado` en toda la API del módulo desactivado
   (`/api/reservas/**`, `/api/donativos/**`, `/api/facturacion/**`) antes de mirar permisos, para no
   revelar que existe. `GET /api/yo` devuelve `modulos` y el menú y las rutas los respetan.

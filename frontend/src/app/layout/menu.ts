@@ -2,7 +2,7 @@ import { ModuloOpcional } from '../core/sesion/yo';
 
 /**
  * Quién ve una entrada del menú. La autorización real la hace siempre el backend. Un módulo opcional
- * desactivado no sale en el menú (S10); sus permisos llegan con la matriz de S12.
+ * sale solo si está activo (S10) y la persona tiene al menos `VER` en él en la matriz (S12).
  */
 export type Requisito =
   'publico' | 'sesion' | 'superAdmin' | { permiso: string } | { modulo: ModuloOpcional };
@@ -28,6 +28,11 @@ export const MENU: readonly EntradaMenu[] = [
     requiere: { permiso: 'CONFIGURACION:VER' },
   },
   {
+    clave: 'menu.permisos',
+    ruta: '/gestion/permisos',
+    requiere: { permiso: 'ACCESOS:VER' },
+  },
+  {
     clave: 'menu.cargos_actos',
     ruta: '/gestion/cargos-actos',
     requiere: { permiso: 'CONFIGURACION:VER' },
@@ -47,7 +52,13 @@ export function entradasVisibles(menu: readonly EntradaMenu[], ctx: ContextoMenu
     if (requiere === 'publico') return true;
     if (requiere === 'sesion') return ctx.autenticado;
     if (requiere === 'superAdmin') return ctx.superAdmin;
-    if ('modulo' in requiere) return ctx.autenticado && ctx.moduloActivo(requiere.modulo);
+    if ('modulo' in requiere) {
+      return (
+        ctx.autenticado &&
+        ctx.moduloActivo(requiere.modulo) &&
+        ctx.tienePermiso(`${requiere.modulo}:VER`)
+      );
+    }
     return ctx.tienePermiso(requiere.permiso);
   });
 }
