@@ -298,6 +298,22 @@ membresia_perfil (membresia_id, perfil_id)
   y dirección cifrados); una pendiente por hermano (índice único parcial); Secretaría las aplica o
   rechaza con `CENSO:EDITAR` bloqueando la fila (`SELECT … FOR UPDATE`), así que la segunda resolución
   da `409 solicitud_resuelta` y solo sale un correo (outbox) a quien la pidió.
+- **Tablón de anuncios (S21, `tablon`):** `anuncio`, `anuncio_destinatario` (perfil **o** hermano) y
+  `anuncio_adjunto` (V17), con claves compuestas `(entidad_id, id)` hacia `perfil`, `hermano` y
+  `fichero` para que un destinatario o un adjunto nunca sea de otra entidad. Qué anuncios ve una
+  persona se decide en la consulta (`AnuncioRepository.visiblesPara`): publicados, no caducados (día en
+  Europe/Madrid) y dirigidos a todos, a su ficha (`MembresiaService.hermanoDeLaSesion()`) o a alguno de
+  sus perfiles (`MembresiaService.perfilesDeLaSesion()`), todo de la sesión; lo demás da el mismo `404`.
+  Los perfiles se resuelven al consultar, así que un cambio de cargo vale desde la siguiente petición.
+  El tablón pide al censo lo que necesita por `censo.ContactosCensoService` (hermanos activos, correos,
+  búsqueda por número o nombre) y a acceso por `MembresiaService.personasConPerfiles`. Publicar,
+  retirar y editar bloquean la fila (`FOR UPDATE`): el aviso (`AvisoAnuncio`, plantilla `anuncio`, un
+  correo por dirección distinta, solo texto sin formato y enlace a `MANANTA_URL_PUBLICA`) sale una
+  sola vez (`aviso_enviado_en`). **Texto con formato:** `comun.html.SaneadorHtml` (OWASP Java HTML
+  Sanitizer) lo sanea al guardar con lista blanca (párrafos, negrita, cursiva, subrayado, listas, `h3`
+  y enlaces `https`/`mailto` con `rel="noopener noreferrer nofollow"`). En la SPA, `mn-editor-texto`
+  edita sin librerías externas y `mn-texto-formato` es el único componente que pinta HTML (vuelve a
+  sanearlo; las plantillas siguen sin `[innerHTML]`).
 - **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
   registro de cada acceso.
 - **Correo (S07, `comun.correo`):** `ServicioCorreo.encolar(CorreoNuevo)` renderiza la plantilla
@@ -318,7 +334,9 @@ membresia_perfil (membresia_id, perfil_id)
   tarea), `MANANTA_S3_PATH_STYLE`, `MANANTA_FICHEROS_TAMANO_MAXIMO` (25MB), `MANANTA_SMTP_HOST`,
   `MANANTA_SMTP_PORT`, `MANANTA_SMTP_AUTH`, `MANANTA_SMTP_USERNAME`, `MANANTA_SMTP_PASSWORD`,
   `MANANTA_SMTP_TLS` (`STARTTLS` en `prod`) y `MANANTA_CORREO_REMITENTE`. En `dev` todas tienen valor
-  por defecto contra SeaweedFS y Mailpit de `deploy/dev`.
+  por defecto contra SeaweedFS y Mailpit de `deploy/dev`. `MANANTA_URL_PUBLICA` (S21) es la dirección
+  pública de la aplicación para los enlaces de los correos (vacía: sin enlace; en `dev`,
+  `http://localhost:4200`).
 
 ## 7. Seguridad transversal
 

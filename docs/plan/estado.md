@@ -2,13 +2,13 @@
 
 **Actualizado:** 2026-12-15
 
-**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S20);
-**S01–S19** y la estabilización previa a S10, todo en `main` (#8–#22). Épica E3 (censo) completa.
-**S20** portal del hermano, inicio y mis datos (migración `V16`): la ficha sale de la sesión, el
-pagador ve a sus dependientes con datos reducidos y el hermano pide cambios de datos que Secretaría
-aplica o rechaza, con aviso por correo. PR pendiente de revisión.
+**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S21);
+**S01–S20** y la estabilización previa a S10, todo en `main` (#8–#23). Épica E3 (censo) completa.
+**S21** tablón de anuncios (migración `V17`): anuncios con texto con formato saneado, adjuntos,
+destinatarios (todos o perfiles y hermanos), caducidad y aviso por correo una sola vez por el outbox;
+cada persona ve en su portal solo lo dirigido a ella. PR pendiente de revisión.
 
-**Siguiente:** S21 tablón de anuncios (E4).
+**Siguiente:** S22 calendario (E4).
 
 **Pendiente del responsable:** D-1 (lista definitiva de actos), D-2, D-3 (`ESPECIFICACION.md` §11) y
 las decisiones de S09 en `decisiones-por-defecto.md` (cliente de máquina propio, bloqueo por usuario).

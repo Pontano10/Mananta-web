@@ -71,7 +71,8 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   un comentario libre para lo demás (nombre, cuenta, datos de un familiar). Una pendiente a la vez;
   Secretaría la aplica o la rechaza con motivo y el hermano recibe un correo.
 - **Mis recibos**: recibos propios y de los hermanos de los que es pagador; estado y descarga en PDF.
-- **Tablón de anuncios**: anuncios dirigidos a todos o a una selección, con caducidad opcional.
+- **Tablón de anuncios**: anuncios dirigidos a todos o a una selección (perfiles o cargos y hermanos
+  concretos), con caducidad opcional, texto con formato básico y hasta 5 adjuntos (S21).
 - **Documentos**: los publicados por Secretaría y los compartidos con él (actas incluidas).
 - **Calendario**: eventos marcados por Secretaría que puede ver (visibilidad «todos» o «solo
   cargos») y reservas aprobadas como «ocupado».

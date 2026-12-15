@@ -1,6 +1,6 @@
 # S21 · Tablón de anuncios
 
-**Épica:** E4 · **Depende de:** S14, S07 (y S13, S15, S20) · **Estado:** pendiente
+**Épica:** E4 · **Depende de:** S14, S07 (y S13, S15, S20) · **Estado:** hecho
 
 ## Objetivo
 Que Secretaría (o quien tenga `TABLON:EDITAR`) publique **anuncios** con texto con formato y
@@ -58,9 +58,9 @@ ESPECIFICACION §5 (portal: tablón) y §6 (publica Secretaría, aviso opcional)
     `estado` `BORRADOR | PUBLICADO | RETIRADO`, `caduca_el` `date` nulo, `publicado_en`,
     `aviso_enviado_en` `timestamptz` nulos, `creado_por`, `actualizado_por` → `usuario`, `creado`,
     `actualizado`, `version`). Índice `(entidad_id, estado, publicado_en DESC)`.
-  - `anuncio_destinatario_perfil` (`anuncio_id`, `perfil_id` → `perfil ON DELETE CASCADE`,
-    `entidad_id`) y `anuncio_destinatario_hermano` (`anuncio_id`, `hermano_id` → `hermano`,
-    `entidad_id`), con PK compuesta e índice por destinatario.
+  - `anuncio_destinatario` (`anuncio_id`, `perfil_id` → `perfil ON DELETE CASCADE` **o**
+    `hermano_id` → `hermano`, `entidad_id`), con claves compuestas por entidad, únicos parciales e
+    índice por destinatario (una tabla en lugar de dos, ver `decisiones-por-defecto.md`).
   - `anuncio_adjunto` (`anuncio_id`, `fichero_id` → `fichero`, `entidad_id`, `orden`).
 - **Backend** (paquete `tablon`): `Anuncio extends EntidadScoped`, `AnunciosService` (gestión),
   `TablonPortalService` (vista del hermano), `SaneadorHtml` con **OWASP Java HTML Sanitizer** (lista
@@ -73,12 +73,13 @@ ESPECIFICACION §5 (portal: tablón) y §6 (publica Secretaría, aviso opcional)
   | Método y ruta | Permiso | Errores |
   |---|---|---|
   | `GET /api/tablon/anuncios?estado=&pagina=` · `GET …/{id}` | `TABLON:VER` | 404 |
-  | `POST /api/tablon/anuncios` · `PUT …/{id}` | `TABLON:EDITAR` | 404, 409 `conflicto_version`, 422 `validacion` (título, cuerpo vacío o largo, caducidad pasada, selección vacía, perfil/hermano de otra entidad o de baja) |
+  | `POST /api/tablon/anuncios` · `PUT …/{id}` | `TABLON:EDITAR` | 404, 422 `validacion` (título, cuerpo vacío o largo, caducidad pasada, selección vacía, perfil/hermano de otra entidad o de baja) |
   | `DELETE /api/tablon/anuncios/{id}` (solo borrador) | `TABLON:EDITAR` | 404, 409 `anuncio_publicado` |
   | `POST …/{id}/publicar` `{avisar}` · `POST …/{id}/retirar` | `TABLON:EDITAR` | 404, 409 `estado_no_valido`, 422 `caducado` |
   | `GET …/{id}/alcance` (cuántos lo verán y cuántos correos) | `TABLON:EDITAR` | 404 |
   | `POST …/{id}/adjuntos` (multipart) · `DELETE …/{id}/adjuntos/{ficheroId}` | `TABLON:EDITAR` | 404, 409 `max_adjuntos`, 413, 415 |
   | `GET /api/tablon/anuncios/{id}/adjuntos/{ficheroId}` | `TABLON:VER` | 404 |
+  | `GET /api/tablon/destinatarios/perfiles` · `GET …/hermanos?buscar=` | `TABLON:EDITAR` | 422 |
   | `GET /api/portal/tablon?pagina=` · `GET /api/portal/tablon/{id}` | `@SoloSesion` | 409 `sin_entidad_activa`, 404 |
   | `GET /api/portal/tablon/{id}/adjuntos/{ficheroId}` | `@SoloSesion` | 404 |
   Escrituras respetan `SOLO_LECTURA`. En el portal, un anuncio que no me corresponde, caducado,

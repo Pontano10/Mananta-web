@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- S21: tablón de anuncios. Migración `V17` (`anuncio`, `anuncio_destinatario` y `anuncio_adjunto`, con
+  claves compuestas para que perfiles, hermanos y ficheros sean de la misma entidad). Gestión en
+  `/api/tablon/anuncios` (`TABLON:VER` para ver; `TABLON:EDITAR` para redactar, publicar con aviso
+  opcional, retirar, borrar borradores y adjuntar hasta 5 ficheros de 10 MB) y destinatarios en
+  `/api/tablon/destinatarios/perfiles` y `/hermanos`. Portal en `/api/portal/tablon` con `@SoloSesion`:
+  cada persona ve los anuncios vigentes dirigidos a todos, a su ficha o a sus perfiles (resueltos al
+  consultar); lo demás da el mismo `404`. Aviso por correo por el outbox, una sola vez por anuncio y un
+  correo por dirección. El texto con formato se sanea con lista blanca (OWASP Java HTML Sanitizer
+  20261110.1). Códigos nuevos `409 anuncio_publicado`, `estado_no_valido`, `max_adjuntos` y
+  `422 caducado`. Variable nueva `MANANTA_URL_PUBLICA` (enlaces de los correos). Pantallas «Tablón de
+  anuncios» en Gestión y en el portal, tarjeta «Últimos anuncios» en el inicio del portal y editor de
+  texto con formato propio.
 - S20: portal del hermano, inicio y mis datos. Migración `V16` (`solicitud_cambio_datos`, con teléfono
   y dirección cifrados y una sola pendiente por hermano). API `/api/portal/inicio`, `/mis-datos`,
   `/familia`, `/familia/{id}` y `/solicitud` (ver, pedir y anular) con `@SoloSesion`: la ficha sale de la
