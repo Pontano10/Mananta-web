@@ -254,7 +254,7 @@ class Hermano extends EntidadScoped {
     }
 
     /** Últimos cuatro caracteres del IBAN, o {@code null} si no hay. */
-    String finalIban() {
+    String ibanFinal() {
         return iban == null || iban.length() < 4 ? null : iban.substring(iban.length() - 4);
     }
 

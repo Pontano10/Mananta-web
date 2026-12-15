@@ -147,10 +147,11 @@ falta, `GET /api/yo` con permisos efectivos, guardas de ruta y directivas de vis
 
 ## E3 · Censo de hermanos
 
-### S15 · Ficha de hermano — `pendiente`
+### S15 · Ficha de hermano — `hecho` — ficha ✔
 Depende de: S06, S14
 Alta, edición y consulta: número de hermano, datos personales, DNI (validación de letra), contacto,
-IBAN (validación ISO 13616), categoría de cuota. Datos sensibles cifrados. Búsqueda por nombre, número
+IBAN (validación ISO 13616). Datos sensibles cifrados. Dar acceso desde la ficha y vincular la ficha
+con quien ya tiene acceso. La categoría de cuota pasa a S17. Búsqueda por nombre, número
 y DNI (HMAC).
 **Hecho cuando:** DNI e IBAN no se leen en claro en la BD; el número de hermano es único por entidad.
 
@@ -163,7 +164,7 @@ por defecto: solo cuenta el periodo actual).
 
 ### S17 · Categorías, pagador y mandato SEPA — `pendiente`
 Depende de: S15
-Categorías de cuota de la entidad; pagador (otro hermano activo, sin ciclos); mandato SEPA (referencia
+Categorías de cuota de la entidad y su campo en la ficha (desde S15); pagador (otro hermano activo, sin ciclos); mandato SEPA (referencia
 única, fecha de firma, tipo CORE, estado) asociado a la cuenta del pagador.
 **Hecho cuando:** no se puede crear un ciclo de pagadores; dar de baja a un pagador avisa de los
 hermanos que dependen de él.

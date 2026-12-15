@@ -18,10 +18,10 @@ class HermanoTest {
     @Test
     void elIbanSoloSeMuestraPorSusCuatroUltimos() {
         Hermano hermano = new Hermano(1, LocalDate.of(2026, 1, 1), UUID.randomUUID());
-        assertThat(hermano.finalIban()).isNull();
+        assertThat(hermano.ibanFinal()).isNull();
 
         hermano.setIban("ES9121000418450200051332");
 
-        assertThat(hermano.finalIban()).isEqualTo("1332");
+        assertThat(hermano.ibanFinal()).isEqualTo("1332");
     }
 }

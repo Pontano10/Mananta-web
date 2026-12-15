@@ -1,6 +1,6 @@
 # S15 · Ficha de hermano
 
-**Épica:** E3 · **Depende de:** S06, S13, S14 · **Estado:** pendiente
+**Épica:** E3 · **Depende de:** S06, S13, S14 · **Estado:** hecho
 
 ## Objetivo
 Que Secretaría (o quien tenga `CENSO:EDITAR`) dé de alta, edite y consulte la ficha de cada hermano,
@@ -56,9 +56,10 @@ en columna» · fichas S06, S13 y S14 · `CampoCifrado`, `HuellaBusqueda`, `Invi
   - `GET /api/censo/hermanos?buscar=&pagina=` · `GET /api/censo/hermanos/{id}` → `CENSO:VER`.
   - `GET /api/censo/hermanos/siguiente-numero`, `POST /api/censo/hermanos`,
     `PUT /api/censo/hermanos/{id}` → `CENSO:EDITAR`.
-  - `POST /api/censo/hermanos/{id}/acceso` (invitar, perfiles opcionales; «Hermano» por defecto) y
-    `PUT|DELETE /api/entidad/usuarios/{membresiaId}/hermano` (vincular/desvincular) → `CENSO:EDITAR`
-    **y** `ACCESOS:EDITAR`.
+  - `POST /api/censo/hermanos/{id}/acceso` (invitar, perfiles opcionales; «Hermano» por defecto),
+    `PUT /api/censo/hermanos/{id}/acceso` (`{membresiaId}`, vincular) y `DELETE …/acceso`
+    (desvincular) → `CENSO:EDITAR` en la anotación **y** `ACCESOS:EDITAR` comprobado en el servicio.
+  - `GET /api/entidad/usuarios?sinFicha=true` para elegir a quién vincular (`ACCESOS:VER`).
 - Errores: `404 no_encontrado`, `409 numero_duplicado`, `409 dni_duplicado`, `409 ficha_ya_vinculada`,
   `409 ya_tiene_acceso`, `422 validacion` (con `dni_invalido`, `iban_invalido`, `correo_obligatorio`
   para dar acceso), `403` por permiso.
