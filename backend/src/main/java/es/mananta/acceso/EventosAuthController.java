@@ -16,6 +16,7 @@ import es.mananta.comun.error.ExcepcionNegocio;
 import io.swagger.v3.oas.annotations.Hidden;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import es.mananta.comun.seguridad.SinSesion;
 
 /**
  * Receptor del webhook de eventos de usuario de auth-server (S09). Público (lo llama auth-server, no el
@@ -28,6 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
  * </ul>
  */
 @RestController
+@SinSesion(motivo = "Lo llama auth-server; lo protege la firma HMAC del cuerpo")
 @Hidden
 class EventosAuthController {
 

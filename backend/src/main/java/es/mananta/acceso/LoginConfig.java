@@ -30,6 +30,11 @@ class LoginConfig {
 
     static final String RUTA_SALIR = "/api/salir";
     static final String RUTA_BACKCHANNEL = "/api/integracion/auth/backchannel-logout";
+    /**
+     * Rutas que se usan sin sesión ni CSRF: las de los endpoints marcados {@code @SinSesion}. Una prueba
+     * comprueba que esta lista y las anotaciones coinciden (S14).
+     */
+    static final String[] RUTAS_SIN_SESION = {RUTA_BACKCHANNEL, EventosAuthController.RUTA};
 
     @Bean
     @Order(0)
@@ -59,9 +64,8 @@ class LoginConfig {
                     .logoutSuccessHandler(new SalidaHandler(registro, json)));
 
             // Avisos servidor a servidor de auth-server: los autentica su firma, no la sesión.
-            http.csrf(csrf -> csrf.ignoringRequestMatchers(RUTA_BACKCHANNEL, EventosAuthController.RUTA));
-            http.authorizeHttpRequests(peticiones -> peticiones
-                    .requestMatchers(RUTA_BACKCHANNEL, EventosAuthController.RUTA).permitAll());
+            http.csrf(csrf -> csrf.ignoringRequestMatchers(RUTAS_SIN_SESION));
+            http.authorizeHttpRequests(peticiones -> peticiones.requestMatchers(RUTAS_SIN_SESION).permitAll());
         };
     }
 }

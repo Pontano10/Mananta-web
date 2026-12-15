@@ -17,6 +17,7 @@ import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.comun.seguridad.Modulo;
 import es.mananta.comun.seguridad.NivelPermiso;
 import es.mananta.comun.seguridad.RequierePermiso;
+import es.mananta.comun.seguridad.SoloSesion;
 import es.mananta.entidad.api.Logotipo;
 import es.mananta.entidad.api.ModuloOpcional;
 import io.swagger.v3.oas.annotations.Operation;
@@ -79,6 +80,7 @@ class ConfiguracionController {
 
     /** Logotipo de la entidad activa, para cualquier persona de la entidad (cabecera de la aplicación). */
     @GetMapping(Logotipo.RUTA)
+    @SoloSesion(motivo = "Cualquier persona de la entidad ve su logotipo; exige entidad activa")
     @Operation(summary = "Ver el logotipo de la entidad activa")
     public ResponseEntity<InputStreamResource> logotipo() {
         ContextoEntidad.entidadActivaObligatoria();

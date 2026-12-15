@@ -28,9 +28,11 @@ import es.mananta.comun.ficheros.FicheroInfo;
 import es.mananta.comun.ficheros.PoliticaFicheros;
 import es.mananta.comun.ficheros.ServicioFicheros;
 import es.mananta.comun.ficheros.TipoFichero;
+import es.mananta.comun.seguridad.SoloSesion;
 
 /** Endpoints de ejemplo, solo en pruebas: así usa un módulo el servicio de ficheros (S07). */
 @RestController
+@SoloSesion(motivo = "Solo en pruebas: ficheros por entidad sin matriz")
 @RequestMapping("/api/pruebas/ficheros")
 class FicheroPruebaController {
 
