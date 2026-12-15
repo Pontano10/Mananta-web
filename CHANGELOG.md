@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- S16: altas, bajas y antigüedad. Migración `V14` (`hermano_periodo` con un solo periodo abierto por
+  hermano y clave foránea compuesta con la ficha; `hermano.fecha_antiguedad` y `fecha_baja`;
+  `entidad.regla_antiguedad`; el único de número pasa a aplazable para renumerar). API para dar de
+  baja (retira el acceso y anula invitaciones), reingresar, añadir, corregir y borrar periodos;
+  censo filtrado por estado y ordenado por número, apellidos o antigüedad; renumeración por antigüedad
+  con vista previa y huella (`/api/censo/renumeracion`); regla de antigüedad en
+  `/api/entidad/configuracion/antiguedad`. Códigos nuevos `409 ya_de_baja`, `ya_activo`,
+  `reingreso_no_permitido` y `renumeracion_desactualizada`. Pantallas: sección «Altas, bajas y
+  antigüedad» en la ficha, filtros del censo, «Renumerar por antigüedad» y regla en «Configuración».
 - S15: ficha de hermano. Migración `V13` (`hermano` con DNI, IBAN, teléfono, dirección y código postal
   cifrados, huella HMAC del DNI, número y DNI únicos por entidad; `membresia.hermano_id` y
   `acceso_pendiente.hermano_id` con clave foránea compuesta para que la ficha sea siempre de la misma

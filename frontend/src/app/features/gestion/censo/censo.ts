@@ -10,15 +10,24 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
-import { CensoService, HermanoListado, nombreCompleto } from './censo.service';
+import {
+  CensoService,
+  FiltroEstado,
+  HermanoListado,
+  OrdenCenso,
+  fechaCorta,
+  nombreCompleto,
+} from './censo.service';
 
 /**
- * Censo de hermanos (S15): listado por número con búsqueda por nombre, número o DNI, y acceso a cada
- * ficha. Con `CENSO:EDITAR` se puede dar de alta una ficha nueva.
+ * Censo de hermanos (S15): listado con búsqueda por nombre, número o DNI, y acceso a cada ficha. Se
+ * filtra por estado (activos por defecto) y se ordena por número, apellidos o antigüedad (S16). Con
+ * `CENSO:EDITAR` se puede dar de alta una ficha nueva y renumerar por antigüedad.
  */
 @Component({
   selector: 'mn-censo',
@@ -27,6 +36,7 @@ import { CensoService, HermanoListado, nombreCompleto } from './censo.service';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     ReactiveFormsModule,
     RouterLink,
     TranslatePipe,
@@ -41,6 +51,9 @@ export class CensoPagina implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly nombreCompleto = nombreCompleto;
+  protected readonly fechaCorta = fechaCorta;
+  protected readonly estados: readonly FiltroEstado[] = ['ACTIVO', 'BAJA', 'TODOS'];
+  protected readonly ordenes: readonly OrdenCenso[] = ['NUMERO', 'NOMBRE', 'ANTIGUEDAD'];
 
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
@@ -52,7 +65,11 @@ export class CensoPagina implements OnInit {
   protected readonly total = signal(0);
   protected readonly pagina = signal(0);
   protected readonly tamano = signal(50);
-  protected readonly busqueda = this.fb.group({ texto: ['', [Validators.maxLength(100)]] });
+  protected readonly busqueda = this.fb.group({
+    texto: ['', [Validators.maxLength(100)]],
+    estado: ['ACTIVO' as FiltroEstado],
+    orden: ['NUMERO' as OrdenCenso],
+  });
   protected readonly hayAnterior = computed(() => this.pagina() > 0);
   protected readonly haySiguiente = computed(
     () => (this.pagina() + 1) * this.tamano() < this.total(),
@@ -65,7 +82,8 @@ export class CensoPagina implements OnInit {
   protected async cargar(): Promise<void> {
     this.estado.set('cargando');
     try {
-      const pagina = await this.servicio.listar(this.busqueda.controls.texto.value, this.pagina());
+      const { texto, estado, orden } = this.busqueda.getRawValue();
+      const pagina = await this.servicio.listar(texto, this.pagina(), estado, orden);
       this.hermanos.set(pagina.elementos);
       this.total.set(pagina.total);
       this.tamano.set(pagina.tamano);

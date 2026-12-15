@@ -108,7 +108,11 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 - Datos: número de hermano, nombre y apellidos, DNI, fecha de nacimiento, fechas de alta y baja,
   contacto (correo, teléfono, dirección), IBAN con mandato SEPA (referencia y fecha de firma),
   categoría de cuota, pagador.
-- **Historial de altas y bajas** y **antigüedad**; listados ordenados por antigüedad.
+- **Historial de altas y bajas** y **antigüedad**; listados ordenados por antigüedad. Cada alta o
+  reingreso abre un periodo y cada baja lo cierra con fecha y motivo (voluntaria, impago,
+  fallecimiento, expulsión u otro; tras fallecimiento no hay reingreso). La baja retira el acceso a la
+  aplicación. La antigüedad sigue la regla de la entidad: solo el periodo actual (por defecto), suma de
+  periodos o desde la primera alta. Renumeración opcional por antigüedad con vista previa (S16).
 - **Importación** inicial desde Excel o CSV, con validación previa e informe de errores.
 
 ## 9. Reservas

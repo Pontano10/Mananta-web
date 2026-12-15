@@ -89,6 +89,8 @@
           <input matInput type="date" formControlName="fechaAlta" />
           @if (esAlta()) {
             <mat-hint>{{ 'censo.ayuda_campo.fecha_alta' | translate }}</mat-hint>
+          } @else {
+            <mat-hint>{{ 'censo.ayuda_campo.fecha_alta_periodo' | translate }}</mat-hint>
           }
           @if (errorDe('fechaAlta') ?? errorServidor('fechaAlta'); as e) {
             <mat-error>{{ e | translate }}</mat-error>
@@ -193,6 +195,12 @@
   </form>
 
   @if (ficha(); as f) {
+    <mn-historial-hermano
+      [ficha]="f"
+      [puedeEditar]="puedeEditar()"
+      (cambiada)="alCambiarHistorial($event)"
+    />
+
     <section class="acceso" aria-labelledby="titulo-acceso">
       <h2 id="titulo-acceso">{{ 'censo.acceso_ficha.titulo' | translate }}</h2>
       <div class="mensajes-acceso">

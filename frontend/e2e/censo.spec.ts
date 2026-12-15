@@ -3,8 +3,8 @@ import { Page, expect, test } from '@playwright/test';
 
 /**
  * Censo de hermanos (S15), con la API simulada: alta de una ficha con el número propuesto, edición
- * sin volver a enviar el IBAN, búsqueda y «dar acceso» desde la ficha. En móvil y en escritorio, sin
- * errores de accesibilidad. Datos inventados.
+ * sin volver a enviar el IBAN, búsqueda y «dar acceso» desde la ficha. Altas, bajas, antigüedad y
+ * renumeración (S16). En móvil y en escritorio, sin errores de accesibilidad. Datos inventados.
  */
 
 interface Ficha {
@@ -28,6 +28,10 @@ interface Ficha {
   observaciones: string | null;
   actualizado: string;
   acceso: Record<string, unknown>;
+  fechaBaja: string | null;
+  motivoBaja: string | null;
+  antiguedad: { desde: string; anios: number; meses: number };
+  periodos: Record<string, unknown>[];
 }
 
 const SIN_ACCESO = {
@@ -64,6 +68,18 @@ async function simularApi(page: Page) {
       observaciones: null,
       actualizado: '2026-12-15T10:00:00Z',
       acceso: SIN_ACCESO,
+      fechaBaja: null,
+      motivoBaja: null,
+      antiguedad: { desde: '2020-01-01', anios: 6, meses: 11 },
+      periodos: [
+        {
+          id: 'p-ana',
+          fechaAlta: '2020-01-01',
+          fechaBaja: null,
+          motivoBaja: null,
+          observacionBaja: null,
+        },
+      ],
     },
   ];
   const listado = (f: Ficha) => ({
@@ -75,6 +91,8 @@ async function simularApi(page: Page) {
     estado: f.estado,
     email: f.email,
     acceso: f.acceso['estado'],
+    fechaBaja: f.fechaBaja,
+    antiguedad: f.antiguedad,
   });
   await page.route('**/api/yo', (ruta) =>
     ruta.fulfill({
@@ -96,8 +114,16 @@ async function simularApi(page: Page) {
     const id = partes[4];
     if (metodo === 'GET' && url.pathname === '/api/censo/hermanos') {
       const buscar = (url.searchParams.get('buscar') ?? '').toLowerCase();
+      const estado = url.searchParams.get('estado') ?? 'TODOS';
+      const orden = url.searchParams.get('orden') ?? 'NUMERO';
       const elementos = fichas
         .filter((f) => !buscar || `${f.nombre} ${f.apellido1}`.toLowerCase().includes(buscar))
+        .filter((f) => estado === 'TODOS' || f.estado === estado)
+        .sort((a, b) =>
+          orden === 'ANTIGUEDAD'
+            ? a.antiguedad.desde.localeCompare(b.antiguedad.desde) || a.numero - b.numero
+            : a.numero - b.numero,
+        )
         .map(listado);
       await ruta.fulfill({ json: { elementos, pagina: 0, tamano: 50, total: elementos.length } });
       return;
@@ -118,6 +144,16 @@ async function simularApi(page: Page) {
         ...cuerpo,
         id: 'h-nueva',
         fechaAlta: cuerpo.fechaAlta ?? '2026-12-15',
+        antiguedad: { desde: cuerpo.fechaAlta ?? '2026-12-15', anios: 0, meses: 0 },
+        periodos: [
+          {
+            id: 'p-nueva',
+            fechaAlta: cuerpo.fechaAlta ?? '2026-12-15',
+            fechaBaja: null,
+            motivoBaja: null,
+            observacionBaja: null,
+          },
+        ],
         ibanFinal: cuerpo.iban ? cuerpo.iban.replace(/\s/g, '').slice(-4) : null,
         acceso: SIN_ACCESO,
       };
@@ -133,6 +169,35 @@ async function simularApi(page: Page) {
       await ruta.fulfill({ json: ficha });
       return;
     }
+    if (metodo === 'POST' && partes[5] === 'baja') {
+      ficha.estado = 'BAJA';
+      ficha.fechaBaja = cuerpo.fecha;
+      ficha.motivoBaja = cuerpo.motivo;
+      ficha.acceso = SIN_ACCESO;
+      Object.assign(ficha.periodos[ficha.periodos.length - 1], {
+        fechaBaja: cuerpo.fecha,
+        motivoBaja: cuerpo.motivo,
+        observacionBaja: cuerpo.observacion,
+      });
+      await ruta.fulfill({ json: ficha });
+      return;
+    }
+    if (metodo === 'POST' && partes[5] === 'reingreso') {
+      ficha.estado = 'ACTIVO';
+      ficha.fechaBaja = null;
+      ficha.motivoBaja = null;
+      ficha.fechaAlta = cuerpo.fecha;
+      ficha.antiguedad = { desde: cuerpo.fecha, anios: 0, meses: 0 };
+      ficha.periodos.push({
+        id: `p-${ficha.periodos.length}`,
+        fechaAlta: cuerpo.fecha,
+        fechaBaja: null,
+        motivoBaja: null,
+        observacionBaja: null,
+      });
+      await ruta.fulfill({ json: ficha });
+      return;
+    }
     if (metodo === 'POST' && partes[5] === 'acceso') {
       ficha.acceso = {
         ...SIN_ACCESO,
@@ -143,6 +208,35 @@ async function simularApi(page: Page) {
       };
       await ruta.fulfill({ status: 201, json: { id: 'i1', envio: 'ENVIADA' } });
     }
+  });
+  await page.route('**/api/censo/renumeracion', async (ruta) => {
+    const peticion = ruta.request();
+    const activos = fichas
+      .filter((f) => f.estado === 'ACTIVO')
+      .sort((a, b) => a.antiguedad.desde.localeCompare(b.antiguedad.desde) || a.numero - b.numero);
+    const orden = [...activos, ...fichas.filter((f) => f.estado === 'BAJA')];
+    const cambios = orden
+      .map((f, i) => ({
+        id: f.id,
+        nombre: f.nombre,
+        apellido1: f.apellido1,
+        apellido2: f.apellido2,
+        estado: f.estado,
+        numeroActual: f.numero,
+        numeroNuevo: i + 1,
+      }))
+      .filter((c) => c.numeroActual !== c.numeroNuevo);
+    if (peticion.method() === 'POST') {
+      llamadas.push({
+        metodo: 'POST',
+        ruta: '/api/censo/renumeracion',
+        cuerpo: peticion.postDataJSON(),
+      });
+      orden.forEach((f, i) => (f.numero = i + 1));
+      await ruta.fulfill({ json: { huella: 'f'.repeat(64), total: fichas.length, cambios: [] } });
+      return;
+    }
+    await ruta.fulfill({ json: { huella: 'f'.repeat(64), total: fichas.length, cambios } });
   });
   return llamadas;
 }
@@ -230,6 +324,69 @@ for (const [nombre, tamano] of [
         iban: null,
         quitarIban: false,
       });
+    });
+
+    test('baja, reingreso, orden por antigüedad y renumeración', async ({ page }) => {
+      const llamadas = await simularApi(page);
+      // Luis entró antes que Ana, pero tiene un número mayor.
+      await page.goto('/gestion/censo/nuevo');
+      await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Luis');
+      await page.getByRole('textbox', { name: 'Primer apellido' }).fill('García');
+      await page.getByLabel('Fecha de alta').fill('1990-05-01');
+      await page.getByRole('button', { name: 'Dar de alta' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'N.º 2 · García, Luis' }),
+      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Altas, bajas y antigüedad' })).toBeVisible();
+
+      // Baja con su motivo y su aviso.
+      await page.getByRole('button', { name: 'Dar de baja' }).click();
+      await expect(page.getByText('Si tiene acceso a la aplicación, se le retirará')).toBeVisible();
+      await page.getByRole('combobox', { name: 'Motivo de la baja' }).click();
+      await page.getByRole('option', { name: 'Impago' }).click();
+      await sinErroresAccesibilidad(page);
+      await page.getByRole('button', { name: 'Confirmar la baja' }).click();
+      await expect(page.getByText('Baja registrada.')).toBeVisible();
+      await expect(page.getByText('De baja', { exact: true })).toBeVisible();
+
+      // El censo muestra por defecto solo los activos.
+      await page.getByRole('link', { name: 'Volver al censo' }).click();
+      await expect(page.getByText('Pérez, Ana')).toBeVisible();
+      await expect(page.getByText('García, Luis')).toHaveCount(0);
+
+      // Reingreso desde la ficha.
+      await page.getByRole('combobox', { name: 'Mostrar' }).click();
+      await page.getByRole('option', { name: 'De baja' }).click();
+      await page.getByText('García, Luis').click();
+      await page.getByRole('button', { name: 'Reingreso' }).click();
+      await page.getByLabel('Fecha de reingreso').fill('2000-01-01');
+      await page.getByRole('button', { name: 'Confirmar el reingreso' }).click();
+      await expect(page.getByText('Reingreso registrado.', { exact: false })).toBeVisible();
+      await sinErroresAccesibilidad(page);
+
+      // Por antigüedad, Luis va primero; la renumeración lo pone el 1.
+      await page.getByRole('link', { name: 'Volver al censo' }).click();
+      await page.getByRole('combobox', { name: 'Ordenar por' }).click();
+      await page.getByRole('option', { name: 'Antigüedad' }).click();
+      await expect(page.locator('a.hermano').first()).toContainText('García, Luis');
+      await page.getByRole('link', { name: 'Renumerar' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Renumerar por antigüedad' }),
+      ).toBeVisible();
+      await expect(page.getByRole('row', { name: /García, Luis/ })).toContainText('1');
+      await sinErroresAccesibilidad(page);
+      await page.getByRole('button', { name: 'Renumerar' }).click();
+      await page.getByRole('button', { name: 'Sí, renumerar' }).click();
+      await expect(page.getByText('Censo renumerado: han cambiado 2 números.')).toBeVisible();
+
+      expect(llamadas.map((l) => `${l.metodo} ${l.ruta}`)).toEqual([
+        'POST /api/censo/hermanos',
+        'POST /api/censo/hermanos/h-nueva/baja',
+        'POST /api/censo/hermanos/h-nueva/reingreso',
+        'POST /api/censo/renumeracion',
+      ]);
+      expect(llamadas[1].cuerpo).toMatchObject({ motivo: 'IMPAGO' });
+      expect(llamadas[2].cuerpo).toEqual({ fecha: '2000-01-01' });
     });
   });
 }

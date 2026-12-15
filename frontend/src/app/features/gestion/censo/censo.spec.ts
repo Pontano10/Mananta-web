@@ -21,6 +21,8 @@ const ANA: HermanoListado = {
   estado: 'ACTIVO',
   email: 'ana@ejemplo.test',
   acceso: 'CON_ACCESO',
+  fechaBaja: null,
+  antiguedad: { desde: '2000-01-01', anios: 26, meses: 11 },
 };
 
 const LUIS: HermanoListado = {
@@ -32,6 +34,17 @@ const LUIS: HermanoListado = {
   estado: 'ACTIVO',
   email: null,
   acceso: 'SIN_ACCESO',
+  fechaBaja: null,
+  antiguedad: { desde: '2020-01-01', anios: 6, meses: 11 },
+};
+
+const PEPE: HermanoListado = {
+  ...LUIS,
+  id: 'h-pepe',
+  numero: 3,
+  nombre: 'Pepe',
+  estado: 'BAJA',
+  fechaBaja: '2024-03-01',
 };
 
 function pagina(elementos: HermanoListado[], total = elementos.length): PaginaHermanos {
@@ -100,10 +113,44 @@ describe('CensoPagina', () => {
     peticion.flush(pagina([ANA]));
   });
 
-  it('sin CENSO:EDITAR no ofrece dar de alta', async () => {
+  it('sin CENSO:EDITAR no ofrece dar de alta ni renumerar', async () => {
     permisos = ['CENSO:VER'];
     const f = await abrir();
     expect(f.nativeElement.textContent).not.toContain('censo.nuevo');
+    expect(f.nativeElement.textContent).not.toContain('censo.renumerar.enlace');
+  });
+
+  it('por defecto pide solo los activos por número', () => {
+    const fixture = TestBed.createComponent(CensoPagina);
+    fixture.detectChanges();
+    const peticion = backend.expectOne((r) => r.url === HERMANOS);
+    expect(peticion.request.params.get('estado')).toBe('ACTIVO');
+    expect(peticion.request.params.get('orden')).toBe('NUMERO');
+    peticion.flush(pagina([ANA]));
+  });
+
+  it('al ordenar por antigüedad vuelve a pedir desde la primera página', async () => {
+    const f = await abrir();
+    const pagina0 = f.componentInstance as unknown as {
+      busqueda: { controls: { orden: { setValue(v: string): void } } };
+      buscar(): void;
+    };
+    pagina0.busqueda.controls.orden.setValue('ANTIGUEDAD');
+    pagina0.buscar();
+    const peticion = backend.expectOne((r) => r.url === HERMANOS);
+    expect(peticion.request.params.get('orden')).toBe('ANTIGUEDAD');
+    expect(peticion.request.params.get('pagina')).toBe('0');
+    peticion.flush(pagina([ANA]));
+  });
+
+  it('muestra la antigüedad de los activos y la fecha de baja de los demás', async () => {
+    const f = await abrir(pagina([ANA, PEPE]));
+    const enlaces = Array.from(
+      f.nativeElement.querySelectorAll('a.hermano') as NodeListOf<HTMLAnchorElement>,
+    );
+    expect(enlaces[0].textContent).toContain('censo.antiguedad_corta');
+    expect(enlaces[1].textContent).toContain('censo.baja_el');
+    expect(enlaces[1].textContent).toContain('censo.estado.BAJA');
   });
 
   it('con el censo vacío lo dice', async () => {

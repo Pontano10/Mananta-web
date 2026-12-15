@@ -1,6 +1,6 @@
 # S16 · Altas, bajas y antigüedad
 
-**Épica:** E3 · **Depende de:** S15 · **Estado:** pendiente
+**Épica:** E3 · **Depende de:** S15 · **Estado:** hecho
 
 ## Objetivo
 Que Secretaría registre las **bajas** (con fecha y motivo) y los **reingresos** de los hermanos sin
@@ -102,7 +102,7 @@ ESPECIFICACION §8 · PREGUNTAS §17 · `decisiones-por-defecto.md` (2026-12-09,
 - **Denegación:** renumeración masiva accidental → vista previa, confirmación explícita y huella.
 - **Repudio:** bajas, reingresos, correcciones y renumeración con autor y fecha en la auditoría.
 
-## Decisiones (a confirmar por el responsable)
+## Decisiones (confirmadas por el responsable el 2026-12-15)
 - **D-S16-1 · Acceso de quien causa baja:** por defecto, al dar de baja se **retira** el acceso
   vinculado (membresía `BAJA`, como «retirar» de S13) y el diálogo lo avisa. Al reingresar no se
   devuelve solo: se vuelve a dar acceso desde la ficha.

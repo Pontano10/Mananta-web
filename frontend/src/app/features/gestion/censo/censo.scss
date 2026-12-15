@@ -50,7 +50,8 @@
   grid-template-columns: auto 1fr auto;
   grid-template-areas:
     'numero nombre insignia'
-    'numero correo insignia';
+    'numero correo insignia'
+    'numero antiguedad insignia';
   align-items: center;
   gap: 2px 12px;
   padding: 12px 16px;
@@ -84,6 +85,20 @@
   overflow-wrap: anywhere;
 }
 
+.antiguedad {
+  grid-area: antiguedad;
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.busqueda mat-form-field.filtro {
+  flex: 0 1 200px;
+}
+
 .insignia {
   grid-area: insignia;
   padding: 4px 10px;
@@ -102,6 +117,11 @@
     background: var(--mat-sys-error-container);
     color: var(--mat-sys-on-error-container);
   }
+
+  &[data-estado='BAJA'] {
+    background: var(--mat-sys-surface-container-highest);
+    color: var(--mat-sys-on-surface-variant);
+  }
 }
 
 @media (max-width: 480px) {
@@ -110,6 +130,7 @@
     grid-template-areas:
       'numero nombre'
       'numero correo'
+      'numero antiguedad'
       'numero insignia';
   }
 
