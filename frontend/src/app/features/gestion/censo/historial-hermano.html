@@ -110,6 +110,22 @@
         @switch (m.tipo) {
           @case ('baja') {
             <p class="aviso">{{ 'censo.historial.aviso_baja' | translate }}</p>
+            @if (ficha().dependientes.length) {
+              <div class="aviso" role="note">
+                <p>{{ 'censo.historial.aviso_baja_pagador' | translate }}</p>
+                <ul>
+                  @for (d of ficha().dependientes; track d.id) {
+                    <li>
+                      {{ 'censo.numero_corto' | translate: { numero: d.numero } }}
+                      {{ nombreCompleto(d) }}
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+            @if (ficha().mandato) {
+              <p class="aviso">{{ 'censo.historial.aviso_baja_mandato' | translate }}</p>
+            }
           }
           @case ('borrar') {
             <p class="aviso">

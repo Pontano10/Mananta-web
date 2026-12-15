@@ -16,6 +16,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import {
+  CategoriaCuota,
   CensoService,
   FiltroEstado,
   HermanoListado,
@@ -27,7 +28,8 @@ import {
 /**
  * Censo de hermanos (S15): listado con búsqueda por nombre, número o DNI, y acceso a cada ficha. Se
  * filtra por estado (activos por defecto) y se ordena por número, apellidos o antigüedad (S16). Con
- * `CENSO:EDITAR` se puede dar de alta una ficha nueva y renumerar por antigüedad.
+ * `CENSO:EDITAR` se puede dar de alta una ficha nueva y renumerar por antigüedad. También se filtra
+ * por categoría de cuota y se llega a la lista de categorías (S17).
  */
 @Component({
   selector: 'mn-censo',
@@ -69,7 +71,9 @@ export class CensoPagina implements OnInit {
     texto: ['', [Validators.maxLength(100)]],
     estado: ['ACTIVO' as FiltroEstado],
     orden: ['NUMERO' as OrdenCenso],
+    categoria: [''],
   });
+  protected readonly categorias = signal<CategoriaCuota[]>([]);
   protected readonly hayAnterior = computed(() => this.pagina() > 0);
   protected readonly haySiguiente = computed(
     () => (this.pagina() + 1) * this.tamano() < this.total(),
@@ -77,13 +81,24 @@ export class CensoPagina implements OnInit {
 
   ngOnInit(): void {
     void this.cargar();
+    // El filtro por categoría es opcional: si la lista no llega, el censo se ve igual.
+    this.servicio.categorias().then(
+      (c) => this.categorias.set(c),
+      () => this.categorias.set([]),
+    );
   }
 
   protected async cargar(): Promise<void> {
     this.estado.set('cargando');
     try {
-      const { texto, estado, orden } = this.busqueda.getRawValue();
-      const pagina = await this.servicio.listar(texto, this.pagina(), estado, orden);
+      const { texto, estado, orden, categoria } = this.busqueda.getRawValue();
+      const pagina = await this.servicio.listar(
+        texto,
+        this.pagina(),
+        estado,
+        orden,
+        categoria || null,
+      );
       this.hermanos.set(pagina.elementos);
       this.total.set(pagina.total);
       this.tamano.set(pagina.tamano);

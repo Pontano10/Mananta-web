@@ -46,7 +46,18 @@ const FICHA: FichaHermano = {
   periodos: [
     { id: 'p1', fechaAlta: '2000-01-01', fechaBaja: null, motivoBaja: null, observacionBaja: null },
   ],
+  categoria: { id: 'c-adulto', nombre: 'Adulto', activa: true, porDefecto: true, hermanos: 0 },
+  pagador: null,
+  dependientes: [],
+  mandato: null,
+  avisosCobro: [],
 };
+
+const CATEGORIAS = [
+  { id: 'c-adulto', nombre: 'Adulto', activa: true, porDefecto: true, hermanos: 3 },
+  { id: 'c-menor', nombre: 'Menor', activa: true, porDefecto: false, hermanos: 1 },
+  { id: 'c-vieja', nombre: 'Antigua', activa: false, porDefecto: false, hermanos: 0 },
+];
 
 describe('FichaHermanoPagina', () => {
   let backend: HttpTestingController;
@@ -79,6 +90,10 @@ describe('FichaHermanoPagina', () => {
     await new Promise((r) => setTimeout(r));
     await f.whenStable();
     f.detectChanges();
+    // La sección del mandato (S17) carga su lista cada vez que cambia la ficha.
+    backend.match((r) => r.url.endsWith('/mandatos')).forEach((r) => r.flush([]));
+    await new Promise((r) => setTimeout(r));
+    f.detectChanges();
   }
 
   async function abrir(
@@ -87,6 +102,8 @@ describe('FichaHermanoPagina', () => {
     const fixture = TestBed.createComponent(FichaHermanoPagina);
     if (ficha) fixture.componentRef.setInput('id', ficha.id);
     fixture.detectChanges();
+    backend.expectOne('/api/censo/categorias').flush(CATEGORIAS);
+    await new Promise((r) => setTimeout(r));
     if (ficha) {
       backend.expectOne(`${HERMANOS}/${ficha.id}`).flush(structuredClone(ficha));
     } else {
@@ -131,6 +148,101 @@ describe('FichaHermanoPagina', () => {
     alta.flush({ ...FICHA, id: 'h-nuevo' });
     await estabilizar(f);
     expect(navegar).toHaveBeenCalledWith(['/gestion/censo', 'h-nuevo']);
+  });
+
+  it('en el alta propone la categoría por defecto y no ofrece las desactivadas', async () => {
+    const f = await abrir(null);
+    const interna = f.componentInstance as unknown as {
+      formulario: { getRawValue: () => { categoriaId: string } };
+      categoriasElegibles: () => { id: string }[];
+    };
+    expect(interna.formulario.getRawValue().categoriaId).toBe('c-adulto');
+    expect(interna.categoriasElegibles().map((c) => c.id)).toEqual(['c-adulto', 'c-menor']);
+  });
+
+  it('busca un pagador, lo elige y lo envía al guardar; también se puede quitar', async () => {
+    const f = await abrir();
+    escribir(f, 'telefono', '600111222');
+    const campo = f.nativeElement.querySelector('.buscar-pagador input') as HTMLInputElement;
+    campo.value = 'luis';
+    campo.dispatchEvent(new Event('input'));
+    boton(f, 'censo.cuota.buscar')!.click();
+    const busqueda = backend.expectOne(
+      (r) => r.url === HERMANOS && r.params.get('buscar') === 'luis',
+    );
+    expect(busqueda.request.params.get('estado')).toBe('ACTIVO');
+    busqueda.flush({
+      elementos: [
+        { ...FICHA, acceso: 'SIN_ACCESO' },
+        { ...FICHA, id: 'h-luis', numero: 3, nombre: 'Luis', acceso: 'SIN_ACCESO' },
+      ],
+      pagina: 0,
+      tamano: 50,
+      total: 2,
+    });
+    await estabilizar(f);
+    // La propia ficha no se ofrece como pagador.
+    expect(f.nativeElement.querySelectorAll('.candidatos li')).toHaveLength(1);
+    boton(f, 'censo.cuota.elegir')!.click();
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('censo.cuota.paga');
+
+    boton(f, 'censo.ficha.guardar')!.click();
+    const guardado = backend.expectOne(`${HERMANOS}/h-ana`);
+    expect(guardado.request.body.pagadorId).toBe('h-luis');
+    expect(guardado.request.body.categoriaId).toBe('c-adulto');
+    guardado.flush({
+      ...FICHA,
+      pagador: {
+        id: 'h-luis',
+        numero: 3,
+        nombre: 'Luis',
+        apellido1: 'Pérez',
+        apellido2: null,
+        estado: 'ACTIVO',
+      },
+    });
+    await estabilizar(f);
+
+    boton(f, 'censo.cuota.quitar_pagador')!.click();
+    f.detectChanges();
+    boton(f, 'censo.ficha.guardar')!.click();
+    const sinPagador = backend.expectOne(`${HERMANOS}/h-ana`);
+    expect(sinPagador.request.body.pagadorId).toBeNull();
+    sinPagador.flush(FICHA);
+    await estabilizar(f);
+  });
+
+  it('muestra el error del pagador que da el backend, a quién paga y los avisos de cobro', async () => {
+    const f = await abrir({
+      ...FICHA,
+      dependientes: [
+        {
+          id: 'h-hijo',
+          numero: 9,
+          nombre: 'Hijo',
+          apellido1: 'Pérez',
+          apellido2: null,
+          estado: 'ACTIVO',
+        },
+      ],
+      avisosCobro: ['CUENTA_SIN_MANDATO'],
+    });
+    const texto: string = f.nativeElement.textContent;
+    expect(texto).toContain('censo.cuota.dependientes');
+    expect(texto).toContain('Pérez, Hijo');
+    expect(texto).toContain('censo.aviso_cobro.CUENTA_SIN_MANDATO');
+
+    boton(f, 'censo.ficha.guardar')!.click();
+    backend.expectOne(`${HERMANOS}/h-ana`).flush(
+      {
+        error: 'validacion',
+        campos: [{ campo: 'pagadorId', mensaje: 'Paga las cuotas de otros' }],
+      },
+      { status: 422, statusText: 'Unprocessable' },
+    );
+    await estabilizar(f);
+    expect(f.nativeElement.textContent).toContain('Paga las cuotas de otros');
   });
 
   it('no envía un DNI con la letra equivocada ni un IBAN mal', async () => {

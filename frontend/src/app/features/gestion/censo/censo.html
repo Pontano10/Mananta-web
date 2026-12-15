@@ -1,13 +1,16 @@
 <div class="cabecera-pagina">
   <h1>{{ 'censo.titulo' | translate }}</h1>
-  @if (puedeEditar()) {
-    <div class="botones">
+  <div class="botones">
+    <a mat-stroked-button routerLink="/gestion/censo/categorias">{{
+      'censo.categorias_enlace' | translate
+    }}</a>
+    @if (puedeEditar()) {
       <a mat-stroked-button routerLink="/gestion/censo/renumerar">{{
         'censo.renumerar.enlace' | translate
       }}</a>
       <a mat-flat-button routerLink="/gestion/censo/nuevo">{{ 'censo.nuevo' | translate }}</a>
-    </div>
-  }
+    }
+  </div>
 </div>
 <p class="secundario">{{ 'censo.ayuda' | translate }}</p>
 
@@ -33,6 +36,17 @@
       }
     </mat-select>
   </mat-form-field>
+  @if (categorias().length) {
+    <mat-form-field class="filtro">
+      <mat-label>{{ 'censo.filtro.categoria' | translate }}</mat-label>
+      <mat-select formControlName="categoria" (selectionChange)="buscar()">
+        <mat-option value="">{{ 'censo.filtro.todas_categorias' | translate }}</mat-option>
+        @for (c of categorias(); track c.id) {
+          <mat-option [value]="c.id">{{ c.nombre }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
   <button mat-stroked-button type="submit">{{ 'censo.buscar_boton' | translate }}</button>
 </form>
 

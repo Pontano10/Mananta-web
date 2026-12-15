@@ -16,6 +16,11 @@ import es.mananta.acceso.api.AccesoHermano;
  * @param fechaAlta fecha del alta o reingreso del periodo actual (o del último, si está de baja)
  * @param fechaBaja fecha de la última baja, si está de baja
  * @param periodos  historial de altas y bajas, del más antiguo al más reciente
+ * @param categoria categoría de cuota (S17)
+ * @param pagador   hermano que paga sus cuotas, o {@code null} si se las paga él
+ * @param dependientes hermanos de los que es pagador, por número
+ * @param mandato   mandato SEPA vigente, o {@code null}
+ * @param avisosCobro avisos sobre cómo se cobrarán sus cuotas
  */
 public record FichaHermano(
         UUID id,
@@ -41,5 +46,10 @@ public record FichaHermano(
         LocalDate fechaBaja,
         MotivoBaja motivoBaja,
         AntiguedadHermano antiguedad,
-        List<PeriodoHermano> periodos) {
+        List<PeriodoHermano> periodos,
+        CategoriaCuotaResumen categoria,
+        HermanoReferencia pagador,
+        List<HermanoReferencia> dependientes,
+        MandatoVista mandato,
+        List<AvisoCobro> avisosCobro) {
 }

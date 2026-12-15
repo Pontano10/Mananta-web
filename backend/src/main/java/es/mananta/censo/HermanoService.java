@@ -24,6 +24,7 @@ import es.mananta.acceso.api.AccesoHermano;
 import es.mananta.acceso.api.EstadoAccesoHermano;
 import es.mananta.acceso.api.InvitacionResumen;
 import es.mananta.acceso.api.NuevaInvitacion;
+import es.mananta.censo.api.CategoriaCuotaResumen;
 import es.mananta.censo.api.DatosHermano;
 import es.mananta.censo.api.EstadoHermano;
 import es.mananta.censo.api.FiltroEstado;
@@ -31,6 +32,8 @@ import es.mananta.censo.api.MotivoBaja;
 import es.mananta.censo.api.OrdenCenso;
 import es.mananta.censo.api.FichaHermano;
 import es.mananta.censo.api.HermanoListado;
+import es.mananta.censo.api.HermanoReferencia;
+import es.mananta.censo.api.MotivoCancelacionMandato;
 import es.mananta.censo.api.PaginaHermanos;
 import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.cifrado.HuellaBusqueda;
@@ -60,9 +63,14 @@ public class HermanoService {
     private final Auditor auditor;
     private final AltasBajasService altasBajas;
     private final HermanoPeriodoRepository periodos;
+    private final CategoriasCuotaService categorias;
+    private final MandatosService mandatos;
 
     HermanoService(HermanoRepository hermanos, HuellaBusqueda huellas, UsuariosEntidadService accesos,
-            Auditor auditor, AltasBajasService altasBajas, HermanoPeriodoRepository periodos) {
+            Auditor auditor, AltasBajasService altasBajas, HermanoPeriodoRepository periodos,
+            CategoriasCuotaService categorias, MandatosService mandatos) {
+        this.categorias = categorias;
+        this.mandatos = mandatos;
         this.hermanos = hermanos;
         this.huellas = huellas;
         this.accesos = accesos;
@@ -76,16 +84,17 @@ public class HermanoService {
     /** Todo el censo por número, de 50 en 50 (S15). */
     @Transactional(readOnly = true)
     public PaginaHermanos listar(String buscar, int pagina) {
-        return listar(buscar, pagina, FiltroEstado.TODOS, OrdenCenso.NUMERO);
+        return listar(buscar, pagina, FiltroEstado.TODOS, OrdenCenso.NUMERO, null);
     }
 
     /**
      * Censo de 50 en 50, filtrado por estado y ordenado por número, por apellidos o por antigüedad (S16).
      * {@code buscar} admite un DNI o NIE completo (por su huella), un número de hermano o parte del nombre
-     * y apellidos (sin distinguir tildes ni mayúsculas).
+     * y apellidos (sin distinguir tildes ni mayúsculas). {@code categoria} filtra por categoría de cuota (S17).
      */
     @Transactional(readOnly = true)
-    public PaginaHermanos listar(String buscar, int pagina, FiltroEstado filtro, OrdenCenso criterio) {
+    public PaginaHermanos listar(String buscar, int pagina, FiltroEstado filtro, OrdenCenso criterio,
+            UUID categoria) {
         ContextoEntidad.entidadActivaObligatoria();
         int desde = Math.max(pagina, 0);
         Pageable orden = PageRequest.of(desde, TAMANO_PAGINA, orden(criterio));
@@ -93,12 +102,12 @@ public class HermanoService {
         String texto = buscar == null ? "" : buscar.strip();
         Page<Hermano> resultado;
         if (texto.isEmpty()) {
-            resultado = hermanos.listar(estado, orden);
+            resultado = hermanos.listar(estado, categoria, orden);
         } else if (Identificadores.esDniONieValido(texto)) {
-            resultado = hermanos.findByDniHuella(huellas.dni(texto), estado, orden);
+            resultado = hermanos.findByDniHuella(huellas.dni(texto), estado, categoria, orden);
         } else {
             String normalizado = Hermano.paraBuscar(texto);
-            resultado = hermanos.buscar("%" + escaparLike(normalizado) + "%", numero(texto), estado, orden);
+            resultado = hermanos.buscar("%" + escaparLike(normalizado) + "%", numero(texto), estado, categoria, orden);
         }
         LocalDate hoy = LocalDate.now(MADRID);
         Map<UUID, EstadoAccesoHermano> estados = accesos.estadosDeAcceso(
@@ -143,10 +152,17 @@ public class HermanoService {
         LocalDate alta = datos.fechaAlta() != null ? datos.fechaAlta() : LocalDate.now(MADRID);
         Hermano hermano = new Hermano(numero, alta, quien());
         aplicar(hermano, datos, true);
+        hermano.setCategoriaCuotaId(datos.categoriaId() != null
+                ? categorias.paraAsignar(datos.categoriaId(), null).getId()
+                : categorias.porDefecto().getId());
+        asignarPagador(hermano, datos.pagadorId(), true);
         comprobarUnicos(hermano);
         hermano = guardar(hermano);
         altasBajas.abrirPrimerPeriodo(hermano);
         auditor.registrar("hermano.crear", RECURSO, hermano.getId(), Map.of("numero", numero));
+        if (hermano.getPagadorId() != null) {
+            auditor.registrar("hermano.pagador", RECURSO, hermano.getId(), Map.of("despues", hermano.getPagadorId()));
+        }
         return ficha(hermano);
     }
 
@@ -158,7 +174,13 @@ public class HermanoService {
         if (datos.numero() != null) {
             hermano.setNumero(datos.numero());
         }
+        UUID pagadorAntes = hermano.getPagadorId();
+        boolean teniaIban = hermano.getIban() != null;
         aplicar(hermano, datos, false);
+        if (datos.categoriaId() != null) {
+            hermano.setCategoriaCuotaId(categorias.paraAsignar(datos.categoriaId(), hermano.getCategoriaCuotaId()).getId());
+        }
+        asignarPagador(hermano, datos.pagadorId(), false);
         List<String> cambiados = cambiados(antes, huella(hermano));
         // La fecha de alta es la del periodo más reciente: cambia con el historial (S16).
         boolean cambiaAlta = datos.fechaAlta() != null && !datos.fechaAlta().equals(hermano.getFechaAlta());
@@ -170,11 +192,20 @@ public class HermanoService {
         }
         comprobarUnicos(hermano);
         hermano.tocar(quien());
-        guardar(hermano);
+        hermano = guardar(hermano);
         if (cambiaAlta) {
             altasBajas.cambiarUltimaAlta(hermano, datos.fechaAlta());
         }
+        if (teniaIban && hermano.getIban() == null) {
+            mandatos.cancelarSiVigente(id, MotivoCancelacionMandato.CUENTA_RETIRADA);
+        }
         auditor.registrar("hermano.editar", RECURSO, id, Map.of("campos", String.join(",", cambiados)));
+        if (!Objects.equals(pagadorAntes, hermano.getPagadorId())) {
+            Map<String, Object> detalle = new LinkedHashMap<>();
+            detalle.put("antes", pagadorAntes == null ? "" : pagadorAntes.toString());
+            detalle.put("despues", hermano.getPagadorId() == null ? "" : hermano.getPagadorId().toString());
+            auditor.registrar("hermano.pagador", RECURSO, id, detalle);
+        }
         return ficha(hermano);
     }
 
@@ -270,6 +301,7 @@ public class HermanoService {
     }
 
     private FichaHermano ficha(Hermano h) {
+        Hermano pagador = h.getPagadorId() == null ? null : hermanos.findById(h.getPagadorId()).orElse(null);
         List<HermanoPeriodo> historial = periodos.findByHermanoIdOrderByFechaAlta(h.getId());
         MotivoBaja motivo = h.getEstado() == EstadoHermano.BAJA && !historial.isEmpty()
                 ? historial.getLast().getMotivoBaja() : null;
@@ -279,7 +311,48 @@ public class HermanoService {
                 h.ibanFinal(), h.getObservaciones(), h.getActualizado(), accesos.accesoDeHermano(h.getId()),
                 h.getFechaBaja(), motivo,
                 CalculoAntiguedad.antiguedad(h.getFechaAntiguedad(), h.getFechaBaja(), LocalDate.now(MADRID)),
-                historial.stream().map(HermanoPeriodo::vista).toList());
+                historial.stream().map(HermanoPeriodo::vista).toList(),
+                categoria(h), h.getPagadorId() == null ? null : referencia(pagador),
+                hermanos.findByPagadorIdOrderByNumero(h.getId()).stream().map(HermanoService::referencia).toList(),
+                mandatos.vigente(h.getId()).map(MandatoSepa::vista).orElse(null),
+                mandatos.avisos(h, pagador));
+    }
+
+    private CategoriaCuotaResumen categoria(Hermano h) {
+        CategoriaCuota c = categorias.buscarOpcional(h.getCategoriaCuotaId());
+        return c == null ? null : new CategoriaCuotaResumen(c.getId(), c.getNombre(), c.isActiva(), c.isPorDefecto(), 0);
+    }
+
+    private static HermanoReferencia referencia(Hermano h) {
+        return h == null ? null
+                : new HermanoReferencia(h.getId(), h.getNumero(), h.getNombre(), h.getApellido1(), h.getApellido2(),
+                        h.getEstado());
+    }
+
+    /**
+     * Pone o quita el pagador (D-S17-1). Bloquea la ficha y la del pagador antes de comprobar las reglas
+     * para que dos asignaciones simultáneas no formen un ciclo. Un id que no es de la entidad activa
+     * responde {@code 422}, igual que uno inexistente.
+     */
+    private void asignarPagador(Hermano hermano, UUID pagadorId, boolean nueva) {
+        if (Objects.equals(pagadorId, hermano.getPagadorId())) {
+            return;
+        }
+        if (pagadorId == null) {
+            hermano.setPagadorId(null);
+            return;
+        }
+        if (pagadorId.equals(hermano.getId())) {
+            ReglasPagador.comprobar(hermano.getId(), false, pagadorId, EstadoHermano.ACTIVO, null);
+        }
+        List<UUID> bloquear = nueva ? List.of(pagadorId) : List.of(hermano.getId(), pagadorId);
+        boolean existe = hermanos.bloquear(bloquear).stream().anyMatch(x -> x.getId().equals(pagadorId));
+        if (!existe) {
+            throw ExcepcionNegocio.campoInvalido(ReglasPagador.CAMPO, "Ese pagador no existe en la entidad.");
+        }
+        ReglasPagador.comprobar(hermano.getId(), !nueva && hermanos.existsByPagadorId(hermano.getId()), pagadorId,
+                hermanos.estadoDe(pagadorId), hermanos.pagadorDe(pagadorId));
+        hermano.setPagadorId(pagadorId);
     }
 
     /** Valores comparables de la ficha, solo para saber qué campos cambian (nunca se guardan). */
@@ -301,6 +374,8 @@ public class HermanoService {
         campos.put("provincia", Hermano::getProvincia);
         campos.put("iban", Hermano::getIban);
         campos.put("observaciones", Hermano::getObservaciones);
+        campos.put("categoria", Hermano::getCategoriaCuotaId);
+        campos.put("pagador", Hermano::getPagadorId);
         campos.forEach((nombre, lector) -> valores.put(nombre, lector.apply(h)));
         return valores;
     }

@@ -22,8 +22,17 @@ import { aplicarErroresServidor, textoONulo } from '../../../shared/formulario/f
 import { correoValido } from '../../plataforma/entidades/invitaciones-entidad';
 import { fechaHora } from '../../plataforma/entidades/invitaciones.service';
 import { UsuarioEntidad, UsuariosService } from '../usuarios/usuarios.service';
-import { CensoService, DatosHermano, FichaHermano, Sexo, nombreCompleto } from './censo.service';
+import {
+  CategoriaCuota,
+  CensoService,
+  DatosHermano,
+  FichaHermano,
+  HermanoReferencia,
+  Sexo,
+  nombreCompleto,
+} from './censo.service';
 import { HistorialHermano } from './historial-hermano';
+import { MandatoHermano } from './mandato-hermano';
 import { dniValido, ibanValido } from './validadores';
 
 const SEXOS: readonly Sexo[] = ['MUJER', 'HOMBRE', 'OTRO'];
@@ -32,13 +41,15 @@ const SEXOS: readonly Sexo[] = ['MUJER', 'HOMBRE', 'OTRO'];
  * Ficha de hermano (S15): alta, consulta y edición, con el IBAN siempre enmascarado. Desde la ficha se
  * da acceso a la aplicación (invitación al correo de la ficha) o se vincula a una persona que ya
  * entra, si además se tiene `ACCESOS:EDITAR`. Sin `CENSO:EDITAR` el formulario es de solo lectura.
- * Las altas, bajas y la antigüedad (S16) están en {@link HistorialHermano}.
+ * Las altas, bajas y la antigüedad (S16) están en {@link HistorialHermano}. La categoría de cuota y el
+ * pagador (S17) van en el formulario; el mandato SEPA, en {@link MandatoHermano}.
  */
 @Component({
   selector: 'mn-ficha-hermano',
   imports: [
     EstadoContenido,
     HistorialHermano,
+    MandatoHermano,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -102,7 +113,21 @@ export class FichaHermanoPagina implements OnInit {
     iban: ['', [ibanValido, Validators.maxLength(42)]],
     quitarIban: [false],
     observaciones: ['', [Validators.maxLength(2000)]],
+    categoriaId: [''],
+    pagadorId: [''],
   });
+
+  // --- Cuota y pago (S17)
+  protected readonly categorias = signal<CategoriaCuota[]>([]);
+  /** Categorías que se pueden elegir: las activas y la que ya tiene la ficha. */
+  protected readonly categoriasElegibles = computed(() => {
+    const actual = this.ficha()?.categoria?.id;
+    return this.categorias().filter((c) => c.activa || c.id === actual);
+  });
+  protected readonly pagadorElegido = signal<HermanoReferencia | null>(null);
+  protected readonly buscandoPagador = signal(false);
+  protected readonly candidatosPagador = signal<HermanoReferencia[] | null>(null);
+  protected readonly textoPagador = this.fb.control('', [Validators.maxLength(100)]);
 
   // --- Acceso
   protected readonly ocupadoAcceso = signal(false);
@@ -121,6 +146,7 @@ export class FichaHermanoPagina implements OnInit {
     this.estado.set('cargando');
     try {
       const id = this.id();
+      this.categorias.set(await this.servicio.categorias());
       if (id) {
         this.mostrar(await this.servicio.ver(id));
         if (!this.puedeEditar()) this.formulario.disable();
@@ -128,6 +154,10 @@ export class FichaHermanoPagina implements OnInit {
         const numero = await this.servicio.siguienteNumero();
         this.formulario.reset();
         this.formulario.controls.numero.setValue(numero);
+        this.formulario.controls.categoriaId.setValue(
+          this.categorias().find((c) => c.porDefecto)?.id ?? '',
+        );
+        this.pagadorElegido.set(null);
       }
       this.estado.set('listo');
     } catch {
@@ -246,11 +276,68 @@ export class FichaHermanoPagina implements OnInit {
     });
   }
 
+  // --- Pagador (S17) -----------------------------------------------------------------------------
+
+  /** Busca hermanos de alta por nombre o número para elegir pagador (sin la propia ficha). */
+  protected async buscarPagador(): Promise<void> {
+    const texto = this.textoPagador.value.trim();
+    if (!texto || this.buscandoPagador()) return;
+    this.buscandoPagador.set(true);
+    try {
+      const pagina = await this.servicio.listar(texto, 0, 'ACTIVO');
+      this.candidatosPagador.set(
+        pagina.elementos
+          .filter((h) => h.id !== this.id())
+          .slice(0, 8)
+          .map((h) => ({
+            id: h.id,
+            numero: h.numero,
+            nombre: h.nombre,
+            apellido1: h.apellido1,
+            apellido2: h.apellido2,
+            estado: h.estado,
+          })),
+      );
+    } catch {
+      this.candidatosPagador.set([]);
+    } finally {
+      this.buscandoPagador.set(false);
+    }
+  }
+
+  protected elegirPagador(h: HermanoReferencia): void {
+    this.pagadorElegido.set(h);
+    this.formulario.controls.pagadorId.setValue(h.id);
+    this.formulario.controls.pagadorId.markAsDirty();
+    this.candidatosPagador.set(null);
+    this.textoPagador.reset('');
+  }
+
+  protected quitarPagador(): void {
+    this.pagadorElegido.set(null);
+    this.formulario.controls.pagadorId.setValue('');
+    this.formulario.controls.pagadorId.markAsDirty();
+  }
+
+  /** Tras registrar, corregir o cancelar un mandato: cambian los avisos de cobro. */
+  protected async alCambiarMandato(): Promise<void> {
+    const id = this.id();
+    if (!id) return;
+    try {
+      const ficha = await this.servicio.ver(id);
+      this.ficha.set(ficha);
+    } catch {
+      // La ficha sigue mostrando lo anterior; el mandato ya se ve actualizado en su sección.
+    }
+  }
+
   // --- Altas y bajas (S16) -----------------------------------------------------------------------
 
   /** Tras una baja, un reingreso o una corrección: cambian el estado, la fecha de alta y el acceso. */
   protected alCambiarHistorial(ficha: FichaHermano): void {
     this.ficha.set(ficha);
+    // Una baja deja sin pagador a quienes dependían de esta ficha y cancela su mandato.
+    this.pagadorElegido.set(ficha.pagador);
     this.formulario.controls.fechaAlta.reset(ficha.fechaAlta);
     if (!this.puedeEditar()) this.formulario.controls.fechaAlta.disable();
   }
@@ -297,7 +384,11 @@ export class FichaHermanoPagina implements OnInit {
       iban: '',
       quitarIban: false,
       observaciones: ficha.observaciones ?? '',
+      categoriaId: ficha.categoria?.id ?? '',
+      pagadorId: ficha.pagador?.id ?? '',
     });
+    this.pagadorElegido.set(ficha.pagador);
+    this.candidatosPagador.set(null);
   }
 
   private datos(): DatosHermano {
@@ -320,6 +411,8 @@ export class FichaHermanoPagina implements OnInit {
       iban: v.quitarIban ? null : textoONulo(v.iban),
       quitarIban: v.quitarIban,
       observaciones: textoONulo(v.observaciones),
+      categoriaId: textoONulo(v.categoriaId),
+      pagadorId: textoONulo(v.pagadorId),
     };
   }
 

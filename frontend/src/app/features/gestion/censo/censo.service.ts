@@ -58,6 +58,55 @@ export interface DatosPeriodo {
   observacionBaja: string | null;
 }
 
+/** Categoría de cuota de la entidad (S17). */
+export interface CategoriaCuota {
+  id: string;
+  nombre: string;
+  activa: boolean;
+  porDefecto: boolean;
+  /** Fichas que la tienen (0 cuando viene dentro de una ficha). */
+  hermanos: number;
+}
+
+/** Otro hermano citado en una ficha: su pagador o aquellos de los que es pagador (S17). */
+export interface HermanoReferencia {
+  id: string;
+  numero: number;
+  nombre: string;
+  apellido1: string;
+  apellido2: string | null;
+  estado: EstadoHermano;
+}
+
+export type EstadoMandato = 'VIGENTE' | 'CANCELADO' | 'CADUCADO';
+export type MotivoCancelacionMandato =
+  'PETICION_DEUDOR' | 'CUENTA_RETIRADA' | 'BAJA_HERMANO' | 'CADUCIDAD' | 'OTRO';
+/** Motivos que se pueden elegir a mano (los demás los pone la aplicación). */
+export const MOTIVOS_CANCELACION: readonly MotivoCancelacionMandato[] = ['PETICION_DEUDOR', 'OTRO'];
+export type AvisoCobro =
+  'CUENTA_SIN_MANDATO' | 'CUENTA_CAMBIADA' | 'MANDATO_SIN_USO' | 'PAGADOR_SIN_MANDATO';
+
+/** Mandato SEPA (esquema CORE) del titular de la cuenta (S17). */
+export interface MandatoSepa {
+  id: string;
+  referencia: string;
+  fechaFirma: string;
+  tipo: string;
+  estado: EstadoMandato;
+  fechaUltimoCobro: string | null;
+  fechaCancelacion: string | null;
+  motivoCancelacion: MotivoCancelacionMandato | null;
+  observacion: string | null;
+  /** Vigente y sin cobros: aún se pueden corregir la referencia y la fecha. */
+  editable: boolean;
+}
+
+export interface DatosMandato {
+  referencia: string;
+  fechaFirma: string;
+  observacion: string | null;
+}
+
 /** Propuesta de renumeración por antigüedad: solo trae las fichas cuyo número cambia. */
 export interface Renumeracion {
   huella: string;
@@ -120,6 +169,11 @@ export interface FichaHermano {
   motivoBaja: MotivoBaja | null;
   antiguedad: AntiguedadHermano;
   periodos: PeriodoHermano[];
+  categoria: CategoriaCuota | null;
+  pagador: HermanoReferencia | null;
+  dependientes: HermanoReferencia[];
+  mandato: MandatoSepa | null;
+  avisosCobro: AvisoCobro[];
 }
 
 /** Datos de alta o edición. En la edición, `iban` vacío deja la cuenta que hay. */
@@ -141,10 +195,15 @@ export interface DatosHermano {
   iban: string | null;
   quitarIban: boolean;
   observaciones: string | null;
+  /** Vacía en el alta: la de por defecto; en la edición, deja la que tiene. */
+  categoriaId: string | null;
+  /** Vacío: se paga sus cuotas él. */
+  pagadorId: string | null;
 }
 
 const HERMANOS = '/api/censo/hermanos';
 const RENUMERACION = '/api/censo/renumeracion';
+const CATEGORIAS = '/api/censo/categorias';
 
 /** Fichas del censo de la entidad activa (S15) y sus altas y bajas (S16). */
 @Injectable({ providedIn: 'root' })
@@ -156,9 +215,11 @@ export class CensoService {
     pagina: number,
     estado: FiltroEstado = 'TODOS',
     orden: OrdenCenso = 'NUMERO',
+    categoria: string | null = null,
   ): Promise<PaginaHermanos> {
     let params = new HttpParams().set('pagina', pagina).set('estado', estado).set('orden', orden);
     if (buscar.trim()) params = params.set('buscar', buscar.trim());
+    if (categoria) params = params.set('categoria', categoria);
     return firstValueFrom(this.http.get<PaginaHermanos>(HERMANOS, { params }));
   }
 
@@ -234,6 +295,56 @@ export class CensoService {
     return firstValueFrom(
       this.http.delete<FichaHermano>(
         `${HERMANOS}/${encodeURIComponent(id)}/periodos/${encodeURIComponent(periodo)}`,
+      ),
+    );
+  }
+
+  // --- Categorías, pagador y mandato (S17)
+
+  categorias(): Promise<CategoriaCuota[]> {
+    return firstValueFrom(this.http.get<CategoriaCuota[]>(CATEGORIAS));
+  }
+
+  mandatos(id: string): Promise<MandatoSepa[]> {
+    return firstValueFrom(
+      this.http.get<MandatoSepa[]>(`${HERMANOS}/${encodeURIComponent(id)}/mandatos`),
+    );
+  }
+
+  async referenciaSugerida(id: string): Promise<string> {
+    const r = await firstValueFrom(
+      this.http.get<{ referencia: string }>(
+        `${HERMANOS}/${encodeURIComponent(id)}/mandatos/referencia-sugerida`,
+      ),
+    );
+    return r.referencia;
+  }
+
+  crearMandato(id: string, datos: DatosMandato): Promise<MandatoSepa> {
+    return firstValueFrom(
+      this.http.post<MandatoSepa>(`${HERMANOS}/${encodeURIComponent(id)}/mandatos`, datos),
+    );
+  }
+
+  corregirMandato(id: string, mandato: string, datos: DatosMandato): Promise<MandatoSepa> {
+    return firstValueFrom(
+      this.http.put<MandatoSepa>(
+        `${HERMANOS}/${encodeURIComponent(id)}/mandatos/${encodeURIComponent(mandato)}`,
+        datos,
+      ),
+    );
+  }
+
+  cancelarMandato(
+    id: string,
+    mandato: string,
+    motivo: MotivoCancelacionMandato,
+    observacion: string | null,
+  ): Promise<MandatoSepa> {
+    return firstValueFrom(
+      this.http.post<MandatoSepa>(
+        `${HERMANOS}/${encodeURIComponent(id)}/mandatos/${encodeURIComponent(mandato)}/cancelacion`,
+        { motivo, observacion },
       ),
     );
   }

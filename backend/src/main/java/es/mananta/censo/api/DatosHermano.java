@@ -1,6 +1,7 @@
 package es.mananta.censo.api;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import es.mananta.comun.validacion.DniNie;
 import es.mananta.comun.validacion.Iban;
@@ -21,7 +22,10 @@ import jakarta.validation.constraints.Size;
  * @param fechaAlta   fecha de alta en la entidad; vacía en el alta para usar hoy
  * @param iban        en el alta, la cuenta (opcional). En la edición: vacío o ausente deja la que hay
  *                    (la API nunca la devuelve entera); con valor, la sustituye
- * @param quitarIban  en la edición, {@code true} borra la cuenta guardada
+ * @param quitarIban  en la edición, {@code true} borra la cuenta guardada (y cancela su mandato vigente)
+ * @param categoriaId categoría de cuota (S17); vacía en el alta para usar la de por defecto y en la
+ *                    edición para dejar la que tiene
+ * @param pagadorId   hermano que paga sus cuotas (S17); vacío, se las paga él
  */
 public record DatosHermano(
         @Positive @Max(9_999_999) Integer numero,
@@ -41,7 +45,9 @@ public record DatosHermano(
         @Size(max = 100) @Pattern(regexp = TEXTO) String provincia,
         @Size(max = 42) @Iban String iban,
         Boolean quitarIban,
-        @Size(max = 2000) @Pattern(regexp = TEXTO_LARGO) String observaciones) {
+        @Size(max = 2000) @Pattern(regexp = TEXTO_LARGO) String observaciones,
+        UUID categoriaId,
+        UUID pagadorId) {
 
     /** Texto de una línea, sin caracteres de control. */
     static final String TEXTO = "[^\\p{Cntrl}]*";

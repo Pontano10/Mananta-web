@@ -76,7 +76,17 @@ describe('CensoPagina', () => {
     backend = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    // El filtro por categoría (S17) se carga aparte: las pruebas que no lo miran lo dejan pendiente.
+    backend.match(CATEGORIAS).forEach((r) => r.flush(LISTA_CATEGORIAS));
+    backend.verify();
+  });
+
+  const CATEGORIAS = '/api/censo/categorias';
+  const LISTA_CATEGORIAS = [
+    { id: 'c1', nombre: 'Adulto', activa: true, porDefecto: true, hermanos: 2 },
+    { id: 'c2', nombre: 'Menor', activa: true, porDefecto: false, hermanos: 0 },
+  ];
 
   async function abrir(datos = pagina([ANA, LUIS])): Promise<ComponentFixture<CensoPagina>> {
     const fixture = TestBed.createComponent(CensoPagina);
@@ -160,5 +170,23 @@ describe('CensoPagina', () => {
 
   it('el nombre completo pone primero los apellidos', () => {
     expect(nombreCompleto(LUIS)).toBe('García, Luis');
+  });
+
+  it('filtra por categoría de cuota y enlaza a la lista de categorías', async () => {
+    const f = await abrir();
+    const enlace = Array.from(
+      f.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
+    ).find((a) => a.textContent?.includes('censo.categorias_enlace'));
+    expect(enlace?.getAttribute('href')).toBe('/gestion/censo/categorias');
+
+    const interna = f.componentInstance as unknown as {
+      busqueda: { patchValue: (v: object) => void };
+      buscar: () => void;
+    };
+    interna.busqueda.patchValue({ categoria: 'c2' });
+    interna.buscar();
+    const peticion = backend.expectOne((r) => r.url === HERMANOS);
+    expect(peticion.request.params.get('categoria')).toBe('c2');
+    peticion.flush(pagina([]));
   });
 });

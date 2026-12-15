@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 import es.mananta.acceso.api.AccesoHermano;
 import es.mananta.acceso.api.InvitacionResumen;
 import es.mananta.censo.api.DatosBaja;
+import es.mananta.censo.api.DatosCancelacionMandato;
+import es.mananta.censo.api.DatosMandato;
+import es.mananta.censo.api.MandatoVista;
 import es.mananta.censo.api.DatosHermano;
 import es.mananta.censo.api.DatosPeriodo;
 import es.mananta.censo.api.DatosReingreso;
@@ -45,22 +48,26 @@ class HermanosController {
 
     private final HermanoService hermanos;
     private final AltasBajasService altasBajas;
+    private final MandatosService mandatos;
 
-    HermanosController(HermanoService hermanos, AltasBajasService altasBajas) {
+    HermanosController(HermanoService hermanos, AltasBajasService altasBajas, MandatosService mandatos) {
         this.hermanos = hermanos;
         this.altasBajas = altasBajas;
+        this.mandatos = mandatos;
     }
 
     @GetMapping
     @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.VER)
     @Operation(summary = "Ver el censo",
             description = "De 50 en 50, filtrado por estado (todos si no se indica) y ordenado por número, apellidos "
-                    + "o antigüedad. «buscar» admite un DNI o NIE completo, un número o parte del nombre.")
+                    + "o antigüedad, y por categoría de cuota si se indica. «buscar» admite un DNI o NIE completo, un número o "
+                    + "parte del nombre.")
     public PaginaHermanos listar(@RequestParam(required = false) @Size(max = 100) String buscar,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "TODOS") FiltroEstado estado,
-            @RequestParam(defaultValue = "NUMERO") OrdenCenso orden) {
-        return hermanos.listar(buscar, pagina, estado, orden);
+            @RequestParam(defaultValue = "NUMERO") OrdenCenso orden,
+            @RequestParam(required = false) UUID categoria) {
+        return hermanos.listar(buscar, pagina, estado, orden, categoria);
     }
 
     @GetMapping("/siguiente-numero")
@@ -177,7 +184,52 @@ class HermanosController {
         return hermanos.fichaTrasCambio(id);
     }
 
+    // --- Mandatos SEPA (S17) -----------------------------------------------------------------------
+
+    @GetMapping("/{id}/mandatos")
+    @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.VER)
+    @Operation(summary = "Ver los mandatos SEPA", description = "El vigente y los anteriores, del más reciente al más antiguo.")
+    public List<MandatoVista> mandatos(@PathVariable UUID id) {
+        return mandatos.listar(id);
+    }
+
+    @GetMapping("/{id}/mandatos/referencia-sugerida")
+    @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Referencia de mandato propuesta", description = "Libre en la entidad, p. ej. H000123-01.")
+    public ReferenciaSugerida referenciaSugerida(@PathVariable UUID id) {
+        return new ReferenciaSugerida(mandatos.referenciaSugerida(id));
+    }
+
+    @PostMapping("/{id}/mandatos")
+    @ResponseStatus(HttpStatus.CREATED)
+    @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Registrar un mandato SEPA",
+            description = "Esquema CORE. Exige ficha de alta y con IBAN (422). 409 mandato_vigente_existe o referencia_duplicada.")
+    public MandatoVista crearMandato(@PathVariable UUID id, @Valid @RequestBody DatosMandato datos) {
+        return mandatos.crear(id, datos);
+    }
+
+    @PutMapping("/{id}/mandatos/{mandatoId}")
+    @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Corregir un mandato",
+            description = "Solo vigente y sin cobros (409 conflicto). 409 referencia_duplicada.")
+    public MandatoVista corregirMandato(@PathVariable UUID id, @PathVariable UUID mandatoId,
+            @Valid @RequestBody DatosMandato datos) {
+        return mandatos.corregir(id, mandatoId, datos);
+    }
+
+    @PostMapping("/{id}/mandatos/{mandatoId}/cancelacion")
+    @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Cancelar un mandato", description = "Con motivo. 409 conflicto si ya no está vigente.")
+    public MandatoVista cancelarMandato(@PathVariable UUID id, @PathVariable UUID mandatoId,
+            @Valid @RequestBody DatosCancelacionMandato datos) {
+        return mandatos.cancelar(id, mandatoId, datos);
+    }
+
     record SiguienteNumero(int numero) {
+    }
+
+    record ReferenciaSugerida(String referencia) {
     }
 
     record Perfiles(@Size(max = 20) List<@NotBlank @Pattern(regexp = "^[A-Z][A-Z0-9_]{0,39}$") String> perfiles) {

@@ -24,6 +24,7 @@ import es.mananta.censo.api.DatosPeriodo;
 import es.mananta.censo.api.DatosReingreso;
 import es.mananta.censo.api.EstadoHermano;
 import es.mananta.censo.api.MotivoBaja;
+import es.mananta.censo.api.MotivoCancelacionMandato;
 import es.mananta.censo.api.PeriodoHermano;
 import es.mananta.censo.api.Renumeracion;
 import es.mananta.comun.auditoria.Auditor;
@@ -52,9 +53,11 @@ public class AltasBajasService {
     private final UsuariosEntidadService accesos;
     private final Auditor auditor;
     private final EntityManager em;
+    private final MandatosService mandatos;
 
     AltasBajasService(HermanoRepository hermanos, HermanoPeriodoRepository periodos, EntidadService entidades,
-            UsuariosEntidadService accesos, Auditor auditor, EntityManager em) {
+            UsuariosEntidadService accesos, Auditor auditor, EntityManager em, MandatosService mandatos) {
+        this.mandatos = mandatos;
         this.hermanos = hermanos;
         this.periodos = periodos;
         this.entidades = entidades;
@@ -91,7 +94,8 @@ public class AltasBajasService {
 
     /**
      * Da de baja: cierra el periodo abierto, retira el acceso vinculado y anula sus invitaciones
-     * pendientes. {@code 409 ya_de_baja} si ya lo está.
+     * pendientes, cancela su mandato vigente y, si era pagador de otros, esos vuelven a pagarse sus cuotas
+     * (D-S17-2). {@code 409 ya_de_baja} si ya lo está.
      */
     @Transactional
     public void darDeBaja(UUID hermanoId, DatosBaja datos) {
@@ -109,8 +113,24 @@ public class AltasBajasService {
         periodos.saveAndFlush(abierto);
         recalcular(hermano, entidades.reglaAntiguedad());
         boolean accesoRetirado = accesos.retirarPorBaja(hermanoId);
-        auditor.registrar("hermano.baja", RECURSO, hermanoId,
-                Map.of("fecha", fecha.toString(), "motivo", datos.motivo(), "accesoRetirado", accesoRetirado));
+        int liberados = liberarDependientes(hermanoId);
+        mandatos.cancelarSiVigente(hermanoId, MotivoCancelacionMandato.BAJA_HERMANO);
+        auditor.registrar("hermano.baja", RECURSO, hermanoId, Map.of("fecha", fecha.toString(),
+                "motivo", datos.motivo(), "accesoRetirado", accesoRetirado, "dependientesLiberados", liberados));
+    }
+
+    /** Quita el pagador a quienes lo tenían a él; devuelve cuántos. Cada uno queda en la auditoría. */
+    private int liberarDependientes(UUID pagadorId) {
+        List<Hermano> dependientes = hermanos.findByPagadorIdOrderByNumero(pagadorId);
+        UUID quien = quien();
+        for (Hermano d : dependientes) {
+            d.setPagadorId(null);
+            d.tocar(quien);
+            hermanos.saveAndFlush(d);
+            auditor.registrar("hermano.pagador", RECURSO, d.getId(),
+                    Map.of("antes", pagadorId.toString(), "despues", "", "causa", "baja_pagador"));
+        }
+        return dependientes.size();
     }
 
     /**

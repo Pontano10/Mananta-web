@@ -102,3 +102,33 @@ section {
 .ok {
   font-weight: 600;
 }
+
+.buscar-pagador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+
+  mat-form-field {
+    flex: 1 1 260px;
+  }
+}
+
+.candidatos,
+.dependientes {
+  margin: 8px 0;
+  padding-inline-start: 1.25em;
+
+  li {
+    padding-block: 4px;
+  }
+}
+
+.avisos {
+  margin: 12px 0 0;
+  padding: 12px 12px 12px 2em;
+  border-inline-start: 4px solid var(--mat-sys-tertiary);
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+  border-radius: 4px;
+}

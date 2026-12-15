@@ -53,6 +53,11 @@ const ACTIVA: FichaHermano = {
     },
     { id: 'p2', fechaAlta: '2020-01-01', fechaBaja: null, motivoBaja: null, observacionBaja: null },
   ],
+  categoria: null,
+  pagador: null,
+  dependientes: [],
+  mandato: null,
+  avisosCobro: [],
 };
 
 const DE_BAJA: FichaHermano = {
@@ -119,6 +124,40 @@ describe('HistorialHermano', () => {
     expect(periodos).toHaveLength(2);
     expect(periodos[0].textContent).toContain('censo.historial.sigue');
     expect(periodos[1].textContent).toContain('censo.historial.baja_el');
+  });
+
+  it('al dar de baja a un pagador avisa de quiénes dependen de él y de su mandato', () => {
+    const f = abrir({
+      ...ACTIVA,
+      dependientes: [
+        {
+          id: 'h-hijo',
+          numero: 9,
+          nombre: 'Hijo',
+          apellido1: 'Pérez',
+          apellido2: null,
+          estado: 'ACTIVO',
+        },
+      ],
+      mandato: {
+        id: 'm1',
+        referencia: 'H000007-01',
+        fechaFirma: '2024-01-01',
+        tipo: 'CORE',
+        estado: 'VIGENTE',
+        fechaUltimoCobro: null,
+        fechaCancelacion: null,
+        motivoCancelacion: null,
+        observacion: null,
+        editable: true,
+      },
+    });
+    interna(f).empezar({ tipo: 'baja' });
+    f.detectChanges();
+    const texto: string = f.nativeElement.textContent;
+    expect(texto).toContain('censo.historial.aviso_baja_pagador');
+    expect(texto).toContain('Pérez, Hijo');
+    expect(texto).toContain('censo.historial.aviso_baja_mandato');
   });
 
   it('dar de baja propone hoy, exige el motivo y envía la baja', async () => {

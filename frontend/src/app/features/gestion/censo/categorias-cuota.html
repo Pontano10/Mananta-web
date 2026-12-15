@@ -1,0 +1,6 @@
+<p>
+  <a routerLink="/gestion/censo">{{ 'censo.volver' | translate }}</a>
+</p>
+<h1>{{ 'catalogos.categorias.titulo' | translate }}</h1>
+<p class="secundario">{{ 'catalogos.categorias.ayuda' | translate }}</p>
+<mn-lista-catalogo catalogo="categorias" [puedeEditar]="puedeEditar()" />

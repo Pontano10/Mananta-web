@@ -22,6 +22,7 @@ import {
   MotivoBaja,
   PeriodoHermano,
   fechaCorta,
+  nombreCompleto,
 } from './censo.service';
 
 /** Qué está haciendo la persona en la sección. */
@@ -67,6 +68,7 @@ export class HistorialHermano {
 
   protected readonly motivos = MOTIVOS_BAJA;
   protected readonly fechaCorta = fechaCorta;
+  protected readonly nombreCompleto = nombreCompleto;
 
   protected readonly modo = signal<Modo | null>(null);
   protected readonly ocupado = signal(false);

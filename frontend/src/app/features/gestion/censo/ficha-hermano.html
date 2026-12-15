@@ -167,6 +167,119 @@
       }
     </section>
 
+    <section aria-labelledby="titulo-cuota">
+      <h2 id="titulo-cuota">{{ 'censo.cuota.titulo' | translate }}</h2>
+      <div class="campos">
+        <mat-form-field>
+          <mat-label>{{ 'censo.campo.categoria' | translate }}</mat-label>
+          <mat-select formControlName="categoriaId">
+            @for (c of categoriasElegibles(); track c.id) {
+              <mat-option [value]="c.id">{{ c.nombre }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ 'censo.ayuda_campo.categoria' | translate }}</mat-hint>
+          @if (errorServidor('categoriaId'); as e) {
+            <mat-error>{{ e }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <h3>{{ 'censo.cuota.pagador' | translate }}</h3>
+      @if (pagadorElegido(); as p) {
+        <p>
+          {{ 'censo.cuota.paga' | translate: { numero: p.numero, nombre: nombreCompleto(p) } }}
+          @if (puedeEditar()) {
+            <button
+              mat-button
+              type="button"
+              [attr.aria-label]="
+                'censo.cuota.quitar_pagador_de' | translate: { nombre: nombreCompleto(p) }
+              "
+              (click)="quitarPagador()"
+            >
+              {{ 'censo.cuota.quitar_pagador' | translate }}
+            </button>
+          }
+        </p>
+      } @else {
+        <p class="secundario">{{ 'censo.cuota.sin_pagador' | translate }}</p>
+      }
+      @if (errorServidor('pagadorId'); as e) {
+        <p class="error" role="alert">{{ e }}</p>
+      }
+      @if (puedeEditar()) {
+        <div class="buscar-pagador">
+          <mat-form-field>
+            <mat-label>{{ 'censo.cuota.buscar_pagador' | translate }}</mat-label>
+            <input
+              matInput
+              type="search"
+              [formControl]="textoPagador"
+              autocomplete="off"
+              maxlength="100"
+              (keydown.enter)="$event.preventDefault(); buscarPagador()"
+            />
+            <mat-hint>{{ 'censo.cuota.ayuda_pagador' | translate }}</mat-hint>
+          </mat-form-field>
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="buscandoPagador()"
+            (click)="buscarPagador()"
+          >
+            {{ 'censo.cuota.buscar' | translate }}
+          </button>
+        </div>
+        @if (candidatosPagador(); as lista) {
+          @if (lista.length) {
+            <ul class="candidatos" [attr.aria-label]="'censo.cuota.resultados' | translate">
+              @for (h of lista; track h.id) {
+                <li>
+                  <span
+                    >{{ 'censo.numero_corto' | translate: { numero: h.numero } }}
+                    {{ nombreCompleto(h) }}</span
+                  >
+                  <button
+                    mat-button
+                    type="button"
+                    [attr.aria-label]="
+                      'censo.cuota.elegir_de' | translate: { nombre: nombreCompleto(h) }
+                    "
+                    (click)="elegirPagador(h)"
+                  >
+                    {{ 'censo.cuota.elegir' | translate }}
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="secundario" role="status">{{ 'censo.cuota.sin_resultados' | translate }}</p>
+          }
+        }
+      }
+
+      @if (ficha()?.dependientes?.length) {
+        <h3>{{ 'censo.cuota.dependientes' | translate }}</h3>
+        <ul class="dependientes">
+          @for (d of ficha()!.dependientes; track d.id) {
+            <li>
+              <a [routerLink]="['/gestion/censo', d.id]">
+                {{ 'censo.numero_corto' | translate: { numero: d.numero } }} {{ nombreCompleto(d) }}
+              </a>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (ficha()?.avisosCobro?.length) {
+        <ul class="avisos" [attr.aria-label]="'censo.cuota.avisos' | translate">
+          @for (a of ficha()!.avisosCobro; track a) {
+            <li>{{ 'censo.aviso_cobro.' + a | translate }}</li>
+          }
+        </ul>
+      }
+    </section>
+
     <section aria-labelledby="titulo-observaciones">
       <h2 id="titulo-observaciones">{{ 'censo.ficha.seccion.observaciones' | translate }}</h2>
       <mat-form-field class="completo">
@@ -200,6 +313,8 @@
       [puedeEditar]="puedeEditar()"
       (cambiada)="alCambiarHistorial($event)"
     />
+
+    <mn-mandato-hermano [ficha]="f" [puedeEditar]="puedeEditar()" (cambiado)="alCambiarMandato()" />
 
     <section class="acceso" aria-labelledby="titulo-acceso">
       <h2 id="titulo-acceso">{{ 'censo.acceso_ficha.titulo' | translate }}</h2>
