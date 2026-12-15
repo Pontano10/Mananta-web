@@ -1,6 +1,6 @@
 # S14 · Aplicación de permisos
 
-**Épica:** E2 · **Depende de:** S12, S13 · **Estado:** pendiente
+**Épica:** E2 · **Depende de:** S12, S13 · **Estado:** hecho
 
 ## Objetivo
 Que ningún endpoint pueda llegar a producción sin declarar quién puede usarlo, y que la matriz de

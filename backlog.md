@@ -139,7 +139,7 @@ perfiles, retirar acceso, bloquear en la entidad y listado de usuarios con su es
 **Hecho cuando:** retirar el acceso cierra la sesión de esa persona en esa entidad en el siguiente
 request; un Administrador no puede quitarse a sí mismo el último perfil de Administrador.
 
-### S14 · Aplicación de permisos — `pendiente` — ficha ✔
+### S14 · Aplicación de permisos — `hecho` — ficha ✔
 Depende de: S12
 `@RequierePermiso` y `@SoloSuperAdmin` en todos los endpoints, prueba de arquitectura que falla si
 falta, `GET /api/yo` con permisos efectivos, guardas de ruta y directivas de visibilidad en Angular.

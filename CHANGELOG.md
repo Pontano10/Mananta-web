@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- S14: aplicación de permisos. Anotaciones `@SoloSesion` y `@SinSesion` (con motivo) además de
+  `@RequierePermiso` y `@SoloSuperAdmin`; la prueba de arquitectura rompe la build si un endpoint no
+  declara exactamente una, y el interceptor responde `403 sin_permiso` (auditado) a cualquier ruta sin
+  declaración. El logotipo de la entidad no declaraba permiso: ahora `@SoloSesion`. Prueba automática
+  perfil × endpoint sobre todas las rutas. En el frontend, prueba de que toda pantalla tiene guarda y
+  de que el menú coincide con ella; un `403` recarga los permisos antes de ir a «sin permiso». Sin
+  migración.
 - S13: usuarios de la entidad. Migración `V12` (estado `BLOQUEADA` en `membresia`, motivo y quién la
   cambió; el índice único cubre también las bloqueadas para que una invitación no salte el bloqueo).
   API `/api/entidad/usuarios` (listado con búsqueda y páginas de 50, cambiar perfiles, bloquear,

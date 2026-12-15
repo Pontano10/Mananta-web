@@ -198,6 +198,26 @@ membresia_perfil (membresia_id, perfil_id)
 - **Hermano:** acceso al portal; solo ve lo suyo y lo publicado para él.
 - Backend: `@RequierePermiso(modulo = TESORERIA, nivel = EDITAR)` en cada endpoint; `@SoloSuperAdmin`
   para la plataforma. Frontend: menú y botones según los permisos que devuelve `GET /api/yo`.
+- **Declaración obligatoria (S14):** todo endpoint lleva exactamente una de cuatro anotaciones, en el
+  método o en su clase (la del método manda):
+
+  | Anotación | Quién entra | Ejemplos |
+  |---|---|---|
+  | `@RequierePermiso(modulo, nivel)` | quien tenga ese nivel en la entidad activa | casi todo |
+  | `@SoloSuperAdmin` | el SuperAdmin de Mananta | `/api/plataforma/**` |
+  | `@SoloSesion(motivo)` | cualquiera que haya entrado | `/api/yo`, logotipo de la entidad |
+  | `@SinSesion(motivo)` | sin sesión; lo protege otra cosa (firma) | webhook y *logout* de auth-server |
+
+  Tres barreras: `ArquitecturaTest.ENDPOINTS_DECLARAN_PERMISO` rompe la build si falta o sobra una
+  declaración; `InterceptorPermisos` cierra por defecto (ruta `/api/**` sin declaración → `403
+  sin_permiso`, auditado), y `PermisosPorEndpointIT` recorre todas las rutas registradas y comprueba
+  nivel exacto, otro módulo, sin entidad activa (`409`), SuperAdmin, sesión y los perfiles base. Las
+  rutas de `@SinSesion` tienen que coincidir con `LoginConfig.RUTAS_SIN_SESION` (`permitAll`).
+  **Endpoint nuevo:** basta con anotarlo; la prueba automática lo cubre sin tocarla.
+- **Frontend (S14):** `permisoGuard`, `moduloGuard` y `superAdminGuard` registran lo que exigen
+  (`requisitoDeGuarda`); `rutas-protegidas.spec.ts` falla si una pantalla de gestión no tiene guarda o
+  si el menú pide algo distinto que la ruta. Un `403 sin_permiso` recarga `/api/yo` antes de ir a
+  «sin permiso», para que el menú y los botones reflejen la matriz nueva.
 - **Desde S10:** `comun.seguridad.RequierePermiso` lo aplica `InterceptorPermisos` (sin entidad activa
   → `409 sin_entidad_activa`; sin permiso → `403 sin_permiso`, auditado). `FiltroContextoEntidad`
   calcula los permisos efectivos en cada petición con `MembresiaService.permisosEfectivos`: los fijos

@@ -107,7 +107,7 @@ describe('Interceptores HTTP', () => {
     expect(navegar).not.toHaveBeenCalled();
   });
 
-  it('un 403 lleva a «sin permiso»', async () => {
+  it('un 403 recarga los permisos y lleva a «sin permiso»', async () => {
     const router = TestBed.inject(Router);
     const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     const respuesta = firstValueFrom(http.delete('/api/recurso/1'));
@@ -115,7 +115,10 @@ describe('Interceptores HTTP', () => {
       .expectOne('/api/recurso/1')
       .flush({ error: 'sin_permiso', status: 403 }, { status: 403, statusText: 'Forbidden' });
     await expect(respuesta).rejects.toMatchObject({ estado: 403, clave: 'errores.sin_permiso' });
-    expect(navegar).toHaveBeenCalledWith('/sin-permiso');
+    // La matriz pudo cambiar mientras tanto: se vuelve a pedir /api/yo antes de navegar (S14).
+    expect(navegar).not.toHaveBeenCalled();
+    backend.expectOne('/api/yo').flush({ permisos: [] });
+    await vi.waitFor(() => expect(navegar).toHaveBeenCalledWith('/sin-permiso'));
     expect(navegador.irALogin).not.toHaveBeenCalled();
   });
 
