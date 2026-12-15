@@ -1,5 +1,6 @@
 package es.mananta.censo;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -52,4 +53,16 @@ interface HermanoRepository extends JpaRepository<Hermano, UUID>, JpaSpecificati
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select h from Hermano h where h.id in :ids order by h.id")
     List<Hermano> bloquear(@Param("ids") List<UUID> ids);
+
+    /** Fichas de la entidad activa con los ids indicados y el estado pedido (S21). */
+    List<Hermano> findByIdInAndEstado(Collection<UUID> ids, EstadoHermano estado);
+
+    /** Fichas de la entidad activa con los ids indicados, en cualquier estado (S21). */
+    List<Hermano> findByIdIn(Collection<UUID> ids);
+
+    /** Fichas activas con correo (S21: aviso de un anuncio a todos). */
+    @Query("select h from Hermano h where h.estado = :estado and h.email is not null")
+    List<Hermano> conCorreo(@Param("estado") EstadoHermano estado);
+
+    long countByEstado(EstadoHermano estado);
 }

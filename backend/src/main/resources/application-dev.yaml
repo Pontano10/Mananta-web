@@ -10,6 +10,8 @@ spring:
     password: ${MANANTA_DB_PASSWORD:mananta-dev-only}
 
 mananta:
+  # Enlaces de los correos al frontend de desarrollo (S21).
+  url-publica: ${MANANTA_URL_PUBLICA:http://localhost:4200}
   sesion:
     # http://localhost: sin HTTPS no hay cookie Secure. Nunca así fuera del equipo local.
     cookie-segura: false

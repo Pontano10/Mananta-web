@@ -82,6 +82,16 @@ public class ServicioCorreo {
     }
 
     /** Una sola dirección, sin nombre visible ni grupos, con sintaxis estricta. */
+    /** Si {@link #encolar} aceptaría la dirección (para saltar las no válidas en un envío masivo). */
+    public static boolean direccionValida(String valor) {
+        try {
+            direccion(valor);
+            return true;
+        } catch (ExcepcionNegocio e) {
+            return false;
+        }
+    }
+
     private static String direccion(String valor) {
         String direccion = valor == null ? "" : valor.strip();
         try {

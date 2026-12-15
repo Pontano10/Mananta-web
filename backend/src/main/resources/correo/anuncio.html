@@ -1,0 +1,6 @@
+<p style="margin:0 0 12px 0;" th:if="${nombrePersona != ''}" th:text="#{anuncio.saludo(${nombrePersona})}">Saludo</p>
+<p style="margin:0 0 12px 0;" th:if="${nombrePersona == ''}" th:text="#{anuncio.saludo_sin_nombre}">Saludo</p>
+<h1 style="margin:0 0 12px 0;font-size:22px;" th:text="${titulo}">Título</h1>
+<p style="margin:0 0 16px 0;white-space:pre-line;" th:text="${texto}">Texto</p>
+<p style="margin:0;" th:if="${enlace != ''}"><a th:href="${enlace}" style="color:#6b1d2e;font-weight:bold;" th:text="#{anuncio.ver}">Ver el anuncio completo</a></p>
+<p style="margin:0;" th:if="${enlace == ''}" th:text="#{anuncio.en_portal}">En tu portal</p>
