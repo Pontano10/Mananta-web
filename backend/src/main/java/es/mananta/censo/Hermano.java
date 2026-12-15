@@ -93,6 +93,14 @@ class Hermano extends EntidadScoped {
 
     private String observaciones;
 
+    /** Categoría de cuota (S17). */
+    @Column(name = "categoria_cuota_id", nullable = false)
+    private UUID categoriaCuotaId;
+
+    /** Hermano que paga sus cuotas (S17), o {@code null} si se las paga él. */
+    @Column(name = "pagador_id")
+    private UUID pagadorId;
+
     @Column(nullable = false, updatable = false)
     private Instant creado;
 
@@ -293,5 +301,21 @@ class Hermano extends EntidadScoped {
 
     Instant getActualizado() {
         return actualizado;
+    }
+
+    UUID getCategoriaCuotaId() {
+        return categoriaCuotaId;
+    }
+
+    void setCategoriaCuotaId(UUID categoriaCuotaId) {
+        this.categoriaCuotaId = categoriaCuotaId;
+    }
+
+    UUID getPagadorId() {
+        return pagadorId;
+    }
+
+    void setPagadorId(UUID pagadorId) {
+        this.pagadorId = pagadorId;
     }
 }

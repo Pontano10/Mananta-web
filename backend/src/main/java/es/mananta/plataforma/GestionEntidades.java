@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import es.mananta.acceso.PerfilService;
 import es.mananta.calendario.TiposActoService;
+import es.mananta.censo.CategoriasCuotaService;
 import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
@@ -58,11 +59,13 @@ class GestionEntidades {
     private final EntidadService entidades;
     private final PerfilService perfiles;
     private final TiposActoService actos;
+    private final CategoriasCuotaService categoriasCuota;
     private final ServicioFicheros ficheros;
     private final Auditor auditor;
 
     GestionEntidades(EntidadService entidades, PerfilService perfiles, TiposActoService actos,
-            ServicioFicheros ficheros, Auditor auditor) {
+            CategoriasCuotaService categoriasCuota, ServicioFicheros ficheros, Auditor auditor) {
+        this.categoriasCuota = categoriasCuota;
         this.entidades = entidades;
         this.perfiles = perfiles;
         this.actos = actos;
@@ -90,6 +93,7 @@ class GestionEntidades {
         return ContextoEntidad.ejecutarPara(detalle.id(), () -> {
             var creados = perfiles.crearPerfilesIniciales(alta.tipo());
             var actosCreados = actos.crearIniciales(alta.tipo());
+            categoriasCuota.crearIniciales();
             auditor.registrar("entidad.crear", RECURSO, detalle.id(), Map.of("tipo", alta.tipo(),
                     "estado", detalle.estado(), "perfiles", creados.size(), "actos", actosCreados.size()));
             return new FichaEntidad(detalle, creados);
