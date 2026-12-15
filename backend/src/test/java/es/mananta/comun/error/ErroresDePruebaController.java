@@ -16,9 +16,11 @@ import es.mananta.comun.multientidad.AccesoCruzadoException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
+import es.mananta.comun.seguridad.SoloSesion;
 
 /** Controlador solo de pruebas que provoca cada tipo de error. No existe en el código de producción. */
 @RestController
+@SoloSesion(motivo = "Solo en pruebas: formato de los errores")
 @Validated
 @RequestMapping("/api/prueba/errores")
 class ErroresDePruebaController {

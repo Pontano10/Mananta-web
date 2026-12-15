@@ -32,9 +32,11 @@ import es.mananta.entidad.api.TipoEntidad;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import es.mananta.comun.seguridad.SoloSesion;
 
 /** Quién soy y con qué entidad trabajo: los datos que la SPA necesita para pintar la sesión. Nunca tokens. */
 @RestController
+@SoloSesion(motivo = "Datos de la propia sesión: quién soy, mis entidades y mis permisos")
 @RequestMapping(YoController.RUTA)
 class YoController {
 

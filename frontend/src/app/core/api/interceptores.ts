@@ -38,7 +38,7 @@ const PROHIBIDO_EN_SITIO = new Set(['solo_administrador']);
 
 /**
  * Errores comunes: 401 lleva al login; una entidad suspendida o sin elegir, a elegir entidad (tras
- * recargar la sesión); otro 403, a «sin permiso». Todos los errores siguen su camino como
+ * recargar la sesión); otro 403, a «sin permiso» tras recargar los permisos. Todos los errores siguen su camino como
  * {@link ErrorApi}, con una clave de traducción para mostrarlos.
  */
 export const erroresInterceptor: HttpInterceptorFn = (peticion, siguiente) => {
@@ -58,7 +58,9 @@ export const erroresInterceptor: HttpInterceptorFn = (peticion, siguiente) => {
         !esCambioDeEntidad(peticion.url) &&
         !PROHIBIDO_EN_SITIO.has(errorApi.codigo)
       ) {
-        void router.navigateByUrl('/sin-permiso');
+        // La matriz o los perfiles pueden haber cambiado mientras la persona trabajaba (S14): se
+        // recargan los permisos para que el menú y los botones se ajusten.
+        void sesion.recargar().then(() => router.navigateByUrl('/sin-permiso'));
       }
       return throwError(() => errorApi);
     }),

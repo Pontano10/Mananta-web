@@ -19,9 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
+import es.mananta.comun.seguridad.SoloSesion;
 
 /** CRUD de ejemplo, solo en pruebas: así debe ser un endpoint de negocio respecto a la entidad. */
 @RestController
+@SoloSesion(motivo = "Solo en pruebas: ejemplo de filtro por entidad sin matriz")
 @RequestMapping("/api/pruebas/notas")
 class NotaController {
 

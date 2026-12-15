@@ -18,6 +18,7 @@ import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.auditoria.ResultadoAuditoria;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
+import es.mananta.comun.seguridad.SinSesion;
 
 /**
  * Receptor de Back-Channel Logout de auth-server. Público (lo llama el servidor, no el navegador) y
@@ -25,6 +26,7 @@ import es.mananta.comun.error.ExcepcionNegocio;
  * (aunque la sesión ya estuviera cerrada) y 400 en cualquier otro caso, sin dar detalles.
  */
 @RestController
+@SinSesion(motivo = "Lo llama auth-server; lo protege el logout_token firmado y de un solo uso")
 class BackchannelLogoutController {
 
     private static final Logger LOG = LoggerFactory.getLogger(BackchannelLogoutController.class);

@@ -1,6 +1,7 @@
 package es.mananta;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
@@ -9,16 +10,23 @@ import java.util.Set;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.properties.CanBeAnnotated;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.CompositeArchRule;
 
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.comun.multientidad.EntidadScoped;
+import es.mananta.comun.seguridad.InterceptorPermisos;
 import es.mananta.comun.seguridad.SoloSuperAdmin;
 import jakarta.persistence.Entity;
 
@@ -109,4 +117,37 @@ class ArquitecturaTest {
             .and().areAnnotatedWith(RestController.class)
             .should().beAnnotatedWith(SoloSuperAdmin.class)
             .because("solo el SuperAdmin gestiona entidades (S08)");
+
+    /**
+     * Todo endpoint declara quién puede usarlo con exactamente una de {@code @RequierePermiso},
+     * {@code @SoloSuperAdmin}, {@code @SoloSesion} o {@code @SinSesion}, en el método o en su clase
+     * (S14). En el método manda sobre la clase.
+     */
+    @ArchTest
+    static final ArchRule ENDPOINTS_DECLARAN_PERMISO = methods()
+            .that().areDeclaredInClassesThat().areAnnotatedWith(RestController.class)
+            .and().areMetaAnnotatedWith(RequestMapping.class)
+            .should(declararUnaSolaVez())
+            .because("un endpoint sin declaración de permiso no puede llegar a producción (S14)");
+
+    private static ArchCondition<JavaMethod> declararUnaSolaVez() {
+        return new ArchCondition<>("declarar exactamente un permiso (@RequierePermiso, @SoloSuperAdmin, "
+                + "@SoloSesion o @SinSesion)") {
+            @Override
+            public void check(JavaMethod metodo, ConditionEvents eventos) {
+                long enMetodo = declaraciones(metodo);
+                long total = enMetodo > 0 ? enMetodo : declaraciones(metodo.getOwner());
+                boolean bien = total == 1;
+                String mensaje = metodo.getFullName() + (total == 0 ? " no declara permiso"
+                        : " declara " + total + " permisos contradictorios");
+                eventos.add(new SimpleConditionEvent(metodo, bien, mensaje));
+            }
+        };
+    }
+
+    private static long declaraciones(CanBeAnnotated elemento) {
+        return InterceptorPermisos.DECLARACIONES.stream()
+                .filter(tipo -> elemento.isAnnotatedWith(tipo) || elemento.isMetaAnnotatedWith(tipo))
+                .count();
+    }
 }

@@ -17,6 +17,7 @@ import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.entidad.EntidadService;
 import es.mananta.entidad.api.EntidadResumen;
+import es.mananta.comun.seguridad.SoloSesion;
 
 /**
  * Solo en el perfil {@code dev}: envía a la persona que ha entrado un correo de prueba con la marca de
@@ -24,6 +25,7 @@ import es.mananta.entidad.api.EntidadResumen;
  * escribirse a sí misma; en producción el endpoint no existe.
  */
 @RestController
+@SoloSesion(motivo = "Solo en dev; la persona solo se escribe a sí misma")
 @Profile("dev")
 class CorreoPruebaDevController {
 
