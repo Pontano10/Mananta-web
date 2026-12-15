@@ -1,0 +1,3 @@
+[(#{solicitud.aplicada.titulo})]
+
+[(#{solicitud.aplicada.texto(${nombrePersona})})]

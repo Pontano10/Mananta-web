@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.comun.seguridad.Modulo;
 import es.mananta.comun.seguridad.NivelPermiso;
 import es.mananta.entidad.EntidadService;
@@ -48,6 +49,21 @@ public class MembresiaService {
             return Optional.empty();
         }
         return entidades.buscar(entidadId);
+    }
+
+    /**
+     * Ficha de hermano de la persona de la sesión en la entidad activa (S20): la de su membresía activa.
+     * Vacío si no hay entidad activa, si no pertenece o si su acceso no está vinculado a una ficha. Nunca
+     * depende de un dato que mande el navegador.
+     */
+    @Transactional(readOnly = true)
+    public Optional<UUID> hermanoDeLaSesion() {
+        Optional<UUID> usuario = ContextoEntidad.usuario();
+        Optional<UUID> entidad = ContextoEntidad.entidadActiva();
+        if (usuario.isEmpty() || entidad.isEmpty()) {
+            return Optional.empty();
+        }
+        return membresias.hermanoVinculado(usuario.get(), entidad.get());
     }
 
     /**

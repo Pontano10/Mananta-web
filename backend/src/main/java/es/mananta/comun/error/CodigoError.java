@@ -70,6 +70,12 @@ public enum CodigoError {
             "El fichero tiene errores: no se ha importado nada. Corrígelos y vuelve a intentarlo."),
     LISTADO_VACIO("listado_vacio", HttpStatus.UNPROCESSABLE_CONTENT,
             "Ningún hermano cumple los filtros: no hay nada que sacar. Cambia los filtros e inténtalo de nuevo."),
+    SIN_FICHA("sin_ficha", HttpStatus.NOT_FOUND,
+            "Tu acceso no está unido a tu ficha de hermano. Pide a Secretaría que lo vincule."),
+    SOLICITUD_PENDIENTE("solicitud_pendiente", HttpStatus.CONFLICT,
+            "Ya tienes una solicitud de cambio pendiente. Espera a que Secretaría la resuelva o anúlala."),
+    SOLICITUD_RESUELTA("solicitud_resuelta", HttpStatus.CONFLICT,
+            "Esta solicitud ya está resuelta o anulada."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

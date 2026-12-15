@@ -1,0 +1,5 @@
+[(#{solicitud.rechazada.titulo})]
+
+[(#{solicitud.rechazada.texto(${nombrePersona})})]
+
+[(#{solicitud.rechazada.motivo})] [(${motivo})]
