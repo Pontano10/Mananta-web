@@ -50,7 +50,7 @@ ADR-0004 · ESPECIFICACION §3 · fichas S10 y S11 · `MembresiaService.permisos
   creado, actualizado)`, `UNIQUE (perfil_id, modulo)`, FK a perfil con borrado en cascada, CHECK de
   módulo y nivel, índice por `entidad_id`; datos iniciales para los perfiles base existentes.
 - `PermisoPerfil extends EntidadScoped`; `MatrizPermisosService` en `acceso`.
-- Errores: `404 no_encontrado`, `409 en_uso`, `409 nombre_repetido`, `422 campo_invalido`
+- Errores: `404 no_encontrado`, `409 en_uso`, `409 nombre_repetido`, `422 validacion`
   (módulo o nivel desconocido, permiso fijo).
 
 ## Pruebas obligatorias

@@ -1,13 +1,19 @@
 package es.mananta.acceso;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.mananta.comun.seguridad.Modulo;
+import es.mananta.comun.seguridad.NivelPermiso;
 import es.mananta.entidad.EntidadService;
 import es.mananta.entidad.api.EntidadResumen;
 import es.mananta.entidad.api.EstadoEntidad;
@@ -45,11 +51,21 @@ public class MembresiaService {
     }
 
     /**
-     * Permisos efectivos ({@code MODULO:NIVEL}) de la persona en la entidad (ADR-0004). Hasta la matriz
-     * de S12 solo cuentan los permisos fijos del Administrador.
+     * Permisos efectivos ({@code MODULO:NIVEL}) de la persona en la entidad (ADR-0004): los fijos de sus
+     * perfiles más, en cada módulo, el nivel más alto que le dé la matriz entre todos ellos. Se calcula en
+     * cada petición, así que un cambio de la matriz o de los perfiles se aplica en la siguiente.
      */
     @Transactional(readOnly = true)
     public Set<String> permisosEfectivos(UUID usuarioId, UUID entidadId) {
-        return CatalogoPerfiles.permisosFijos(membresias.codigosDePerfiles(usuarioId, entidadId));
+        Map<Modulo, NivelPermiso> maximo = new EnumMap<>(Modulo.class);
+        Stream.concat(
+                CatalogoPerfiles.permisosFijos(membresias.codigosDePerfiles(usuarioId, entidadId)).stream(),
+                membresias.permisosDeMatriz(usuarioId, entidadId).stream())
+                .forEach(permiso -> {
+                    String[] partes = permiso.split(":");
+                    maximo.merge(Modulo.valueOf(partes[0]), NivelPermiso.valueOf(partes[1]),
+                            (a, b) -> a.compareTo(b) >= 0 ? a : b);
+                });
+        return maximo.entrySet().stream().map(e -> e.getValue().de(e.getKey())).collect(Collectors.toUnmodifiableSet());
     }
 }

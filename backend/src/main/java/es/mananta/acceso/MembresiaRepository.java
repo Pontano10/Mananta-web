@@ -25,4 +25,16 @@ interface MembresiaRepository extends JpaRepository<Membresia, UUID> {
             WHERE m.usuario_id = :usuarioId AND m.entidad_id = :entidadId AND m.estado = 'ACTIVA'
             """)
     List<String> codigosDePerfiles(@Param("usuarioId") UUID usuarioId, @Param("entidadId") UUID entidadId);
+
+    /**
+     * Permisos ({@code MODULO:NIVEL}) que la matriz da a los perfiles de la membresía activa de la persona
+     * en la entidad. SQL nativo: filtra por la entidad de forma explícita.
+     */
+    @Query(nativeQuery = true, value = """
+            SELECT pp.modulo || ':' || pp.nivel FROM membresia m
+            JOIN membresia_perfil mp ON mp.membresia_id = m.id AND mp.entidad_id = m.entidad_id
+            JOIN permiso_perfil pp ON pp.perfil_id = mp.perfil_id AND pp.entidad_id = m.entidad_id
+            WHERE m.usuario_id = :usuarioId AND m.entidad_id = :entidadId AND m.estado = 'ACTIVA'
+            """)
+    List<String> permisosDeMatriz(@Param("usuarioId") UUID usuarioId, @Param("entidadId") UUID entidadId);
 }

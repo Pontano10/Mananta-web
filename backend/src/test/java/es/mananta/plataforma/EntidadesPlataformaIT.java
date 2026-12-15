@@ -115,6 +115,14 @@ class EntidadesPlataformaIT extends PruebaIntegracion {
                 Integer.class, id)).isEqualTo(5);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM perfil WHERE entidad_id = ? AND tipo = 'CARGO'",
                 Integer.class, id)).isPositive();
+        // Matriz inicial (S12): solo los perfiles base tienen permisos; el Administrador, en los 11 módulos.
+        assertThat(jdbc.queryForList("""
+                SELECT p.codigo || ':' || pp.modulo || ':' || pp.nivel FROM permiso_perfil pp
+                JOIN perfil p ON p.id = pp.perfil_id WHERE pp.entidad_id = ?""", String.class, id))
+                .hasSize(34)
+                .contains("ADMINISTRADOR:ACCESOS:EDITAR", "PRESIDENCIA:TESORERIA:VER", "TESORERIA:TESORERIA:EDITAR",
+                        "SECRETARIA:CENSO:EDITAR")
+                .noneMatch(fila -> fila.startsWith("HERMANO:") || fila.startsWith("PRESIDENCIA:ACCESOS"));
         // IBAN cifrado en la base.
         String ibanGuardado = jdbc.queryForObject("SELECT iban_cifrado FROM entidad WHERE id = ?", String.class, id);
         assertThat(ibanGuardado).isNotBlank().doesNotContain(IBAN);

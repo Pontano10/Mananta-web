@@ -1,7 +1,11 @@
 package es.mananta.acceso;
 
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -13,7 +17,7 @@ import es.mananta.entidad.api.TipoEntidad;
 /**
  * Perfiles base y cargos predefinidos de cada tipo de entidad (ESPECIFICACION §3, S11). Son los valores con
  * los que empieza cada entidad: después, los cargos los crea, renombra, ordena y borra el Administrador, y
- * sus permisos llegan con la matriz de S12. El nombre del perfil de presidencia depende del tipo
+ * sus permisos se ponen en la matriz (S12). El nombre del perfil de presidencia depende del tipo
  * («Presidencia» o «Cofrade Mayor»), igual que su término en los ficheros de traducción.
  */
 final class CatalogoPerfiles {
@@ -63,13 +67,52 @@ final class CatalogoPerfiles {
     static final String ADMINISTRADOR = "ADMINISTRADOR";
 
     /**
-     * Permisos fijos de los perfiles (ADR-0004): el Administrador siempre edita Configuración y Accesos.
-     * La matriz configurable de S12 se sumará a estos.
+     * Permisos fijos de un perfil (ADR-0004): el Administrador siempre edita Configuración y Accesos, para
+     * que la entidad no se quede sin nadie que la gestione. En la matriz salen bloqueados.
      */
-    static Set<String> permisosFijos(Collection<String> codigosDePerfiles) {
-        if (!codigosDePerfiles.contains(ADMINISTRADOR)) {
-            return Set.of();
+    static Map<Modulo, NivelPermiso> fijosDe(String codigo) {
+        if (!ADMINISTRADOR.equals(codigo)) {
+            return Map.of();
         }
-        return Set.of(NivelPermiso.EDITAR.de(Modulo.CONFIGURACION), NivelPermiso.EDITAR.de(Modulo.ACCESOS));
+        return Map.of(Modulo.CONFIGURACION, NivelPermiso.EDITAR, Modulo.ACCESOS, NivelPermiso.EDITAR);
+    }
+
+    /** Permisos fijos ({@code MODULO:NIVEL}) de una persona con estos perfiles. */
+    static Set<String> permisosFijos(Collection<String> codigosDePerfiles) {
+        Set<String> permisos = new HashSet<>();
+        codigosDePerfiles.forEach(codigo -> fijosDe(codigo).forEach((modulo, nivel) -> permisos.add(nivel.de(modulo))));
+        return Set.copyOf(permisos);
+    }
+
+    /**
+     * Matriz con la que empieza cada perfil base al crear la entidad (S12; la migración V11 aplica la
+     * misma a las entidades que ya existían). Cargos y perfiles personalizados empiezan sin permisos.
+     */
+    static Map<Modulo, NivelPermiso> permisosIniciales(String codigo) {
+        Map<Modulo, NivelPermiso> permisos = new EnumMap<>(Modulo.class);
+        switch (codigo) {
+            case ADMINISTRADOR -> Arrays.stream(Modulo.values()).forEach(m -> permisos.put(m, NivelPermiso.EDITAR));
+            case "PRESIDENCIA" -> Arrays.stream(Modulo.values()).filter(m -> m != Modulo.ACCESOS)
+                    .forEach(m -> permisos.put(m, NivelPermiso.VER));
+            case "TESORERIA" -> {
+                poner(permisos, NivelPermiso.EDITAR, Modulo.TESORERIA, Modulo.DONATIVOS, Modulo.FACTURACION);
+                poner(permisos, NivelPermiso.VER, Modulo.CENSO, Modulo.TABLON, Modulo.CALENDARIO, Modulo.DOCUMENTOS);
+            }
+            case "SECRETARIA" -> {
+                poner(permisos, NivelPermiso.EDITAR, Modulo.CENSO, Modulo.SECRETARIA, Modulo.TABLON, Modulo.CALENDARIO,
+                        Modulo.DOCUMENTOS);
+                poner(permisos, NivelPermiso.VER, Modulo.RESERVAS);
+            }
+            default -> {
+                // Hermano, cargos y personalizados: sin permisos (el portal no depende de la matriz).
+            }
+        }
+        return permisos;
+    }
+
+    private static void poner(Map<Modulo, NivelPermiso> permisos, NivelPermiso nivel, Modulo... modulos) {
+        for (Modulo modulo : modulos) {
+            permisos.put(modulo, nivel);
+        }
     }
 }

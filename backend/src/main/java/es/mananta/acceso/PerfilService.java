@@ -24,8 +24,9 @@ import es.mananta.comun.validacion.NombreCatalogo;
 import es.mananta.entidad.api.TipoEntidad;
 
 /**
- * Perfiles de la entidad activa (ADR-0004). Los cargos los edita la entidad (S11); la matriz de permisos
- * llega en S12. Un cargo de otra entidad no se encuentra (404), como si no existiera.
+ * Perfiles de la entidad activa (ADR-0004). Los cargos (S11) y los perfiles personalizados (S12) los edita
+ * la entidad; sus permisos, en la matriz ({@link MatrizPermisosService}). Un perfil de otra entidad no se
+ * encuentra (404), como si no existiera.
  */
 @Service
 public class PerfilService {
@@ -34,10 +35,12 @@ public class PerfilService {
     private static final int LARGO_CODIGO = 40;
 
     private final PerfilRepository perfiles;
+    private final MatrizPermisosService matriz;
     private final Auditor auditor;
 
-    PerfilService(PerfilRepository perfiles, Auditor auditor) {
+    PerfilService(PerfilRepository perfiles, MatrizPermisosService matriz, Auditor auditor) {
         this.perfiles = perfiles;
+        this.matriz = matriz;
         this.auditor = auditor;
     }
 
@@ -54,7 +57,9 @@ public class PerfilService {
             nuevos.add(new Perfil(definicion.codigo(), definicion.nombre(), definicion.tipo(), definicion.editable(),
                     orden++));
         }
-        return perfiles.saveAllAndFlush(nuevos).stream().map(Perfil::resumen).toList();
+        List<Perfil> creados = perfiles.saveAllAndFlush(nuevos);
+        matriz.crearIniciales(creados);
+        return creados.stream().map(Perfil::resumen).toList();
     }
 
     /** Perfiles de la entidad activa, en orden de presentación. */
@@ -64,82 +69,101 @@ public class PerfilService {
         return perfiles.findAllByOrderByOrdenAscNombreAsc().stream().map(Perfil::resumen).toList();
     }
 
-    /** Cargos de la entidad activa, en orden de presentación. */
+    /** Cargos o perfiles personalizados de la entidad activa, en orden de presentación. */
     @Transactional(readOnly = true)
-    public List<PerfilResumen> cargos() {
+    public List<PerfilResumen> listar(TipoPerfil tipo) {
         ContextoEntidad.entidadActivaObligatoria();
-        return perfiles.findAllByTipoOrderByOrdenAscNombreAsc(TipoPerfil.CARGO).stream().map(Perfil::resumen).toList();
+        return perfiles.findAllByTipoOrderByOrdenAscNombreAsc(editable(tipo)).stream().map(Perfil::resumen).toList();
     }
 
     /**
-     * Añade un cargo al final. Su código interno sale del nombre y no cambia aunque se renombre.
-     * {@code 409 nombre_repetido} si ya hay un perfil que se llama igual.
+     * Añade un cargo o un perfil personalizado al final. Su código interno sale del nombre y no cambia
+     * aunque se renombre; empieza sin permisos. {@code 409 nombre_repetido} si ya hay un perfil que se
+     * llama igual.
      */
     @Transactional
-    public PerfilResumen crearCargo(String nombre) {
+    public PerfilResumen crear(TipoPerfil tipo, String nombre) {
         ContextoEntidad.entidadActivaObligatoria();
         String limpio = NombreCatalogo.normalizar(nombre);
         comprobarNombreLibre(limpio, null);
-        Perfil cargo = perfiles.saveAndFlush(new Perfil(codigoLibre(limpio), limpio, TipoPerfil.CARGO, true,
+        Perfil perfil = perfiles.saveAndFlush(new Perfil(codigoLibre(limpio), limpio, editable(tipo), true,
                 perfiles.ordenMaximo() + 1));
-        auditor.registrar("cargo.crear", RECURSO, cargo.getId(), Map.of("nombre", limpio));
-        return cargo.resumen();
+        auditor.registrar(accion(tipo, "crear"), RECURSO, perfil.getId(), Map.of("nombre", limpio));
+        return perfil.resumen();
     }
 
     @Transactional
-    public PerfilResumen renombrarCargo(UUID id, String nombre) {
-        Perfil cargo = cargo(id);
+    public PerfilResumen renombrar(TipoPerfil tipo, UUID id, String nombre) {
+        Perfil perfil = editableDe(tipo, id);
         String limpio = NombreCatalogo.normalizar(nombre);
         comprobarNombreLibre(limpio, id);
-        if (!limpio.equals(cargo.getNombre())) {
-            String anterior = cargo.getNombre();
-            cargo.renombrar(limpio);
-            perfiles.saveAndFlush(cargo);
-            auditor.registrar("cargo.renombrar", RECURSO, id, Map.of("anterior", anterior, "nombre", limpio));
+        if (!limpio.equals(perfil.getNombre())) {
+            String anterior = perfil.getNombre();
+            perfil.renombrar(limpio);
+            perfiles.saveAndFlush(perfil);
+            auditor.registrar(accion(tipo, "renombrar"), RECURSO, id, Map.of("anterior", anterior, "nombre", limpio));
         }
-        return cargo.resumen();
-    }
-
-    /** Borra el cargo. {@code 409 en_uso} si alguien lo tiene o está en una invitación pendiente. */
-    @Transactional
-    public void borrarCargo(UUID id) {
-        Perfil cargo = cargo(id);
-        if (perfiles.enUso(cargo.getEntidadId(), id, cargo.getCodigo())) {
-            throw new ExcepcionNegocio(CodigoError.EN_USO,
-                    "Hay personas o invitaciones con este cargo. Quítaselo antes de borrarlo.");
-        }
-        perfiles.delete(cargo);
-        perfiles.flush();
-        auditor.registrar("cargo.borrar", RECURSO, id, Map.of("nombre", cargo.getNombre()));
+        return perfil.resumen();
     }
 
     /**
-     * Cambia el orden de los cargos, que van siempre detrás de los perfiles base. La lista tiene que traer
-     * exactamente los cargos de la entidad activa, cada uno una vez; si no, {@code 422}.
+     * Borra el cargo o perfil personalizado (y su fila de la matriz). {@code 409 en_uso} si alguien lo tiene
+     * o está en una invitación pendiente.
      */
     @Transactional
-    public List<PerfilResumen> ordenarCargos(List<UUID> ids) {
-        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
-        List<Perfil> todos = perfiles.findAllByOrderByOrdenAscNombreAsc();
-        Map<UUID, Perfil> cargos = todos.stream().filter(p -> p.getTipo() == TipoPerfil.CARGO)
-                .collect(Collectors.toMap(Perfil::getId, Function.identity()));
-        if (ids.size() != cargos.size() || !cargos.keySet().equals(new HashSet<>(ids))) {
-            throw ExcepcionNegocio.campoInvalido("ids", "La lista tiene que traer todos los cargos, una vez cada uno.");
+    public void borrar(TipoPerfil tipo, UUID id) {
+        Perfil perfil = editableDe(tipo, id);
+        if (perfiles.enUso(perfil.getEntidadId(), id, perfil.getCodigo())) {
+            throw new ExcepcionNegocio(CodigoError.EN_USO,
+                    "Hay personas o invitaciones con este perfil. Quítaselo antes de borrarlo.");
         }
-        int inicio = todos.stream().filter(p -> p.getTipo() == TipoPerfil.BASE).mapToInt(Perfil::getOrden).max()
-                .orElse(-1) + 1;
-        for (int i = 0; i < ids.size(); i++) {
-            cargos.get(ids.get(i)).ordenar(inicio + i);
-        }
+        perfiles.delete(perfil);
         perfiles.flush();
-        auditor.registrar("cargo.ordenar", RECURSO, entidad, Map.of());
-        return cargos();
+        auditor.registrar(accion(tipo, "borrar"), RECURSO, id, Map.of("nombre", perfil.getNombre()));
     }
 
-    private Perfil cargo(UUID id) {
+    /**
+     * Cambia el orden de los cargos (detrás de los perfiles base) o de los personalizados (detrás de los
+     * cargos). La lista tiene que traer exactamente los de ese tipo de la entidad activa, cada uno una vez;
+     * si no, {@code 422}.
+     */
+    @Transactional
+    public List<PerfilResumen> ordenar(TipoPerfil tipo, List<UUID> ids) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        TipoPerfil propio = editable(tipo);
+        List<Perfil> todos = perfiles.findAllByOrderByOrdenAscNombreAsc();
+        Map<UUID, Perfil> delTipo = todos.stream().filter(p -> p.getTipo() == propio)
+                .collect(Collectors.toMap(Perfil::getId, Function.identity()));
+        if (ids.size() != delTipo.size() || !delTipo.keySet().equals(new HashSet<>(ids))) {
+            throw ExcepcionNegocio.campoInvalido("ids", "La lista tiene que traer todos, una vez cada uno.");
+        }
+        int inicio = todos.stream().filter(p -> p.getTipo().compareTo(propio) < 0).mapToInt(Perfil::getOrden).max()
+                .orElse(-1) + 1;
+        for (int i = 0; i < ids.size(); i++) {
+            delTipo.get(ids.get(i)).ordenar(inicio + i);
+        }
+        perfiles.flush();
+        auditor.registrar(accion(tipo, "ordenar"), RECURSO, entidad, Map.of());
+        return listar(propio);
+    }
+
+    /** Los perfiles base no se crean, renombran ni borran. */
+    private static TipoPerfil editable(TipoPerfil tipo) {
+        if (tipo == TipoPerfil.BASE) {
+            throw new IllegalArgumentException("Los perfiles base no se editan");
+        }
+        return tipo;
+    }
+
+    private static String accion(TipoPerfil tipo, String verbo) {
+        return (tipo == TipoPerfil.CARGO ? "cargo." : "perfil_personalizado.") + verbo;
+    }
+
+    private Perfil editableDe(TipoPerfil tipo, UUID id) {
         ContextoEntidad.entidadActivaObligatoria();
+        TipoPerfil propio = editable(tipo);
         return perfiles.findById(id)
-                .filter(perfil -> perfil.getTipo() == TipoPerfil.CARGO)
+                .filter(perfil -> perfil.getTipo() == propio)
                 .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
     }
 

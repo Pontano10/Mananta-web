@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import es.mananta.acceso.api.PerfilResumen;
+import es.mananta.acceso.api.TipoPerfil;
 import es.mananta.comun.seguridad.Modulo;
 import es.mananta.comun.seguridad.NivelPermiso;
 import es.mananta.comun.seguridad.RequierePermiso;
@@ -27,7 +28,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Cargos de la entidad activa (S11): los predefinidos de su tipo y los que añada. Los perfiles base no
- * se tocan aquí, y los permisos de cada cargo llegan con la matriz de S12.
+ * se tocan aquí, y los permisos de cada cargo se ponen en la matriz (S12).
  */
 @RestController
 @RequestMapping("/api/entidad/cargos")
@@ -44,7 +45,7 @@ class CargosController {
     @RequierePermiso(modulo = Modulo.CONFIGURACION, nivel = NivelPermiso.VER)
     @Operation(summary = "Ver los cargos", description = "En el orden en que se muestran.")
     public List<PerfilResumen> listar() {
-        return perfiles.cargos();
+        return perfiles.listar(TipoPerfil.CARGO);
     }
 
     @PostMapping
@@ -53,7 +54,7 @@ class CargosController {
     @Operation(summary = "Añadir un cargo",
             description = "Se añade al final. 409 nombre_repetido si ya hay un perfil que se llama igual.")
     public PerfilResumen crear(@Valid @RequestBody Nombre cuerpo) {
-        return perfiles.crearCargo(cuerpo.nombre());
+        return perfiles.crear(TipoPerfil.CARGO, cuerpo.nombre());
     }
 
     @PutMapping("/{id}")
@@ -61,7 +62,7 @@ class CargosController {
     @Operation(summary = "Cambiar el nombre de un cargo",
             description = "409 nombre_repetido si ya hay un perfil que se llama igual.")
     public PerfilResumen renombrar(@PathVariable UUID id, @Valid @RequestBody Nombre cuerpo) {
-        return perfiles.renombrarCargo(id, cuerpo.nombre());
+        return perfiles.renombrar(TipoPerfil.CARGO, id, cuerpo.nombre());
     }
 
     @DeleteMapping("/{id}")
@@ -69,14 +70,14 @@ class CargosController {
     @RequierePermiso(modulo = Modulo.CONFIGURACION, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Borrar un cargo", description = "409 en_uso si alguien lo tiene o está en una invitación.")
     public void borrar(@PathVariable UUID id) {
-        perfiles.borrarCargo(id);
+        perfiles.borrar(TipoPerfil.CARGO, id);
     }
 
     @PutMapping("/orden")
     @RequierePermiso(modulo = Modulo.CONFIGURACION, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Cambiar el orden", description = "Con todos los cargos de la entidad, cada uno una vez.")
     public List<PerfilResumen> ordenar(@Valid @RequestBody Orden orden) {
-        return perfiles.ordenarCargos(orden.ids());
+        return perfiles.ordenar(TipoPerfil.CARGO, orden.ids());
     }
 
     record Nombre(@NotNull @Size(max = 100) String nombre) {
