@@ -20,6 +20,7 @@ import es.mananta.comun.seguridad.RequierePermiso;
 import es.mananta.comun.seguridad.SoloSesion;
 import es.mananta.entidad.api.Logotipo;
 import es.mananta.entidad.api.ModuloOpcional;
+import es.mananta.entidad.api.ReglaAntiguedad;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -78,6 +79,14 @@ class ConfiguracionController {
         return configuracion.cambiarModulo(modulo, cambio.activo());
     }
 
+    @PutMapping(RUTA + "/antiguedad")
+    @RequierePermiso(modulo = Modulo.CONFIGURACION, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Cambiar la regla de antigüedad",
+            description = "Cómo cuenta la antigüedad de quien vuelve tras una baja. Recalcula la de todo el censo.")
+    public ConfiguracionEntidad cambiarReglaAntiguedad(@Valid @RequestBody CambioRegla cambio) {
+        return configuracion.cambiarReglaAntiguedad(cambio.regla());
+    }
+
     /** Logotipo de la entidad activa, para cualquier persona de la entidad (cabecera de la aplicación). */
     @GetMapping(Logotipo.RUTA)
     @SoloSesion(motivo = "Cualquier persona de la entidad ve su logotipo; exige entidad activa")
@@ -88,5 +97,8 @@ class ConfiguracionController {
     }
 
     record CambioModulo(@NotNull Boolean activo) {
+    }
+
+    record CambioRegla(@NotNull ReglaAntiguedad regla) {
     }
 }

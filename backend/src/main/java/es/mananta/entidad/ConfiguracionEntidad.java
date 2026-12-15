@@ -3,6 +3,7 @@ package es.mananta.entidad;
 import java.util.List;
 
 import es.mananta.entidad.api.ModuloOpcional;
+import es.mananta.entidad.api.ReglaAntiguedad;
 import es.mananta.entidad.api.TipoEntidad;
 
 /**
@@ -28,7 +29,8 @@ record ConfiguracionEntidad(
         int inicioEjercicioDia,
         String nombreSede,
         String logoUrl,
-        List<EstadoModulo> modulos) {
+        List<EstadoModulo> modulos,
+        ReglaAntiguedad reglaAntiguedad) {
 
     record EstadoModulo(ModuloOpcional modulo, boolean activo) {
     }

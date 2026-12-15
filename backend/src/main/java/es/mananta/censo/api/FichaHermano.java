@@ -2,6 +2,7 @@ package es.mananta.censo.api;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import es.mananta.acceso.api.AccesoHermano;
@@ -12,6 +13,9 @@ import es.mananta.acceso.api.AccesoHermano;
  *
  * @param ibanFinal últimos cuatro caracteres del IBAN, o {@code null} si no tiene cuenta
  * @param acceso    acceso a la aplicación vinculado a la ficha
+ * @param fechaAlta fecha del alta o reingreso del periodo actual (o del último, si está de baja)
+ * @param fechaBaja fecha de la última baja, si está de baja
+ * @param periodos  historial de altas y bajas, del más antiguo al más reciente
  */
 public record FichaHermano(
         UUID id,
@@ -33,5 +37,9 @@ public record FichaHermano(
         String ibanFinal,
         String observaciones,
         Instant actualizado,
-        AccesoHermano acceso) {
+        AccesoHermano acceso,
+        LocalDate fechaBaja,
+        MotivoBaja motivoBaja,
+        AntiguedadHermano antiguedad,
+        List<PeriodoHermano> periodos) {
 }

@@ -64,6 +64,14 @@ class Hermano extends EntidadScoped {
     @Column(nullable = false)
     private EstadoHermano estado;
 
+    /** Fecha desde la que cuenta la antigüedad según la regla de la entidad (S16). */
+    @Column(name = "fecha_antiguedad", nullable = false)
+    private LocalDate fechaAntiguedad;
+
+    /** Fecha de la última baja, si está de baja (S16). */
+    @Column(name = "fecha_baja")
+    private LocalDate fechaBaja;
+
     private String email;
 
     @Convert(converter = CampoCifrado.class)
@@ -107,6 +115,7 @@ class Hermano extends EntidadScoped {
         this.id = UUID.randomUUID();
         this.numero = numero;
         this.fechaAlta = fechaAlta;
+        this.fechaAntiguedad = fechaAlta;
         this.estado = EstadoHermano.ACTIVO;
         this.creado = Instant.now();
         this.creadoPor = creadoPor;
@@ -195,6 +204,22 @@ class Hermano extends EntidadScoped {
 
     EstadoHermano getEstado() {
         return estado;
+    }
+
+    LocalDate getFechaAntiguedad() {
+        return fechaAntiguedad;
+    }
+
+    LocalDate getFechaBaja() {
+        return fechaBaja;
+    }
+
+    /** Estado, fechas y antigüedad que salen del historial de periodos (S16). */
+    void aplicarHistorial(CalculoAntiguedad.Resultado resultado) {
+        this.estado = resultado.estado();
+        this.fechaAlta = resultado.ultimaAlta();
+        this.fechaBaja = resultado.ultimaBaja();
+        this.fechaAntiguedad = resultado.desde();
     }
 
     String getEmail() {

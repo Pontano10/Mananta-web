@@ -17,7 +17,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import es.mananta.acceso.api.AccesoHermano;
 import es.mananta.acceso.api.InvitacionResumen;
+import es.mananta.censo.api.DatosBaja;
 import es.mananta.censo.api.DatosHermano;
+import es.mananta.censo.api.DatosPeriodo;
+import es.mananta.censo.api.DatosReingreso;
+import es.mananta.censo.api.FiltroEstado;
+import es.mananta.censo.api.OrdenCenso;
+import es.mananta.censo.api.PeriodoHermano;
 import es.mananta.censo.api.FichaHermano;
 import es.mananta.censo.api.PaginaHermanos;
 import es.mananta.comun.seguridad.Modulo;
@@ -38,18 +44,23 @@ import jakarta.validation.constraints.Size;
 class HermanosController {
 
     private final HermanoService hermanos;
+    private final AltasBajasService altasBajas;
 
-    HermanosController(HermanoService hermanos) {
+    HermanosController(HermanoService hermanos, AltasBajasService altasBajas) {
         this.hermanos = hermanos;
+        this.altasBajas = altasBajas;
     }
 
     @GetMapping
     @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.VER)
     @Operation(summary = "Ver el censo",
-            description = "Por número, de 50 en 50. «buscar» admite un DNI o NIE completo, un número o parte del nombre.")
+            description = "De 50 en 50, filtrado por estado (todos si no se indica) y ordenado por número, apellidos "
+                    + "o antigüedad. «buscar» admite un DNI o NIE completo, un número o parte del nombre.")
     public PaginaHermanos listar(@RequestParam(required = false) @Size(max = 100) String buscar,
-            @RequestParam(defaultValue = "0") int pagina) {
-        return hermanos.listar(buscar, pagina);
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "TODOS") FiltroEstado estado,
+            @RequestParam(defaultValue = "NUMERO") OrdenCenso orden) {
+        return hermanos.listar(buscar, pagina, estado, orden);
     }
 
     @GetMapping("/siguiente-numero")
@@ -109,6 +120,61 @@ class HermanosController {
             description = "La persona conserva su acceso y sus perfiles. Exige además ACCESOS:EDITAR.")
     public void desvincular(@PathVariable UUID id) {
         hermanos.desvincular(id);
+    }
+
+    // --- Altas, bajas y antigüedad (S16) ----------------------------------------------------------
+
+    @GetMapping("/{id}/periodos")
+    @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.VER)
+    @Operation(summary = "Ver el historial de altas y bajas", description = "Del periodo más antiguo al más reciente.")
+    public List<PeriodoHermano> periodos(@PathVariable UUID id) {
+        return altasBajas.periodos(id);
+    }
+
+    @PostMapping("/{id}/baja")
+    @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Dar de baja",
+            description = "Cierra el periodo en curso, retira el acceso vinculado y anula sus invitaciones. "
+                    + "409 ya_de_baja; 422 si la fecha es futura o anterior al alta.")
+    public FichaHermano darDeBaja(@PathVariable UUID id, @Valid @RequestBody DatosBaja datos) {
+        altasBajas.darDeBaja(id, datos);
+        return hermanos.fichaTrasCambio(id);
+    }
+
+    @PostMapping("/{id}/reingreso")
+    @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Reingreso",
+            description = "Abre un periodo nuevo con el mismo número. 409 ya_activo o reingreso_no_permitido "
+                    + "(fallecimiento); 422 si la fecha no es posterior a la baja.")
+    public FichaHermano reingresar(@PathVariable UUID id, @Valid @RequestBody(required = false) DatosReingreso datos) {
+        altasBajas.reingresar(id, datos == null ? new DatosReingreso(null) : datos);
+        return hermanos.fichaTrasCambio(id);
+    }
+
+    @PostMapping("/{id}/periodos")
+    @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Añadir un periodo antiguo", description = "Cerrado, sin solapes con los demás. 422 si no cuadra.")
+    public FichaHermano anadirPeriodo(@PathVariable UUID id, @Valid @RequestBody DatosPeriodo datos) {
+        altasBajas.anadirPeriodo(id, datos);
+        return hermanos.fichaTrasCambio(id);
+    }
+
+    @PutMapping("/{id}/periodos/{periodoId}")
+    @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Corregir un periodo",
+            description = "El periodo en curso sigue abierto y uno cerrado sigue cerrado. 422 si no cuadra.")
+    public FichaHermano corregirPeriodo(@PathVariable UUID id, @PathVariable UUID periodoId,
+            @Valid @RequestBody DatosPeriodo datos) {
+        altasBajas.corregirPeriodo(id, periodoId, datos);
+        return hermanos.fichaTrasCambio(id);
+    }
+
+    @DeleteMapping("/{id}/periodos/{periodoId}")
+    @RequierePermiso(modulo = Modulo.CENSO, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Borrar un periodo antiguo", description = "Solo cerrados; siempre queda al menos uno.")
+    public FichaHermano borrarPeriodo(@PathVariable UUID id, @PathVariable UUID periodoId) {
+        altasBajas.borrarPeriodo(id, periodoId);
+        return hermanos.fichaTrasCambio(id);
     }
 
     record SiguienteNumero(int numero) {

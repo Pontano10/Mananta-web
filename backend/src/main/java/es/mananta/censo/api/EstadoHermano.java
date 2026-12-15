@@ -1,6 +1,6 @@
 package es.mananta.censo.api;
 
-/** Situación de un hermano en el censo. Las bajas y los reingresos llegan en S16. */
+/** Situación de un hermano en el censo: la marca su último periodo (abierto = activo). */
 public enum EstadoHermano {
     ACTIVO,
     BAJA
