@@ -3,11 +3,13 @@ package es.mananta.censo;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -16,6 +18,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +30,8 @@ import es.mananta.acceso.api.NuevaInvitacion;
 import es.mananta.censo.api.CategoriaCuotaResumen;
 import es.mananta.censo.api.DatosHermano;
 import es.mananta.censo.api.EstadoHermano;
+import es.mananta.censo.api.FiltroAcceso;
+import es.mananta.censo.api.FiltroCenso;
 import es.mananta.censo.api.FiltroEstado;
 import es.mananta.censo.api.MotivoBaja;
 import es.mananta.censo.api.OrdenCenso;
@@ -84,31 +89,20 @@ public class HermanoService {
     /** Todo el censo por número, de 50 en 50 (S15). */
     @Transactional(readOnly = true)
     public PaginaHermanos listar(String buscar, int pagina) {
-        return listar(buscar, pagina, FiltroEstado.TODOS, OrdenCenso.NUMERO, null);
+        return listar(FiltroCenso.basico(buscar, FiltroEstado.TODOS, OrdenCenso.NUMERO, null), pagina);
     }
 
     /**
-     * Censo de 50 en 50, filtrado por estado y ordenado por número, por apellidos o por antigüedad (S16).
-     * {@code buscar} admite un DNI o NIE completo (por su huella), un número de hermano o parte del nombre
-     * y apellidos (sin distinguir tildes ni mayúsculas). {@code categoria} filtra por categoría de cuota (S17).
+     * Censo de 50 en 50 con los filtros de {@link FiltroCenso} (S16–S19). {@code buscar} admite un DNI o NIE
+     * completo (por su huella), un número de hermano o parte del nombre y apellidos (sin distinguir tildes
+     * ni mayúsculas).
      */
     @Transactional(readOnly = true)
-    public PaginaHermanos listar(String buscar, int pagina, FiltroEstado filtro, OrdenCenso criterio,
-            UUID categoria) {
+    public PaginaHermanos listar(FiltroCenso filtro, int pagina) {
         ContextoEntidad.entidadActivaObligatoria();
         int desde = Math.max(pagina, 0);
-        Pageable orden = PageRequest.of(desde, TAMANO_PAGINA, orden(criterio));
-        EstadoHermano estado = filtro == null || filtro == FiltroEstado.TODOS ? null : EstadoHermano.valueOf(filtro.name());
-        String texto = buscar == null ? "" : buscar.strip();
-        Page<Hermano> resultado;
-        if (texto.isEmpty()) {
-            resultado = hermanos.listar(estado, categoria, orden);
-        } else if (Identificadores.esDniONieValido(texto)) {
-            resultado = hermanos.findByDniHuella(huellas.dni(texto), estado, categoria, orden);
-        } else {
-            String normalizado = Hermano.paraBuscar(texto);
-            resultado = hermanos.buscar("%" + escaparLike(normalizado) + "%", numero(texto), estado, categoria, orden);
-        }
+        Pageable orden = PageRequest.of(desde, TAMANO_PAGINA, orden(filtro.orden()));
+        Page<Hermano> resultado = hermanos.findAll(especificacion(filtro.validado()), orden);
         LocalDate hoy = LocalDate.now(MADRID);
         Map<UUID, EstadoAccesoHermano> estados = accesos.estadosDeAcceso(
                 resultado.getContent().stream().map(Hermano::getId).toList());
@@ -121,24 +115,49 @@ public class HermanoService {
         return new PaginaHermanos(elementos, desde, TAMANO_PAGINA, resultado.getTotalElements());
     }
 
+    /** Cuántas fichas cumplen el filtro (S19). */
+    @Transactional(readOnly = true)
+    long contar(FiltroCenso filtro) {
+        ContextoEntidad.entidadActivaObligatoria();
+        return hermanos.count(especificacion(filtro.validado()));
+    }
+
     /**
-     * Todo el censo con los mismos filtros y orden que la lista, sin paginar, para exportarlo (S18).
+     * Todo el censo con los mismos filtros y orden que la lista, sin paginar, para exportarlo (S18, S19).
      */
     @Transactional(readOnly = true)
-    List<Hermano> paraExportar(String buscar, FiltroEstado filtro, OrdenCenso criterio, UUID categoria) {
+    List<Hermano> paraExportar(FiltroCenso filtro) {
         ContextoEntidad.entidadActivaObligatoria();
-        Pageable todo = Pageable.unpaged(orden(criterio));
-        EstadoHermano estado = filtro == null || filtro == FiltroEstado.TODOS ? null : EstadoHermano.valueOf(filtro.name());
-        String texto = buscar == null ? "" : buscar.strip();
-        if (texto.isEmpty()) {
-            return hermanos.listar(estado, categoria, todo).getContent();
+        return hermanos.findAll(especificacion(filtro.validado()), orden(filtro.orden()));
+    }
+
+    /** Consulta del filtro: resuelve la huella del DNI buscado y las fichas con acceso. */
+    private Specification<Hermano> especificacion(FiltroCenso filtro) {
+        String texto = filtro.buscar();
+        String huella = !texto.isEmpty() && Identificadores.esDniONieValido(texto) ? huellas.dni(texto) : null;
+        Set<UUID> incluidas = null;
+        Set<UUID> excluidas = null;
+        if (filtro.acceso() != FiltroAcceso.TODOS) {
+            Map<UUID, EstadoAccesoHermano> estados = accesos.estadosDeAccesoDeLaEntidad();
+            switch (filtro.acceso()) {
+                case CON_ACCESO -> incluidas = ids(estados, EstadoAccesoHermano.CON_ACCESO, EstadoAccesoHermano.BLOQUEADO);
+                case INVITACION_PENDIENTE -> incluidas = ids(estados, EstadoAccesoHermano.INVITACION_PENDIENTE);
+                case SIN_ACCESO -> excluidas = estados.keySet();
+                case TODOS -> { }
+            }
         }
-        if (Identificadores.esDniONieValido(texto)) {
-            return hermanos.findByDniHuella(huellas.dni(texto), estado, categoria, todo).getContent();
-        }
-        String normalizado = Hermano.paraBuscar(texto);
-        return hermanos.buscar("%" + escaparLike(normalizado) + "%", numero(texto), estado, categoria, todo)
-                .getContent();
+        return EspecificacionCenso.de(filtro, huella, numero(texto), LocalDate.now(MADRID), incluidas, excluidas);
+    }
+
+    private static Set<UUID> ids(Map<UUID, EstadoAccesoHermano> estados, EstadoAccesoHermano... buscados) {
+        Set<EstadoAccesoHermano> validos = Set.of(buscados);
+        Set<UUID> ids = new HashSet<>();
+        estados.forEach((id, estado) -> {
+            if (validos.contains(estado)) {
+                ids.add(id);
+            }
+        });
+        return ids;
     }
 
     /** Ficha completa (con el IBAN enmascarado). Cada consulta queda en la auditoría. */
@@ -438,10 +457,6 @@ public class HermanoService {
 
     private static String recortar(String texto, int maximo) {
         return texto.length() <= maximo ? texto : texto.substring(0, maximo);
-    }
-
-    private static String escaparLike(String texto) {
-        return texto.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     private static UUID quien() {

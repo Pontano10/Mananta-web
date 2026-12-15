@@ -23,6 +23,7 @@
         <jacoco.version>0.8.16</jacoco.version>
         <sendmail.version>0.2.3</sendmail.version>
         <awssdk.version>2.60.4</awssdk.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
         <fastexcel.version>0.20.4</fastexcel.version>
         <commons-compress.version>1.28.0</commons-compress.version>
         <shedlock.version>7.12.0</shedlock.version>
@@ -129,6 +130,12 @@
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-compress</artifactId>
             <version>${commons-compress.version}</version>
+        </dependency>
+        <!-- Listados y etiquetas del censo en PDF (S19). -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
         <!-- Tareas programadas con bloqueo en BD (ADR-0005). -->
         <dependency>
