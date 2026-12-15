@@ -5,7 +5,8 @@ import { Page, expect, test } from '@playwright/test';
  * Censo de hermanos (S15), con la API simulada: alta de una ficha con el número propuesto, edición
  * sin volver a enviar el IBAN, búsqueda y «dar acceso» desde la ficha. Altas, bajas, antigüedad y
  * renumeración (S16). Categorías de cuota, pagador y mandato SEPA (S17). Importación desde un fichero
- * y exportación a Excel (S18). En móvil y en escritorio, sin
+ * y exportación a Excel (S18). Filtros avanzados, listado PDF y etiquetas (S19). En móvil y en
+ * escritorio, sin
  * errores de accesibilidad. Datos inventados.
  */
 
@@ -667,6 +668,103 @@ for (const [nombre, tamano] of [
         'POST /api/censo/importacion',
         'GET /api/censo/exportacion?estado=ACTIVO&orden=NUMERO',
       ]);
+    });
+    test('filtrar por edad y antigüedad, volver atrás y sacar Excel, listado y etiquetas', async ({
+      page,
+    }) => {
+      await simularApi(page);
+      const envios: string[] = [];
+      const pdf = (nombre: string) => ({
+        status: 200,
+        contentType: 'application/pdf',
+        body: '%PDF-1.7',
+        headers: { 'Content-Disposition': `attachment; filename="${nombre}"` },
+      });
+      const consulta = (url: string) => {
+        const u = new URL(url);
+        return `${u.pathname}?${u.searchParams}`;
+      };
+      page.on('request', (r) => {
+        if (new URL(r.url()).pathname === '/api/censo/hermanos') envios.push(consulta(r.url()));
+      });
+      await page.route('**/api/censo/exportacion**', async (ruta) => {
+        envios.push(consulta(ruta.request().url()));
+        await ruta.fulfill({
+          status: 200,
+          contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          body: 'PK',
+          headers: { 'Content-Disposition': 'attachment; filename="censo-2026-12-15.xlsx"' },
+        });
+      });
+      await page.route('**/api/censo/recuento**', async (ruta) => {
+        const familia = new URL(ruta.request().url()).searchParams.has('porFamilia');
+        await ruta.fulfill({
+          json: { total: 2, sinDireccion: 1, etiquetas: familia ? 1 : 1, maximo: 5000 },
+        });
+      });
+      await page.route('**/api/censo/listado**', async (ruta) => {
+        envios.push(consulta(ruta.request().url()));
+        await ruta.fulfill(pdf('listado-2026-12-15.pdf'));
+      });
+      await page.route('**/api/censo/etiquetas**', async (ruta) => {
+        envios.push(consulta(ruta.request().url()));
+        await ruta.fulfill(pdf('etiquetas-2026-12-15.pdf'));
+      });
+
+      await page.goto('/gestion/censo');
+      await page.getByRole('button', { name: 'Más filtros' }).click();
+      const antiguedad = page.getByRole('group', { name: 'Antigüedad (años)' });
+      await antiguedad.getByLabel('Desde').fill('25');
+      const edad = page.getByRole('group', { name: 'Edad (años)', exact: true });
+      await edad.getByLabel('Desde').fill('65');
+      await edad.getByLabel('Hasta').fill('80');
+      await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+      await expect(page).toHaveURL(/antiguedadDesde=25/);
+      await expect(page.getByText('Edad (años): de 65 a 80')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Quitar el filtro de edad' })).toBeVisible();
+      await sinErroresAccesibilidad(page);
+
+      // Ir a una ficha y volver atrás conserva los filtros.
+      await page.locator('a.hermano').first().click();
+      await expect(page).toHaveURL(/\/gestion\/censo\/h-/);
+      await page.goBack();
+      await expect(page).toHaveURL(/edadDesde=65/);
+      await expect(page.getByText('Edad (años): de 65 a 80')).toBeVisible();
+
+      const excel = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Exportar a Excel' }).click();
+      expect((await excel).suggestedFilename()).toBe('censo-2026-12-15.xlsx');
+
+      await page.getByRole('link', { name: 'Listados y etiquetas' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Listados y etiquetas' }),
+      ).toBeVisible();
+      await expect(page.getByText('Salen 2 hermanos.')).toBeVisible();
+      await expect(page.getByText('1 hermanos no tienen dirección')).toBeVisible();
+      await sinErroresAccesibilidad(page);
+
+      await page.getByLabel('Título del listado').fill('Mayores de 65');
+      await page.getByRole('checkbox', { name: 'Dirección' }).check();
+      const listado = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Descargar listado en PDF' }).click();
+      expect((await listado).suggestedFilename()).toBe('listado-2026-12-15.pdf');
+
+      await page.getByLabel('Empezar en la etiqueta nº').fill('4');
+      await page.getByRole('checkbox', { name: 'Una etiqueta por familia' }).check();
+      const etiquetas = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Descargar etiquetas en PDF' }).click();
+      expect((await etiquetas).suggestedFilename()).toBe('etiquetas-2026-12-15.pdf');
+
+      const filtro = 'antiguedadDesde=25&edadDesde=65&edadHasta=80';
+      expect(envios).toContain(`/api/censo/hermanos?pagina=0&estado=ACTIVO&orden=NUMERO&${filtro}`);
+      expect(envios).toContain(`/api/censo/exportacion?estado=ACTIVO&orden=NUMERO&${filtro}`);
+      expect(envios).toContain(
+        `/api/censo/listado?estado=ACTIVO&orden=NUMERO&${filtro}` +
+          '&columnas=NUMERO%2CNOMBRE%2CFECHA_ALTA%2CANTIGUEDAD%2CDIRECCION&titulo=Mayores+de+65',
+      );
+      expect(envios).toContain(
+        `/api/censo/etiquetas?estado=ACTIVO&orden=NUMERO&${filtro}&inicio=4&porFamilia=true`,
+      );
     });
   });
 }

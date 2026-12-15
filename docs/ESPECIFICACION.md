@@ -120,6 +120,11 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   por fila y columna y alta de todo o nada; los hermanos que ya están (número, DNI o nombre y fecha de
   nacimiento) se omiten sin modificarlos. **Exportación** a Excel con los filtros del censo, el IBAN
   enmascarado y auditada (S18).
+- **Búsqueda avanzada y listados** (S19): filtros por estado, categoría, antigüedad, edad y acceso a la
+  aplicación, que se guardan en la dirección de la página. Con ellos se saca el Excel, un listado en PDF
+  con las columnas elegidas (hasta 8, nunca la cuenta) o etiquetas para sobres (A4 de 3 × 8, 70 × 37
+  mm, desde cualquier posición y, si se quiere, una por familia). Hasta 5.000 hermanos por vez; cada
+  salida queda auditada con quién la hizo, el formato y los filtros.
 
 ## 9. Reservas
 

@@ -1,6 +1,6 @@
 # S19 · Listados y búsqueda avanzada
 
-**Épica:** E3 · **Depende de:** S16 (y S15, S17, S18) · **Estado:** pendiente
+**Épica:** E3 · **Depende de:** S16 (y S15, S17, S18) · **Estado:** hecho
 
 ## Objetivo
 Que Secretaría encuentre a un grupo concreto de hermanos (por ejemplo, «activos mayores de 65 con más
@@ -41,8 +41,8 @@ pantalla `censo` del frontend.
     ETIQUETAS), todos los filtros (sin el texto buscado, como en S18: solo si había búsqueda), columnas
     elegidas y número de filas. Nunca datos personales.
   - **Pantallas**: en la lista del censo, menú «Exportar» con «Excel», «Listado PDF» y «Etiquetas»;
-    estos dos abren un diálogo (columnas y título / posición inicial y familia) que avisa de cuántos
-    hermanos saldrán. Textos en `es.json`, móvil primero, estados de carga, vacío y error.
+    estos dos van a la pantalla «Listados y etiquetas» (`/gestion/censo/listados`, con los filtros en la
+    URL: columnas y título / posición inicial y familia) que avisa de cuántos hermanos saldrán. Textos en `es.json`, móvil primero, estados de carga, vacío y error.
 - No incluye:
   - Filtros guardados con nombre o listados favoritos (los marcadores de la URL cubren lo básico).
   - Otros formatos de etiqueta o diseño libre del listado (D-S19-1).
@@ -54,7 +54,7 @@ pantalla `censo` del frontend.
 ## Diseño
 - **Sin migración.** Los filtros de edad y antigüedad se traducen a intervalos de fechas sobre
   `fecha_nacimiento` y `fecha_antiguedad` / `fecha_baja`; con censos de miles de fichas por entidad
-  no hace falta índice nuevo (se revisa el plan de la consulta en la prueba de integración).
+  no hace falta índice nuevo.
 - **Consulta única**: `FiltroCenso` (record con buscar, estado, categoría, antigüedad y edad
   mín./máx., acceso y orden) y una `Specification` JPA que sustituye a las tres consultas actuales
   de `HermanoRepository`; la lista paginada y las tres exportaciones usan la misma, siempre bajo el
@@ -73,19 +73,19 @@ pantalla `censo` del frontend.
   - `GET /api/censo/hermanos?…` → `CENSO:VER` → lista paginada con los filtros nuevos.
   - `GET /api/censo/exportacion?…` → `CENSO:VER` → `.xlsx` (S18 ampliado).
   - `GET /api/censo/listado?…&columnas=NUMERO,NOMBRE,…&titulo=` → `CENSO:VER` → `application/pdf`,
-    `listado-<slug>-<aaaa-mm-dd>.pdf`.
+    `listado-<aaaa-mm-dd>.pdf`.
   - `GET /api/censo/etiquetas?…&inicio=1&porFamilia=false` → `CENSO:VER` → `application/pdf`,
-    `etiquetas-<slug>-<aaaa-mm-dd>.pdf`; cabecera `X-Sin-Direccion: n`.
-  - `GET /api/censo/hermanos/recuento?…` → `CENSO:VER` → `{ total, sinDireccion, sinFechaNacimiento }`
-    para los avisos del diálogo.
-  - Errores: `400 filtro_no_valido` (desde > hasta, negativos, más de 120 años), `400
-    columnas_no_validas` (ninguna, repetidas, desconocidas o más de 8), `400 titulo_no_valido` (más de
-    100 caracteres), `400 inicio_no_valido` (fuera de 1–24), `422 demasiadas_filas`, `422
-    listado_vacio`, `429`.
-- **Frontend**: `censo` lee y escribe los filtros en `queryParams`; componente `filtros-censo`
-  (panel plegable accesible, `fieldset`/`legend`, chips con «Quitar filtro X»), diálogos
-  `listado-pdf` y `etiquetas`; descarga con el servicio `descarga` existente; `aria-live` con el número
-  de resultados.
+    `etiquetas-<aaaa-mm-dd>.pdf`.
+  - `GET /api/censo/recuento?…&porFamilia=` → `CENSO:VER` → `{ total, sinDireccion, etiquetas, maximo }`
+    para los avisos de la pantalla (sin detalles si pasan de 5.000).
+  - Errores: `422 validacion` con el campo (desde > hasta, negativos o más de 120 años; columnas
+    repetidas o más de 8; título de más de 100 caracteres; inicio fuera de 1–24; ningún hermano con
+    dirección para etiquetas), `400` si una columna o un valor no existe, `422 demasiadas_filas`,
+    `422 listado_vacio`, `429`.
+- **Frontend**: `censo` lee y escribe los filtros en `queryParams` (`filtros-censo.ts`: URL ↔ filtros
+  ↔ API); panel «Más filtros» plegable accesible (`fieldset`/`legend`, `aria-expanded`), resumen con
+  «Quitar» por filtro; pantalla `listados-censo` con el recuento, las columnas y las opciones de
+  etiquetas; descarga con el servicio `descarga` existente; `aria-live` con el número de resultados.
 
 ## Pruebas obligatorias
 - Unitarias: traducción de edad y antigüedad a fechas (cumpleaños hoy, 29 de febrero, bajas, cada regla
@@ -115,7 +115,7 @@ pantalla `censo` del frontend.
   texto en Excel (S18); columnas de una lista cerrada; parámetros validados.
 - **Enumeración:** el recuento y los filtros solo existen dentro de la entidad activa y con `CENSO:VER`.
 
-## Decisiones (propuestas, pendientes de confirmar)
+## Decisiones (confirmadas por el responsable el 2026-12-15)
 - **D-S19-1 · Formato de etiquetas:** un solo formato, A4 de 3 × 8 de 70 × 37 mm (el más común en
   papelerías: APLI 01273 y equivalentes), con posición inicial. Alternativa: elegir entre varios
   formatos (más pantallas y pruebas).
