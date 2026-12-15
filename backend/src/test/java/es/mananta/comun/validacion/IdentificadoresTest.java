@@ -22,6 +22,25 @@ class IdentificadoresTest {
         assertThat(Identificadores.esNifValido(nif)).isFalse();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"12345678Z", "12.345.678-z", "x1234567l", "Y 1234567 X"})
+    void dniONieValidos(String documento) {
+        assertThat(Identificadores.esDniONieValido(documento)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"12345678A", "G12345674", "B76543214", "...", ""})
+    void dniONieNoValidosNiCif(String documento) {
+        assertThat(Identificadores.esDniONieValido(documento)).isFalse();
+    }
+
+    @Test
+    void normalizarDocumentoQuitaPuntosEspaciosYGuiones() {
+        assertThat(Identificadores.normalizarDocumento(" 12.345.678-z ")).isEqualTo("12345678Z");
+        assertThat(Identificadores.normalizarDocumento(" . ")).isNull();
+        assertThat(Identificadores.normalizarDocumento(null)).isNull();
+    }
+
     @Test
     void nifNuloNoEsValido() {
         assertThat(Identificadores.esNifValido(null)).isFalse();

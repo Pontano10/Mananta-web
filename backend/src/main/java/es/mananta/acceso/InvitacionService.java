@@ -101,6 +101,15 @@ public class InvitacionService {
      */
     @Transactional
     public InvitacionResumen invitar(NuevaInvitacion nueva) {
+        return invitar(nueva, null);
+    }
+
+    /**
+     * Como {@link #invitar(NuevaInvitacion)}, vinculando la invitación a una ficha de hermano (S15) que
+     * quien llama ya ha comprobado que es de la entidad activa (la clave foránea compuesta lo garantiza).
+     */
+    @Transactional
+    InvitacionResumen invitar(NuevaInvitacion nueva, UUID hermanoId) {
         ContextoEntidad.entidadActivaObligatoria();
         UUID quien = ContextoEntidad.usuario()
                 .orElseThrow(() -> new IllegalStateException("Invitar exige una persona en el contexto"));
@@ -110,9 +119,11 @@ public class InvitacionService {
         if (!Set.copyOf(perfiles.codigosExistentes(codigos)).containsAll(codigos)) {
             throw new ExcepcionNegocio(CodigoError.VALIDACION, "Algún perfil no existe en esta entidad.");
         }
-        AccesoPendiente acceso = guardar(new AccesoPendiente(email, limpiar(nueva.nombre()), null, codigos, quien,
+        AccesoPendiente acceso = guardar(new AccesoPendiente(email, limpiar(nueva.nombre()), hermanoId, codigos, quien,
                 Instant.now().plus(validez)));
-        auditor.registrar("invitacion.crear", RECURSO, acceso.getId(), Map.of("perfiles", String.join(",", codigos)));
+        auditor.registrar("invitacion.crear", RECURSO, acceso.getId(), hermanoId == null
+                ? Map.of("perfiles", String.join(",", codigos))
+                : Map.of("perfiles", String.join(",", codigos), "hermano", hermanoId));
         eventos.publishEvent(new InvitacionesEnCola());
         return acceso.resumen();
     }
@@ -166,7 +177,7 @@ public class InvitacionService {
         }
         String normalizado = normalizar(email);
         List<Pendiente> pendientes = jdbc.sql("""
-                SELECT id, entidad_id, perfiles FROM acceso_pendiente
+                SELECT id, entidad_id, perfiles, hermano_id FROM acceso_pendiente
                  WHERE email = :email AND estado = 'PENDIENTE' AND caduca > now()
                  ORDER BY creado
                  FOR UPDATE
@@ -174,7 +185,8 @@ public class InvitacionService {
                 .param("email", normalizado)
                 .query((fila, n) -> new Pendiente(fila.getObject("id", UUID.class),
                         fila.getObject("entidad_id", UUID.class),
-                        List.of((String[]) fila.getArray("perfiles").getArray())))
+                        List.of((String[]) fila.getArray("perfiles").getArray()),
+                        fila.getObject("hermano_id", UUID.class)))
                 .list();
         int vinculados = 0;
         for (Pendiente pendiente : pendientes) {
@@ -203,6 +215,9 @@ public class InvitacionService {
                     .param("entidad", pendiente.entidadId())
                     .param("codigos", pendiente.perfiles().toArray(String[]::new))
                     .update();
+            if (pendiente.hermanoId() != null) {
+                vincularFicha(usuarioId, membresia, pendiente);
+            }
             jdbc.sql("""
                     UPDATE acceso_pendiente
                        SET estado = 'ACEPTADO', usuario_id = :usuario, aceptado = now(), actualizado = now()
@@ -224,7 +239,32 @@ public class InvitacionService {
         return email.strip().toLowerCase(Locale.ROOT);
     }
 
-    private record Pendiente(UUID id, UUID entidadId, List<String> perfiles) {
+    private record Pendiente(UUID id, UUID entidadId, List<String> perfiles, UUID hermanoId) {
+    }
+
+    /**
+     * Vincula la membresía con la ficha de la invitación (S15), salvo que la membresía ya tenga otra
+     * ficha o la ficha ya tenga otro acceso: entonces el acceso se acepta igual, sin vincular, y se audita.
+     */
+    private void vincularFicha(UUID usuarioId, UUID membresia, Pendiente pendiente) {
+        int vinculadas = jdbc.sql("""
+                UPDATE membresia SET hermano_id = :hermano, actualizado = now()
+                 WHERE id = :membresia AND entidad_id = :entidad AND hermano_id IS NULL
+                   AND NOT EXISTS (SELECT 1 FROM membresia otra
+                                    WHERE otra.entidad_id = :entidad AND otra.hermano_id = :hermano
+                                      AND otra.estado IN ('ACTIVA', 'BLOQUEADA'))
+                """)
+                .param("hermano", pendiente.hermanoId())
+                .param("membresia", membresia)
+                .param("entidad", pendiente.entidadId())
+                .update();
+        if (vinculadas == 0) {
+            LOG.info("Acceso aceptado sin vincular la ficha: ya estaba vinculada (membresia={}, hermano={})",
+                    membresia, pendiente.hermanoId());
+        }
+        auditor.registrarPara(usuarioId, pendiente.entidadId(), "hermano.vincular", "membresia", membresia,
+                vinculadas == 0 ? ResultadoAuditoria.DENEGADO : ResultadoAuditoria.EXITO,
+                Map.of("hermano", pendiente.hermanoId(), "origen", "invitacion"));
     }
 
     /** La membresía activa (creándola si no hay ninguna vigente), o {@code null} si está bloqueada. */

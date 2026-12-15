@@ -1,0 +1,37 @@
+package es.mananta.censo.api;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+
+import es.mananta.acceso.api.AccesoHermano;
+
+/**
+ * Ficha completa de un hermano, para quien tiene {@code CENSO:VER}. El IBAN nunca sale entero: solo
+ * sus cuatro últimos caracteres.
+ *
+ * @param finalIban últimos cuatro caracteres del IBAN, o {@code null} si no tiene cuenta
+ * @param acceso    acceso a la aplicación vinculado a la ficha
+ */
+public record FichaHermano(
+        UUID id,
+        int numero,
+        String nombre,
+        String apellido1,
+        String apellido2,
+        String dni,
+        LocalDate fechaNacimiento,
+        Sexo sexo,
+        LocalDate fechaAlta,
+        EstadoHermano estado,
+        String email,
+        String telefono,
+        String direccion,
+        String codigoPostal,
+        String localidad,
+        String provincia,
+        String finalIban,
+        String observaciones,
+        Instant actualizado,
+        AccesoHermano acceso) {
+}

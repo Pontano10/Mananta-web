@@ -1,0 +1,272 @@
+package es.mananta.censo;
+
+import java.text.Normalizer;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Locale;
+import java.util.UUID;
+
+import es.mananta.censo.api.EstadoHermano;
+import es.mananta.censo.api.Sexo;
+import es.mananta.comun.cifrado.CampoCifrado;
+import es.mananta.comun.multientidad.EntidadScoped;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+/**
+ * Ficha de un hermano en el censo de una entidad (S15). Existe sin usuario: el acceso a la aplicación
+ * es opcional y se vincula desde {@code acceso}. DNI, IBAN, teléfono y dirección se guardan cifrados
+ * (ADR-0006); el DNI lleva además su huella para buscar y evitar duplicados.
+ */
+@Entity
+@Table(name = "hermano")
+class Hermano extends EntidadScoped {
+
+    @Id
+    private UUID id;
+
+    @Column(nullable = false)
+    private int numero;
+
+    @Column(nullable = false)
+    private String nombre;
+
+    @Column(nullable = false)
+    private String apellido1;
+
+    private String apellido2;
+
+    @Column(name = "nombre_busqueda", nullable = false)
+    private String nombreBusqueda;
+
+    @Convert(converter = CampoCifrado.class)
+    private String dni;
+
+    @Column(name = "dni_huella")
+    private String dniHuella;
+
+    @Column(name = "fecha_nacimiento")
+    private LocalDate fechaNacimiento;
+
+    @Enumerated(EnumType.STRING)
+    private Sexo sexo;
+
+    @Column(name = "fecha_alta", nullable = false)
+    private LocalDate fechaAlta;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EstadoHermano estado;
+
+    private String email;
+
+    @Convert(converter = CampoCifrado.class)
+    private String telefono;
+
+    @Convert(converter = CampoCifrado.class)
+    private String direccion;
+
+    @Convert(converter = CampoCifrado.class)
+    @Column(name = "codigo_postal")
+    private String codigoPostal;
+
+    private String localidad;
+
+    private String provincia;
+
+    @Convert(converter = CampoCifrado.class)
+    private String iban;
+
+    private String observaciones;
+
+    @Column(nullable = false, updatable = false)
+    private Instant creado;
+
+    @Column(name = "creado_por", updatable = false)
+    private UUID creadoPor;
+
+    @Column(nullable = false)
+    private Instant actualizado;
+
+    @Column(name = "actualizado_por")
+    private UUID actualizadoPor;
+
+    @Version
+    private long version;
+
+    protected Hermano() {
+    }
+
+    Hermano(int numero, LocalDate fechaAlta, UUID creadoPor) {
+        this.id = UUID.randomUUID();
+        this.numero = numero;
+        this.fechaAlta = fechaAlta;
+        this.estado = EstadoHermano.ACTIVO;
+        this.creado = Instant.now();
+        this.creadoPor = creadoPor;
+        this.actualizado = this.creado;
+        this.actualizadoPor = creadoPor;
+    }
+
+    /** Nombre y apellidos sin tildes, en minúsculas y con espacios simples, para buscar. */
+    static String paraBuscar(String texto) {
+        String sinTildes = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return sinTildes.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
+    }
+
+    void cambiarNombre(String nombre, String apellido1, String apellido2) {
+        this.nombre = nombre;
+        this.apellido1 = apellido1;
+        this.apellido2 = apellido2;
+        this.nombreBusqueda = paraBuscar(String.join(" ", nombre, apellido1, apellido2 == null ? "" : apellido2));
+    }
+
+    void cambiarDni(String dni, String huella) {
+        this.dni = dni;
+        this.dniHuella = huella;
+    }
+
+    void tocar(UUID quien) {
+        this.actualizado = Instant.now();
+        this.actualizadoPor = quien;
+    }
+
+    UUID getId() {
+        return id;
+    }
+
+    int getNumero() {
+        return numero;
+    }
+
+    void setNumero(int numero) {
+        this.numero = numero;
+    }
+
+    String getNombre() {
+        return nombre;
+    }
+
+    String getApellido1() {
+        return apellido1;
+    }
+
+    String getApellido2() {
+        return apellido2;
+    }
+
+    String getDni() {
+        return dni;
+    }
+
+    String getDniHuella() {
+        return dniHuella;
+    }
+
+    LocalDate getFechaNacimiento() {
+        return fechaNacimiento;
+    }
+
+    void setFechaNacimiento(LocalDate fechaNacimiento) {
+        this.fechaNacimiento = fechaNacimiento;
+    }
+
+    Sexo getSexo() {
+        return sexo;
+    }
+
+    void setSexo(Sexo sexo) {
+        this.sexo = sexo;
+    }
+
+    LocalDate getFechaAlta() {
+        return fechaAlta;
+    }
+
+    void setFechaAlta(LocalDate fechaAlta) {
+        this.fechaAlta = fechaAlta;
+    }
+
+    EstadoHermano getEstado() {
+        return estado;
+    }
+
+    String getEmail() {
+        return email;
+    }
+
+    void setEmail(String email) {
+        this.email = email;
+    }
+
+    String getTelefono() {
+        return telefono;
+    }
+
+    void setTelefono(String telefono) {
+        this.telefono = telefono;
+    }
+
+    String getDireccion() {
+        return direccion;
+    }
+
+    void setDireccion(String direccion) {
+        this.direccion = direccion;
+    }
+
+    String getCodigoPostal() {
+        return codigoPostal;
+    }
+
+    void setCodigoPostal(String codigoPostal) {
+        this.codigoPostal = codigoPostal;
+    }
+
+    String getLocalidad() {
+        return localidad;
+    }
+
+    void setLocalidad(String localidad) {
+        this.localidad = localidad;
+    }
+
+    String getProvincia() {
+        return provincia;
+    }
+
+    void setProvincia(String provincia) {
+        this.provincia = provincia;
+    }
+
+    String getIban() {
+        return iban;
+    }
+
+    void setIban(String iban) {
+        this.iban = iban;
+    }
+
+    /** Últimos cuatro caracteres del IBAN, o {@code null} si no hay. */
+    String finalIban() {
+        return iban == null || iban.length() < 4 ? null : iban.substring(iban.length() - 4);
+    }
+
+    String getObservaciones() {
+        return observaciones;
+    }
+
+    void setObservaciones(String observaciones) {
+        this.observaciones = observaciones;
+    }
+
+    Instant getActualizado() {
+        return actualizado;
+    }
+}
