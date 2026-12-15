@@ -1,0 +1,63 @@
+<p>
+  <a routerLink="/portal">{{ 'portal.volver' | translate }}</a>
+</p>
+<h1>{{ 'portal.mis_datos.titulo' | translate }}</h1>
+
+<mn-estado-contenido [estado]="estado()" [mensaje]="mensaje()" (reintentar)="cargar()">
+  @if (datos(); as d) {
+    <dl class="datos">
+      <dt>{{ 'censo.campo.numero' | translate }}</dt>
+      <dd>{{ d.numero }}</dd>
+      <dt>{{ 'portal.mis_datos.nombre' | translate }}</dt>
+      <dd>{{ nombrePersona(d) }}</dd>
+      <dt>{{ 'censo.campo.dni' | translate }}</dt>
+      <dd>
+        {{ d.dniFinal ? ('portal.mis_datos.acaba_en' | translate: { final: d.dniFinal }) : '—' }}
+      </dd>
+      <dt>{{ 'censo.campo.fecha_nacimiento' | translate }}</dt>
+      <dd>{{ fechaCorta(d.fechaNacimiento) || '—' }}</dd>
+      <dt>{{ 'censo.campo.fecha_alta' | translate }}</dt>
+      <dd>{{ fechaCorta(d.fechaAlta) }}</dd>
+      <dt>{{ 'portal.mis_datos.antiguedad' | translate }}</dt>
+      <dd>
+        {{
+          'portal.mis_datos.anios_meses'
+            | translate: { anios: d.antiguedad.anios, meses: d.antiguedad.meses }
+        }}
+      </dd>
+      <dt>{{ 'censo.campo.categoria' | translate }}</dt>
+      <dd>{{ d.categoria ?? '—' }}</dd>
+      <dt>{{ 'censo.campo.email' | translate }}</dt>
+      <dd>{{ d.email ?? '—' }}</dd>
+      <dt>{{ 'censo.campo.telefono' | translate }}</dt>
+      <dd>{{ d.telefono ?? '—' }}</dd>
+      <dt>{{ 'censo.campo.direccion' | translate }}</dt>
+      <dd>{{ direccion(d) || '—' }}</dd>
+      <dt>{{ 'portal.mis_datos.cuenta' | translate }}</dt>
+      <dd>
+        {{ d.ibanFinal ? ('portal.mis_datos.acaba_en' | translate: { final: d.ibanFinal }) : '—' }}
+      </dd>
+      <dt>{{ 'portal.mis_datos.domiciliacion' | translate }}</dt>
+      <dd>
+        {{
+          (d.mandatoVigente ? 'portal.mis_datos.con_mandato' : 'portal.mis_datos.sin_mandato')
+            | translate
+        }}
+      </dd>
+      <dt>{{ 'censo.cuota.pagador' | translate }}</dt>
+      <dd>
+        {{
+          d.pagador
+            ? ('portal.mis_datos.paga' | translate: { nombre: nombrePersona(d.pagador) })
+            : ('portal.mis_datos.me_pago' | translate)
+        }}
+      </dd>
+    </dl>
+    <p class="secundario">{{ 'portal.mis_datos.ayuda_cambio' | translate }}</p>
+    <div class="acciones">
+      <a mat-flat-button routerLink="/portal/solicitud">{{
+        'portal.solicitud.pedir' | translate
+      }}</a>
+    </div>
+  }
+</mn-estado-contenido>

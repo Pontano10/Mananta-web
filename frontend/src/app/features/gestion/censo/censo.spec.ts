@@ -10,6 +10,7 @@ import { CensoPagina } from './censo';
 import { HermanoListado, PaginaHermanos, nombreCompleto } from './censo.service';
 
 const HERMANOS = '/api/censo/hermanos';
+const PENDIENTES = '/api/censo/solicitudes/pendientes';
 
 // Datos inventados.
 const ANA: HermanoListado = {
@@ -79,6 +80,8 @@ describe('CensoPagina', () => {
   afterEach(() => {
     // El filtro por categoría (S17) se carga aparte: las pruebas que no lo miran lo dejan pendiente.
     backend.match(CATEGORIAS).forEach((r) => r.flush(LISTA_CATEGORIAS));
+    // Y el aviso de solicitudes de cambio (S20).
+    backend.match(PENDIENTES).forEach((r) => r.flush({ pendientes: 0 }));
     backend.verify();
   });
 
@@ -168,6 +171,17 @@ describe('CensoPagina', () => {
   it('con el censo vacío lo dice', async () => {
     const f = await abrir(pagina([]));
     expect(f.nativeElement.textContent).toContain('censo.vacio');
+  });
+
+  it('avisa de las solicitudes de cambio pendientes y enlaza a ellas', async () => {
+    const f = await abrir();
+    backend.expectOne(PENDIENTES).flush({ pendientes: 2 });
+    await new Promise((r) => setTimeout(r));
+    await f.whenStable();
+    f.detectChanges();
+    const aviso = f.nativeElement.querySelector('.aviso-solicitudes a') as HTMLAnchorElement;
+    expect(aviso.textContent).toContain('censo.solicitudes.aviso');
+    expect(aviso.getAttribute('href')).toBe('/gestion/censo/solicitudes');
   });
 
   it('el nombre completo pone primero los apellidos', () => {

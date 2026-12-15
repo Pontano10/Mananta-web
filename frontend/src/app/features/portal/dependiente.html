@@ -1,0 +1,34 @@
+<p>
+  <a routerLink="/portal">{{ 'portal.volver' | translate }}</a>
+</p>
+<h1>
+  @if (dependiente(); as d) {
+    {{ nombrePersona(d) }}
+  } @else {
+    {{ 'portal.familia.titulo' | translate }}
+  }
+</h1>
+
+<mn-estado-contenido [estado]="estado()" [mensaje]="mensaje()" (reintentar)="cargar()">
+  @if (dependiente(); as d) {
+    <p class="secundario">{{ 'portal.familia.ayuda' | translate }}</p>
+    <dl class="datos">
+      <dt>{{ 'censo.campo.numero' | translate }}</dt>
+      <dd>{{ d.numero }}</dd>
+      <dt>{{ 'censo.campo.fecha_nacimiento' | translate }}</dt>
+      <dd>{{ fechaCorta(d.fechaNacimiento) || '—' }}</dd>
+      <dt>{{ 'censo.campo.fecha_alta' | translate }}</dt>
+      <dd>{{ fechaCorta(d.fechaAlta) }}</dd>
+      <dt>{{ 'portal.mis_datos.antiguedad' | translate }}</dt>
+      <dd>
+        {{
+          'portal.mis_datos.anios_meses'
+            | translate: { anios: d.antiguedad.anios, meses: d.antiguedad.meses }
+        }}
+      </dd>
+      <dt>{{ 'censo.campo.categoria' | translate }}</dt>
+      <dd>{{ d.categoria ?? '—' }}</dd>
+    </dl>
+    <p class="secundario">{{ 'portal.familia.cambios' | translate }}</p>
+  }
+</mn-estado-contenido>

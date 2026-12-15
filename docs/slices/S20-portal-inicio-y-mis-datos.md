@@ -1,6 +1,6 @@
 # S20 · Portal: inicio y mis datos
 
-**Épica:** E4 · **Depende de:** S13, S15 (y S16, S17) · **Estado:** pendiente
+**Épica:** E4 · **Depende de:** S13, S15 (y S16, S17) · **Estado:** hecho
 
 ## Objetivo
 Que cada hermano con acceso entre en **su portal**, vea un inicio con lo que le afecta, consulte **su

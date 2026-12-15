@@ -44,6 +44,7 @@ import {
   textoRango,
 } from './filtros-censo';
 import { ImportacionService } from './importacion.service';
+import { SolicitudesService } from './solicitudes.service';
 
 /**
  * Censo de hermanos (S15): listado con búsqueda por nombre, número o DNI, y acceso a cada ficha. Se
@@ -73,6 +74,7 @@ export class CensoPagina implements OnInit {
   private readonly servicio = inject(CensoService);
   private readonly sesion = inject(SesionService);
   private readonly importacion = inject(ImportacionService);
+  private readonly solicitudes = inject(SolicitudesService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destruir = inject(DestroyRef);
@@ -91,6 +93,8 @@ export class CensoPagina implements OnInit {
     return this.sesion.tienePermiso('CENSO:EDITAR');
   });
 
+  /** Solicitudes de cambio de datos pendientes (S20); 0 si no se pueden contar. */
+  protected readonly solicitudesPendientes = signal(0);
   protected readonly estado = signal<Estado>('cargando');
   protected readonly hermanos = signal<HermanoListado[]>([]);
   protected readonly total = signal(0);
@@ -121,7 +125,16 @@ export class CensoPagina implements OnInit {
     () => (this.pagina() + 1) * this.tamano() < this.total(),
   );
 
+  private async contarSolicitudes(): Promise<void> {
+    try {
+      this.solicitudesPendientes.set(await this.solicitudes.pendientes());
+    } catch {
+      this.solicitudesPendientes.set(0);
+    }
+  }
+
   ngOnInit(): void {
+    void this.contarSolicitudes();
     // Los filtros viven en la URL (S19): al volver atrás o abrir un marcador se recuperan.
     this.ruta.queryParamMap.pipe(takeUntilDestroyed(this.destruir)).subscribe((params) => {
       const filtros = filtrosDeUrl(params);

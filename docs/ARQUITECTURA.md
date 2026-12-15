@@ -288,6 +288,16 @@ membresia_perfil (membresia_id, perfil_id)
   `TablaPdf` (cabecera, columnas con peso, celdas en varias líneas, «Página X de Y») y `EtiquetasPdf`
   (A4 de 3 × 8, 70 × 37 mm, posición inicial). Límite de 5.000 filas y 10 exportaciones por minuto y
   persona (contadas en la auditoría); cada una queda en `censo.exportar` con formato, filtros y filas.
+- **Portal del hermano (S20, `censo`):** «solo lo mío» por registro. La ficha de la persona sale de su
+  membresía activa en la entidad activa (`MembresiaService.hermanoDeLaSesion()` → `FichaDeLaSesion`),
+  nunca de un id del navegador; de otros hermanos solo ve a los **activos de los que es pagador**
+  (`pagador_id = yo`), con datos reducidos, y cualquier otro id responde `404 no_encontrado`. Los
+  endpoints `/api/portal/**` llevan `@SoloSesion` (no dependen de la matriz: el portal es de cada
+  hermano); sin ficha vinculada, `404 sin_ficha`. DNI e IBAN siempre con sus 4 últimos caracteres. Las
+  **solicitudes de cambio** (`solicitud_cambio_datos`, V16) guardan solo los campos propuestos (teléfono
+  y dirección cifrados); una pendiente por hermano (índice único parcial); Secretaría las aplica o
+  rechaza con `CENSO:EDITAR` bloqueando la fila (`SELECT … FOR UPDATE`), así que la segunda resolución
+  da `409 solicitud_resuelta` y solo sale un correo (outbox) a quien la pidió.
 - **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
   registro de cada acceso.
 - **Correo (S07, `comun.correo`):** `ServicioCorreo.encolar(CorreoNuevo)` renderiza la plantilla
