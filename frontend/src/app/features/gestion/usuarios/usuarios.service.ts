@@ -16,6 +16,8 @@ export interface UsuarioEntidad {
   motivo: string | null;
   /** Es la persona que consulta: no puede bloquearse ni retirarse a sí misma. */
   yo: boolean;
+  /** Ficha de hermano vinculada (S15), si la hay. */
+  hermanoId: string | null;
 }
 
 export interface PaginaUsuarios {
@@ -39,9 +41,11 @@ const INVITACIONES = '/api/entidad/invitaciones';
 export class UsuariosService {
   private readonly http = inject(HttpClient);
 
-  listar(buscar: string, pagina: number): Promise<PaginaUsuarios> {
+  /** Con `sinFicha`, solo quien no tiene ficha de hermano vinculada (S15). */
+  listar(buscar: string, pagina: number, sinFicha = false): Promise<PaginaUsuarios> {
     let params = new HttpParams().set('pagina', pagina);
     if (buscar.trim()) params = params.set('buscar', buscar.trim());
+    if (sinFicha) params = params.set('sinFicha', true);
     return firstValueFrom(this.http.get<PaginaUsuarios>(USUARIOS, { params }));
   }
 

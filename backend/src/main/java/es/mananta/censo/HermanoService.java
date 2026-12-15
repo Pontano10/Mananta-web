@@ -242,7 +242,7 @@ public class HermanoService {
         return new FichaHermano(h.getId(), h.getNumero(), h.getNombre(), h.getApellido1(), h.getApellido2(),
                 h.getDni(), h.getFechaNacimiento(), h.getSexo(), h.getFechaAlta(), h.getEstado(), h.getEmail(),
                 h.getTelefono(), h.getDireccion(), h.getCodigoPostal(), h.getLocalidad(), h.getProvincia(),
-                h.finalIban(), h.getObservaciones(), h.getActualizado(), accesos.accesoDeHermano(h.getId()));
+                h.ibanFinal(), h.getObservaciones(), h.getActualizado(), accesos.accesoDeHermano(h.getId()));
     }
 
     /** Valores comparables de la ficha, solo para saber qué campos cambian (nunca se guardan). */

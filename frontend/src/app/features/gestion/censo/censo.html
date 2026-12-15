@@ -1,0 +1,51 @@
+<div class="cabecera-pagina">
+  <h1>{{ 'censo.titulo' | translate }}</h1>
+  @if (puedeEditar()) {
+    <a mat-flat-button routerLink="/gestion/censo/nuevo">{{ 'censo.nuevo' | translate }}</a>
+  }
+</div>
+<p class="secundario">{{ 'censo.ayuda' | translate }}</p>
+
+<form class="busqueda" [formGroup]="busqueda" (ngSubmit)="buscar()" role="search">
+  <mat-form-field>
+    <mat-label>{{ 'censo.buscar' | translate }}</mat-label>
+    <input matInput type="search" formControlName="texto" autocomplete="off" maxlength="100" />
+    <mat-hint>{{ 'censo.buscar_ayuda' | translate }}</mat-hint>
+  </mat-form-field>
+  <button mat-stroked-button type="submit">{{ 'censo.buscar_boton' | translate }}</button>
+</form>
+
+<mn-estado-contenido
+  [estado]="estado()"
+  [mensaje]="estado() === 'vacio' ? 'censo.vacio' : null"
+  (reintentar)="cargar()"
+>
+  <p class="secundario" role="status">{{ 'censo.total' | translate: { total: total() } }}</p>
+  <ul class="lista">
+    @for (h of hermanos(); track h.id) {
+      <li>
+        <a class="hermano" [routerLink]="['/gestion/censo', h.id]">
+          <span class="numero">{{ 'censo.numero_corto' | translate: { numero: h.numero } }}</span>
+          <span class="nombre">{{ nombreCompleto(h) }}</span>
+          @if (h.email) {
+            <span class="secundario correo">{{ h.email }}</span>
+          }
+          <span class="insignia" [attr.data-acceso]="h.acceso">
+            {{ 'censo.acceso.' + h.acceso | translate }}
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+  @if (hayAnterior() || haySiguiente()) {
+    <nav class="paginacion" [attr.aria-label]="'censo.paginacion' | translate">
+      <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+        {{ 'censo.anterior' | translate }}
+      </button>
+      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+        {{ 'censo.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>

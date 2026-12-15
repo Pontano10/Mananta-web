@@ -60,7 +60,7 @@ class HermanosIT extends PruebaAccesoCruzado {
         assertThat(alta.getResponse().getStatus()).isEqualTo(201);
         String cuerpo = alta.getResponse().getContentAsString();
         assertThat((String) JsonPath.read(cuerpo, "$.dni")).isEqualTo(DNI);
-        assertThat((String) JsonPath.read(cuerpo, "$.finalIban")).isEqualTo("1332");
+        assertThat((String) JsonPath.read(cuerpo, "$.ibanFinal")).isEqualTo("1332");
         assertThat(cuerpo).as("la API nunca devuelve el IBAN entero").doesNotContain(IBAN);
         Map<String, Object> fila = jdbc.queryForMap(
                 "SELECT dni, dni_huella, iban, telefono, direccion, codigo_postal FROM hermano WHERE id = ?",
@@ -162,10 +162,10 @@ class HermanosIT extends PruebaAccesoCruzado {
         MvcResult quitado = cambiar(gestorA, id, """
                 {"nombre": "Ana", "apellido1": "Pérez", "telefono": "699999999", "quitarIban": true}""");
 
-        assertThat((String) JsonPath.read(sinIban.getResponse().getContentAsString(), "$.finalIban")).isEqualTo("1332");
+        assertThat((String) JsonPath.read(sinIban.getResponse().getContentAsString(), "$.ibanFinal")).isEqualTo("1332");
         assertThat((String) JsonPath.read(sinIban.getResponse().getContentAsString(), "$.telefono")).isEqualTo("699999999");
-        assertThat((String) JsonPath.read(otroIban.getResponse().getContentAsString(), "$.finalIban")).isEqualTo("5766");
-        assertThat((Object) JsonPath.read(quitado.getResponse().getContentAsString(), "$.finalIban")).isNull();
+        assertThat((String) JsonPath.read(otroIban.getResponse().getContentAsString(), "$.ibanFinal")).isEqualTo("5766");
+        assertThat((Object) JsonPath.read(quitado.getResponse().getContentAsString(), "$.ibanFinal")).isNull();
         List<String> detalles = jdbc.queryForList(
                 "SELECT detalle::text FROM auditoria WHERE accion = 'hermano.editar' AND recurso_id = ? ORDER BY instante",
                 String.class, id);

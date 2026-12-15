@@ -26,6 +26,28 @@ export const RUTAS_GESTION: Routes = [
     loadComponent: () => import('./usuarios/usuarios').then((m) => m.UsuariosPagina),
   },
   {
+    path: 'censo',
+    canActivate: [permisoGuard('CENSO:VER')],
+    children: [
+      {
+        path: '',
+        title: 'censo.titulo',
+        loadComponent: () => import('./censo/censo').then((m) => m.CensoPagina),
+      },
+      {
+        path: 'nuevo',
+        title: 'censo.ficha.titulo_alta',
+        canActivate: [permisoGuard('CENSO:EDITAR')],
+        loadComponent: () => import('./censo/ficha-hermano').then((m) => m.FichaHermanoPagina),
+      },
+      {
+        path: ':id',
+        title: 'censo.ficha.titulo_pagina',
+        loadComponent: () => import('./censo/ficha-hermano').then((m) => m.FichaHermanoPagina),
+      },
+    ],
+  },
+  {
     path: 'cargos-actos',
     title: 'catalogos.titulo',
     canActivate: [permisoGuard('CONFIGURACION:VER')],
