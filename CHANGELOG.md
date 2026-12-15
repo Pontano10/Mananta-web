@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- S17: categorías de cuota, pagador y mandato SEPA. Migración `V15` (`categoria_cuota` con una por
+  defecto por entidad y Adulto/Menor/Jubilado para las existentes; `hermano.categoria_cuota_id`
+  obligatoria y `hermano.pagador_id`, ambas con clave foránea compuesta; `mandato_sepa` con referencia
+  única por entidad y un solo mandato vigente por hermano). API `/api/censo/categorias` (alta, nombre,
+  orden, activar, por defecto y borrado si no está en uso), `categoriaId` y `pagadorId` en la ficha,
+  filtro `?categoria=` en el censo y `/api/censo/hermanos/{id}/mandatos` (registrar con referencia
+  propuesta, corregir sin cobros, cancelar con motivo). El pagador se paga a sí mismo: sin cadenas ni
+  ciclos, con bloqueo de las dos fichas. La baja de un pagador libera a sus dependientes y cancela su
+  mandato; quitar la cuenta cancela el mandato. Avisos de cobro en la ficha. Códigos nuevos
+  `409 referencia_duplicada` y `mandato_vigente_existe`. Pantallas «Categorías de cuota», sección
+  «Cuota y pago» y «Mandato SEPA» en la ficha y aviso de dependientes en la baja.
 - S16: altas, bajas y antigüedad. Migración `V14` (`hermano_periodo` con un solo periodo abierto por
   hermano y clave foránea compuesta con la ficha; `hermano.fecha_antiguedad` y `fecha_baja`;
   `entidad.regla_antiguedad`; el único de número pasa a aplazable para renumerar). API para dar de

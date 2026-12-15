@@ -171,6 +171,13 @@ class EntidadesPlataformaIT extends PruebaIntegracion {
         // Cada entidad tiene sus propias filas: no se comparten.
         assertThat(jdbc.queryForObject("SELECT count(DISTINCT entidad_id) FROM tipo_acto WHERE entidad_id IN (?, ?)",
                 Long.class, corporacion, cofradia)).isEqualTo(2);
+        // Y sus categorías de cuota iniciales, con Adulto por defecto (S17).
+        String categorias = "SELECT nombre || CASE WHEN por_defecto THEN '*' ELSE '' END FROM categoria_cuota "
+                + "WHERE entidad_id = ? ORDER BY orden";
+        for (UUID entidad : List.of(corporacion, cofradia)) {
+            assertThat(jdbc.queryForList(categorias, String.class, entidad)).containsExactly("Adulto*", "Menor",
+                    "Jubilado");
+        }
     }
 
     @Test

@@ -1,6 +1,6 @@
 # S17 · Categorías de cuota, pagador y mandato SEPA
 
-**Épica:** E3 · **Depende de:** S15 (y S16, ya hecho) · **Estado:** pendiente
+**Épica:** E3 · **Depende de:** S15 (y S16, ya hecho) · **Estado:** hecho
 
 ## Objetivo
 Dejar la ficha de hermano lista para cobrar: cada hermano tiene su **categoría de cuota**, puede tener
@@ -23,7 +23,7 @@ banco de la primera entidad* los caracteres admitidos en la referencia (se usa e
 
 ## Alcance
 - Incluye:
-  - **Categorías de cuota** por entidad (nombre, descripción, orden, activa, una «por defecto»).
+  - **Categorías de cuota** por entidad (nombre, orden, activa, una «por defecto»).
     Iniciales al crear la entidad y para las existentes: *Adulto* (por defecto), *Menor*, *Jubilado*.
     Alta, edición, reordenación, desactivación (no se ofrece en fichas nuevas) y borrado solo si
     ningún hermano la usa. Sin importes: llegan con S27.
@@ -37,13 +37,14 @@ banco de la primera entidad* los caracteres admitidos en la referencia (se usa e
     (sugerida y editable, única en la entidad), fecha de firma (no futura), tipo `CORE`, estado
     `VIGENTE` / `CANCELADO` / `CADUCADO`, fecha del último cobro (la rellenará S30) y observación.
     Un solo mandato vigente por hermano; los anteriores se conservan como historial.
-  - **Avisos en la ficha**, sin bloquear el guardado: «tiene IBAN pero no mandato», «tiene mandato
-    pero no IBAN», «el IBAN cambió después de firmar el mandato» (se avisará al banco en el próximo
-    cobro), «no lleva cobros desde hace más de 36 meses».
+  - **Avisos en la ficha**, sin bloquear el guardado: «tiene IBAN pero no mandato», «su pagador no
+    tiene cuenta o mandato», «el IBAN cambió después de firmar el mandato» (se avisará al banco en el
+    próximo cobro), «no lleva cobros desde hace más de 36 meses». («Mandato sin IBAN» no puede darse:
+    quitar el IBAN cancela el mandato.)
   - Quitar el IBAN o dar de baja a un hermano **no** borra su mandato: lo cancela con motivo.
   - **Auditoría** de categorías, cambios de categoría y pagador, y alta/cancelación de mandatos
     (sin IBAN en claro).
-  - Pantallas: «Categorías de cuota» en Catálogos; en la ficha, sección «Cuota y pago» con
+  - Pantallas: «Categorías de cuota» desde el censo (`/gestion/censo/categorias`); en la ficha, sección «Cuota y pago» con
     categoría, pagador (buscador de hermanos activos), IBAN y mandato; avisos accesibles. Textos en
     `es.json`, terminología por tipo, móvil primero.
 - No incluye:
@@ -54,16 +55,14 @@ banco de la primera entidad* los caracteres admitidos en la referencia (se usa e
 
 ## Diseño
 - Migración `V15__categorias_pagador_mandato.sql`:
-  - `categoria_cuota` (`id`, `entidad_id`, `nombre` VARCHAR(60), `descripcion`, `orden`, `activa`,
-    `por_defecto`, auditoría, `version`). Único `(entidad_id, lower(nombre))`; único parcial: una
+  - `categoria_cuota` (`id`, `entidad_id`, `nombre` VARCHAR(100), `orden`, `activa`, `por_defecto`,
+    `actualizado`); `CHECK` por defecto ⇒ activa. Único `(entidad_id, lower(nombre))`; único parcial: una
     por defecto por entidad; `UNIQUE (entidad_id, id)` para FK compuestas. Relleno de las tres
     iniciales en cada entidad existente.
   - `hermano.categoria_cuota_id UUID NOT NULL` (relleno = la por defecto), FK compuesta
     `(entidad_id, categoria_cuota_id)` → `categoria_cuota`. Índice `(entidad_id, categoria_cuota_id)`.
   - `hermano.pagador_id UUID NULL`, FK compuesta `(entidad_id, pagador_id)` → `hermano`,
     `CHECK (pagador_id <> id)`. Índice `(entidad_id, pagador_id)`.
-  - `hermano.iban_huella VARCHAR(64)` (HMAC, como el DNI) para detectar el cambio de cuenta sin
-    descifrar.
   - `mandato_sepa` (`id`, `entidad_id`, `hermano_id`, `referencia` VARCHAR(35), `fecha_firma`,
     `tipo` = `CORE`, `estado`, `iban_huella_firma`, `fecha_ultimo_cobro`, `fecha_cancelacion`,
     `motivo_cancelacion`, `observacion`, auditoría, `version`). FK compuesta → `hermano`. Único
@@ -73,25 +72,27 @@ banco de la primera entidad* los caracteres admitidos en la referencia (se usa e
   de la misma entidad y no tiene pagador; quien es pagador de alguien no puede tener pagador. Con eso
   no hay ciclos ni cadenas. Se comprueba con bloqueo de las dos fichas (`SELECT … FOR UPDATE` en orden
   de id) para que dos asignaciones simultáneas no formen un ciclo.
-- Referencia sugerida: `<slug de la entidad en mayúsculas, hasta 12>-<número de hermano>-<n.º de
-  mandato del hermano>`, p. ej. `CORP-JUDIOS-123-1`; editable.
+- Referencia sugerida: `H<número de hermano con 6 cifras>-<n.º de mandato con 2>`, p. ej. `H000123-01`
+  (la primera libre en la entidad); editable. El cambio de cuenta se detecta comparando la huella HMAC
+  del IBAN actual con la guardada al registrar el mandato (`iban_huella_firma`).
 - Categorías iniciales al dar de alta una entidad: `CategoriasCuotaService.crearIniciales()`, llamado
   igual que los actos iniciales de S11.
 - API (todo sobre la entidad activa, por `id` **y** `entidad_id`, 404 si es de otra):
-  - `GET /api/censo/categorias` → `CENSO:VER`. `POST`, `PUT /{id}`, `DELETE /{id}`,
+  - `GET /api/censo/categorias` → `CENSO:VER` (crea las iniciales si la entidad no tiene). `POST`,
+    `PUT /{id}`, `PUT /{id}/activa`, `PUT /{id}/por-defecto`, `DELETE /{id}`,
     `PUT /api/censo/categorias/orden` → `CENSO:EDITAR` (D-S17-3).
   - `GET/POST/PUT /api/censo/hermanos…` amplían con `categoriaId` y `pagadorId`; la ficha trae
     `pagador` (número y nombre), `dependientes` y `avisosCobro`. `GET /api/censo/hermanos?categoria=`.
-  - `GET /api/censo/hermanos/{id}/dependientes` → `CENSO:VER` (lo usa el diálogo de baja).
+  - Los dependientes vienen en la ficha (`dependientes`): el diálogo de baja los usa sin otra llamada.
   - `GET /api/censo/hermanos/{id}/mandatos` → `CENSO:VER`; `POST …/{id}/mandatos`,
     `PUT …/{id}/mandatos/{mandatoId}` (solo referencia, fecha y observación de uno vigente sin cobros),
     `POST …/{id}/mandatos/{mandatoId}/cancelacion` → `CENSO:EDITAR`.
-  - `GET /api/censo/mandatos/referencia-sugerida?hermanoId=` → `CENSO:EDITAR`.
-- Errores: `404 no_encontrado`, `409 categoria_en_uso`, `409 categoria_duplicada`,
-  `409 referencia_duplicada`, `409 mandato_vigente_existe`, `409 conflicto_version`,
-  `422 validacion` (`pagador_si_mismo`, `pagador_no_activo`, `pagador_con_pagador`,
-  `pagador_es_pagador_de_otros`, `categoria_inactiva`, `referencia_formato`, `fecha_futura`,
-  `mandato_sin_iban`), `403` por permiso.
+  - `GET /api/censo/hermanos/{id}/mandatos/referencia-sugerida` → `CENSO:EDITAR`.
+- Errores: `404 no_encontrado`, `409 en_uso` (categoría con hermanos), `409 nombre_repetido`,
+  `409 referencia_duplicada`, `409 mandato_vigente_existe`, `409 conflicto` (mandato ya no
+  corregible o no vigente), `422 validacion` en `pagadorId` (él mismo, de baja, con pagador, paga a
+  otros, de otra entidad), `categoriaId` (desactivada o de otra entidad), `referencia`, `fechaFirma`,
+  `iban` (sin cuenta), `activa`/`porDefecto` (la de por defecto), `403` por permiso.
 - Frontend: lista de catálogo reutilizada (`lista-catalogo`) para categorías; sección «Cuota y pago» en
   `ficha-hermano` con buscador de pagador (solo activos sin pagador), diálogo de mandato e historial;
   el diálogo de baja muestra dependientes.
@@ -127,7 +128,7 @@ banco de la primera entidad* los caracteres admitidos en la referencia (se usa e
 - **Denegación:** ciclos que colgarían la generación de recibos → imposibles por regla y bloqueo.
 - **Repudio:** alta y cancelación de mandatos con autor, fecha y motivo.
 
-## Decisiones (pendientes de confirmar por el responsable)
+## Decisiones (confirmadas por el responsable el 2026-12-15)
 - **D-S17-1 · Sin cadenas de pagadores:** el pagador tiene que pagarse a sí mismo (no puede tener a
   su vez pagador). Así no hay ciclos y el cargo va siempre a la cuenta de quien firma el mandato.
   Alternativa: permitir cadenas y cobrar al último de la cadena.

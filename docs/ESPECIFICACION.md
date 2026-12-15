@@ -107,7 +107,10 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 - La ficha existe **sin usuario**; el acceso a la aplicación es opcional y se vincula a una ficha.
 - Datos: número de hermano, nombre y apellidos, DNI, fecha de nacimiento, fechas de alta y baja,
   contacto (correo, teléfono, dirección), IBAN con mandato SEPA (referencia y fecha de firma),
-  categoría de cuota, pagador.
+  categoría de cuota, pagador. Categorías por entidad (Adulto, Menor y Jubilado al empezar; una por
+  defecto). El pagador es otro hermano de alta que se paga a sí mismo (sin cadenas ni ciclos); su baja
+  libera a quienes dependían de él. Mandato SEPA CORE con referencia única por entidad, uno vigente por
+  hermano, que se cancela al quitar la cuenta o dar de baja y avisa a los 36 meses sin cobros (S17).
 - **Historial de altas y bajas** y **antigüedad**; listados ordenados por antigüedad. Cada alta o
   reingreso abre un periodo y cada baja lo cierra con fecha y motivo (voluntaria, impago,
   fallecimiento, expulsión u otro; tras fallecimiento no hay reingreso). La baja retira el acceso a la

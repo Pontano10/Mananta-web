@@ -162,7 +162,7 @@ por antigüedad, renumeración opcional por antigüedad.
 **Hecho cuando:** un reingreso suma la antigüedad según la regla configurada por la entidad (decisión
 por defecto: solo cuenta el periodo actual).
 
-### S17 · Categorías, pagador y mandato SEPA — `pendiente`
+### S17 · Categorías, pagador y mandato SEPA — `hecho`
 Depende de: S15
 Categorías de cuota de la entidad y su campo en la ficha (desde S15); pagador (otro hermano activo, sin ciclos); mandato SEPA (referencia
 única, fecha de firma, tipo CORE, estado) asociado a la cuenta del pagador.
