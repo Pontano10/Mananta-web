@@ -116,7 +116,10 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   fallecimiento, expulsión u otro; tras fallecimiento no hay reingreso). La baja retira el acceso a la
   aplicación. La antigüedad sigue la regla de la entidad: solo el periodo actual (por defecto), suma de
   periodos o desde la primera alta. Renumeración opcional por antigüedad con vista previa (S16).
-- **Importación** inicial desde Excel o CSV, con validación previa e informe de errores.
+- **Importación** desde Excel o CSV con plantilla descargable, validación previa con informe de errores
+  por fila y columna y alta de todo o nada; los hermanos que ya están (número, DNI o nombre y fecha de
+  nacimiento) se omiten sin modificarlos. **Exportación** a Excel con los filtros del censo, el IBAN
+  enmascarado y auditada (S18).
 
 ## 9. Reservas
 

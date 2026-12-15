@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- S18: importación y exportación del censo. Sin migración. API `/api/censo/importacion/plantilla`
+  (Excel con instrucciones y categorías), `/validacion` (sube un `.xlsx` o `.csv` de hasta 5 MB y 5.000
+  filas y devuelve, sin guardar nada, qué filas se darían de alta, cuáles ya están en el censo y los
+  errores por fila y columna) y `/api/censo/importacion` (mismo fichero y su huella: todo o nada, una
+  importación a la vez por entidad) con `CENSO:EDITAR`; `/api/censo/exportacion` (Excel con los filtros
+  de la lista e IBAN enmascarado, auditado) con `CENSO:VER`. Los hermanos que ya están (número, DNI o
+  nombre y nacimiento) se omiten sin tocarlos. Revisión del ZIP antes de leer un Excel, 10 validaciones
+  por minuto y persona. Códigos nuevos `400 fichero_no_valido`, `422 fichero_vacio`, `demasiadas_filas`,
+  `importacion_con_errores` (con el informe), `409 fichero_distinto` e `importacion_en_curso`.
+  Dependencias `fastexcel` y `fastexcel-reader` 0.20.4. Pantalla «Importar hermanos» y botón «Exportar a
+  Excel» en el censo.
 - S17: categorías de cuota, pagador y mandato SEPA. Migración `V15` (`categoria_cuota` con una por
   defecto por entidad y Adulto/Menor/Jubilado para las existentes; `hermano.categoria_cuota_id`
   obligatoria y `hermano.pagador_id`, ambas con clave foránea compuesta; `mandato_sepa` con referencia

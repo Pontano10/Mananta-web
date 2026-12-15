@@ -169,7 +169,7 @@ Categorías de cuota de la entidad y su campo en la ficha (desde S15); pagador (
 **Hecho cuando:** no se puede crear un ciclo de pagadores; dar de baja a un pagador avisa de los
 hermanos que dependen de él.
 
-### S18 · Importación y exportación — `pendiente`
+### S18 · Importación y exportación — `hecho`
 Depende de: S17
 Importación desde CSV o Excel con plantilla descargable, validación previa con informe de errores por
 fila, confirmación y alta en una transacción; exportación a Excel con los datos que el permiso

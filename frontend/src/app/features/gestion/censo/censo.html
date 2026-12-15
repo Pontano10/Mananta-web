@@ -4,7 +4,13 @@
     <a mat-stroked-button routerLink="/gestion/censo/categorias">{{
       'censo.categorias_enlace' | translate
     }}</a>
+    <button mat-stroked-button type="button" [disabled]="exportando()" (click)="exportar()">
+      {{ (exportando() ? 'censo.exportar.exportando' : 'censo.exportar.boton') | translate }}
+    </button>
     @if (puedeEditar()) {
+      <a mat-stroked-button routerLink="/gestion/censo/importar">{{
+        'censo.importar.enlace' | translate
+      }}</a>
       <a mat-stroked-button routerLink="/gestion/censo/renumerar">{{
         'censo.renumerar.enlace' | translate
       }}</a>
@@ -13,6 +19,9 @@
   </div>
 </div>
 <p class="secundario">{{ 'censo.ayuda' | translate }}</p>
+@if (errorExportacion(); as clave) {
+  <p class="error" role="alert">{{ clave | translate }}</p>
+}
 
 <form class="busqueda" [formGroup]="busqueda" (ngSubmit)="buscar()" role="search">
   <mat-form-field>

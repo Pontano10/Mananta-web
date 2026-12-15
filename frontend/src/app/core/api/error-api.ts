@@ -16,6 +16,8 @@ export interface ErrorApi {
   clave: string;
   detalle?: string;
   campos: CampoInvalido[];
+  /** Cuerpo completo del error, para las respuestas que traen algo más (p. ej. el informe de S18). */
+  cuerpo?: Record<string, unknown>;
 }
 
 /** Códigos que el backend devuelve hoy (`CodigoError`); el resto cae en un mensaje genérico. */
@@ -50,6 +52,12 @@ const CODIGOS_CONOCIDOS = new Set([
   'servicio_no_disponible',
   'fichero_demasiado_grande',
   'tipo_fichero_no_permitido',
+  'fichero_no_valido',
+  'fichero_vacio',
+  'demasiadas_filas',
+  'fichero_distinto',
+  'importacion_en_curso',
+  'importacion_con_errores',
   'error_interno',
 ]);
 
@@ -81,6 +89,7 @@ export function aErrorApi(respuesta: HttpErrorResponse): ErrorApi {
     clave: CODIGOS_CONOCIDOS.has(codigo) ? `errores.${codigo}` : 'errores.desconocido',
     detalle,
     campos: esObjeto(cuerpo) ? camposDe(cuerpo['campos']) : [],
+    ...(esObjeto(cuerpo) ? { cuerpo } : {}),
   };
 }
 

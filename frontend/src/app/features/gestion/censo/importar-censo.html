@@ -1,0 +1,164 @@
+<p>
+  <a routerLink="/gestion/censo">{{ 'censo.volver' | translate }}</a>
+</p>
+<h1>{{ 'censo.importar.titulo' | translate }}</h1>
+<p class="secundario">{{ 'censo.importar.ayuda' | translate }}</p>
+
+<ol class="pasos">
+  <li>
+    <h2>{{ 'censo.importar.paso_plantilla' | translate }}</h2>
+    <p class="secundario">{{ 'censo.importar.plantilla_ayuda' | translate }}</p>
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="ocupado() === 'plantilla'"
+      (click)="plantilla()"
+    >
+      {{ 'censo.importar.descargar_plantilla' | translate }}
+    </button>
+  </li>
+  <li>
+    <h2>{{ 'censo.importar.paso_fichero' | translate }}</h2>
+    <label class="selector" for="fichero-censo">{{ 'censo.importar.elegir' | translate }}</label>
+    <input
+      id="fichero-censo"
+      type="file"
+      accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+      aria-describedby="fichero-ayuda"
+      [disabled]="ocupado() !== null"
+      (change)="elegir($event)"
+    />
+    <p id="fichero-ayuda" class="secundario">{{ 'censo.importar.formatos' | translate }}</p>
+  </li>
+</ol>
+
+<div class="mensajes" aria-live="polite">
+  @if (ocupado() === 'validando') {
+    <p role="status">{{ 'censo.importar.validando' | translate }}</p>
+  }
+  @if (ocupado() === 'importando') {
+    <p role="status">{{ 'censo.importar.importando' | translate }}</p>
+  }
+  @if (error(); as e) {
+    <p class="error" role="alert">
+      {{ e.clave | translate }}
+      @if (e.detalle) {
+        <span class="detalle">{{ e.detalle }}</span>
+      }
+    </p>
+  }
+  @if (resultado(); as r) {
+    <p class="ok" role="status">
+      {{ 'censo.importar.hecho' | translate: { creados: r.creados, omitidos: r.omitidos } }}
+    </p>
+    <a mat-flat-button routerLink="/gestion/censo">{{ 'censo.importar.ver_censo' | translate }}</a>
+  }
+</div>
+
+@if (informe(); as i) {
+  @if (!resultado()) {
+    <section class="informe" aria-labelledby="titulo-informe">
+      <h2 id="titulo-informe">{{ 'censo.importar.paso_revisar' | translate }}</h2>
+      <p role="status">
+        {{
+          'censo.importar.resumen'
+            | translate
+              : { filas: i.filas, nuevas: i.nuevas, omitidas: i.omitidas, errores: i.conErrores }
+        }}
+      </p>
+
+      @if (i.conErrores) {
+        <p class="error">{{ 'censo.importar.con_errores' | translate }}</p>
+        <div class="tabla">
+          <table>
+            <caption class="visualmente-oculto">
+              {{
+                'censo.importar.tabla_errores' | translate
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'censo.importar.fila' | translate }}</th>
+                <th scope="col">{{ 'censo.importar.columna' | translate }}</th>
+                <th scope="col">{{ 'censo.importar.motivo' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of erroresVisibles(); track $index) {
+                <tr>
+                  <td>{{ e.fila }}</td>
+                  <td>
+                    {{ e.columna ? ('censo.importar.columnas.' + e.columna | translate) : '—' }}
+                  </td>
+                  <td>{{ 'censo.importar.errores.' + e.codigo | translate }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (erroresOcultos(); as n) {
+          <p class="secundario">{{ 'censo.importar.mas_errores' | translate: { n } }}</p>
+        }
+      } @else if (!i.nuevas) {
+        <p>{{ 'censo.importar.nada_nuevo' | translate }}</p>
+      } @else {
+        <div class="tabla">
+          <table>
+            <caption class="visualmente-oculto">
+              {{
+                'censo.importar.tabla_nuevas' | translate
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'censo.importar.fila' | translate }}</th>
+                <th scope="col">{{ 'censo.importar.numero' | translate }}</th>
+                <th scope="col">{{ 'censo.importar.nombre' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of nuevas(); track f.fila) {
+                <tr>
+                  <td>{{ f.fila }}</td>
+                  <td>{{ f.numero }}</td>
+                  <td>{{ f.nombre }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (puedeImportar()) {
+        @if (confirmando()) {
+          <div
+            class="confirmacion"
+            role="group"
+            [attr.aria-label]="'censo.importar.confirmar_grupo' | translate"
+          >
+            <p>{{ 'censo.importar.confirmar' | translate: { nuevas: i.nuevas } }}</p>
+            <div class="acciones">
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="ocupado() !== null"
+                (click)="importar()"
+              >
+                {{ 'censo.importar.si' | translate: { nuevas: i.nuevas } }}
+              </button>
+              <button mat-button type="button" (click)="cancelar()">
+                {{ 'plataforma.entidades.cancelar' | translate }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="acciones">
+            <button mat-flat-button type="button" (click)="pedirConfirmacion()">
+              {{ 'censo.importar.boton' | translate: { nuevas: i.nuevas } }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+  }
+}

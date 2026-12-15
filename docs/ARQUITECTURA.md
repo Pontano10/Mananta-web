@@ -272,6 +272,12 @@ membresia_perfil (membresia_id, perfil_id)
   Un fichero de otra entidad **o de otro módulo** responde `404`. Descarga a través del backend
   (`DescargaFichero.comoAdjunto`: `attachment`, `nosniff`, CSP `sandbox`, `no-store`) o con URL
   prefirmada de vida corta (máx. 5 min). El bucket es privado.
+- **Importación y exportación del censo (S18, `censo`):** el fichero no se guarda: se valida en
+  memoria (5 MB, 5.000 filas) y al confirmar se vuelve a enviar con su huella SHA-256. `.xlsx` con
+  `fastexcel-reader` (*streaming*, sin DTD ni entidades externas) tras recorrer el ZIP con
+  `commons-compress` contando los bytes reales (máx. 50 MB y relación ≤ 100); `.csv` en UTF-8 o
+  Windows-1252 con `;` o `,`. La importación es una transacción con `pg_try_advisory_xact_lock` por
+  entidad. La exportación se escribe con `fastexcel` (solo texto, números y fechas, nunca fórmulas).
 - **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
   registro de cada acceso.
 - **Correo (S07, `comun.correo`):** `ServicioCorreo.encolar(CorreoNuevo)` renderiza la plantilla

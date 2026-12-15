@@ -4,7 +4,8 @@ import { Page, expect, test } from '@playwright/test';
 /**
  * Censo de hermanos (S15), con la API simulada: alta de una ficha con el número propuesto, edición
  * sin volver a enviar el IBAN, búsqueda y «dar acceso» desde la ficha. Altas, bajas, antigüedad y
- * renumeración (S16). Categorías de cuota, pagador y mandato SEPA (S17). En móvil y en escritorio, sin
+ * renumeración (S16). Categorías de cuota, pagador y mandato SEPA (S17). Importación desde un fichero
+ * y exportación a Excel (S18). En móvil y en escritorio, sin
  * errores de accesibilidad. Datos inventados.
  */
 
@@ -558,6 +559,114 @@ for (const [nombre, tamano] of [
       expect(llamadas[1].cuerpo).toMatchObject({ categoriaId: 'c-adulto', pagadorId: null });
       expect(llamadas[2].cuerpo).toMatchObject({ referencia: 'H000002-01' });
       expect(llamadas[3].cuerpo).toMatchObject({ pagadorId: 'h-nueva', categoriaId: 'c-adulto' });
+    });
+    test('importar desde un fichero con errores, corregirlo y exportar a Excel', async ({
+      page,
+    }) => {
+      await simularApi(page);
+      const envios: string[] = [];
+      const informe = (conErrores: boolean) => ({
+        huella: 'c'.repeat(64),
+        filas: 3,
+        nuevas: conErrores ? 1 : 2,
+        omitidas: 1,
+        conErrores: conErrores ? 1 : 0,
+        errores: conErrores
+          ? [{ fila: 3, columna: 'fechaNacimiento', codigo: 'formato_fecha' }]
+          : [],
+        vistaPrevia: [
+          { fila: 2, numero: 10, nombre: 'Rosa Gil', resultado: 'NUEVA' },
+          {
+            fila: 3,
+            numero: conErrores ? null : 11,
+            nombre: 'Pedro Gil',
+            resultado: conErrores ? 'ERROR' : 'NUEVA',
+          },
+          { fila: 4, numero: 1, nombre: 'Ana Pérez', resultado: 'YA_EN_CENSO' },
+        ],
+      });
+      const excel = {
+        status: 200,
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        body: 'PK',
+      };
+      await page.route('**/api/censo/importacion**', async (ruta) => {
+        const url = new URL(ruta.request().url());
+        envios.push(`${ruta.request().method()} ${url.pathname}`);
+        if (url.pathname.endsWith('/plantilla')) {
+          await ruta.fulfill({
+            ...excel,
+            headers: { 'Content-Disposition': 'attachment; filename="plantilla-censo.xlsx"' },
+          });
+        } else if (url.pathname.endsWith('/validacion')) {
+          await ruta.fulfill({ json: informe((ruta.request().postData() ?? '').includes('MAL')) });
+        } else {
+          await ruta.fulfill({ json: { creados: 2, omitidos: 1 } });
+        }
+      });
+      await page.route('**/api/censo/exportacion**', async (ruta) => {
+        envios.push(`GET /api/censo/exportacion?${new URL(ruta.request().url()).searchParams}`);
+        await ruta.fulfill({
+          ...excel,
+          headers: { 'Content-Disposition': 'attachment; filename="censo-2026-12-15.xlsx"' },
+        });
+      });
+
+      await page.goto('/gestion/censo');
+      await page.getByRole('link', { name: 'Importar', exact: true }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Importar hermanos' }),
+      ).toBeVisible();
+      const plantilla = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Descargar plantilla' }).click();
+      expect((await plantilla).suggestedFilename()).toBe('plantilla-censo.xlsx');
+
+      // Con un error: se explica y no se puede importar.
+      const fichero = page.getByLabel('Fichero de Excel (.xlsx) o CSV');
+      await fichero.setInputFiles({
+        name: 'censo.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(
+          'Nombre;Primer apellido;Fecha de nacimiento\nRosa;Gil;\nPedro;Gil;MAL\n',
+        ),
+      });
+      await expect(
+        page.getByText('3 filas: 1 nuevas, 1 ya en el censo y 1 con errores.'),
+      ).toBeVisible();
+      await expect(
+        page.getByText('La fecha no se entiende. Escríbela como dd/mm/aaaa.'),
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: /Importar \d+ hermanos/ })).toHaveCount(0);
+      await sinErroresAccesibilidad(page);
+
+      // Corregido: vista previa, confirmación e importación.
+      await fichero.setInputFiles({
+        name: 'censo.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(
+          'Nombre;Primer apellido;Fecha de nacimiento\nRosa;Gil;\nPedro;Gil;01/02/2003\n',
+        ),
+      });
+      await expect(page.getByRole('cell', { name: 'Pedro Gil' })).toBeVisible();
+      await page.getByRole('button', { name: 'Importar 2 hermanos' }).click();
+      await sinErroresAccesibilidad(page);
+      await page.getByRole('button', { name: 'Sí, importar 2' }).click();
+      await expect(
+        page.getByText('Hecho: 2 hermanos dados de alta y 1 que ya estaban en el censo.'),
+      ).toBeVisible();
+
+      // Exportar con los filtros de la lista.
+      await page.getByRole('link', { name: 'Ver el censo' }).click();
+      const exportacion = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Exportar a Excel' }).click();
+      expect((await exportacion).suggestedFilename()).toBe('censo-2026-12-15.xlsx');
+      expect(envios).toEqual([
+        'GET /api/censo/importacion/plantilla',
+        'POST /api/censo/importacion/validacion',
+        'POST /api/censo/importacion/validacion',
+        'POST /api/censo/importacion',
+        'GET /api/censo/exportacion?estado=ACTIVO&orden=NUMERO',
+      ]);
     });
   });
 }

@@ -1,5 +1,7 @@
 package es.mananta.comun.auditoria;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -75,6 +77,16 @@ public class Auditor {
     public void registrarPara(UUID usuarioId, UUID entidadId, String accion, String recurso, Object recursoId,
             ResultadoAuditoria resultado, Map<String, ?> detalle) {
         guardar(usuarioId, entidadId, accion, recurso, recursoId, resultado, detalle);
+    }
+
+    /**
+     * Veces que la persona de la petición ha hecho una acción en la última {@code ventana}, en cualquier
+     * entidad. Sirve para limitar acciones costosas sin guardar estado en memoria.
+     */
+    @Transactional(readOnly = true)
+    public long contarRecientes(String accion, Duration ventana) {
+        UUID usuario = ContextoEntidad.usuario().orElse(null);
+        return usuario == null ? 0 : registros.contarDesde(usuario, accion, Instant.now().minus(ventana));
     }
 
     private void guardar(UUID usuarioId, UUID entidadId, String accion, String recurso, Object recursoId,
