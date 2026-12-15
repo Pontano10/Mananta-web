@@ -151,3 +151,62 @@
   color: var(--mat-sys-error);
   font-weight: 600;
 }
+
+.avanzados {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+
+  &[hidden] {
+    display: none;
+  }
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    margin: 0;
+    padding: 8px 12px 0;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 12px;
+    flex: 1 1 280px;
+  }
+
+  legend {
+    font-weight: 600;
+    padding-inline: 4px;
+  }
+
+  fieldset mat-form-field {
+    flex: 1 1 100px;
+  }
+
+  .ayuda-edad {
+    flex: 1 1 100%;
+    margin: 0 0 8px;
+  }
+}
+
+.activos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+
+  button {
+    min-height: 44px;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 12px;
+  border-radius: 999px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  font-weight: 600;
+}

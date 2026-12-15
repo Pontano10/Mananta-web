@@ -1,17 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
@@ -25,6 +27,22 @@ import {
   fechaCorta,
   nombreCompleto,
 } from './censo.service';
+import {
+  ACCESOS,
+  ESTADOS,
+  FILTROS_POR_DEFECTO,
+  FiltroAcceso,
+  FiltroAvanzado,
+  FiltrosCenso,
+  MAXIMO_ANIOS,
+  ORDENES,
+  avanzadosActivos,
+  filtrosAUrl,
+  filtrosDeUrl,
+  rangoIncoherente,
+  sinFiltro,
+  textoRango,
+} from './filtros-censo';
 import { ImportacionService } from './importacion.service';
 
 /**
@@ -32,7 +50,8 @@ import { ImportacionService } from './importacion.service';
  * filtra por estado (activos por defecto) y se ordena por número, apellidos o antigüedad (S16). Con
  * `CENSO:EDITAR` se puede dar de alta una ficha nueva y renumerar por antigüedad. También se filtra
  * por categoría de cuota y se llega a la lista de categorías (S17). Se exporta a Excel con los filtros
- * de la lista y, con `CENSO:EDITAR`, se importa desde un fichero (S18).
+ * de la lista y, con `CENSO:EDITAR`, se importa desde un fichero (S18). «Más filtros» añade antigüedad,
+ * edad y acceso; todos los filtros viven en la URL y se llevan a los listados PDF y etiquetas (S19).
  */
 @Component({
   selector: 'mn-censo',
@@ -54,12 +73,18 @@ export class CensoPagina implements OnInit {
   private readonly servicio = inject(CensoService);
   private readonly sesion = inject(SesionService);
   private readonly importacion = inject(ImportacionService);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destruir = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly nombreCompleto = nombreCompleto;
   protected readonly fechaCorta = fechaCorta;
-  protected readonly estados: readonly FiltroEstado[] = ['ACTIVO', 'BAJA', 'TODOS'];
-  protected readonly ordenes: readonly OrdenCenso[] = ['NUMERO', 'NOMBRE', 'ANTIGUEDAD'];
+  protected readonly textoRango = textoRango;
+  protected readonly estados = ESTADOS;
+  protected readonly ordenes = ORDENES;
+  protected readonly accesos = ACCESOS;
+  protected readonly maximoAnios = MAXIMO_ANIOS;
 
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
@@ -71,12 +96,23 @@ export class CensoPagina implements OnInit {
   protected readonly total = signal(0);
   protected readonly pagina = signal(0);
   protected readonly tamano = signal(50);
+  private readonly rangoAnios = [Validators.min(0), Validators.max(MAXIMO_ANIOS)];
   protected readonly busqueda = this.fb.group({
     texto: ['', [Validators.maxLength(100)]],
     estado: ['ACTIVO' as FiltroEstado],
     orden: ['NUMERO' as OrdenCenso],
     categoria: [''],
+    antiguedadDesde: this.fb.control<number | null>(null, this.rangoAnios),
+    antiguedadHasta: this.fb.control<number | null>(null, this.rangoAnios),
+    edadDesde: this.fb.control<number | null>(null, this.rangoAnios),
+    edadHasta: this.fb.control<number | null>(null, this.rangoAnios),
+    acceso: ['TODOS' as FiltroAcceso],
   });
+  /** Filtros con los que se ha cargado la lista (los de la URL). */
+  protected readonly filtros = signal<FiltrosCenso>(FILTROS_POR_DEFECTO);
+  protected readonly avanzados = computed(() => avanzadosActivos(this.filtros()));
+  protected readonly masFiltros = signal(false);
+  protected readonly errorFiltros = signal<string | null>(null);
   protected readonly categorias = signal<CategoriaCuota[]>([]);
   protected readonly exportando = signal(false);
   protected readonly errorExportacion = signal<string | null>(null);
@@ -86,7 +122,25 @@ export class CensoPagina implements OnInit {
   );
 
   ngOnInit(): void {
-    void this.cargar();
+    // Los filtros viven en la URL (S19): al volver atrás o abrir un marcador se recuperan.
+    this.ruta.queryParamMap.pipe(takeUntilDestroyed(this.destruir)).subscribe((params) => {
+      const filtros = filtrosDeUrl(params);
+      this.filtros.set(filtros);
+      this.busqueda.setValue({
+        texto: filtros.buscar,
+        estado: filtros.estado,
+        orden: filtros.orden,
+        categoria: filtros.categoria ?? '',
+        antiguedadDesde: filtros.antiguedadDesde,
+        antiguedadHasta: filtros.antiguedadHasta,
+        edadDesde: filtros.edadDesde,
+        edadHasta: filtros.edadHasta,
+        acceso: filtros.acceso,
+      });
+      if (this.avanzados().length) this.masFiltros.set(true);
+      this.pagina.set(Number(params.get('pagina')) > 0 ? Number(params.get('pagina')) : 0);
+      void this.cargar();
+    });
     // El filtro por categoría es opcional: si la lista no llega, el censo se ve igual.
     this.servicio.categorias().then(
       (c) => this.categorias.set(c),
@@ -97,14 +151,7 @@ export class CensoPagina implements OnInit {
   protected async cargar(): Promise<void> {
     this.estado.set('cargando');
     try {
-      const { texto, estado, orden, categoria } = this.busqueda.getRawValue();
-      const pagina = await this.servicio.listar(
-        texto,
-        this.pagina(),
-        estado,
-        orden,
-        categoria || null,
-      );
+      const pagina = await this.servicio.listarConFiltros(this.filtros(), this.pagina());
       this.hermanos.set(pagina.elementos);
       this.total.set(pagina.total);
       this.tamano.set(pagina.tamano);
@@ -114,14 +161,72 @@ export class CensoPagina implements OnInit {
     }
   }
 
+  /** Filtros del formulario. */
+  private filtrosDelFormulario(): FiltrosCenso {
+    const v = this.busqueda.getRawValue();
+    return {
+      buscar: v.texto,
+      estado: v.estado,
+      orden: v.orden,
+      categoria: v.categoria || null,
+      antiguedadDesde: numero(v.antiguedadDesde),
+      antiguedadHasta: numero(v.antiguedadHasta),
+      edadDesde: numero(v.edadDesde),
+      edadHasta: numero(v.edadHasta),
+      acceso: v.acceso,
+    };
+  }
+
   protected buscar(): void {
-    this.pagina.set(0);
-    void this.cargar();
+    this.errorFiltros.set(null);
+    if (this.busqueda.invalid) {
+      this.busqueda.markAllAsTouched();
+      this.errorFiltros.set('censo.avanzado.error_rango');
+      return;
+    }
+    const filtros = this.filtrosDelFormulario();
+    const incoherente = rangoIncoherente(filtros);
+    if (incoherente) {
+      this.errorFiltros.set(`censo.avanzado.error_${incoherente}`);
+      return;
+    }
+    this.navegar(filtros, 0);
+  }
+
+  protected quitar(filtro: FiltroAvanzado): void {
+    this.errorFiltros.set(null);
+    this.navegar(sinFiltro(this.filtros(), filtro), 0);
+  }
+
+  protected limpiar(): void {
+    this.errorFiltros.set(null);
+    this.navegar(FILTROS_POR_DEFECTO, 0);
+  }
+
+  protected alternarMasFiltros(): void {
+    this.masFiltros.update((v) => !v);
   }
 
   protected irA(desplazamiento: number): void {
-    this.pagina.update((p) => Math.max(0, p + desplazamiento));
-    void this.cargar();
+    this.navegar(this.filtros(), Math.max(0, this.pagina() + desplazamiento));
+  }
+
+  /** Parámetros de la URL para abrir los listados con los mismos filtros. */
+  protected parametrosListados(): Params {
+    return filtrosAUrl(this.filtros());
+  }
+
+  private navegar(filtros: FiltrosCenso, pagina: number): void {
+    const params = filtrosAUrl(filtros);
+    if (pagina > 0) params['pagina'] = String(pagina);
+    const actual = this.ruta.snapshot.queryParams;
+    if (JSON.stringify(params) === JSON.stringify(actual)) {
+      // Misma URL: la navegación no haría nada, así que se recarga a mano.
+      this.pagina.set(pagina);
+      void this.cargar();
+      return;
+    }
+    void this.router.navigate([], { relativeTo: this.ruta, queryParams: params });
   }
 
   /** Descarga en Excel lo que muestra la lista (los mismos filtros, sin paginar). */
@@ -130,17 +235,18 @@ export class CensoPagina implements OnInit {
     this.exportando.set(true);
     this.errorExportacion.set(null);
     try {
-      const { texto, estado, orden, categoria } = this.busqueda.getRawValue();
-      await this.importacion.exportar({
-        buscar: texto,
-        estado,
-        orden,
-        categoria: categoria || null,
-      });
+      await this.importacion.exportar(this.filtros());
     } catch (e) {
       this.errorExportacion.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
     } finally {
       this.exportando.set(false);
     }
   }
+}
+
+/** Un campo numérico vacío llega como `null` o como texto vacío. */
+function numero(valor: number | string | null): number | null {
+  if (valor === null || valor === '') return null;
+  const n = Number(valor);
+  return Number.isInteger(n) ? n : null;
 }

@@ -2,7 +2,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { erroresInterceptor } from '../../../core/api/interceptores';
 import { SesionService } from '../../../core/sesion/sesion.service';
@@ -117,6 +117,7 @@ describe('CensoPagina', () => {
     (f.nativeElement.querySelector('form.busqueda') as HTMLFormElement).dispatchEvent(
       new Event('submit'),
     );
+    await f.whenStable();
     const peticion = backend.expectOne((r) => r.url === HERMANOS);
     expect(peticion.request.params.get('buscar')).toBe('12345678Z');
     expect(peticion.request.params.get('pagina')).toBe('0');
@@ -147,6 +148,7 @@ describe('CensoPagina', () => {
     };
     pagina0.busqueda.controls.orden.setValue('ANTIGUEDAD');
     pagina0.buscar();
+    await f.whenStable();
     const peticion = backend.expectOne((r) => r.url === HERMANOS);
     expect(peticion.request.params.get('orden')).toBe('ANTIGUEDAD');
     expect(peticion.request.params.get('pagina')).toBe('0');
@@ -185,8 +187,94 @@ describe('CensoPagina', () => {
     };
     interna.busqueda.patchValue({ categoria: 'c2' });
     interna.buscar();
+    await f.whenStable();
     const peticion = backend.expectOne((r) => r.url === HERMANOS);
     expect(peticion.request.params.get('categoria')).toBe('c2');
     peticion.flush(pagina([]));
+  });
+
+  // --- Filtros avanzados (S19) ------------------------------------------------------------------
+
+  interface Interna {
+    busqueda: { patchValue: (v: object) => void };
+    buscar: () => void;
+    quitar: (f: string) => void;
+    limpiar: () => void;
+    errorFiltros: () => string | null;
+  }
+
+  it('filtra por antigüedad, edad y acceso y deja los filtros en la URL', async () => {
+    const f = await abrir();
+    const router = TestBed.inject(Router);
+    const interna = f.componentInstance as unknown as Interna;
+    interna.busqueda.patchValue({ edadDesde: 65, antiguedadDesde: 25, acceso: 'SIN_ACCESO' });
+    interna.buscar();
+    await f.whenStable();
+    const peticion = backend.expectOne((r) => r.url === HERMANOS);
+    expect(peticion.request.params.get('edadDesde')).toBe('65');
+    expect(peticion.request.params.get('antiguedadDesde')).toBe('25');
+    expect(peticion.request.params.has('edadHasta')).toBe(false);
+    expect(peticion.request.params.get('acceso')).toBe('SIN_ACCESO');
+    peticion.flush(pagina([ANA]));
+    await f.whenStable();
+    f.detectChanges();
+    expect(router.url).toContain('edadDesde=65');
+    expect(router.url).toContain('acceso=SIN_ACCESO');
+    // Resumen de filtros en uso, con un botón para quitar cada uno.
+    const quitar = f.nativeElement.querySelectorAll('.activos .chip button');
+    expect(quitar).toHaveLength(3);
+    // El enlace a los listados lleva los mismos filtros.
+    const listados = Array.from(
+      f.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
+    ).find((a) => a.textContent?.includes('censo.listados.enlace'));
+    expect(listados?.getAttribute('href')).toContain('/gestion/censo/listados?');
+    expect(listados?.getAttribute('href')).toContain('edadDesde=65');
+
+    interna.quitar('edad');
+    await f.whenStable();
+    const sinEdad = backend.expectOne((r) => r.url === HERMANOS);
+    expect(sinEdad.request.params.has('edadDesde')).toBe(false);
+    expect(sinEdad.request.params.get('antiguedadDesde')).toBe('25');
+    sinEdad.flush(pagina([ANA]));
+    await f.whenStable();
+
+    interna.limpiar();
+    await f.whenStable();
+    const limpio = backend.expectOne((r) => r.url === HERMANOS);
+    expect(limpio.request.params.has('antiguedadDesde')).toBe(false);
+    expect(limpio.request.params.has('acceso')).toBe(false);
+    limpio.flush(pagina([ANA]));
+  });
+
+  it('al entrar con filtros en la URL los aplica y abre «Más filtros»', async () => {
+    await TestBed.inject(Router).navigateByUrl('/?edadHasta=30&estado=TODOS&orden=NOMBRE');
+    const fixture = TestBed.createComponent(CensoPagina);
+    fixture.detectChanges();
+    const peticion = backend.expectOne((r) => r.url === HERMANOS);
+    expect(peticion.request.params.get('edadHasta')).toBe('30');
+    expect(peticion.request.params.get('estado')).toBe('TODOS');
+    expect(peticion.request.params.get('orden')).toBe('NOMBRE');
+    peticion.flush(pagina([LUIS]));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const boton = fixture.nativeElement.querySelector('button.mas-filtros') as HTMLButtonElement;
+    expect(boton.getAttribute('aria-expanded')).toBe('true');
+    expect((fixture.nativeElement.querySelector('#filtros-avanzados') as HTMLElement).hidden).toBe(
+      false,
+    );
+  });
+
+  it('no busca si «hasta» es menor que «desde» o los años no tienen sentido', async () => {
+    const f = await abrir();
+    const interna = f.componentInstance as unknown as Interna;
+    interna.busqueda.patchValue({ edadDesde: 70, edadHasta: 60 });
+    interna.buscar();
+    await f.whenStable();
+    expect(interna.errorFiltros()).toBe('censo.avanzado.error_edad');
+    interna.busqueda.patchValue({ edadDesde: null, edadHasta: null, antiguedadDesde: 200 });
+    interna.buscar();
+    await f.whenStable();
+    expect(interna.errorFiltros()).toBe('censo.avanzado.error_rango');
+    backend.expectNone((r) => r.url === HERMANOS);
   });
 });

@@ -7,6 +7,12 @@
     <button mat-stroked-button type="button" [disabled]="exportando()" (click)="exportar()">
       {{ (exportando() ? 'censo.exportar.exportando' : 'censo.exportar.boton') | translate }}
     </button>
+    <a
+      mat-stroked-button
+      routerLink="/gestion/censo/listados"
+      [queryParams]="parametrosListados()"
+      >{{ 'censo.listados.enlace' | translate }}</a
+    >
     @if (puedeEditar()) {
       <a mat-stroked-button routerLink="/gestion/censo/importar">{{
         'censo.importar.enlace' | translate
@@ -56,15 +62,143 @@
       </mat-select>
     </mat-form-field>
   }
-  <button mat-stroked-button type="submit">{{ 'censo.buscar_boton' | translate }}</button>
+  <button
+    mat-stroked-button
+    type="button"
+    class="mas-filtros"
+    aria-controls="filtros-avanzados"
+    [attr.aria-expanded]="masFiltros()"
+    (click)="alternarMasFiltros()"
+  >
+    {{ (masFiltros() ? 'censo.avanzado.ocultar' : 'censo.avanzado.mostrar') | translate }}
+  </button>
+  <button mat-flat-button type="submit">{{ 'censo.buscar_boton' | translate }}</button>
+  <div id="filtros-avanzados" class="avanzados" [hidden]="!masFiltros()">
+    <fieldset>
+      <legend>{{ 'censo.avanzado.antiguedad' | translate }}</legend>
+      <mat-form-field>
+        <mat-label>{{ 'censo.avanzado.desde' | translate }}</mat-label>
+        <input
+          matInput
+          type="number"
+          inputmode="numeric"
+          min="0"
+          [max]="maximoAnios"
+          formControlName="antiguedadDesde"
+        />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'censo.avanzado.hasta' | translate }}</mat-label>
+        <input
+          matInput
+          type="number"
+          inputmode="numeric"
+          min="0"
+          [max]="maximoAnios"
+          formControlName="antiguedadHasta"
+        />
+      </mat-form-field>
+    </fieldset>
+    <fieldset>
+      <legend>{{ 'censo.avanzado.edad' | translate }}</legend>
+      <mat-form-field>
+        <mat-label>{{ 'censo.avanzado.desde' | translate }}</mat-label>
+        <input
+          matInput
+          type="number"
+          inputmode="numeric"
+          min="0"
+          [max]="maximoAnios"
+          formControlName="edadDesde"
+        />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'censo.avanzado.hasta' | translate }}</mat-label>
+        <input
+          matInput
+          type="number"
+          inputmode="numeric"
+          min="0"
+          [max]="maximoAnios"
+          formControlName="edadHasta"
+        />
+      </mat-form-field>
+      <p class="secundario ayuda-edad">{{ 'censo.avanzado.edad_ayuda' | translate }}</p>
+    </fieldset>
+    <mat-form-field class="filtro">
+      <mat-label>{{ 'censo.avanzado.acceso' | translate }}</mat-label>
+      <mat-select formControlName="acceso">
+        @for (a of accesos; track a) {
+          <mat-option [value]="a">{{ 'censo.avanzado.acceso_' + a | translate }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
 </form>
+@if (errorFiltros(); as clave) {
+  <p class="error" role="alert">{{ clave | translate }}</p>
+}
+@if (avanzados().length) {
+  <div class="activos" role="group" [attr.aria-label]="'censo.avanzado.activos' | translate">
+    @for (f of avanzados(); track f) {
+      @switch (f) {
+        @case ('antiguedad') {
+          @let r = textoRango(filtros().antiguedadDesde, filtros().antiguedadHasta);
+          <span class="chip">
+            {{ 'censo.avanzado.antiguedad' | translate }}: {{ r.clave | translate: r.params }}
+            <button
+              mat-button
+              type="button"
+              [attr.aria-label]="'censo.avanzado.quitar_antiguedad' | translate"
+              (click)="quitar(f)"
+            >
+              {{ 'censo.avanzado.quitar' | translate }}
+            </button>
+          </span>
+        }
+        @case ('edad') {
+          @let r = textoRango(filtros().edadDesde, filtros().edadHasta);
+          <span class="chip">
+            {{ 'censo.avanzado.edad' | translate }}: {{ r.clave | translate: r.params }}
+            <button
+              mat-button
+              type="button"
+              [attr.aria-label]="'censo.avanzado.quitar_edad' | translate"
+              (click)="quitar(f)"
+            >
+              {{ 'censo.avanzado.quitar' | translate }}
+            </button>
+          </span>
+        }
+        @case ('acceso') {
+          <span class="chip">
+            {{ 'censo.avanzado.acceso_' + filtros().acceso | translate }}
+            <button
+              mat-button
+              type="button"
+              [attr.aria-label]="'censo.avanzado.quitar_acceso' | translate"
+              (click)="quitar(f)"
+            >
+              {{ 'censo.avanzado.quitar' | translate }}
+            </button>
+          </span>
+        }
+      }
+    }
+    <button mat-button type="button" (click)="limpiar()">
+      {{ 'censo.avanzado.limpiar' | translate }}
+    </button>
+  </div>
+}
 
 <mn-estado-contenido
   [estado]="estado()"
   [mensaje]="estado() === 'vacio' ? 'censo.vacio' : null"
   (reintentar)="cargar()"
 >
-  <p class="secundario" role="status">{{ 'censo.total' | translate: { total: total() } }}</p>
+  <p class="secundario" role="status" aria-live="polite">
+    {{ 'censo.total' | translate: { total: total() } }}
+  </p>
   <ul class="lista">
     @for (h of hermanos(); track h.id) {
       <li>

@@ -1,8 +1,9 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { guardarFichero, nombreDeDescarga } from '../../../shared/descarga/descarga';
 import { FiltroEstado, OrdenCenso } from './censo.service';
+import { FILTROS_POR_DEFECTO, FiltrosCenso, filtrosAApi } from './filtros-censo';
 
 export type ResultadoFila = 'NUEVA' | 'YA_EN_CENSO' | 'ERROR';
 
@@ -75,10 +76,9 @@ export class ImportacionService {
   }
 
   /** Descarga el censo en Excel con los filtros de la lista. */
-  async exportar(filtros: FiltrosExportacion): Promise<void> {
-    let params = new HttpParams().set('estado', filtros.estado).set('orden', filtros.orden);
-    if (filtros.buscar.trim()) params = params.set('buscar', filtros.buscar.trim());
-    if (filtros.categoria) params = params.set('categoria', filtros.categoria);
+  /** Excel con los filtros de la lista (S18); admite también los avanzados (S19). */
+  async exportar(filtros: FiltrosExportacion & Partial<FiltrosCenso>): Promise<void> {
+    const params = filtrosAApi({ ...FILTROS_POR_DEFECTO, ...filtros });
     const respuesta = await firstValueFrom(
       this.http.get(EXPORTACION, { params, observe: 'response', responseType: 'blob' }),
     );
