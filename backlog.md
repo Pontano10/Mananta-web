@@ -155,7 +155,7 @@ con quien ya tiene acceso. La categoría de cuota pasa a S17. Búsqueda por nomb
 y DNI (HMAC).
 **Hecho cuando:** DNI e IBAN no se leen en claro en la BD; el número de hermano es único por entidad.
 
-### S16 · Altas, bajas y antigüedad — `pendiente`
+### S16 · Altas, bajas y antigüedad — `hecho`
 Depende de: S15
 Historial de altas y bajas con motivo, reingresos, cálculo de antigüedad acumulada, listado ordenado
 por antigüedad, renumeración opcional por antigüedad.

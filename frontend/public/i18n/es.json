@@ -243,7 +243,11 @@
     "solo_administrador": "Solo un Administrador puede dar o quitar el perfil de Administrador o cambiar el acceso de otro Administrador.",
     "numero_duplicado": "Ya hay otro hermano con ese número. Elige otro.",
     "dni_duplicado": "Ya hay otro hermano con ese DNI en la entidad.",
-    "ficha_ya_vinculada": "Esta ficha ya está vinculada a un acceso, o esa persona ya tiene otra ficha."
+    "ficha_ya_vinculada": "Esta ficha ya está vinculada a un acceso, o esa persona ya tiene otra ficha.",
+    "ya_de_baja": "Este hermano ya está de baja.",
+    "ya_activo": "Este hermano ya está de alta.",
+    "reingreso_no_permitido": "No se puede reingresar a un hermano dado de baja por fallecimiento.",
+    "renumeracion_desactualizada": "El censo ha cambiado desde la vista previa. Revisa la nueva propuesta antes de confirmar."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -262,12 +266,14 @@
       "entidad": "Datos de la entidad",
       "imagen": "Logotipo y colores",
       "modulos": "Módulos",
-      "sede": "Sede"
+      "sede": "Sede",
+      "antiguedad": "Antigüedad de los hermanos"
     },
     "campo": {
       "email_respuesta": "Correo para respuestas",
       "iban_nuevo": "Cambiar la cuenta (IBAN nuevo)",
-      "nombre_sede": "Nombre de la sede"
+      "nombre_sede": "Nombre de la sede",
+      "regla_antiguedad": "Regla de antigüedad"
     },
     "ayuda": {
       "datos_fijos": "El nombre, el tipo y el CIF solo los puede cambiar Mananta. Si hay un error, escríbenos.",
@@ -275,7 +281,8 @@
       "iban": "Déjalo vacío para mantener la cuenta guardada. Por seguridad, nunca se muestra completa.",
       "modulos": "Activa solo los módulos que vaya a usar la entidad. Los desactivados no aparecen en el menú.",
       "nombre_sede": "Así se llamará la sede en toda la aplicación. Si lo dejas vacío, se usará «{{porDefecto}}».",
-      "cargos_actos": "Los cargos de la junta y los actos propios se cambian en «Cargos y actos»."
+      "cargos_actos": "Los cargos de la junta y los actos propios se cambian en «Cargos y actos».",
+      "antiguedad": "Elige cómo se cuenta la antigüedad de quien vuelve tras una baja. Al cambiarla se recalcula la de todo el censo."
     },
     "vista_previa": {
       "titulo": "Así se verán la cabecera y los botones.",
@@ -286,7 +293,19 @@
       "RESERVAS": "Reservas de la sede y de sus espacios.",
       "DONATIVOS": "Donativos y certificados para la declaración.",
       "FACTURACION": "Facturas emitidas con VeriFactu."
-    }
+    },
+    "regla": {
+      "PERIODO_ACTUAL": "Solo el periodo actual",
+      "SUMA_PERIODOS": "Suma de todos los periodos",
+      "PRIMERA_ALTA": "Desde la primera alta"
+    },
+    "regla_ayuda": {
+      "PERIODO_ACTUAL": "Quien vuelve empieza de cero desde su reingreso.",
+      "SUMA_PERIODOS": "Se suma el tiempo de cada periodo de alta; el tiempo de baja no cuenta.",
+      "PRIMERA_ALTA": "Cuenta desde la primera vez que entró, aunque haya estado de baja."
+    },
+    "guardar_regla": "Guardar la regla",
+    "regla_guardada": "Regla guardada. La antigüedad del censo se ha recalculado."
   },
   "catalogos": {
     "titulo": "Cargos y actos",
@@ -527,7 +546,88 @@
       "dni": "Opcional. Con su letra.",
       "fecha_alta": "Si la dejas vacía, será hoy.",
       "email": "Necesario para darle acceso a la aplicación.",
-      "iban": "Por seguridad, nunca se muestra entero."
+      "iban": "Por seguridad, nunca se muestra entero.",
+      "fecha_alta_periodo": "Fecha del alta o del último reingreso. El historial completo está más abajo."
+    },
+    "filtro": {
+      "estado": "Mostrar",
+      "orden": "Ordenar por",
+      "ACTIVO": "Activos",
+      "BAJA": "De baja",
+      "TODOS": "Todos"
+    },
+    "orden": {
+      "NUMERO": "Número",
+      "NOMBRE": "Apellidos",
+      "ANTIGUEDAD": "Antigüedad"
+    },
+    "estado": {
+      "ACTIVO": "De alta",
+      "BAJA": "De baja"
+    },
+    "motivo": {
+      "VOLUNTARIA": "Voluntaria",
+      "IMPAGO": "Impago",
+      "FALLECIMIENTO": "Fallecimiento",
+      "EXPULSION": "Expulsión",
+      "OTRO": "Otro motivo"
+    },
+    "antiguedad_corta": "Antigüedad: {{anios}} años y {{meses}} meses",
+    "baja_el": "De baja desde el {{fecha}}",
+    "historial": {
+      "titulo": "Altas, bajas y antigüedad",
+      "antiguedad": "Antigüedad: {{anios}} años y {{meses}} meses",
+      "cuenta_desde": "Cuenta desde el {{fecha}}, según la regla de la entidad.",
+      "de_baja_desde": "desde el {{fecha}} ({{motivo}})",
+      "periodos": "Historial",
+      "alta_el": "Alta el {{fecha}}",
+      "baja_el": "baja el {{fecha}} ({{motivo}})",
+      "sigue": "sigue de alta",
+      "corregir": "Corregir",
+      "borrar": "Borrar",
+      "dar_de_baja": "Dar de baja",
+      "reingresar": "Reingreso",
+      "anadir": "Añadir un periodo antiguo",
+      "fecha_reingreso": "Fecha de reingreso",
+      "fecha_baja": "Fecha de baja",
+      "motivo": "Motivo de la baja",
+      "observacion": "Observación (opcional)",
+      "aviso_baja": "Si tiene acceso a la aplicación, se le retirará y se anularán sus invitaciones pendientes. Conserva su número.",
+      "confirmar_borrar": "¿Borrar el periodo del {{alta}} al {{baja}}? Solo si se anotó por error.",
+      "revisar": "Revisa las fechas: no se ha guardado nada.",
+      "baja_hecha": "Baja registrada.",
+      "reingreso_hecho": "Reingreso registrado. Si necesita acceso a la aplicación, dáselo de nuevo.",
+      "guardado": "Historial guardado.",
+      "borrado": "Periodo borrado.",
+      "panel": {
+        "baja": "Dar de baja",
+        "reingreso": "Reingreso",
+        "anadir": "Añadir un periodo antiguo",
+        "corregir": "Corregir el periodo",
+        "borrar": "Borrar el periodo"
+      },
+      "boton": {
+        "baja": "Confirmar la baja",
+        "reingreso": "Confirmar el reingreso",
+        "anadir": "Añadir",
+        "corregir": "Guardar",
+        "borrar": "Sí, borrar"
+      }
+    },
+    "renumerar": {
+      "enlace": "Renumerar",
+      "titulo": "Renumerar por antigüedad",
+      "ayuda": "Los hermanos de alta pasan a numerarse del 1 en adelante por antigüedad (a igual antigüedad, por su número actual). Los de baja van a continuación, en su orden. Nada cambia hasta que confirmes.",
+      "sin_cambios": "El censo ya está numerado por antigüedad ({{total}} fichas). No hay nada que cambiar.",
+      "resumen": "Cambiaría el número de {{cambios}} de {{total}} fichas:",
+      "tabla": "Números que cambian",
+      "hermano": "Hermano",
+      "actual": "Número actual",
+      "nuevo": "Número nuevo",
+      "boton": "Renumerar",
+      "confirmar": "¿Cambiar el número de {{cambios}} hermanos? Quedará registrado quién lo hizo y la correspondencia de números.",
+      "si": "Sí, renumerar",
+      "hecho": "Censo renumerado: han cambiado {{cambios}} números."
     }
   }
 }

@@ -36,6 +36,7 @@ const CONFIG: ConfiguracionEntidad = {
     { modulo: 'DONATIVOS', activo: true },
     { modulo: 'FACTURACION', activo: false },
   ],
+  reglaAntiguedad: 'PERIODO_ACTUAL',
 };
 
 interface Interna {
@@ -48,6 +49,8 @@ interface Interna {
   guardar: () => Promise<void>;
   alternarModulo: (m: string, activo: boolean) => void;
   confirmarDesactivar: () => void;
+  reglaElegida: { setValue: (v: string) => void; value: string; disabled: boolean };
+  guardarRegla: () => Promise<void>;
 }
 
 describe('ConfiguracionPagina', () => {
@@ -233,5 +236,30 @@ describe('ConfiguracionPagina', () => {
     expect(fixture.nativeElement.querySelector('button[type="submit"]')).toBeNull();
     await interna(fixture).guardar();
     backend.expectNone(API);
+  });
+
+  it('cambiar la regla de antigüedad la envía sola y avisa de que se ha recalculado (S16)', async () => {
+    const fixture = await abrir();
+    expect(interna(fixture).reglaElegida.value).toBe('PERIODO_ACTUAL');
+
+    interna(fixture).reglaElegida.setValue('SUMA_PERIODOS');
+    const guardado = interna(fixture).guardarRegla();
+    const peticion = backend.expectOne(`${API}/antiguedad`);
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({ regla: 'SUMA_PERIODOS' });
+    peticion.flush({ ...CONFIG, reglaAntiguedad: 'SUMA_PERIODOS' });
+    await guardado;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('configuracion.regla_guardada');
+  });
+
+  it('con permiso solo de ver, la regla de antigüedad no se puede cambiar', async () => {
+    permisos = ['CONFIGURACION:VER'];
+    const fixture = await abrir();
+
+    expect(interna(fixture).reglaElegida.disabled).toBe(true);
+    await interna(fixture).guardarRegla();
+    backend.expectNone(`${API}/antiguedad`);
   });
 });

@@ -452,6 +452,36 @@ public class UsuariosEntidadService {
         }
     }
 
+    /**
+     * Baja de una ficha en el censo (S16): retira el acceso vinculado con las reglas de {@link #retirar}
+     * (nadie sobre sí mismo; a un Administrador solo otro Administrador y nunca al último) y anula sus
+     * invitaciones pendientes. No exige {@code ACCESOS:EDITAR}: es consecuencia de la baja, que exige
+     * {@code CENSO:EDITAR}. Devuelve si había un acceso que retirar.
+     */
+    @Transactional
+    public boolean retirarPorBaja(UUID hermanoId) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        List<UUID> pendientes = jdbc.sql("""
+                SELECT id FROM acceso_pendiente
+                 WHERE entidad_id = :entidad AND hermano_id = :hermano AND estado = 'PENDIENTE'
+                """)
+                .param("entidad", entidad)
+                .param("hermano", hermanoId)
+                .query(UUID.class)
+                .list();
+        pendientes.forEach(invitaciones::anular);
+        Optional<UUID> membresia = jdbc.sql("""
+                SELECT id FROM membresia
+                 WHERE entidad_id = :entidad AND hermano_id = :hermano AND estado IN ('ACTIVA', 'BLOQUEADA')
+                """)
+                .param("entidad", entidad)
+                .param("hermano", hermanoId)
+                .query(UUID.class)
+                .optional();
+        membresia.ifPresent(this::retirar);
+        return membresia.isPresent();
+    }
+
     private void exigirEditarAccesos(String accion, UUID hermanoId) {
         if (!InterceptorPermisos.cumple(ContextoEntidad.permisos(), Modulo.ACCESOS, NivelPermiso.EDITAR)) {
             throw new AccessDeniedException("Sin permiso " + NivelPermiso.EDITAR.de(Modulo.ACCESOS) + " en " + accion);

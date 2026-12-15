@@ -23,6 +23,7 @@ import { TerminoPipe } from '../../../core/terminologia/terminologia';
 import { ModuloOpcional } from '../../../core/sesion/yo';
 import { COLORES_POR_DEFECTO } from '../../../core/tema/tema.service';
 import { textoSobre } from '../../../core/tema/contraste';
+import { ReglaAntiguedad } from '../censo/censo.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import {
   aplicarErroresServidor,
@@ -81,6 +82,17 @@ export class ConfiguracionPagina implements OnInit {
   protected readonly errorModulo = signal<string | null>(null);
   /** Módulo pendiente de confirmar su desactivación. */
   protected readonly desactivando = signal<ModuloOpcional | null>(null);
+
+  // --- Regla de antigüedad (S16)
+  protected readonly reglas: readonly ReglaAntiguedad[] = [
+    'PERIODO_ACTUAL',
+    'SUMA_PERIODOS',
+    'PRIMERA_ALTA',
+  ];
+  protected readonly reglaElegida = this.fb.control('PERIODO_ACTUAL' as ReglaAntiguedad);
+  protected readonly cambiandoRegla = signal(false);
+  protected readonly errorRegla = signal<string | null>(null);
+  protected readonly reglaGuardada = signal(false);
   protected readonly cambiandoModulo = signal(false);
 
   /** Solo con `CONFIGURACION:EDITAR` se puede cambiar algo; con `VER`, la pantalla es de consulta. */
@@ -232,6 +244,23 @@ export class ConfiguracionPagina implements OnInit {
     }
   }
 
+  protected async guardarRegla(): Promise<void> {
+    if (this.cambiandoRegla() || !this.puedeEditar()) return;
+    this.errorRegla.set(null);
+    this.reglaGuardada.set(false);
+    this.cambiandoRegla.set(true);
+    try {
+      const config = await this.servicio.cambiarReglaAntiguedad(this.reglaElegida.value);
+      this.config.set(config);
+      this.reglaElegida.setValue(config.reglaAntiguedad);
+      this.reglaGuardada.set(true);
+    } catch (e) {
+      this.errorRegla.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+    } finally {
+      this.cambiandoRegla.set(false);
+    }
+  }
+
   private async cambiarModulo(modulo: ModuloOpcional, activo: boolean): Promise<void> {
     this.cambiandoModulo.set(true);
     try {
@@ -247,6 +276,8 @@ export class ConfiguracionPagina implements OnInit {
 
   private mostrar(config: ConfiguracionEntidad): void {
     this.config.set(config);
+    this.reglaElegida.setValue(config.reglaAntiguedad);
+    if (!this.puedeEditar()) this.reglaElegida.disable();
     this.formulario.reset({
       direccion: config.direccion ?? '',
       localidad: config.localidad ?? '',

@@ -1,0 +1,111 @@
+:host {
+  display: block;
+}
+
+.historial {
+  margin-block: 24px;
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+}
+
+.mensajes p:empty {
+  margin: 0;
+}
+
+.secundario {
+  font-size: 0.9375rem;
+}
+
+.antiguedad {
+  font-size: 1.125rem;
+  font-weight: 600;
+
+  .secundario {
+    display: block;
+    font-weight: 400;
+  }
+}
+
+.periodos {
+  padding-inline-start: 24px;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding-block: 4px;
+  }
+
+  .observacion {
+    flex-basis: 100%;
+  }
+
+  .acciones-periodo button {
+    min-height: 44px;
+  }
+}
+
+.panel {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
+}
+
+.aviso {
+  font-weight: 600;
+  max-width: 70ch;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 16px;
+  align-items: start;
+
+  .ancho {
+    grid-column: 1 / -1;
+  }
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+
+  button {
+    min-height: 44px;
+  }
+}
+
+.insignia {
+  padding: 4px 10px;
+  margin-inline-end: 8px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+
+  &[data-estado='BAJA'] {
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.peligro {
+  background: var(--mat-sys-error);
+  color: var(--mat-sys-on-error);
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.ok {
+  font-weight: 600;
+}

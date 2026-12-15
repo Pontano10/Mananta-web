@@ -1,7 +1,12 @@
 <div class="cabecera-pagina">
   <h1>{{ 'censo.titulo' | translate }}</h1>
   @if (puedeEditar()) {
-    <a mat-flat-button routerLink="/gestion/censo/nuevo">{{ 'censo.nuevo' | translate }}</a>
+    <div class="botones">
+      <a mat-stroked-button routerLink="/gestion/censo/renumerar">{{
+        'censo.renumerar.enlace' | translate
+      }}</a>
+      <a mat-flat-button routerLink="/gestion/censo/nuevo">{{ 'censo.nuevo' | translate }}</a>
+    </div>
   }
 </div>
 <p class="secundario">{{ 'censo.ayuda' | translate }}</p>
@@ -11,6 +16,22 @@
     <mat-label>{{ 'censo.buscar' | translate }}</mat-label>
     <input matInput type="search" formControlName="texto" autocomplete="off" maxlength="100" />
     <mat-hint>{{ 'censo.buscar_ayuda' | translate }}</mat-hint>
+  </mat-form-field>
+  <mat-form-field class="filtro">
+    <mat-label>{{ 'censo.filtro.estado' | translate }}</mat-label>
+    <mat-select formControlName="estado" (selectionChange)="buscar()">
+      @for (e of estados; track e) {
+        <mat-option [value]="e">{{ 'censo.filtro.' + e | translate }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field class="filtro">
+    <mat-label>{{ 'censo.filtro.orden' | translate }}</mat-label>
+    <mat-select formControlName="orden" (selectionChange)="buscar()">
+      @for (o of ordenes; track o) {
+        <mat-option [value]="o">{{ 'censo.orden.' + o | translate }}</mat-option>
+      }
+    </mat-select>
   </mat-form-field>
   <button mat-stroked-button type="submit">{{ 'censo.buscar_boton' | translate }}</button>
 </form>
@@ -30,9 +51,23 @@
           @if (h.email) {
             <span class="secundario correo">{{ h.email }}</span>
           }
-          <span class="insignia" [attr.data-acceso]="h.acceso">
-            {{ 'censo.acceso.' + h.acceso | translate }}
+          <span class="secundario antiguedad">
+            @if (h.estado === 'BAJA') {
+              {{ 'censo.baja_el' | translate: { fecha: fechaCorta(h.fechaBaja) } }}
+            } @else {
+              {{
+                'censo.antiguedad_corta'
+                  | translate: { anios: h.antiguedad.anios, meses: h.antiguedad.meses }
+              }}
+            }
           </span>
+          @if (h.estado === 'BAJA') {
+            <span class="insignia" data-estado="BAJA">{{ 'censo.estado.BAJA' | translate }}</span>
+          } @else {
+            <span class="insignia" [attr.data-acceso]="h.acceso">
+              {{ 'censo.acceso.' + h.acceso | translate }}
+            </span>
+          }
         </a>
       </li>
     }

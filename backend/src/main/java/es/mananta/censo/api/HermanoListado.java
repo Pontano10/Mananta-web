@@ -1,5 +1,6 @@
 package es.mananta.censo.api;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 import es.mananta.acceso.api.EstadoAccesoHermano;
@@ -13,5 +14,7 @@ public record HermanoListado(
         String apellido2,
         EstadoHermano estado,
         String email,
-        EstadoAccesoHermano acceso) {
+        EstadoAccesoHermano acceso,
+        LocalDate fechaBaja,
+        AntiguedadHermano antiguedad) {
 }

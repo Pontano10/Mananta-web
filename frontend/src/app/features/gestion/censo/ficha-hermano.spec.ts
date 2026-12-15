@@ -40,6 +40,12 @@ const FICHA: FichaHermano = {
     perfiles: [],
     caduca: null,
   },
+  fechaBaja: null,
+  motivoBaja: null,
+  antiguedad: { desde: '2000-01-01', anios: 26, meses: 11 },
+  periodos: [
+    { id: 'p1', fechaAlta: '2000-01-01', fechaBaja: null, motivoBaja: null, observacionBaja: null },
+  ],
 };
 
 describe('FichaHermanoPagina', () => {

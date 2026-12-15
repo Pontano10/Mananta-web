@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ModuloOpcional } from '../../../core/sesion/yo';
+import { ReglaAntiguedad } from '../censo/censo.service';
 
 const API = '/api/entidad/configuracion';
 
@@ -28,6 +29,8 @@ export interface ConfiguracionEntidad {
   nombreSede: string | null;
   logoUrl: string | null;
   modulos: { modulo: ModuloOpcional; activo: boolean }[];
+  /** Cómo cuenta la antigüedad de quien vuelve tras una baja (S16). */
+  reglaAntiguedad: ReglaAntiguedad;
 }
 
 /** Lo que se envía al guardar. Tipo, nombre y CIF no se pueden cambiar desde aquí. */
@@ -70,6 +73,10 @@ export class ConfiguracionService {
 
   quitarLogotipo(): Promise<ConfiguracionEntidad> {
     return firstValueFrom(this.http.delete<ConfiguracionEntidad>(`${API}/logotipo`));
+  }
+
+  cambiarReglaAntiguedad(regla: ReglaAntiguedad): Promise<ConfiguracionEntidad> {
+    return firstValueFrom(this.http.put<ConfiguracionEntidad>(`${API}/antiguedad`, { regla }));
   }
 
   cambiarModulo(modulo: ModuloOpcional, activo: boolean): Promise<ConfiguracionEntidad> {

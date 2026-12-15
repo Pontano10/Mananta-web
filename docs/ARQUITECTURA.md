@@ -87,6 +87,11 @@ vincula con `PUT …/acceso` y se desvincula con `DELETE …/acceso` (la persona
 que la base impide vincular una ficha de otra entidad; un índice único deja un solo acceso vigente por
 ficha. El censo llama a `UsuariosEntidadService` (censo → acceso, nunca al revés).
 
+**Bajas (S16):** dar de baja una ficha llama a `UsuariosEntidadService.retirarPorBaja`, que retira el
+acceso vinculado con las reglas de «retirar» y anula sus invitaciones, en la misma transacción. La regla
+de antigüedad vive en `entidad`; al cambiarla se publica `ReglaAntiguedadCambiada` (síncrono, en la
+transacción) y el censo recalcula `hermano.fecha_antiguedad`, sin que `entidad` dependa de `censo`.
+
 **Implementación (S09):**
 
 - `acceso_pendiente` (V8, `EntidadScoped`) guarda correo normalizado, perfiles (códigos), estado

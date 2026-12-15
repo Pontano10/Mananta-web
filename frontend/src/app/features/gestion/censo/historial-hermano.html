@@ -1,0 +1,211 @@
+<section class="historial" aria-labelledby="titulo-historial">
+  <h2 id="titulo-historial">{{ 'censo.historial.titulo' | translate }}</h2>
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <div class="error" role="alert">
+        <p>{{ clave | translate }}</p>
+        @for (campo of erroresCampos(); track campo.campo) {
+          <p>{{ campo.mensaje }}</p>
+        }
+      </div>
+    }
+    <p class="ok" role="status">
+      @if (aviso(); as clave) {
+        {{ clave | translate }}
+      }
+    </p>
+  </div>
+
+  @let f = ficha();
+  <p>
+    <span class="insignia" [attr.data-estado]="f.estado">
+      {{ 'censo.estado.' + f.estado | translate }}
+    </span>
+    @if (f.estado === 'BAJA') {
+      <span class="secundario">
+        {{
+          'censo.historial.de_baja_desde'
+            | translate
+              : {
+                  fecha: fechaCorta(f.fechaBaja),
+                  motivo: 'censo.motivo.' + f.motivoBaja | translate,
+                }
+        }}
+      </span>
+    }
+  </p>
+  <p class="antiguedad">
+    {{
+      'censo.historial.antiguedad'
+        | translate: { anios: f.antiguedad.anios, meses: f.antiguedad.meses }
+    }}
+    <span class="secundario">
+      {{ 'censo.historial.cuenta_desde' | translate: { fecha: fechaCorta(f.antiguedad.desde) } }}
+    </span>
+  </p>
+
+  <h3>{{ 'censo.historial.periodos' | translate }}</h3>
+  <ol class="periodos" reversed>
+    @for (p of periodos(); track p.id) {
+      <li>
+        <span>
+          {{ 'censo.historial.alta_el' | translate: { fecha: fechaCorta(p.fechaAlta) } }}
+          @if (p.fechaBaja) {
+            ·
+            {{
+              'censo.historial.baja_el'
+                | translate
+                  : {
+                      fecha: fechaCorta(p.fechaBaja),
+                      motivo: 'censo.motivo.' + p.motivoBaja | translate,
+                    }
+            }}
+          } @else {
+            · {{ 'censo.historial.sigue' | translate }}
+          }
+        </span>
+        @if (p.observacionBaja) {
+          <span class="secundario observacion">{{ p.observacionBaja }}</span>
+        }
+        @if (puedeEditar() && !modo()) {
+          <span class="acciones-periodo">
+            <button
+              mat-button
+              type="button"
+              [attr.aria-label]="
+                ('censo.historial.corregir' | translate) + ' ' + fechaCorta(p.fechaAlta)
+              "
+              (click)="empezar({ tipo: 'corregir', periodo: p })"
+            >
+              {{ 'censo.historial.corregir' | translate }}
+            </button>
+            @if (p.fechaBaja && f.periodos.length > 1) {
+              <button
+                mat-button
+                type="button"
+                [attr.aria-label]="
+                  ('censo.historial.borrar' | translate) + ' ' + fechaCorta(p.fechaAlta)
+                "
+                (click)="empezar({ tipo: 'borrar', periodo: p })"
+              >
+                {{ 'censo.historial.borrar' | translate }}
+              </button>
+            }
+          </span>
+        }
+      </li>
+    }
+  </ol>
+
+  @if (puedeEditar()) {
+    @if (modo(); as m) {
+      <form
+        class="panel"
+        [formGroup]="formulario"
+        (ngSubmit)="confirmar()"
+        novalidate
+        [attr.aria-label]="'censo.historial.panel.' + m.tipo | translate"
+      >
+        <h3>{{ 'censo.historial.panel.' + m.tipo | translate }}</h3>
+        @switch (m.tipo) {
+          @case ('baja') {
+            <p class="aviso">{{ 'censo.historial.aviso_baja' | translate }}</p>
+          }
+          @case ('borrar') {
+            <p class="aviso">
+              {{
+                'censo.historial.confirmar_borrar'
+                  | translate
+                    : {
+                        alta: fechaCorta(m.periodo.fechaAlta),
+                        baja: fechaCorta(m.periodo.fechaBaja),
+                      }
+              }}
+            </p>
+          }
+        }
+        @if (m.tipo !== 'borrar') {
+          <div class="campos">
+            @if (m.tipo !== 'baja') {
+              <mat-form-field>
+                <mat-label>{{
+                  (m.tipo === 'reingreso'
+                    ? 'censo.historial.fecha_reingreso'
+                    : 'censo.campo.fecha_alta'
+                  ) | translate
+                }}</mat-label>
+                <input matInput type="date" formControlName="fechaAlta" />
+                @if (errorDe('fechaAlta'); as e) {
+                  <mat-error>{{ e | translate }}</mat-error>
+                }
+              </mat-form-field>
+            }
+            @if (
+              m.tipo === 'baja' ||
+              m.tipo === 'anadir' ||
+              (m.tipo === 'corregir' && m.periodo.fechaBaja)
+            ) {
+              <mat-form-field>
+                <mat-label>{{ 'censo.historial.fecha_baja' | translate }}</mat-label>
+                <input matInput type="date" formControlName="fechaBaja" />
+                @if (errorDe('fechaBaja'); as e) {
+                  <mat-error>{{ e | translate }}</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>{{ 'censo.historial.motivo' | translate }}</mat-label>
+                <mat-select formControlName="motivo">
+                  @for (motivo of motivos; track motivo) {
+                    <mat-option [value]="motivo">{{
+                      'censo.motivo.' + motivo | translate
+                    }}</mat-option>
+                  }
+                </mat-select>
+                @if (errorDe('motivo'); as e) {
+                  <mat-error>{{ e | translate }}</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field class="ancho">
+                <mat-label>{{ 'censo.historial.observacion' | translate }}</mat-label>
+                <textarea
+                  matInput
+                  formControlName="observacion"
+                  rows="2"
+                  maxlength="500"
+                ></textarea>
+              </mat-form-field>
+            }
+          </div>
+        }
+        <div class="acciones">
+          <button
+            mat-flat-button
+            type="submit"
+            [class.peligro]="m.tipo === 'baja' || m.tipo === 'borrar'"
+            [disabled]="ocupado()"
+          >
+            {{ 'censo.historial.boton.' + m.tipo | translate }}
+          </button>
+          <button mat-button type="button" (click)="cancelar()">
+            {{ 'plataforma.entidades.cancelar' | translate }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <div class="acciones">
+        @if (f.estado === 'ACTIVO') {
+          <button mat-stroked-button type="button" (click)="empezar({ tipo: 'baja' })">
+            {{ 'censo.historial.dar_de_baja' | translate }}
+          </button>
+        } @else if (puedeReingresar()) {
+          <button mat-stroked-button type="button" (click)="empezar({ tipo: 'reingreso' })">
+            {{ 'censo.historial.reingresar' | translate }}
+          </button>
+        }
+        <button mat-button type="button" (click)="empezar({ tipo: 'anadir' })">
+          {{ 'censo.historial.anadir' | translate }}
+        </button>
+      </div>
+    }
+  }
+</section>

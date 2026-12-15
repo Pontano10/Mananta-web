@@ -123,3 +123,17 @@ dl {
     margin: 0;
   }
 }
+
+.regla {
+  width: 100%;
+  max-width: 480px;
+}
+
+.acciones-regla button {
+  min-height: 44px;
+  margin-top: 8px;
+}
+
+p.ok:empty {
+  margin: 0;
+}

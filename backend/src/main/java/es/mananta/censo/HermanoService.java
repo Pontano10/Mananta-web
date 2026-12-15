@@ -25,6 +25,10 @@ import es.mananta.acceso.api.EstadoAccesoHermano;
 import es.mananta.acceso.api.InvitacionResumen;
 import es.mananta.acceso.api.NuevaInvitacion;
 import es.mananta.censo.api.DatosHermano;
+import es.mananta.censo.api.EstadoHermano;
+import es.mananta.censo.api.FiltroEstado;
+import es.mananta.censo.api.MotivoBaja;
+import es.mananta.censo.api.OrdenCenso;
 import es.mananta.censo.api.FichaHermano;
 import es.mananta.censo.api.HermanoListado;
 import es.mananta.censo.api.PaginaHermanos;
@@ -54,42 +58,56 @@ public class HermanoService {
     private final HuellaBusqueda huellas;
     private final UsuariosEntidadService accesos;
     private final Auditor auditor;
+    private final AltasBajasService altasBajas;
+    private final HermanoPeriodoRepository periodos;
 
     HermanoService(HermanoRepository hermanos, HuellaBusqueda huellas, UsuariosEntidadService accesos,
-            Auditor auditor) {
+            Auditor auditor, AltasBajasService altasBajas, HermanoPeriodoRepository periodos) {
         this.hermanos = hermanos;
         this.huellas = huellas;
         this.accesos = accesos;
         this.auditor = auditor;
+        this.altasBajas = altasBajas;
+        this.periodos = periodos;
     }
 
     // --- Consultas -------------------------------------------------------------------------------
 
-    /**
-     * Censo por número, de 50 en 50. {@code buscar} admite un DNI o NIE completo (por su huella), un
-     * número de hermano o parte del nombre y apellidos (sin distinguir tildes ni mayúsculas).
-     */
+    /** Todo el censo por número, de 50 en 50 (S15). */
     @Transactional(readOnly = true)
     public PaginaHermanos listar(String buscar, int pagina) {
+        return listar(buscar, pagina, FiltroEstado.TODOS, OrdenCenso.NUMERO);
+    }
+
+    /**
+     * Censo de 50 en 50, filtrado por estado y ordenado por número, por apellidos o por antigüedad (S16).
+     * {@code buscar} admite un DNI o NIE completo (por su huella), un número de hermano o parte del nombre
+     * y apellidos (sin distinguir tildes ni mayúsculas).
+     */
+    @Transactional(readOnly = true)
+    public PaginaHermanos listar(String buscar, int pagina, FiltroEstado filtro, OrdenCenso criterio) {
         ContextoEntidad.entidadActivaObligatoria();
         int desde = Math.max(pagina, 0);
-        Pageable orden = PageRequest.of(desde, TAMANO_PAGINA, Sort.by("numero", "id"));
+        Pageable orden = PageRequest.of(desde, TAMANO_PAGINA, orden(criterio));
+        EstadoHermano estado = filtro == null || filtro == FiltroEstado.TODOS ? null : EstadoHermano.valueOf(filtro.name());
         String texto = buscar == null ? "" : buscar.strip();
         Page<Hermano> resultado;
         if (texto.isEmpty()) {
-            resultado = hermanos.findAll(orden);
+            resultado = hermanos.listar(estado, orden);
         } else if (Identificadores.esDniONieValido(texto)) {
-            resultado = hermanos.findByDniHuella(huellas.dni(texto), orden);
+            resultado = hermanos.findByDniHuella(huellas.dni(texto), estado, orden);
         } else {
             String normalizado = Hermano.paraBuscar(texto);
-            resultado = hermanos.buscar("%" + escaparLike(normalizado) + "%", numero(texto), orden);
+            resultado = hermanos.buscar("%" + escaparLike(normalizado) + "%", numero(texto), estado, orden);
         }
+        LocalDate hoy = LocalDate.now(MADRID);
         Map<UUID, EstadoAccesoHermano> estados = accesos.estadosDeAcceso(
                 resultado.getContent().stream().map(Hermano::getId).toList());
         List<HermanoListado> elementos = resultado.getContent().stream()
                 .map(h -> new HermanoListado(h.getId(), h.getNumero(), h.getNombre(), h.getApellido1(),
                         h.getApellido2(), h.getEstado(), h.getEmail(),
-                        estados.getOrDefault(h.getId(), EstadoAccesoHermano.SIN_ACCESO)))
+                        estados.getOrDefault(h.getId(), EstadoAccesoHermano.SIN_ACCESO), h.getFechaBaja(),
+                        CalculoAntiguedad.antiguedad(h.getFechaAntiguedad(), h.getFechaBaja(), hoy)))
                 .toList();
         return new PaginaHermanos(elementos, desde, TAMANO_PAGINA, resultado.getTotalElements());
     }
@@ -100,6 +118,12 @@ public class HermanoService {
         Hermano hermano = obligatorio(id);
         auditor.registrar("hermano.consultar", RECURSO, id, Map.of());
         return ficha(hermano);
+    }
+
+    /** Ficha tras un cambio de altas y bajas (sin apunte de consulta: el cambio ya está auditado). */
+    @Transactional(readOnly = true)
+    FichaHermano fichaTrasCambio(UUID id) {
+        return ficha(obligatorio(id));
     }
 
     /** Siguiente número libre de la entidad activa (el mayor más uno). */
@@ -120,7 +144,8 @@ public class HermanoService {
         Hermano hermano = new Hermano(numero, alta, quien());
         aplicar(hermano, datos, true);
         comprobarUnicos(hermano);
-        guardar(hermano);
+        hermano = guardar(hermano);
+        altasBajas.abrirPrimerPeriodo(hermano);
         auditor.registrar("hermano.crear", RECURSO, hermano.getId(), Map.of("numero", numero));
         return ficha(hermano);
     }
@@ -133,17 +158,22 @@ public class HermanoService {
         if (datos.numero() != null) {
             hermano.setNumero(datos.numero());
         }
-        if (datos.fechaAlta() != null) {
-            hermano.setFechaAlta(datos.fechaAlta());
-        }
         aplicar(hermano, datos, false);
         List<String> cambiados = cambiados(antes, huella(hermano));
+        // La fecha de alta es la del periodo más reciente: cambia con el historial (S16).
+        boolean cambiaAlta = datos.fechaAlta() != null && !datos.fechaAlta().equals(hermano.getFechaAlta());
+        if (cambiaAlta) {
+            cambiados.add("fechaAlta");
+        }
         if (cambiados.isEmpty()) {
             return ficha(hermano);
         }
         comprobarUnicos(hermano);
         hermano.tocar(quien());
         guardar(hermano);
+        if (cambiaAlta) {
+            altasBajas.cambiarUltimaAlta(hermano, datos.fechaAlta());
+        }
         auditor.registrar("hermano.editar", RECURSO, id, Map.of("campos", String.join(",", cambiados)));
         return ficha(hermano);
     }
@@ -208,7 +238,8 @@ public class HermanoService {
             hermano.setIban(null);
         }
         hermano.setObservaciones(limpiar(datos.observaciones()));
-        if (hermano.getFechaNacimiento() != null && hermano.getFechaAlta().isBefore(hermano.getFechaNacimiento())) {
+        LocalDate fechaAlta = !alta && datos.fechaAlta() != null ? datos.fechaAlta() : hermano.getFechaAlta();
+        if (hermano.getFechaNacimiento() != null && fechaAlta.isBefore(hermano.getFechaNacimiento())) {
             throw ExcepcionNegocio.campoInvalido("fechaAlta", "La fecha de alta no puede ser anterior al nacimiento.");
         }
     }
@@ -223,9 +254,9 @@ public class HermanoService {
     }
 
     /** Guarda ya, para que dos altas simultáneas con el mismo número o DNI choquen aquí (409). */
-    private void guardar(Hermano hermano) {
+    private Hermano guardar(Hermano hermano) {
         try {
-            hermanos.saveAndFlush(hermano);
+            return hermanos.saveAndFlush(hermano);
         } catch (DataIntegrityViolationException e) {
             String causa = String.valueOf(e.getMostSpecificCause().getMessage());
             if (causa.contains("uq_hermano_dni")) {
@@ -239,10 +270,16 @@ public class HermanoService {
     }
 
     private FichaHermano ficha(Hermano h) {
+        List<HermanoPeriodo> historial = periodos.findByHermanoIdOrderByFechaAlta(h.getId());
+        MotivoBaja motivo = h.getEstado() == EstadoHermano.BAJA && !historial.isEmpty()
+                ? historial.getLast().getMotivoBaja() : null;
         return new FichaHermano(h.getId(), h.getNumero(), h.getNombre(), h.getApellido1(), h.getApellido2(),
                 h.getDni(), h.getFechaNacimiento(), h.getSexo(), h.getFechaAlta(), h.getEstado(), h.getEmail(),
                 h.getTelefono(), h.getDireccion(), h.getCodigoPostal(), h.getLocalidad(), h.getProvincia(),
-                h.ibanFinal(), h.getObservaciones(), h.getActualizado(), accesos.accesoDeHermano(h.getId()));
+                h.ibanFinal(), h.getObservaciones(), h.getActualizado(), accesos.accesoDeHermano(h.getId()),
+                h.getFechaBaja(), motivo,
+                CalculoAntiguedad.antiguedad(h.getFechaAntiguedad(), h.getFechaBaja(), LocalDate.now(MADRID)),
+                historial.stream().map(HermanoPeriodo::vista).toList());
     }
 
     /** Valores comparables de la ficha, solo para saber qué campos cambian (nunca se guardan). */
@@ -256,7 +293,6 @@ public class HermanoService {
         campos.put("dni", Hermano::getDni);
         campos.put("fechaNacimiento", Hermano::getFechaNacimiento);
         campos.put("sexo", Hermano::getSexo);
-        campos.put("fechaAlta", Hermano::getFechaAlta);
         campos.put("email", Hermano::getEmail);
         campos.put("telefono", Hermano::getTelefono);
         campos.put("direccion", Hermano::getDireccion);
@@ -277,6 +313,14 @@ public class HermanoService {
             }
         });
         return cambiados;
+    }
+
+    private static Sort orden(OrdenCenso criterio) {
+        return switch (criterio == null ? OrdenCenso.NUMERO : criterio) {
+            case NUMERO -> Sort.by("numero", "id");
+            case NOMBRE -> Sort.by("apellido1", "apellido2", "nombre", "numero");
+            case ANTIGUEDAD -> Sort.by("estado", "fechaAntiguedad", "numero");
+        };
     }
 
     /** Número de hermano si el texto lo es; si no, {@code -1} (ningún número es negativo). */

@@ -13,6 +13,7 @@ import es.mananta.entidad.api.EntidadDetalle;
 import es.mananta.entidad.api.EntidadListada;
 import es.mananta.entidad.api.EntidadResumen;
 import es.mananta.entidad.api.EstadoEntidad;
+import es.mananta.entidad.api.ReglaAntiguedad;
 import es.mananta.entidad.api.TipoEntidad;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -98,6 +99,11 @@ public class Entidad {
     @JdbcTypeCode(SqlTypes.SMALLINT)
     @Column(name = "inicio_ejercicio_dia", nullable = false)
     private int inicioEjercicioDia = 1;
+
+    /** Cómo se cuenta la antigüedad de los hermanos (S16). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "regla_antiguedad", nullable = false)
+    private ReglaAntiguedad reglaAntiguedad = ReglaAntiguedad.PERIODO_ACTUAL;
 
     @Column(nullable = false, updatable = false)
     private Instant creado;
@@ -223,6 +229,14 @@ public class Entidad {
     }
 
     /** Configuración tal como la ve el Administrador: el IBAN, enmascarado. */
+    ReglaAntiguedad getReglaAntiguedad() {
+        return reglaAntiguedad;
+    }
+
+    void setReglaAntiguedad(ReglaAntiguedad reglaAntiguedad) {
+        this.reglaAntiguedad = reglaAntiguedad;
+    }
+
     Configuracion configuracion() {
         return new Configuracion(direccion, localidad, provincia, codigoPostal, telefono, emailContacto,
                 emailRespuesta, colorPrimario, colorSecundario, false, null, acreedorSepa, inicioEjercicioMes,

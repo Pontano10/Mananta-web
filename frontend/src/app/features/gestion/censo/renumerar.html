@@ -1,0 +1,82 @@
+<p>
+  <a routerLink="/gestion/censo">{{ 'censo.volver' | translate }}</a>
+</p>
+<h1>{{ 'censo.renumerar.titulo' | translate }}</h1>
+<p class="secundario">{{ 'censo.renumerar.ayuda' | translate }}</p>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <p class="error" role="alert">{{ clave | translate }}</p>
+    }
+    <p class="ok" role="status">
+      @if (hecho(); as n) {
+        {{ 'censo.renumerar.hecho' | translate: { cambios: n } }}
+      }
+    </p>
+  </div>
+  @if (propuesta(); as p) {
+    @if (!p.cambios.length) {
+      <p>{{ 'censo.renumerar.sin_cambios' | translate: { total: p.total } }}</p>
+    } @else {
+      <p>
+        {{ 'censo.renumerar.resumen' | translate: { cambios: p.cambios.length, total: p.total } }}
+      </p>
+      <div class="tabla">
+        <table>
+          <caption class="visualmente-oculto">
+            {{
+              'censo.renumerar.tabla' | translate
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'censo.renumerar.hermano' | translate }}</th>
+              <th scope="col">{{ 'censo.renumerar.actual' | translate }}</th>
+              <th scope="col">{{ 'censo.renumerar.nuevo' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of p.cambios; track c.id) {
+              <tr>
+                <th scope="row">
+                  {{ nombreCompleto(c) }}
+                  @if (c.estado === 'BAJA') {
+                    <span class="secundario">({{ 'censo.estado.BAJA' | translate }})</span>
+                  }
+                </th>
+                <td>{{ c.numeroActual }}</td>
+                <td class="nuevo">{{ c.numeroNuevo }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (confirmando()) {
+        <div class="confirmacion" role="group" [attr.aria-label]="'usuarios.confirmar' | translate">
+          <p>{{ 'censo.renumerar.confirmar' | translate: { cambios: p.cambios.length } }}</p>
+          <div class="acciones">
+            <button
+              mat-flat-button
+              class="peligro"
+              type="button"
+              [disabled]="ocupado()"
+              (click)="renumerar()"
+            >
+              {{ 'censo.renumerar.si' | translate }}
+            </button>
+            <button mat-button type="button" (click)="cancelar()">
+              {{ 'plataforma.entidades.cancelar' | translate }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="acciones">
+          <button mat-flat-button type="button" (click)="pedirConfirmacion()">
+            {{ 'censo.renumerar.boton' | translate }}
+          </button>
+        </div>
+      }
+    }
+  }
+</mn-estado-contenido>

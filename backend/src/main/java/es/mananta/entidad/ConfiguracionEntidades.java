@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,6 +24,8 @@ import es.mananta.comun.ficheros.ServicioFicheros;
 import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.entidad.api.Logotipo;
 import es.mananta.entidad.api.ModuloOpcional;
+import es.mananta.entidad.api.ReglaAntiguedad;
+import es.mananta.entidad.api.ReglaAntiguedadCambiada;
 
 /**
  * Configuración de la entidad activa por su Administrador (S10). La entidad sale siempre del contexto
@@ -38,13 +41,15 @@ class ConfiguracionEntidades {
     private final ModuloService modulos;
     private final ServicioFicheros ficheros;
     private final Auditor auditor;
+    private final ApplicationEventPublisher eventos;
 
     ConfiguracionEntidades(EntidadRepository entidades, ModuloService modulos, ServicioFicheros ficheros,
-            Auditor auditor) {
+            Auditor auditor, ApplicationEventPublisher eventos) {
         this.entidades = entidades;
         this.modulos = modulos;
         this.ficheros = ficheros;
         this.auditor = auditor;
+        this.eventos = eventos;
     }
 
     @Transactional(readOnly = true)
@@ -122,6 +127,24 @@ class ConfiguracionEntidades {
         return vista(entidad);
     }
 
+    /**
+     * Cambia la regla de antigüedad (S16) y avisa al censo, que recalcula la antigüedad de todos sus
+     * hermanos en la misma transacción. Queda en la auditoría con la regla anterior.
+     */
+    @Transactional
+    public ConfiguracionEntidad cambiarReglaAntiguedad(ReglaAntiguedad regla) {
+        Entidad entidad = activa();
+        ReglaAntiguedad anterior = entidad.getReglaAntiguedad();
+        if (anterior != regla) {
+            entidad.setReglaAntiguedad(regla);
+            entidades.saveAndFlush(entidad);
+            eventos.publishEvent(new ReglaAntiguedadCambiada(entidad.getId(), regla));
+            auditor.registrar("entidad.regla_antiguedad", RECURSO, entidad.getId(),
+                    Map.of("antes", anterior, "despues", regla));
+        }
+        return vista(entidad);
+    }
+
     private Entidad activa() {
         UUID id = ContextoEntidad.entidadActivaObligatoria();
         return entidades.findById(id).orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
@@ -136,7 +159,8 @@ class ConfiguracionEntidades {
         return new ConfiguracionEntidad(entidad.getTipo(), entidad.getNombre(), entidad.getCif(), c.direccion(),
                 c.localidad(), c.provincia(), c.codigoPostal(), c.telefono(), c.emailContacto(), c.emailRespuesta(),
                 c.colorPrimario(), c.colorSecundario(), entidad.finalIban(), c.acreedorSepa(), c.inicioEjercicioMes(),
-                c.inicioEjercicioDia(), c.nombreSede(), EntidadService.logoUrl(entidad), estados);
+                c.inicioEjercicioDia(), c.nombreSede(), EntidadService.logoUrl(entidad), estados,
+                entidad.getReglaAntiguedad());
     }
 
     private static void comprobarAcreedor(String acreedor, String cif) {

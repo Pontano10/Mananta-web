@@ -23,6 +23,7 @@ import { correoValido } from '../../plataforma/entidades/invitaciones-entidad';
 import { fechaHora } from '../../plataforma/entidades/invitaciones.service';
 import { UsuarioEntidad, UsuariosService } from '../usuarios/usuarios.service';
 import { CensoService, DatosHermano, FichaHermano, Sexo, nombreCompleto } from './censo.service';
+import { HistorialHermano } from './historial-hermano';
 import { dniValido, ibanValido } from './validadores';
 
 const SEXOS: readonly Sexo[] = ['MUJER', 'HOMBRE', 'OTRO'];
@@ -31,11 +32,13 @@ const SEXOS: readonly Sexo[] = ['MUJER', 'HOMBRE', 'OTRO'];
  * Ficha de hermano (S15): alta, consulta y edición, con el IBAN siempre enmascarado. Desde la ficha se
  * da acceso a la aplicación (invitación al correo de la ficha) o se vincula a una persona que ya
  * entra, si además se tiene `ACCESOS:EDITAR`. Sin `CENSO:EDITAR` el formulario es de solo lectura.
+ * Las altas, bajas y la antigüedad (S16) están en {@link HistorialHermano}.
  */
 @Component({
   selector: 'mn-ficha-hermano',
   imports: [
     EstadoContenido,
+    HistorialHermano,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -241,6 +244,15 @@ export class FichaHermanoPagina implements OnInit {
       this.confirmandoDesvincular.set(false);
       this.avisoAcceso.set('censo.acceso_ficha.desvinculada');
     });
+  }
+
+  // --- Altas y bajas (S16) -----------------------------------------------------------------------
+
+  /** Tras una baja, un reingreso o una corrección: cambian el estado, la fecha de alta y el acceso. */
+  protected alCambiarHistorial(ficha: FichaHermano): void {
+    this.ficha.set(ficha);
+    this.formulario.controls.fechaAlta.reset(ficha.fechaAlta);
+    if (!this.puedeEditar()) this.formulario.controls.fechaAlta.disable();
   }
 
   protected nombreUsuario(u: UsuarioEntidad): string {

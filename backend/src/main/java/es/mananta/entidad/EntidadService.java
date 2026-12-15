@@ -25,6 +25,7 @@ import es.mananta.entidad.api.EntidadResumen;
 import es.mananta.entidad.api.EstadoEntidad;
 import es.mananta.entidad.api.FiltroEntidades;
 import es.mananta.entidad.api.Logotipo;
+import es.mananta.entidad.api.ReglaAntiguedad;
 import es.mananta.entidad.api.TipoEntidad;
 
 /**
@@ -57,6 +58,14 @@ public class EntidadService {
     static String logoUrl(Entidad entidad) {
         UUID fichero = entidad.getLogoFicheroId();
         return fichero == null ? null : Logotipo.RUTA + "?v=" + fichero;
+    }
+
+    /** Regla de antigüedad de la entidad activa (S16). */
+    @Transactional(readOnly = true)
+    public ReglaAntiguedad reglaAntiguedad() {
+        UUID id = ContextoEntidad.entidadActivaObligatoria();
+        return entidades.findById(id).map(Entidad::getReglaAntiguedad)
+                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
     }
 
     @Transactional(readOnly = true)

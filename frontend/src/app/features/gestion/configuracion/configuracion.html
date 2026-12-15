@@ -296,5 +296,39 @@
         <p class="error" role="alert">{{ clave | translate }}</p>
       }
     </section>
+
+    <section aria-labelledby="titulo-antiguedad">
+      <h2 id="titulo-antiguedad">{{ 'configuracion.seccion.antiguedad' | translate }}</h2>
+      <p class="secundario">{{ 'configuracion.ayuda.antiguedad' | translate }}</p>
+      <mat-form-field class="regla">
+        <mat-label>{{ 'configuracion.campo.regla_antiguedad' | translate }}</mat-label>
+        <mat-select [formControl]="reglaElegida" (selectionChange)="reglaGuardada.set(false)">
+          @for (r of reglas; track r) {
+            <mat-option [value]="r">{{ 'configuracion.regla.' + r | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <p class="secundario">{{ 'configuracion.regla_ayuda.' + reglaElegida.value | translate }}</p>
+      @if (puedeEditar()) {
+        <div class="acciones-regla">
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="cambiandoRegla() || reglaElegida.value === c.reglaAntiguedad"
+            (click)="guardarRegla()"
+          >
+            {{ 'configuracion.guardar_regla' | translate }}
+          </button>
+        </div>
+      }
+      @if (errorRegla(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+      <p class="ok" role="status">
+        @if (reglaGuardada()) {
+          {{ 'configuracion.regla_guardada' | translate }}
+        }
+      </p>
+    </section>
   }
 </mn-estado-contenido>
