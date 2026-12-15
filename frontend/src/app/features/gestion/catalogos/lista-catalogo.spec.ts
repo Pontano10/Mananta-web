@@ -138,4 +138,70 @@ describe('ListaCatalogo', () => {
     await interna(fixture).anadir();
     backend.expectNone(API);
   });
+
+  describe('categorías de cuota (S17)', () => {
+    const CATEGORIAS = '/api/censo/categorias';
+    const LISTA = [
+      { id: 'c1', nombre: 'Adulto', activa: true, porDefecto: true, hermanos: 10 },
+      { id: 'c2', nombre: 'Menor', activa: true, porDefecto: false, hermanos: 2 },
+    ];
+
+    async function abrirCategorias(): Promise<ComponentFixture<ListaCatalogo>> {
+      const fixture = TestBed.createComponent(ListaCatalogo);
+      fixture.componentRef.setInput('catalogo', 'categorias');
+      fixture.componentRef.setInput('puedeEditar', true);
+      fixture.detectChanges();
+      backend.expectOne(CATEGORIAS).flush(LISTA);
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    const boton = (f: ComponentFixture<ListaCatalogo>, texto: string) =>
+      Array.from(
+        f.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+      ).filter((b) => b.textContent?.includes(texto));
+
+    it('la de por defecto no se desactiva; las demás se desactivan y se marcan por defecto', async () => {
+      const f = await abrirCategorias();
+      expect(f.nativeElement.textContent).toContain('catalogos.categorias.por_defecto');
+      // Solo «Menor» ofrece desactivar y marcar por defecto.
+      expect(boton(f, 'catalogos.categorias.desactivar')).toHaveLength(1);
+      expect(boton(f, 'catalogos.categorias.marcar_por_defecto')).toHaveLength(1);
+
+      boton(f, 'catalogos.categorias.desactivar')[0].click();
+      const desactivar = backend.expectOne(`${CATEGORIAS}/c2/activa`);
+      expect(desactivar.request.body).toEqual({ activa: false });
+      desactivar.flush({ ...LISTA[1], activa: false });
+      await f.whenStable();
+      f.detectChanges();
+      expect(f.nativeElement.textContent).toContain('catalogos.categorias.desactivada');
+      expect(boton(f, 'catalogos.categorias.marcar_por_defecto')).toHaveLength(0);
+    });
+
+    it('marcar por defecto recarga la lista entera', async () => {
+      const f = await abrirCategorias();
+      boton(f, 'catalogos.categorias.marcar_por_defecto')[0].click();
+      backend.expectOne(`${CATEGORIAS}/c2/por-defecto`).flush([
+        { ...LISTA[0], porDefecto: false },
+        { ...LISTA[1], porDefecto: true },
+      ]);
+      await f.whenStable();
+      f.detectChanges();
+      expect(f.nativeElement.textContent).toContain('catalogos.por_defecto_marcada');
+      expect(boton(f, 'catalogos.categorias.desactivar')).toHaveLength(1);
+    });
+
+    it('una categoría con hermanos no se borra y lo explica', async () => {
+      const f = await abrirCategorias();
+      const interna = f.componentInstance as unknown as Interna;
+      interna.pedirBorrado(LISTA[1]);
+      const hecho = interna.confirmarBorrado(LISTA[1]);
+      backend
+        .expectOne(`${CATEGORIAS}/c2`)
+        .flush({ error: 'en_uso' }, { status: 409, statusText: 'Conflict' });
+      await hecho;
+      expect(interna.error()).toBe('catalogos.categorias.en_uso');
+    });
+  });
 });

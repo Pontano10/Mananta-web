@@ -21,8 +21,9 @@ import { Catalogo, CatalogosService, ElementoCatalogo } from './catalogos.servic
 const LARGO_MAXIMO = 100;
 
 /**
- * Lista editable de cargos, actos (S11) o perfiles personalizados (S12): añadir, cambiar el nombre, subir o bajar y borrar con
- * confirmación. Sin permiso de edición, solo se consulta. Los botones llevan texto (no solo iconos)
+ * Lista editable de cargos, actos (S11), perfiles personalizados (S12) o categorías de cuota (S17):
+ * añadir, cambiar el nombre, subir o bajar y borrar con confirmación. Las categorías muestran además
+ * cuántos hermanos las tienen y se pueden activar, desactivar y marcar por defecto. Sin permiso de edición, solo se consulta. Los botones llevan texto (no solo iconos)
  * para que se entiendan sin ayuda.
  */
 @Component({
@@ -145,6 +146,23 @@ export class ListaCatalogo implements OnInit {
     });
   }
 
+  /** Categorías de cuota (S17): una desactivada no se asigna a fichas nuevas. */
+  protected async activar(elemento: ElementoCatalogo, activa: boolean): Promise<void> {
+    await this.hacer(async () => {
+      const cambiado = await this.servicio.activar(this.catalogo(), elemento.id, activa);
+      this.mostrar(this.elementos().map((e) => (e.id === cambiado.id ? cambiado : e)));
+      this.aviso.set(activa ? 'catalogos.activada' : 'catalogos.desactivada');
+    });
+  }
+
+  /** Categorías de cuota (S17): la que se propone en las altas. */
+  protected async marcarPorDefecto(elemento: ElementoCatalogo): Promise<void> {
+    await this.hacer(async () => {
+      this.mostrar(await this.servicio.marcarPorDefecto(this.catalogo(), elemento.id));
+      this.aviso.set('catalogos.por_defecto_marcada');
+    });
+  }
+
   /** Sube (−1) o baja (+1) un elemento y guarda el orden completo. */
   protected async mover(indice: number, desplazamiento: -1 | 1): Promise<void> {
     const destino = indice + desplazamiento;
@@ -177,7 +195,11 @@ export class ListaCatalogo implements OnInit {
       await accion();
       this.cambiado.emit();
     } catch (e) {
-      this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+      if (esErrorApi(e) && e.codigo === 'en_uso' && this.catalogo() === 'categorias') {
+        this.error.set('catalogos.categorias.en_uso');
+      } else {
+        this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+      }
     } finally {
       this.ocupado.set(false);
     }

@@ -247,7 +247,9 @@
     "ya_de_baja": "Este hermano ya está de baja.",
     "ya_activo": "Este hermano ya está de alta.",
     "reingreso_no_permitido": "No se puede reingresar a un hermano dado de baja por fallecimiento.",
-    "renumeracion_desactualizada": "El censo ha cambiado desde la vista previa. Revisa la nueva propuesta antes de confirmar."
+    "renumeracion_desactualizada": "El censo ha cambiado desde la vista previa. Revisa la nueva propuesta antes de confirmar.",
+    "referencia_duplicada": "Ya hay otro mandato con esa referencia en la entidad. Usa la que se propone o elige otra.",
+    "mandato_vigente_existe": "Este hermano ya tiene un mandato vigente. Cancélalo antes de registrar uno nuevo."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -347,6 +349,25 @@
       "titulo": "Perfiles personalizados",
       "nuevo": "Nombre del perfil nuevo",
       "vacio": "Todavía no hay perfiles personalizados."
+    },
+    "activada": "Categoría activada.",
+    "desactivada": "Categoría desactivada: ya no se ofrece en las fichas, pero quien la tiene la conserva.",
+    "por_defecto_marcada": "Categoría marcada por defecto.",
+    "categorias": {
+      "titulo": "Categorías de cuota",
+      "ayuda": "Cada hermano tiene una categoría de cuota (adulto, menor, jubilado…). La marcada «por defecto» se propone al dar de alta. Una categoría con hermanos no se borra: desactívala. Los importes de cada categoría se pondrán en Tesorería.",
+      "vacio": "No hay categorías.",
+      "nuevo": "Nueva categoría",
+      "por_defecto": "Por defecto",
+      "desactivada": "Desactivada",
+      "hermanos": "{{total}} hermanos",
+      "marcar_por_defecto": "Marcar por defecto",
+      "marcar_por_defecto_elemento": "Marcar por defecto {{nombre}}",
+      "activar": "Activar",
+      "activar_elemento": "Activar {{nombre}}",
+      "desactivar": "Desactivar",
+      "desactivar_elemento": "Desactivar {{nombre}}",
+      "en_uso": "No se puede borrar: hay hermanos con esta categoría. Cámbiales la categoría o desactívala."
     }
   },
   "termino": {
@@ -509,7 +530,8 @@
       "provincia": "Provincia",
       "iban": "IBAN",
       "iban_nuevo": "IBAN nuevo",
-      "observaciones": "Observaciones"
+      "observaciones": "Observaciones",
+      "categoria": "Categoría de cuota"
     },
     "sexo": {
       "sin_indicar": "Sin indicar",
@@ -547,14 +569,17 @@
       "fecha_alta": "Si la dejas vacía, será hoy.",
       "email": "Necesario para darle acceso a la aplicación.",
       "iban": "Por seguridad, nunca se muestra entero.",
-      "fecha_alta_periodo": "Fecha del alta o del último reingreso. El historial completo está más abajo."
+      "fecha_alta_periodo": "Fecha del alta o del último reingreso. El historial completo está más abajo.",
+      "categoria": "Las categorías se cambian desde «Categorías de cuota» en el censo."
     },
     "filtro": {
       "estado": "Mostrar",
       "orden": "Ordenar por",
       "ACTIVO": "Activos",
       "BAJA": "De baja",
-      "TODOS": "Todos"
+      "TODOS": "Todos",
+      "categoria": "Categoría",
+      "todas_categorias": "Todas"
     },
     "orden": {
       "NUMERO": "Número",
@@ -612,7 +637,9 @@
         "anadir": "Añadir",
         "corregir": "Guardar",
         "borrar": "Sí, borrar"
-      }
+      },
+      "aviso_baja_pagador": "Paga las cuotas de estos hermanos. Al darle de baja, cada uno volverá a pagar las suyas:",
+      "aviso_baja_mandato": "Su mandato SEPA quedará cancelado."
     },
     "renumerar": {
       "enlace": "Renumerar",
@@ -628,6 +655,66 @@
       "confirmar": "¿Cambiar el número de {{cambios}} hermanos? Quedará registrado quién lo hizo y la correspondencia de números.",
       "si": "Sí, renumerar",
       "hecho": "Censo renumerado: han cambiado {{cambios}} números."
+    },
+    "categorias_enlace": "Categorías de cuota",
+    "cuota": {
+      "titulo": "Cuota y pago",
+      "pagador": "Pagador",
+      "sin_pagador": "Paga sus propias cuotas.",
+      "paga": "Sus cuotas las paga el n.º {{numero}}, {{nombre}}.",
+      "quitar_pagador": "Quitar pagador",
+      "quitar_pagador_de": "Quitar pagador {{nombre}}",
+      "buscar_pagador": "Buscar otro hermano como pagador",
+      "ayuda_pagador": "Nombre, apellidos o número. Solo hermanos de alta que pagan sus propias cuotas.",
+      "buscar": "Buscar",
+      "resultados": "Hermanos encontrados",
+      "sin_resultados": "No se ha encontrado ningún hermano de alta con ese nombre o número.",
+      "elegir": "Elegir",
+      "elegir_de": "Elegir {{nombre}}",
+      "dependientes": "Paga también las cuotas de",
+      "avisos": "Avisos sobre el cobro"
+    },
+    "aviso_cobro": {
+      "CUENTA_SIN_MANDATO": "Tiene cuenta pero no mandato SEPA vigente: no se le podrán domiciliar las cuotas hasta registrarlo.",
+      "CUENTA_CAMBIADA": "La cuenta ha cambiado después de firmar el mandato: se comunicará al banco en el próximo cobro.",
+      "MANDATO_SIN_USO": "El mandato lleva más de 36 meses sin cobros y caduca: hay que firmar uno nuevo.",
+      "PAGADOR_SIN_MANDATO": "Su pagador no tiene cuenta o mandato SEPA vigente: sus cuotas no se podrán domiciliar."
+    },
+    "mandato": {
+      "titulo": "Mandato SEPA",
+      "referencia": "Referencia del mandato",
+      "ayuda_referencia": "Hasta 35 letras sin tilde, números y - / ? : ( ) . , ' + sin espacios. Se propone una libre.",
+      "error_referencia": "Hasta 35 letras sin tilde, números y - / ? : ( ) . , ' + sin espacios, sin empezar ni acabar en / y sin //.",
+      "fecha_firma": "Fecha de firma",
+      "tipo": "Tipo",
+      "tipo_core": "Básico (CORE)",
+      "ultimo_cobro": "Último cobro",
+      "sin_cobros": "Aún no se ha usado",
+      "sin_mandato": "No tiene mandato vigente.",
+      "sin_cuenta": "Para registrar un mandato, añade antes la cuenta bancaria (IBAN) en la ficha.",
+      "registrar": "Registrar mandato",
+      "corregir": "Corregir mandato",
+      "cancelar": "Cancelar mandato",
+      "guardar": "Guardar mandato",
+      "confirmar_cancelar": "Sí, cancelar el mandato",
+      "panel": {
+        "nuevo": "Registrar mandato SEPA",
+        "corregir": "Corregir mandato SEPA",
+        "cancelar": "Cancelar mandato SEPA"
+      },
+      "motivo": "Motivo",
+      "observacion": "Observación (opcional)",
+      "motivo_PETICION_DEUDOR": "A petición del titular",
+      "motivo_CUENTA_RETIRADA": "Se quitó la cuenta",
+      "motivo_BAJA_HERMANO": "Baja del hermano",
+      "motivo_CADUCIDAD": "36 meses sin cobros",
+      "motivo_OTRO": "Otro motivo",
+      "anteriores": "Mandatos anteriores",
+      "anterior": "{{referencia}}, firmado el {{firma}}, sin efecto desde el {{fin}}",
+      "registrado": "Mandato registrado.",
+      "corregido": "Mandato corregido.",
+      "cancelado": "Mandato cancelado.",
+      "revisar": "Revisa los datos del mandato."
     }
   }
 }

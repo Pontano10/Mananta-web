@@ -35,8 +35,60 @@
           </form>
         } @else {
           <span class="nombre">{{ e.nombre }}</span>
+          @if (catalogo() === 'categorias') {
+            <span class="detalle">
+              @if (e.porDefecto) {
+                <span class="insignia">{{ 'catalogos.categorias.por_defecto' | translate }}</span>
+              }
+              @if (e.activa === false) {
+                <span class="insignia" data-estado="inactiva">{{
+                  'catalogos.categorias.desactivada' | translate
+                }}</span>
+              }
+              <span class="secundario">{{
+                'catalogos.categorias.hermanos' | translate: { total: e.hermanos ?? 0 }
+              }}</span>
+            </span>
+          }
           @if (puedeEditar()) {
             <span class="botones">
+              @if (catalogo() === 'categorias') {
+                @if (!e.porDefecto && e.activa) {
+                  <button
+                    mat-button
+                    type="button"
+                    [disabled]="ocupado()"
+                    [attr.aria-label]="
+                      'catalogos.categorias.marcar_por_defecto_elemento'
+                        | translate: { nombre: e.nombre }
+                    "
+                    (click)="marcarPorDefecto(e)"
+                  >
+                    {{ 'catalogos.categorias.marcar_por_defecto' | translate }}
+                  </button>
+                }
+                @if (!e.porDefecto) {
+                  <button
+                    mat-button
+                    type="button"
+                    [disabled]="ocupado()"
+                    [attr.aria-label]="
+                      (e.activa
+                        ? 'catalogos.categorias.desactivar_elemento'
+                        : 'catalogos.categorias.activar_elemento'
+                      ) | translate: { nombre: e.nombre }
+                    "
+                    (click)="activar(e, !e.activa)"
+                  >
+                    {{
+                      (e.activa
+                        ? 'catalogos.categorias.desactivar'
+                        : 'catalogos.categorias.activar'
+                      ) | translate
+                    }}
+                  </button>
+                }
+              }
               <button
                 mat-button
                 type="button"

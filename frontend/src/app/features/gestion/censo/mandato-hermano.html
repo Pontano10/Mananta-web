@@ -1,0 +1,167 @@
+<section class="historial" aria-labelledby="titulo-mandato">
+  <h2 id="titulo-mandato">{{ 'censo.mandato.titulo' | translate }}</h2>
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <div class="error" role="alert">
+        <p>{{ clave | translate }}</p>
+        @for (campo of erroresCampos(); track campo.campo) {
+          <p>{{ campo.mensaje }}</p>
+        }
+      </div>
+    }
+    <p class="ok" role="status">
+      @if (aviso(); as clave) {
+        {{ clave | translate }}
+      }
+    </p>
+  </div>
+
+  @if (vigente(); as m) {
+    <dl class="datos-mandato">
+      <dt>{{ 'censo.mandato.referencia' | translate }}</dt>
+      <dd>{{ m.referencia }}</dd>
+      <dt>{{ 'censo.mandato.fecha_firma' | translate }}</dt>
+      <dd>{{ fechaCorta(m.fechaFirma) }}</dd>
+      <dt>{{ 'censo.mandato.tipo' | translate }}</dt>
+      <dd>{{ 'censo.mandato.tipo_core' | translate }}</dd>
+      <dt>{{ 'censo.mandato.ultimo_cobro' | translate }}</dt>
+      <dd>
+        {{
+          m.fechaUltimoCobro
+            ? fechaCorta(m.fechaUltimoCobro)
+            : ('censo.mandato.sin_cobros' | translate)
+        }}
+      </dd>
+    </dl>
+  } @else {
+    <p class="secundario">
+      {{
+        (ficha().ibanFinal ? 'censo.mandato.sin_mandato' : 'censo.mandato.sin_cuenta') | translate
+      }}
+    </p>
+  }
+
+  @if (puedeEditar()) {
+    @if (modo(); as m) {
+      @if (m === 'cancelar') {
+        <form
+          class="panel"
+          [formGroup]="cancelacion"
+          (ngSubmit)="guardar()"
+          novalidate
+          [attr.aria-label]="'censo.mandato.panel.cancelar' | translate"
+        >
+          <h3>{{ 'censo.mandato.panel.cancelar' | translate }}</h3>
+          <div class="campos">
+            <mat-form-field>
+              <mat-label>{{ 'censo.mandato.motivo' | translate }}</mat-label>
+              <mat-select formControlName="motivo">
+                @for (mo of motivos; track mo) {
+                  <mat-option [value]="mo">{{
+                    'censo.mandato.motivo_' + mo | translate
+                  }}</mat-option>
+                }
+              </mat-select>
+              @if (cancelacion.controls.motivo.touched && cancelacion.controls.motivo.invalid) {
+                <mat-error>{{ 'plataforma.entidades.error.obligatorio' | translate }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field class="ancho">
+              <mat-label>{{ 'censo.mandato.observacion' | translate }}</mat-label>
+              <input matInput formControlName="observacion" maxlength="500" autocomplete="off" />
+            </mat-form-field>
+          </div>
+          <div class="acciones">
+            <button mat-flat-button class="peligro" type="submit" [disabled]="ocupado()">
+              {{ 'censo.mandato.confirmar_cancelar' | translate }}
+            </button>
+            <button mat-button type="button" (click)="cerrar()">
+              {{ 'plataforma.entidades.cancelar' | translate }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <form
+          class="panel"
+          [formGroup]="formulario"
+          (ngSubmit)="guardar()"
+          novalidate
+          [attr.aria-label]="'censo.mandato.panel.' + m | translate"
+        >
+          <h3>{{ 'censo.mandato.panel.' + m | translate }}</h3>
+          <div class="campos">
+            <mat-form-field>
+              <mat-label>{{ 'censo.mandato.referencia' | translate }}</mat-label>
+              <input matInput formControlName="referencia" maxlength="35" autocomplete="off" />
+              <mat-hint>{{ 'censo.mandato.ayuda_referencia' | translate }}</mat-hint>
+              @if (errorReferencia() ?? errorServidor('referencia'); as e) {
+                <mat-error>{{ e | translate }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'censo.mandato.fecha_firma' | translate }}</mat-label>
+              <input matInput type="date" formControlName="fechaFirma" />
+              @if (errorServidor('fechaFirma'); as e) {
+                <mat-error>{{ e }}</mat-error>
+              } @else if (
+                formulario.controls.fechaFirma.touched && formulario.controls.fechaFirma.invalid
+              ) {
+                <mat-error>{{ 'plataforma.entidades.error.obligatorio' | translate }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field class="ancho">
+              <mat-label>{{ 'censo.mandato.observacion' | translate }}</mat-label>
+              <input matInput formControlName="observacion" maxlength="500" autocomplete="off" />
+            </mat-form-field>
+          </div>
+          <div class="acciones">
+            <button mat-flat-button type="submit" [disabled]="ocupado()">
+              {{ 'censo.mandato.guardar' | translate }}
+            </button>
+            <button mat-button type="button" (click)="cerrar()">
+              {{ 'plataforma.entidades.cancelar' | translate }}
+            </button>
+          </div>
+        </form>
+      }
+    } @else {
+      <div class="acciones">
+        @if (puedeRegistrar()) {
+          <button mat-flat-button type="button" (click)="empezar('nuevo')">
+            {{ 'censo.mandato.registrar' | translate }}
+          </button>
+        }
+        @if (vigente(); as v) {
+          @if (v.editable) {
+            <button mat-stroked-button type="button" (click)="empezar('corregir')">
+              {{ 'censo.mandato.corregir' | translate }}
+            </button>
+          }
+          <button mat-stroked-button type="button" (click)="empezar('cancelar')">
+            {{ 'censo.mandato.cancelar' | translate }}
+          </button>
+        }
+      </div>
+    }
+  }
+
+  @if (anteriores().length) {
+    <h3>{{ 'censo.mandato.anteriores' | translate }}</h3>
+    <ul class="anteriores">
+      @for (m of anteriores(); track m.id) {
+        <li>
+          {{
+            'censo.mandato.anterior'
+              | translate
+                : {
+                    referencia: m.referencia,
+                    firma: fechaCorta(m.fechaFirma),
+                    fin: fechaCorta(m.fechaCancelacion),
+                  }
+          }}
+          ({{ 'censo.mandato.motivo_' + m.motivoCancelacion | translate }})
+        </li>
+      }
+    </ul>
+  }
+</section>

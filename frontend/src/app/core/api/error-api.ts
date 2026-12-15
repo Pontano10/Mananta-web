@@ -44,6 +44,8 @@ const CODIGOS_CONOCIDOS = new Set([
   'ya_activo',
   'reingreso_no_permitido',
   'renumeracion_desactualizada',
+  'referencia_duplicada',
+  'mandato_vigente_existe',
   'demasiadas_peticiones',
   'servicio_no_disponible',
   'fichero_demasiado_grande',

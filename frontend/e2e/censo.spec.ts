@@ -4,7 +4,8 @@ import { Page, expect, test } from '@playwright/test';
 /**
  * Censo de hermanos (S15), con la API simulada: alta de una ficha con el número propuesto, edición
  * sin volver a enviar el IBAN, búsqueda y «dar acceso» desde la ficha. Altas, bajas, antigüedad y
- * renumeración (S16). En móvil y en escritorio, sin errores de accesibilidad. Datos inventados.
+ * renumeración (S16). Categorías de cuota, pagador y mandato SEPA (S17). En móvil y en escritorio, sin
+ * errores de accesibilidad. Datos inventados.
  */
 
 interface Ficha {
@@ -32,7 +33,30 @@ interface Ficha {
   motivoBaja: string | null;
   antiguedad: { desde: string; anios: number; meses: number };
   periodos: Record<string, unknown>[];
+  categoria: Record<string, unknown> | null;
+  pagador: Referencia | null;
+  dependientes: Referencia[];
+  mandato: Record<string, unknown> | null;
+  avisosCobro: string[];
 }
+
+interface Referencia {
+  id: string;
+  numero: number;
+  nombre: string;
+  apellido1: string;
+  apellido2: string | null;
+  estado: string;
+}
+
+const referencia = (f: Ficha): Referencia => ({
+  id: f.id,
+  numero: f.numero,
+  nombre: f.nombre,
+  apellido1: f.apellido1,
+  apellido2: f.apellido2,
+  estado: f.estado,
+});
 
 const SIN_ACCESO = {
   estado: 'SIN_ACCESO',
@@ -46,6 +70,24 @@ const SIN_ACCESO = {
 async function simularApi(page: Page) {
   const entidad = { id: 'e1', nombre: 'Corporación de prueba', tipo: 'CORPORACION' };
   const llamadas: { metodo: string; ruta: string; cuerpo: unknown }[] = [];
+  const categorias = [
+    { id: 'c-adulto', nombre: 'Adulto', activa: true, porDefecto: true, hermanos: 1 },
+    { id: 'c-menor', nombre: 'Menor', activa: true, porDefecto: false, hermanos: 0 },
+    { id: 'c-jubilado', nombre: 'Jubilado', activa: true, porDefecto: false, hermanos: 0 },
+  ];
+  const mandatos: Record<string, Record<string, unknown>[]> = {};
+  /** Recalcula pagador, dependientes, mandato y avisos como lo haría el servidor. */
+  const completar = (f: Ficha): Ficha => {
+    const pagadorId = (f as unknown as { pagadorId?: string | null }).pagadorId;
+    const pagador = fichas.find((x) => x.id === pagadorId);
+    f.pagador = pagador ? referencia(pagador) : null;
+    f.dependientes = fichas
+      .filter((x) => (x as unknown as { pagadorId?: string }).pagadorId === f.id)
+      .map(referencia);
+    f.mandato = (mandatos[f.id] ?? []).find((m) => m['estado'] === 'VIGENTE') ?? null;
+    f.avisosCobro = !f.pagador && f.ibanFinal && !f.mandato ? ['CUENTA_SIN_MANDATO'] : [];
+    return f;
+  };
   const fichas: Ficha[] = [
     {
       id: 'h-ana',
@@ -80,6 +122,11 @@ async function simularApi(page: Page) {
           observacionBaja: null,
         },
       ],
+      categoria: { id: 'c-adulto', nombre: 'Adulto', activa: true, porDefecto: true, hermanos: 0 },
+      pagador: null,
+      dependientes: [],
+      mandato: null,
+      avisosCobro: [],
     },
   ];
   const listado = (f: Ficha) => ({
@@ -106,6 +153,27 @@ async function simularApi(page: Page) {
       },
     }),
   );
+  await page.route('**/api/censo/categorias**', async (ruta) => {
+    const peticion = ruta.request();
+    if (peticion.method() === 'POST') {
+      llamadas.push({
+        metodo: 'POST',
+        ruta: '/api/censo/categorias',
+        cuerpo: peticion.postDataJSON(),
+      });
+      const nueva = {
+        id: `c-${categorias.length}`,
+        nombre: peticion.postDataJSON().nombre,
+        activa: true,
+        porDefecto: false,
+        hermanos: 0,
+      };
+      categorias.push(nueva);
+      await ruta.fulfill({ status: 201, json: nueva });
+      return;
+    }
+    await ruta.fulfill({ json: categorias });
+  });
   await page.route('**/api/censo/hermanos**', async (ruta) => {
     const peticion = ruta.request();
     const url = new URL(peticion.url());
@@ -132,8 +200,17 @@ async function simularApi(page: Page) {
       await ruta.fulfill({ json: { numero: fichas.length + 1 } });
       return;
     }
+    if (metodo === 'GET' && partes[6] === 'referencia-sugerida') {
+      const f = fichas.find((x) => x.id === id)!;
+      await ruta.fulfill({ json: { referencia: `H${String(f.numero).padStart(6, '0')}-01` } });
+      return;
+    }
+    if (metodo === 'GET' && partes[5] === 'mandatos') {
+      await ruta.fulfill({ json: mandatos[id] ?? [] });
+      return;
+    }
     if (metodo === 'GET') {
-      await ruta.fulfill({ json: fichas.find((f) => f.id === id) });
+      await ruta.fulfill({ json: completar(fichas.find((f) => f.id === id)!) });
       return;
     }
     const cuerpo = peticion.postDataJSON();
@@ -158,7 +235,7 @@ async function simularApi(page: Page) {
         acceso: SIN_ACCESO,
       };
       fichas.push(nueva);
-      await ruta.fulfill({ status: 201, json: nueva });
+      await ruta.fulfill({ status: 201, json: completar(nueva) });
       return;
     }
     const ficha = fichas.find((f) => f.id === id)!;
@@ -166,7 +243,24 @@ async function simularApi(page: Page) {
       Object.assign(ficha, cuerpo, {
         ibanFinal: cuerpo.iban ? cuerpo.iban.slice(-4) : ficha.ibanFinal,
       });
-      await ruta.fulfill({ json: ficha });
+      await ruta.fulfill({ json: completar(ficha) });
+      return;
+    }
+    if (metodo === 'POST' && partes[5] === 'mandatos') {
+      const mandato = {
+        id: `m-${id}`,
+        referencia: cuerpo.referencia,
+        fechaFirma: cuerpo.fechaFirma,
+        tipo: 'CORE',
+        estado: 'VIGENTE',
+        fechaUltimoCobro: null,
+        fechaCancelacion: null,
+        motivoCancelacion: null,
+        observacion: cuerpo.observacion,
+        editable: true,
+      };
+      mandatos[id] = [mandato];
+      await ruta.fulfill({ status: 201, json: mandato });
       return;
     }
     if (metodo === 'POST' && partes[5] === 'baja') {
@@ -174,12 +268,18 @@ async function simularApi(page: Page) {
       ficha.fechaBaja = cuerpo.fecha;
       ficha.motivoBaja = cuerpo.motivo;
       ficha.acceso = SIN_ACCESO;
+      // Quienes dependían de él vuelven a pagarse sus cuotas y su mandato se cancela (S17).
+      for (const d of fichas) {
+        const dep = d as unknown as { pagadorId?: string | null };
+        if (dep.pagadorId === ficha.id) dep.pagadorId = null;
+      }
+      for (const m of mandatos[ficha.id] ?? []) m['estado'] = 'CANCELADO';
       Object.assign(ficha.periodos[ficha.periodos.length - 1], {
         fechaBaja: cuerpo.fecha,
         motivoBaja: cuerpo.motivo,
         observacionBaja: cuerpo.observacion,
       });
-      await ruta.fulfill({ json: ficha });
+      await ruta.fulfill({ json: completar(ficha) });
       return;
     }
     if (metodo === 'POST' && partes[5] === 'reingreso') {
@@ -387,6 +487,77 @@ for (const [nombre, tamano] of [
       ]);
       expect(llamadas[1].cuerpo).toMatchObject({ motivo: 'IMPAGO' });
       expect(llamadas[2].cuerpo).toEqual({ fecha: '2000-01-01' });
+    });
+
+    test('categorías de cuota, pagador y mandato SEPA', async ({ page }) => {
+      const llamadas = await simularApi(page);
+      await page.goto('/gestion/censo');
+
+      // Categorías: las iniciales y una nueva.
+      await page.getByRole('link', { name: 'Categorías de cuota' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Categorías de cuota' }),
+      ).toBeVisible();
+      await expect(page.getByText('Por defecto', { exact: true })).toBeVisible();
+      await page.getByRole('textbox', { name: 'Nueva categoría' }).fill('Familia');
+      await page.getByRole('button', { name: 'Añadir' }).click();
+      await expect(page.getByText('Familia', { exact: true })).toBeVisible();
+      await sinErroresAccesibilidad(page);
+
+      // Alta de Luis con cuenta: avisa de que falta el mandato y se registra con la referencia propuesta.
+      await page.goto('/gestion/censo/nuevo');
+      await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Luis');
+      await page.getByRole('textbox', { name: 'Primer apellido' }).fill('García');
+      await page.getByRole('textbox', { name: 'IBAN' }).fill('ES91 2100 0418 4502 0005 1332');
+      await page.getByRole('button', { name: 'Dar de alta' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'N.º 2 · García, Luis' }),
+      ).toBeVisible();
+      await expect(
+        page.getByText('Tiene cuenta pero no mandato SEPA vigente', { exact: false }),
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Registrar mandato' }).click();
+      await expect(page.getByRole('textbox', { name: 'Referencia del mandato' })).toHaveValue(
+        'H000002-01',
+      );
+      await sinErroresAccesibilidad(page);
+      await page.getByRole('button', { name: 'Guardar mandato' }).click();
+      await expect(page.getByText('Mandato registrado.')).toBeVisible();
+      await expect(
+        page.getByText('Tiene cuenta pero no mandato SEPA vigente', { exact: false }),
+      ).toHaveCount(0);
+
+      // Ana pasa a tener a Luis como pagador.
+      await page.goto('/gestion/censo/h-ana');
+      await page
+        .getByRole('searchbox', { name: 'Buscar otro hermano como pagador' })
+        .fill('garcía');
+      await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+      await page.getByRole('button', { name: 'Elegir García, Luis' }).click();
+      await page.getByRole('button', { name: 'Guardar cambios' }).click();
+      await expect(page.getByText('Ficha guardada.')).toBeVisible();
+      await expect(page.getByText('Sus cuotas las paga el n.º 2, García, Luis.')).toBeVisible();
+      await sinErroresAccesibilidad(page);
+
+      // Dar de baja a Luis avisa de que Ana depende de él y de que su mandato se cancela.
+      await page.goto('/gestion/censo/h-nueva');
+      await expect(page.getByText('Paga también las cuotas de')).toBeVisible();
+      await page.getByRole('button', { name: 'Dar de baja' }).click();
+      await expect(
+        page.getByText('Paga las cuotas de estos hermanos', { exact: false }),
+      ).toBeVisible();
+      await expect(page.getByText('Su mandato SEPA quedará cancelado.')).toBeVisible();
+      await sinErroresAccesibilidad(page);
+
+      expect(llamadas.map((l) => `${l.metodo} ${l.ruta}`)).toEqual([
+        'POST /api/censo/categorias',
+        'POST /api/censo/hermanos',
+        'POST /api/censo/hermanos/h-nueva/mandatos',
+        'PUT /api/censo/hermanos/h-ana',
+      ]);
+      expect(llamadas[1].cuerpo).toMatchObject({ categoriaId: 'c-adulto', pagadorId: null });
+      expect(llamadas[2].cuerpo).toMatchObject({ referencia: 'H000002-01' });
+      expect(llamadas[3].cuerpo).toMatchObject({ pagadorId: 'h-nueva', categoriaId: 'c-adulto' });
     });
   });
 }

@@ -109,3 +109,24 @@
 .ok {
   font-weight: 600;
 }
+
+// Mandato SEPA (S17), que comparte estilos con el historial.
+.datos-mandato {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 8px 0;
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.anteriores {
+  padding-inline-start: 1.25em;
+}
