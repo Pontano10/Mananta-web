@@ -1,0 +1,87 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { SesionService } from '../../../core/sesion/sesion.service';
+import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
+import { CensoService, HermanoListado, nombreCompleto } from './censo.service';
+
+/**
+ * Censo de hermanos (S15): listado por número con búsqueda por nombre, número o DNI, y acceso a cada
+ * ficha. Con `CENSO:EDITAR` se puede dar de alta una ficha nueva.
+ */
+@Component({
+  selector: 'mn-censo',
+  imports: [
+    EstadoContenido,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    ReactiveFormsModule,
+    RouterLink,
+    TranslatePipe,
+  ],
+  templateUrl: './censo.html',
+  styleUrl: './censo.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CensoPagina implements OnInit {
+  private readonly servicio = inject(CensoService);
+  private readonly sesion = inject(SesionService);
+  private readonly fb = inject(FormBuilder).nonNullable;
+
+  protected readonly nombreCompleto = nombreCompleto;
+
+  protected readonly puedeEditar = computed(() => {
+    this.sesion.yo();
+    return this.sesion.tienePermiso('CENSO:EDITAR');
+  });
+
+  protected readonly estado = signal<Estado>('cargando');
+  protected readonly hermanos = signal<HermanoListado[]>([]);
+  protected readonly total = signal(0);
+  protected readonly pagina = signal(0);
+  protected readonly tamano = signal(50);
+  protected readonly busqueda = this.fb.group({ texto: ['', [Validators.maxLength(100)]] });
+  protected readonly hayAnterior = computed(() => this.pagina() > 0);
+  protected readonly haySiguiente = computed(
+    () => (this.pagina() + 1) * this.tamano() < this.total(),
+  );
+
+  ngOnInit(): void {
+    void this.cargar();
+  }
+
+  protected async cargar(): Promise<void> {
+    this.estado.set('cargando');
+    try {
+      const pagina = await this.servicio.listar(this.busqueda.controls.texto.value, this.pagina());
+      this.hermanos.set(pagina.elementos);
+      this.total.set(pagina.total);
+      this.tamano.set(pagina.tamano);
+      this.estado.set(pagina.elementos.length ? 'listo' : 'vacio');
+    } catch {
+      this.estado.set('error');
+    }
+  }
+
+  protected buscar(): void {
+    this.pagina.set(0);
+    void this.cargar();
+  }
+
+  protected irA(desplazamiento: number): void {
+    this.pagina.update((p) => Math.max(0, p + desplazamiento));
+    void this.cargar();
+  }
+}

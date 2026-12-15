@@ -15,6 +15,7 @@
     "inicio": "Inicio",
     "portal": "Mi portal",
     "gestion": "Gestión",
+    "censo": "Censo",
     "plataforma": "Plataforma",
     "reservas": "Reservas",
     "donativos": "Donativos",
@@ -239,7 +240,10 @@
     "ya_tiene_acceso": "Esa persona ya tiene acceso a la entidad. Cambia sus perfiles desde la lista de usuarios.",
     "ultimo_administrador": "La entidad tiene que conservar al menos un Administrador. Da antes ese perfil a otra persona.",
     "accion_sobre_si_mismo": "No puedes bloquearte, retirarte el acceso ni quitarte el perfil de Administrador a ti mismo. Pídeselo a otro Administrador.",
-    "solo_administrador": "Solo un Administrador puede dar o quitar el perfil de Administrador o cambiar el acceso de otro Administrador."
+    "solo_administrador": "Solo un Administrador puede dar o quitar el perfil de Administrador o cambiar el acceso de otro Administrador.",
+    "numero_duplicado": "Ya hay otro hermano con ese número. Elige otro.",
+    "dni_duplicado": "Ya hay otro hermano con ese DNI en la entidad.",
+    "ficha_ya_vinculada": "Esta ficha ya está vinculada a un acceso, o esa persona ya tiene otra ficha."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -430,5 +434,100 @@
     "pagina": "Página {{pagina}} · {{total}} personas",
     "invitaciones": "Invitaciones",
     "invitaciones_vacio": "No hay invitaciones pendientes."
+  },
+  "censo": {
+    "titulo": "Censo de hermanos",
+    "ayuda": "Fichas de los hermanos de la entidad. Los datos sensibles (DNI, cuenta, teléfono y dirección) se guardan cifrados.",
+    "nuevo": "Nueva ficha",
+    "buscar": "Buscar",
+    "buscar_ayuda": "Nombre o apellidos, número de hermano o DNI completo.",
+    "buscar_boton": "Buscar",
+    "vacio": "No hay ningún hermano que coincida.",
+    "total": "{{total}} hermanos",
+    "numero_corto": "N.º {{numero}}",
+    "paginacion": "Páginas del censo",
+    "anterior": "Anterior",
+    "siguiente": "Siguiente",
+    "pagina": "Página {{pagina}}",
+    "volver": "Volver al censo",
+    "acceso": {
+      "SIN_ACCESO": "Sin acceso",
+      "INVITACION_PENDIENTE": "Invitación enviada",
+      "CON_ACCESO": "Con acceso",
+      "BLOQUEADO": "Acceso bloqueado"
+    },
+    "ficha": {
+      "titulo_alta": "Nueva ficha de hermano",
+      "titulo_pagina": "Ficha de hermano",
+      "titulo": "N.º {{numero}} · {{nombre}}",
+      "titulo_cargando": "Ficha de hermano",
+      "seccion": {
+        "personales": "Datos personales",
+        "contacto": "Contacto",
+        "banco": "Cuenta bancaria",
+        "observaciones": "Observaciones"
+      },
+      "revisar": "Revisa los campos marcados antes de guardar.",
+      "guardada": "Ficha guardada.",
+      "guardar": "Guardar cambios",
+      "dar_de_alta": "Dar de alta",
+      "guardando": "Guardando…"
+    },
+    "campo": {
+      "numero": "Número de hermano",
+      "nombre": "Nombre",
+      "apellido1": "Primer apellido",
+      "apellido2": "Segundo apellido",
+      "dni": "DNI o NIE",
+      "fecha_nacimiento": "Fecha de nacimiento",
+      "sexo": "Sexo",
+      "fecha_alta": "Fecha de alta",
+      "email": "Correo electrónico",
+      "telefono": "Teléfono",
+      "direccion": "Dirección",
+      "codigo_postal": "Código postal",
+      "localidad": "Localidad",
+      "provincia": "Provincia",
+      "iban": "IBAN",
+      "iban_nuevo": "IBAN nuevo",
+      "observaciones": "Observaciones"
+    },
+    "sexo": {
+      "sin_indicar": "Sin indicar",
+      "MUJER": "Mujer",
+      "HOMBRE": "Hombre",
+      "OTRO": "Otro"
+    },
+    "iban_guardado": "Cuenta guardada terminada en {{final}}.",
+    "sin_iban": "No tiene cuenta bancaria guardada.",
+    "quitar_iban": "Quitar la cuenta guardada",
+    "error": {
+      "dni": "El DNI o NIE no es válido: revisa la letra.",
+      "iban": "El IBAN no es válido: revisa los dígitos."
+    },
+    "acceso_ficha": {
+      "titulo": "Acceso a la aplicación",
+      "sin_acceso": "Este hermano todavía no puede entrar en Mananta.",
+      "pendiente": "Invitación enviada a {{email}}. Caduca el {{caduca}}. Puedes reenviarla o anularla desde Usuarios.",
+      "con_acceso": "Entra con el correo {{email}}. Sus perfiles se cambian desde Usuarios.",
+      "falta_correo": "Para invitarle, añade antes su correo electrónico en la ficha y guarda.",
+      "invitar": "Invitar con su correo",
+      "invitacion_enviada": "Invitación enviada. Cuando entre con ese correo, quedará vinculado a esta ficha.",
+      "vincular": "Vincular con alguien que ya entra",
+      "elegir_persona": "Persona con acceso",
+      "sin_candidatos": "No hay ninguna persona con acceso sin ficha vinculada.",
+      "vincular_boton": "Vincular",
+      "vinculada": "Ficha vinculada.",
+      "desvincular": "Desvincular",
+      "confirmar_desvincular": "La persona seguirá entrando con sus perfiles, pero ya no será la de esta ficha. ¿Seguro?",
+      "desvinculada": "Ficha desvinculada."
+    },
+    "ayuda_campo": {
+      "numero": "Se propone el siguiente libre. Puedes cambiarlo.",
+      "dni": "Opcional. Con su letra.",
+      "fecha_alta": "Si la dejas vacía, será hoy.",
+      "email": "Necesario para darle acceso a la aplicación.",
+      "iban": "Por seguridad, nunca se muestra entero."
+    }
   }
 }

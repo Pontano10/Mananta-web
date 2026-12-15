@@ -1,5 +1,15 @@
 package es.mananta.acceso;
 
+import es.mananta.acceso.api.AccesoHermano;
+import es.mananta.acceso.api.EstadoAccesoHermano;
+import es.mananta.comun.seguridad.InterceptorPermisos;
+import es.mananta.comun.seguridad.Modulo;
+import es.mananta.comun.seguridad.NivelPermiso;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Optional;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -72,6 +82,12 @@ public class UsuariosEntidadService {
     /** Personas con acceso (activas y bloqueadas), por nombre; {@code buscar} filtra por nombre o correo. */
     @Transactional(readOnly = true)
     public PaginaUsuarios listar(String buscar, int pagina) {
+        return listar(buscar, pagina, false);
+    }
+
+    /** Como {@link #listar(String, int)}; con {@code sinFicha}, solo quien no tiene ficha de hermano (S15). */
+    @Transactional(readOnly = true)
+    public PaginaUsuarios listar(String buscar, int pagina, boolean sinFicha) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         String patron = buscar == null || buscar.isBlank() ? null : "%" + escaparLike(buscar.strip()) + "%";
         int desde = Math.max(pagina, 0);
@@ -80,10 +96,12 @@ public class UsuariosEntidadService {
                 WHERE m.entidad_id = :entidad AND m.estado IN ('ACTIVA', 'BLOQUEADA')
                   AND (CAST(:patron AS TEXT) IS NULL OR u.nombre ILIKE CAST(:patron AS TEXT)
                        OR u.email ILIKE CAST(:patron AS TEXT))
+                  AND (NOT :sinFicha OR m.hermano_id IS NULL)
                 """;
         long total = jdbc.sql("SELECT count(*) " + filtro)
                 .param("entidad", entidad)
                 .param("patron", patron)
+                .param("sinFicha", sinFicha)
                 .query(Long.class)
                 .single();
         List<UsuarioEntidad> elementos = jdbc.sql(SELECT_USUARIO + filtro + """
@@ -92,6 +110,7 @@ public class UsuariosEntidadService {
                 """)
                 .param("entidad", entidad)
                 .param("patron", patron)
+                .param("sinFicha", sinFicha)
                 .param("limite", TAMANO_PAGINA)
                 .param("desplazamiento", (long) desde * TAMANO_PAGINA)
                 .query((RowMapper<UsuarioEntidad>) this::usuario)
@@ -249,18 +268,7 @@ public class UsuariosEntidadService {
         if (nueva.perfiles().contains(ADMINISTRADOR) && !actorEsAdministrador(entidad)) {
             denegar("invitacion.crear", null);
         }
-        boolean yaTieneAcceso = jdbc.sql("""
-                SELECT EXISTS (SELECT 1 FROM membresia m JOIN usuario u ON u.id = m.usuario_id
-                                WHERE m.entidad_id = :entidad AND m.estado IN ('ACTIVA', 'BLOQUEADA')
-                                  AND lower(u.email) = :email)
-                """)
-                .param("entidad", entidad)
-                .param("email", InvitacionService.normalizar(nueva.email()))
-                .query(Boolean.class)
-                .single();
-        if (yaTieneAcceso) {
-            throw new ExcepcionNegocio(CodigoError.YA_TIENE_ACCESO);
-        }
+        comprobarSinAcceso(entidad, nueva.email());
         return invitaciones.invitar(nueva);
     }
 
@@ -272,6 +280,197 @@ public class UsuariosEntidadService {
             denegar("invitacion.reenviar", id);
         }
         return invitaciones.reenviar(id);
+    }
+
+    // --- Fichas de hermano (S15) -----------------------------------------------------------------
+
+    /**
+     * Acceso vinculado a una ficha de la entidad activa: la persona con acceso o, si no hay, la invitación
+     * pendiente. Quien llama (el censo) ya ha comprobado que la ficha es de la entidad activa.
+     */
+    @Transactional(readOnly = true)
+    public AccesoHermano accesoDeHermano(UUID hermanoId) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        Optional<AccesoHermano> conAcceso = jdbc.sql("""
+                SELECT m.id, m.estado, u.email,
+                       ARRAY(SELECT p.codigo FROM membresia_perfil mp
+                               JOIN perfil p ON p.id = mp.perfil_id AND p.entidad_id = mp.entidad_id
+                              WHERE mp.membresia_id = m.id AND mp.entidad_id = m.entidad_id
+                              ORDER BY p.orden, p.nombre) AS perfiles
+                  FROM membresia m JOIN usuario u ON u.id = m.usuario_id
+                 WHERE m.entidad_id = :entidad AND m.hermano_id = :hermano AND m.estado IN ('ACTIVA', 'BLOQUEADA')
+                """)
+                .param("entidad", entidad)
+                .param("hermano", hermanoId)
+                .query((rs, n) -> new AccesoHermano(
+                        "BLOQUEADA".equals(rs.getString("estado")) ? EstadoAccesoHermano.BLOQUEADO
+                                : EstadoAccesoHermano.CON_ACCESO,
+                        rs.getObject("id", UUID.class), null, rs.getString("email"), codigos(rs.getArray("perfiles")),
+                        null))
+                .optional();
+        if (conAcceso.isPresent()) {
+            return conAcceso.get();
+        }
+        return jdbc.sql("""
+                SELECT id, email, perfiles, caduca FROM acceso_pendiente
+                 WHERE entidad_id = :entidad AND hermano_id = :hermano AND estado = 'PENDIENTE' AND caduca > now()
+                 ORDER BY creado DESC LIMIT 1
+                """)
+                .param("entidad", entidad)
+                .param("hermano", hermanoId)
+                .query((rs, n) -> new AccesoHermano(EstadoAccesoHermano.INVITACION_PENDIENTE, null,
+                        rs.getObject("id", UUID.class), rs.getString("email"), codigos(rs.getArray("perfiles")),
+                        rs.getTimestamp("caduca").toInstant()))
+                .optional()
+                .orElseGet(AccesoHermano::sinAcceso);
+    }
+
+    /** Situación del acceso de varias fichas de la entidad activa (para el listado del censo). */
+    @Transactional(readOnly = true)
+    public Map<UUID, EstadoAccesoHermano> estadosDeAcceso(Collection<UUID> hermanos) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        Map<UUID, EstadoAccesoHermano> estados = new HashMap<>();
+        if (hermanos.isEmpty()) {
+            return estados;
+        }
+        UUID[] ids = hermanos.toArray(UUID[]::new);
+        jdbc.sql("""
+                SELECT hermano_id, 'INVITACION_PENDIENTE' AS estado FROM acceso_pendiente
+                 WHERE entidad_id = :entidad AND hermano_id = ANY(:ids) AND estado = 'PENDIENTE' AND caduca > now()
+                """)
+                .param("entidad", entidad)
+                .param("ids", ids)
+                .query((rs, n) -> estados.put(rs.getObject("hermano_id", UUID.class),
+                        EstadoAccesoHermano.INVITACION_PENDIENTE))
+                .list();
+        jdbc.sql("""
+                SELECT hermano_id, estado FROM membresia
+                 WHERE entidad_id = :entidad AND hermano_id = ANY(:ids) AND estado IN ('ACTIVA', 'BLOQUEADA')
+                """)
+                .param("entidad", entidad)
+                .param("ids", ids)
+                .query((rs, n) -> estados.put(rs.getObject("hermano_id", UUID.class),
+                        "BLOQUEADA".equals(rs.getString("estado")) ? EstadoAccesoHermano.BLOQUEADO
+                                : EstadoAccesoHermano.CON_ACCESO))
+                .list();
+        return estados;
+    }
+
+    /**
+     * Invita a la persona de una ficha (S15) con las reglas de {@link #invitar}. Exige además
+     * {@code ACCESOS:EDITAR} (el endpoint exige {@code CENSO:EDITAR}). {@code 409 ficha_ya_vinculada} si la
+     * ficha ya tiene acceso; {@code 409 invitacion_duplicada} si ya tiene una invitación pendiente.
+     */
+    @Transactional
+    public InvitacionResumen invitarHermano(UUID hermanoId, NuevaInvitacion nueva) {
+        exigirEditarAccesos("hermano.invitar", hermanoId);
+        AccesoHermano actual = accesoDeHermano(hermanoId);
+        if (actual.estado() == EstadoAccesoHermano.CON_ACCESO || actual.estado() == EstadoAccesoHermano.BLOQUEADO) {
+            throw new ExcepcionNegocio(CodigoError.FICHA_YA_VINCULADA);
+        }
+        if (actual.estado() == EstadoAccesoHermano.INVITACION_PENDIENTE) {
+            throw new ExcepcionNegocio(CodigoError.INVITACION_DUPLICADA);
+        }
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        if (nueva.perfiles().contains(ADMINISTRADOR) && !actorEsAdministrador(entidad)) {
+            denegar("invitacion.crear", null);
+        }
+        comprobarSinAcceso(entidad, nueva.email());
+        return invitaciones.invitar(nueva, hermanoId);
+    }
+
+    /**
+     * Vincula a una persona que ya tiene acceso con una ficha de la entidad activa. Exige además
+     * {@code ACCESOS:EDITAR}. {@code 404} si la membresía no es de la entidad; {@code 409
+     * ficha_ya_vinculada} si la ficha o la persona ya están vinculadas a otra.
+     */
+    @Transactional
+    public AccesoHermano vincularHermano(UUID hermanoId, UUID membresiaId) {
+        exigirEditarAccesos("hermano.vincular", hermanoId);
+        Objetivo objetivo = objetivo(membresiaId);
+        UUID actual = jdbc.sql("SELECT hermano_id FROM membresia WHERE id = :id AND entidad_id = :entidad")
+                .param("id", membresiaId)
+                .param("entidad", objetivo.entidad())
+                .query(UUID.class)
+                .optional()
+                .orElse(null);
+        if (hermanoId.equals(actual)) {
+            return accesoDeHermano(hermanoId);
+        }
+        if (actual != null) {
+            throw new ExcepcionNegocio(CodigoError.FICHA_YA_VINCULADA);
+        }
+        boolean fichaOcupada = jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM membresia WHERE entidad_id = :entidad AND hermano_id = :hermano
+                                AND estado IN ('ACTIVA', 'BLOQUEADA'))
+                """)
+                .param("entidad", objetivo.entidad())
+                .param("hermano", hermanoId)
+                .query(Boolean.class)
+                .single();
+        if (fichaOcupada) {
+            throw new ExcepcionNegocio(CodigoError.FICHA_YA_VINCULADA);
+        }
+        try {
+            jdbc.sql("""
+                    UPDATE membresia SET hermano_id = :hermano, cambiado_por = :quien, actualizado = now()
+                     WHERE id = :id AND entidad_id = :entidad
+                    """)
+                    .param("hermano", hermanoId)
+                    .param("quien", quien())
+                    .param("id", membresiaId)
+                    .param("entidad", objetivo.entidad())
+                    .update();
+        } catch (DataIntegrityViolationException e) {
+            // Dos vínculos simultáneos con la misma ficha: el índice único decide.
+            throw new ExcepcionNegocio(CodigoError.FICHA_YA_VINCULADA);
+        }
+        auditor.registrar("hermano.vincular", RECURSO, membresiaId, Map.of("hermano", hermanoId));
+        return accesoDeHermano(hermanoId);
+    }
+
+    /**
+     * Quita el vínculo entre la ficha y su acceso: la persona sigue entrando con sus perfiles, pero ya no
+     * es «la persona de esa ficha». Exige además {@code ACCESOS:EDITAR}. Sin vínculo no hace nada.
+     */
+    @Transactional
+    public void desvincularHermano(UUID hermanoId) {
+        exigirEditarAccesos("hermano.desvincular", hermanoId);
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        List<UUID> membresiasVinculadas = jdbc.sql("""
+                UPDATE membresia SET hermano_id = NULL, cambiado_por = :quien, actualizado = now()
+                 WHERE entidad_id = :entidad AND hermano_id = :hermano
+                RETURNING id
+                """)
+                .param("quien", quien())
+                .param("entidad", entidad)
+                .param("hermano", hermanoId)
+                .query(UUID.class)
+                .list();
+        for (UUID membresia : membresiasVinculadas) {
+            auditor.registrar("hermano.desvincular", RECURSO, membresia, Map.of("hermano", hermanoId));
+        }
+    }
+
+    private void exigirEditarAccesos(String accion, UUID hermanoId) {
+        if (!InterceptorPermisos.cumple(ContextoEntidad.permisos(), Modulo.ACCESOS, NivelPermiso.EDITAR)) {
+            throw new AccessDeniedException("Sin permiso " + NivelPermiso.EDITAR.de(Modulo.ACCESOS) + " en " + accion);
+        }
+    }
+
+    private void comprobarSinAcceso(UUID entidad, String email) {
+        boolean yaTieneAcceso = jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM membresia m JOIN usuario u ON u.id = m.usuario_id
+                                WHERE m.entidad_id = :entidad AND m.estado IN ('ACTIVA', 'BLOQUEADA')
+                                  AND lower(u.email) = :email)
+                """)
+                .param("entidad", entidad)
+                .param("email", InvitacionService.normalizar(email))
+                .query(Boolean.class)
+                .single();
+        if (yaTieneAcceso) {
+            throw new ExcepcionNegocio(CodigoError.YA_TIENE_ACCESO);
+        }
     }
 
     // --- Reglas ----------------------------------------------------------------------------------
@@ -364,7 +563,7 @@ public class UsuariosEntidadService {
     // --- Utilidades ------------------------------------------------------------------------------
 
     private static final String SELECT_USUARIO = """
-            SELECT m.id, u.id AS usuario_id, u.nombre, u.email, m.estado, m.desde, m.motivo,
+            SELECT m.id, u.id AS usuario_id, u.nombre, u.email, m.estado, m.desde, m.motivo, m.hermano_id,
                    ARRAY(SELECT p.codigo FROM membresia_perfil mp
                            JOIN perfil p ON p.id = mp.perfil_id AND p.entidad_id = mp.entidad_id
                           WHERE mp.membresia_id = m.id AND mp.entidad_id = m.entidad_id
@@ -380,7 +579,8 @@ public class UsuariosEntidadService {
                 rs.getString("estado"),
                 rs.getObject("desde", LocalDate.class),
                 rs.getString("motivo"),
-                rs.getObject("usuario_id", UUID.class).equals(ContextoEntidad.usuario().orElse(null)));
+                rs.getObject("usuario_id", UUID.class).equals(ContextoEntidad.usuario().orElse(null)),
+                rs.getObject("hermano_id", UUID.class));
     }
 
     private static List<String> codigos(Array array) throws SQLException {

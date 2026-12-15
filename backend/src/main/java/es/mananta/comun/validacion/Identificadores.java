@@ -59,6 +59,22 @@ public final class Identificadores {
         return false;
     }
 
+    /** DNI o NIE (documento de una persona física, sin CIF) con su letra correcta; admite puntos. */
+    public static boolean esDniONieValido(String valor) {
+        String nif = normalizarDocumento(valor);
+        return nif != null && (DNI.matcher(nif).matches() || NIE.matcher(nif).matches()) && esNifValido(nif);
+    }
+
+    /** Como {@link #normalizar}, quitando además los puntos ({@code 12.345.678-Z} → {@code 12345678Z}). */
+    public static String normalizarDocumento(String valor) {
+        String limpio = normalizar(valor);
+        if (limpio == null) {
+            return null;
+        }
+        limpio = limpio.replace(".", "");
+        return limpio.isEmpty() ? null : limpio;
+    }
+
     private static char letraDni(int numero) {
         return LETRAS_DNI.charAt(numero % 23);
     }

@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- S15: ficha de hermano. Migración `V13` (`hermano` con DNI, IBAN, teléfono, dirección y código postal
+  cifrados, huella HMAC del DNI, número y DNI únicos por entidad; `membresia.hermano_id` y
+  `acceso_pendiente.hermano_id` con clave foránea compuesta para que la ficha sea siempre de la misma
+  entidad; una ficha con un solo acceso vigente). API `/api/censo/hermanos` (listado de 50 por número
+  con búsqueda por nombre sin tildes, número o DNI; ficha con el IBAN enmascarado y cada consulta
+  auditada; alta con el siguiente número libre; edición que audita los campos cambiados sin sus
+  valores) y `…/{id}/acceso` para invitar con el correo de la ficha, vincular con quien ya entra o
+  desvincular (exige además `ACCESOS:EDITAR`). Al aceptar la invitación, la membresía queda vinculada a
+  la ficha. Códigos nuevos `409 numero_duplicado`, `dni_duplicado` y `ficha_ya_vinculada`. Pantallas
+  «Censo» y «Ficha de hermano» en Gestión, con validación de DNI/NIE e IBAN en el navegador.
 - S14: aplicación de permisos. Anotaciones `@SoloSesion` y `@SinSesion` (con motivo) además de
   `@RequierePermiso` y `@SoloSuperAdmin`; la prueba de arquitectura rompe la build si un endpoint no
   declara exactamente una, y el interceptor responde `403 sin_permiso` (auditado) a cualquier ruta sin

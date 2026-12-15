@@ -38,6 +38,7 @@ const YO: UsuarioEntidad = {
   desde: '2026-12-01',
   motivo: null,
   yo: true,
+  hermanoId: null,
 };
 
 const LUIS: UsuarioEntidad = {
@@ -49,6 +50,7 @@ const LUIS: UsuarioEntidad = {
   desde: '2026-12-02',
   motivo: null,
   yo: false,
+  hermanoId: null,
 };
 
 function pagina(elementos: UsuarioEntidad[], total = elementos.length): PaginaUsuarios {

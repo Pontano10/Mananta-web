@@ -43,10 +43,11 @@ class UsuariosEntidadController {
     @GetMapping
     @RequierePermiso(modulo = Modulo.ACCESOS, nivel = NivelPermiso.VER)
     @Operation(summary = "Ver los usuarios",
-            description = "Personas activas y bloqueadas, por nombre, de 50 en 50. «buscar» filtra por nombre o correo.")
+            description = "Personas activas y bloqueadas, por nombre, de 50 en 50. «buscar» filtra por nombre o correo; «sinFicha», solo quien no tiene ficha de hermano.")
     public PaginaUsuarios listar(@RequestParam(required = false) @Size(max = 100) String buscar,
-            @RequestParam(defaultValue = "0") int pagina) {
-        return usuarios.listar(buscar, pagina);
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "false") boolean sinFicha) {
+        return usuarios.listar(buscar, pagina, sinFicha);
     }
 
     @GetMapping("/{id}")

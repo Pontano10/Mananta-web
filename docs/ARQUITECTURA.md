@@ -80,6 +80,13 @@ El paquete raíz `es.mananta` es provisional (ver `docs/plan/decisiones-por-defe
 5. Si la persona tiene varias entidades, Mananta le muestra el **selector de entidad**; el cambio de
    entidad no requiere volver a entrar.
 
+**Vínculo con la ficha (S15):** la invitación hecha desde la ficha (`POST /api/censo/hermanos/{id}/acceso`)
+lleva `hermano_id`, y al aceptarla la membresía queda vinculada a esa ficha. A quien ya entra se le
+vincula con `PUT …/acceso` y se desvincula con `DELETE …/acceso` (la persona conserva su acceso).
+`membresia` y `acceso_pendiente` apuntan a `hermano (entidad_id, id)` con clave foránea compuesta, así
+que la base impide vincular una ficha de otra entidad; un índice único deja un solo acceso vigente por
+ficha. El censo llama a `UsuariosEntidadService` (censo → acceso, nunca al revés).
+
 **Implementación (S09):**
 
 - `acceso_pendiente` (V8, `EntidadScoped`) guarda correo normalizado, perfiles (códigos), estado

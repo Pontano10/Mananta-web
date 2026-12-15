@@ -12,6 +12,7 @@ import java.util.UUID;
  * @param estado   {@code ACTIVA} o {@code BLOQUEADA}
  * @param motivo   motivo del bloqueo, si lo hay
  * @param yo       si es la propia persona que consulta (no puede actuar sobre sí misma)
+ * @param hermanoId ficha de hermano vinculada (S15), si la hay
  */
 public record UsuarioEntidad(
         UUID id,
@@ -21,5 +22,6 @@ public record UsuarioEntidad(
         String estado,
         LocalDate desde,
         String motivo,
-        boolean yo) {
+        boolean yo,
+        UUID hermanoId) {
 }

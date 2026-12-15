@@ -1,0 +1,306 @@
+package es.mananta.censo;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Function;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import es.mananta.acceso.UsuariosEntidadService;
+import es.mananta.acceso.api.AccesoHermano;
+import es.mananta.acceso.api.EstadoAccesoHermano;
+import es.mananta.acceso.api.InvitacionResumen;
+import es.mananta.acceso.api.NuevaInvitacion;
+import es.mananta.censo.api.DatosHermano;
+import es.mananta.censo.api.FichaHermano;
+import es.mananta.censo.api.HermanoListado;
+import es.mananta.censo.api.PaginaHermanos;
+import es.mananta.comun.auditoria.Auditor;
+import es.mananta.comun.cifrado.HuellaBusqueda;
+import es.mananta.comun.error.CodigoError;
+import es.mananta.comun.error.ExcepcionNegocio;
+import es.mananta.comun.multientidad.ContextoEntidad;
+import es.mananta.comun.validacion.Identificadores;
+
+/**
+ * Fichas de hermano de la entidad activa (S15). Todo pasa por el filtro común: una ficha de otra entidad
+ * responde {@code 404}, igual que una inexistente. El número de hermano y el DNI son únicos en la
+ * entidad (las restricciones de la base deciden si dos altas coinciden). La auditoría registra qué
+ * campos cambian, nunca sus valores.
+ */
+@Service
+public class HermanoService {
+
+    static final int TAMANO_PAGINA = 50;
+    /** Perfil con el que se invita desde la ficha si no se indica otro. */
+    static final String PERFIL_HERMANO = "HERMANO";
+    private static final String RECURSO = "hermano";
+    private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
+
+    private final HermanoRepository hermanos;
+    private final HuellaBusqueda huellas;
+    private final UsuariosEntidadService accesos;
+    private final Auditor auditor;
+
+    HermanoService(HermanoRepository hermanos, HuellaBusqueda huellas, UsuariosEntidadService accesos,
+            Auditor auditor) {
+        this.hermanos = hermanos;
+        this.huellas = huellas;
+        this.accesos = accesos;
+        this.auditor = auditor;
+    }
+
+    // --- Consultas -------------------------------------------------------------------------------
+
+    /**
+     * Censo por número, de 50 en 50. {@code buscar} admite un DNI o NIE completo (por su huella), un
+     * número de hermano o parte del nombre y apellidos (sin distinguir tildes ni mayúsculas).
+     */
+    @Transactional(readOnly = true)
+    public PaginaHermanos listar(String buscar, int pagina) {
+        ContextoEntidad.entidadActivaObligatoria();
+        int desde = Math.max(pagina, 0);
+        Pageable orden = PageRequest.of(desde, TAMANO_PAGINA, Sort.by("numero", "id"));
+        String texto = buscar == null ? "" : buscar.strip();
+        Page<Hermano> resultado;
+        if (texto.isEmpty()) {
+            resultado = hermanos.findAll(orden);
+        } else if (Identificadores.esDniONieValido(texto)) {
+            resultado = hermanos.findByDniHuella(huellas.dni(texto), orden);
+        } else {
+            String normalizado = Hermano.paraBuscar(texto);
+            resultado = hermanos.buscar("%" + escaparLike(normalizado) + "%", numero(texto), orden);
+        }
+        Map<UUID, EstadoAccesoHermano> estados = accesos.estadosDeAcceso(
+                resultado.getContent().stream().map(Hermano::getId).toList());
+        List<HermanoListado> elementos = resultado.getContent().stream()
+                .map(h -> new HermanoListado(h.getId(), h.getNumero(), h.getNombre(), h.getApellido1(),
+                        h.getApellido2(), h.getEstado(), h.getEmail(),
+                        estados.getOrDefault(h.getId(), EstadoAccesoHermano.SIN_ACCESO)))
+                .toList();
+        return new PaginaHermanos(elementos, desde, TAMANO_PAGINA, resultado.getTotalElements());
+    }
+
+    /** Ficha completa (con el IBAN enmascarado). Cada consulta queda en la auditoría. */
+    @Transactional
+    public FichaHermano ficha(UUID id) {
+        Hermano hermano = obligatorio(id);
+        auditor.registrar("hermano.consultar", RECURSO, id, Map.of());
+        return ficha(hermano);
+    }
+
+    /** Siguiente número libre de la entidad activa (el mayor más uno). */
+    @Transactional(readOnly = true)
+    public int siguienteNumero() {
+        ContextoEntidad.entidadActivaObligatoria();
+        return hermanos.siguienteNumero();
+    }
+
+    // --- Cambios ---------------------------------------------------------------------------------
+
+    /** Da de alta una ficha. Sin número, toma el siguiente libre; sin fecha de alta, hoy. */
+    @Transactional
+    public FichaHermano crear(DatosHermano datos) {
+        ContextoEntidad.entidadActivaObligatoria();
+        int numero = datos.numero() != null ? datos.numero() : hermanos.siguienteNumero();
+        LocalDate alta = datos.fechaAlta() != null ? datos.fechaAlta() : LocalDate.now(MADRID);
+        Hermano hermano = new Hermano(numero, alta, quien());
+        aplicar(hermano, datos, true);
+        comprobarUnicos(hermano);
+        guardar(hermano);
+        auditor.registrar("hermano.crear", RECURSO, hermano.getId(), Map.of("numero", numero));
+        return ficha(hermano);
+    }
+
+    /** Cambia los datos de una ficha. El IBAN solo cambia si se envía uno nuevo o {@code quitarIban}. */
+    @Transactional
+    public FichaHermano actualizar(UUID id, DatosHermano datos) {
+        Hermano hermano = obligatorio(id);
+        Map<String, Object> antes = huella(hermano);
+        if (datos.numero() != null) {
+            hermano.setNumero(datos.numero());
+        }
+        if (datos.fechaAlta() != null) {
+            hermano.setFechaAlta(datos.fechaAlta());
+        }
+        aplicar(hermano, datos, false);
+        List<String> cambiados = cambiados(antes, huella(hermano));
+        if (cambiados.isEmpty()) {
+            return ficha(hermano);
+        }
+        comprobarUnicos(hermano);
+        hermano.tocar(quien());
+        guardar(hermano);
+        auditor.registrar("hermano.editar", RECURSO, id, Map.of("campos", String.join(",", cambiados)));
+        return ficha(hermano);
+    }
+
+    // --- Acceso a la aplicación ------------------------------------------------------------------
+
+    /**
+     * Invita a la persona de la ficha a su correo, con los perfiles indicados («Hermano» si no se indica
+     * ninguno). {@code 422} si la ficha no tiene correo.
+     */
+    @Transactional
+    public InvitacionResumen darAcceso(UUID id, List<String> perfiles) {
+        Hermano hermano = obligatorio(id);
+        if (hermano.getEmail() == null) {
+            throw ExcepcionNegocio.campoInvalido("email",
+                    "La ficha no tiene correo electrónico: añádelo para poder enviar la invitación.");
+        }
+        List<String> codigos = perfiles == null || perfiles.isEmpty() ? List.of(PERFIL_HERMANO) : perfiles;
+        String nombre = recortar(hermano.getNombre() + " " + hermano.getApellido1()
+                + (hermano.getApellido2() == null ? "" : " " + hermano.getApellido2()), 200);
+        return accesos.invitarHermano(id, new NuevaInvitacion(hermano.getEmail(), nombre, codigos));
+    }
+
+    /** Vincula la ficha con una persona que ya tiene acceso a la entidad. */
+    @Transactional
+    public AccesoHermano vincular(UUID id, UUID membresiaId) {
+        obligatorio(id);
+        return accesos.vincularHermano(id, membresiaId);
+    }
+
+    /** Quita el vínculo entre la ficha y su acceso (la persona conserva su acceso y sus perfiles). */
+    @Transactional
+    public void desvincular(UUID id) {
+        obligatorio(id);
+        accesos.desvincularHermano(id);
+    }
+
+    // --- Utilidades ------------------------------------------------------------------------------
+
+    private Hermano obligatorio(UUID id) {
+        ContextoEntidad.entidadActivaObligatoria();
+        return hermanos.findById(id).orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
+    }
+
+    private void aplicar(Hermano hermano, DatosHermano datos, boolean alta) {
+        hermano.cambiarNombre(datos.nombre().strip(), datos.apellido1().strip(), limpiar(datos.apellido2()));
+        String dni = Identificadores.normalizarDocumento(datos.dni());
+        hermano.cambiarDni(dni, dni == null ? null : huellas.dni(dni));
+        hermano.setFechaNacimiento(datos.fechaNacimiento());
+        hermano.setSexo(datos.sexo());
+        hermano.setEmail(datos.email() == null || datos.email().isBlank() ? null
+                : datos.email().strip().toLowerCase(Locale.ROOT));
+        hermano.setTelefono(limpiar(datos.telefono()));
+        hermano.setDireccion(limpiar(datos.direccion()));
+        hermano.setCodigoPostal(limpiar(datos.codigoPostal()));
+        hermano.setLocalidad(limpiar(datos.localidad()));
+        hermano.setProvincia(limpiar(datos.provincia()));
+        String iban = Identificadores.normalizar(datos.iban());
+        if (iban != null) {
+            hermano.setIban(iban);
+        } else if (alta || Boolean.TRUE.equals(datos.quitarIban())) {
+            hermano.setIban(null);
+        }
+        hermano.setObservaciones(limpiar(datos.observaciones()));
+        if (hermano.getFechaNacimiento() != null && hermano.getFechaAlta().isBefore(hermano.getFechaNacimiento())) {
+            throw ExcepcionNegocio.campoInvalido("fechaAlta", "La fecha de alta no puede ser anterior al nacimiento.");
+        }
+    }
+
+    private void comprobarUnicos(Hermano hermano) {
+        if (hermanos.existsByNumeroAndIdNot(hermano.getNumero(), hermano.getId())) {
+            throw new ExcepcionNegocio(CodigoError.NUMERO_DUPLICADO);
+        }
+        if (hermano.getDniHuella() != null && hermanos.existsByDniHuellaAndIdNot(hermano.getDniHuella(), hermano.getId())) {
+            throw new ExcepcionNegocio(CodigoError.DNI_DUPLICADO);
+        }
+    }
+
+    /** Guarda ya, para que dos altas simultáneas con el mismo número o DNI choquen aquí (409). */
+    private void guardar(Hermano hermano) {
+        try {
+            hermanos.saveAndFlush(hermano);
+        } catch (DataIntegrityViolationException e) {
+            String causa = String.valueOf(e.getMostSpecificCause().getMessage());
+            if (causa.contains("uq_hermano_dni")) {
+                throw new ExcepcionNegocio(CodigoError.DNI_DUPLICADO);
+            }
+            if (causa.contains("uq_hermano_numero")) {
+                throw new ExcepcionNegocio(CodigoError.NUMERO_DUPLICADO);
+            }
+            throw e;
+        }
+    }
+
+    private FichaHermano ficha(Hermano h) {
+        return new FichaHermano(h.getId(), h.getNumero(), h.getNombre(), h.getApellido1(), h.getApellido2(),
+                h.getDni(), h.getFechaNacimiento(), h.getSexo(), h.getFechaAlta(), h.getEstado(), h.getEmail(),
+                h.getTelefono(), h.getDireccion(), h.getCodigoPostal(), h.getLocalidad(), h.getProvincia(),
+                h.ibanFinal(), h.getObservaciones(), h.getActualizado(), accesos.accesoDeHermano(h.getId()));
+    }
+
+    /** Valores comparables de la ficha, solo para saber qué campos cambian (nunca se guardan). */
+    private static Map<String, Object> huella(Hermano h) {
+        Map<String, Object> valores = new LinkedHashMap<>();
+        Map<String, Function<Hermano, Object>> campos = new LinkedHashMap<>();
+        campos.put("numero", Hermano::getNumero);
+        campos.put("nombre", Hermano::getNombre);
+        campos.put("apellido1", Hermano::getApellido1);
+        campos.put("apellido2", Hermano::getApellido2);
+        campos.put("dni", Hermano::getDni);
+        campos.put("fechaNacimiento", Hermano::getFechaNacimiento);
+        campos.put("sexo", Hermano::getSexo);
+        campos.put("fechaAlta", Hermano::getFechaAlta);
+        campos.put("email", Hermano::getEmail);
+        campos.put("telefono", Hermano::getTelefono);
+        campos.put("direccion", Hermano::getDireccion);
+        campos.put("codigoPostal", Hermano::getCodigoPostal);
+        campos.put("localidad", Hermano::getLocalidad);
+        campos.put("provincia", Hermano::getProvincia);
+        campos.put("iban", Hermano::getIban);
+        campos.put("observaciones", Hermano::getObservaciones);
+        campos.forEach((nombre, lector) -> valores.put(nombre, lector.apply(h)));
+        return valores;
+    }
+
+    private static List<String> cambiados(Map<String, Object> antes, Map<String, Object> despues) {
+        List<String> cambiados = new ArrayList<>();
+        antes.forEach((campo, valor) -> {
+            if (!Objects.equals(valor, despues.get(campo))) {
+                cambiados.add(campo);
+            }
+        });
+        return cambiados;
+    }
+
+    /** Número de hermano si el texto lo es; si no, {@code -1} (ningún número es negativo). */
+    private static int numero(String texto) {
+        if (!texto.matches("^[0-9]{1,7}$")) {
+            return -1;
+        }
+        return Integer.parseInt(texto);
+    }
+
+    private static String limpiar(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.strip();
+    }
+
+    private static String recortar(String texto, int maximo) {
+        return texto.length() <= maximo ? texto : texto.substring(0, maximo);
+    }
+
+    private static String escaparLike(String texto) {
+        return texto.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
+    private static UUID quien() {
+        return ContextoEntidad.usuario()
+                .orElseThrow(() -> new IllegalStateException("El censo exige una persona en el contexto"));
+    }
+}

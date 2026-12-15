@@ -1,0 +1,104 @@
+:host {
+  display: block;
+  max-width: 960px;
+}
+
+section {
+  margin-block: 24px;
+}
+
+.secundario {
+  font-size: 0.9375rem;
+  max-width: 70ch;
+}
+
+.mensajes {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mat-sys-surface);
+
+  p:empty {
+    margin: 0;
+  }
+}
+
+.mensajes-acceso p:empty {
+  margin: 0;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 16px;
+  align-items: start;
+
+  .ancho {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 520px) {
+  .campos .ancho {
+    grid-column: auto;
+  }
+}
+
+.completo {
+  width: 100%;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+
+  button,
+  a {
+    min-height: 44px;
+  }
+}
+
+.acceso {
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+}
+
+.insignia {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+
+  &[data-acceso='CON_ACCESO'] {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+
+  &[data-acceso='BLOQUEADO'] {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
+.confirmacion p {
+  font-weight: 600;
+}
+
+.peligro {
+  background: var(--mat-sys-error);
+  color: var(--mat-sys-on-error);
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.ok {
+  font-weight: 600;
+}
