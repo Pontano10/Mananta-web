@@ -190,7 +190,7 @@ Inicio del portal con resumen (anuncios, próximos eventos, recibos pendientes),
 ficha y de los hermanos de los que es pagador; solicitud de cambio de datos a Secretaría.
 **Hecho cuando:** un hermano no puede ver la ficha de otro que no paga él.
 
-### S21 · Tablón de anuncios — `pendiente`
+### S21 · Tablón de anuncios — `pendiente` — ficha ✔
 Depende de: S14, S07
 Anuncios con texto enriquecido y adjuntos, destinatarios (todos o selección), fecha de caducidad y
 aviso opcional por correo.
