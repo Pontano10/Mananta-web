@@ -57,6 +57,17 @@ public enum CodigoError {
             "Un servicio necesario no responde ahora mismo. Inténtalo de nuevo más tarde."),
     TIPO_FICHERO_NO_PERMITIDO("tipo_fichero_no_permitido", HttpStatus.UNPROCESSABLE_CONTENT,
             "Este tipo de fichero no se admite aquí."),
+    FICHERO_NO_VALIDO("fichero_no_valido", HttpStatus.BAD_REQUEST,
+            "El fichero no se puede leer. Usa la plantilla en Excel (.xlsx) o guárdala como CSV."),
+    FICHERO_VACIO("fichero_vacio", HttpStatus.UNPROCESSABLE_CONTENT, "El fichero no tiene ninguna fila de datos."),
+    DEMASIADAS_FILAS("demasiadas_filas", HttpStatus.UNPROCESSABLE_CONTENT,
+            "El fichero tiene demasiadas filas. Divídelo en varios más pequeños."),
+    FICHERO_DISTINTO("fichero_distinto", HttpStatus.CONFLICT,
+            "El fichero no es el mismo que se validó. Vuelve a validarlo antes de importar."),
+    IMPORTACION_EN_CURSO("importacion_en_curso", HttpStatus.CONFLICT,
+            "Ya hay otra importación en marcha en esta entidad. Espera a que termine e inténtalo de nuevo."),
+    IMPORTACION_CON_ERRORES("importacion_con_errores", HttpStatus.UNPROCESSABLE_CONTENT,
+            "El fichero tiene errores: no se ha importado nada. Corrígelos y vuelve a intentarlo."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

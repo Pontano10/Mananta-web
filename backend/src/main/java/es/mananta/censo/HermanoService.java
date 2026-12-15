@@ -121,6 +121,26 @@ public class HermanoService {
         return new PaginaHermanos(elementos, desde, TAMANO_PAGINA, resultado.getTotalElements());
     }
 
+    /**
+     * Todo el censo con los mismos filtros y orden que la lista, sin paginar, para exportarlo (S18).
+     */
+    @Transactional(readOnly = true)
+    List<Hermano> paraExportar(String buscar, FiltroEstado filtro, OrdenCenso criterio, UUID categoria) {
+        ContextoEntidad.entidadActivaObligatoria();
+        Pageable todo = Pageable.unpaged(orden(criterio));
+        EstadoHermano estado = filtro == null || filtro == FiltroEstado.TODOS ? null : EstadoHermano.valueOf(filtro.name());
+        String texto = buscar == null ? "" : buscar.strip();
+        if (texto.isEmpty()) {
+            return hermanos.listar(estado, categoria, todo).getContent();
+        }
+        if (Identificadores.esDniONieValido(texto)) {
+            return hermanos.findByDniHuella(huellas.dni(texto), estado, categoria, todo).getContent();
+        }
+        String normalizado = Hermano.paraBuscar(texto);
+        return hermanos.buscar("%" + escaparLike(normalizado) + "%", numero(texto), estado, categoria, todo)
+                .getContent();
+    }
+
     /** Ficha completa (con el IBAN enmascarado). Cada consulta queda en la auditoría. */
     @Transactional
     public FichaHermano ficha(UUID id) {
@@ -147,6 +167,12 @@ public class HermanoService {
     /** Da de alta una ficha. Sin número, toma el siguiente libre; sin fecha de alta, hoy. */
     @Transactional
     public FichaHermano crear(DatosHermano datos) {
+        return ficha(alta(datos));
+    }
+
+    /** Alta sin construir la ficha de respuesta (la usa también la importación, S18). */
+    @Transactional
+    Hermano alta(DatosHermano datos) {
         ContextoEntidad.entidadActivaObligatoria();
         int numero = datos.numero() != null ? datos.numero() : hermanos.siguienteNumero();
         LocalDate alta = datos.fechaAlta() != null ? datos.fechaAlta() : LocalDate.now(MADRID);
@@ -163,7 +189,7 @@ public class HermanoService {
         if (hermano.getPagadorId() != null) {
             auditor.registrar("hermano.pagador", RECURSO, hermano.getId(), Map.of("despues", hermano.getPagadorId()));
         }
-        return ficha(hermano);
+        return hermano;
     }
 
     /** Cambia los datos de una ficha. El IBAN solo cambia si se envía uno nuevo o {@code quitarIban}. */

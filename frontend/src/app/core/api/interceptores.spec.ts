@@ -176,6 +176,7 @@ describe('Interceptores HTTP', () => {
       clave: 'errores.validacion',
       detalle: undefined,
       campos: [{ campo: 'dni', mensaje: 'no es válido' }],
+      cuerpo: expect.objectContaining({ error: 'validacion' }),
     });
     expect(navegador.irALogin).not.toHaveBeenCalled();
   });

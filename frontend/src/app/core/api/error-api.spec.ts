@@ -19,7 +19,15 @@ describe('aErrorApi', () => {
       clave: 'errores.conflicto',
       detalle: 'versión 3',
       campos: [],
+      cuerpo: { error: 'conflicto', detail: 'versión 3' },
     });
+  });
+
+  it('conserva el cuerpo para los errores que traen más datos', () => {
+    const informe = { conErrores: 1, errores: [] };
+    const error = aErrorApi(respuesta(422, { error: 'importacion_con_errores', informe }));
+    expect(error.clave).toBe('errores.importacion_con_errores');
+    expect(error.cuerpo?.['informe']).toEqual(informe);
   });
 
   it('traduce los errores de subida de ficheros', () => {

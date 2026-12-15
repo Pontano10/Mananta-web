@@ -13,6 +13,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import {
@@ -24,12 +25,14 @@ import {
   fechaCorta,
   nombreCompleto,
 } from './censo.service';
+import { ImportacionService } from './importacion.service';
 
 /**
  * Censo de hermanos (S15): listado con búsqueda por nombre, número o DNI, y acceso a cada ficha. Se
  * filtra por estado (activos por defecto) y se ordena por número, apellidos o antigüedad (S16). Con
  * `CENSO:EDITAR` se puede dar de alta una ficha nueva y renumerar por antigüedad. También se filtra
- * por categoría de cuota y se llega a la lista de categorías (S17).
+ * por categoría de cuota y se llega a la lista de categorías (S17). Se exporta a Excel con los filtros
+ * de la lista y, con `CENSO:EDITAR`, se importa desde un fichero (S18).
  */
 @Component({
   selector: 'mn-censo',
@@ -50,6 +53,7 @@ import {
 export class CensoPagina implements OnInit {
   private readonly servicio = inject(CensoService);
   private readonly sesion = inject(SesionService);
+  private readonly importacion = inject(ImportacionService);
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly nombreCompleto = nombreCompleto;
@@ -74,6 +78,8 @@ export class CensoPagina implements OnInit {
     categoria: [''],
   });
   protected readonly categorias = signal<CategoriaCuota[]>([]);
+  protected readonly exportando = signal(false);
+  protected readonly errorExportacion = signal<string | null>(null);
   protected readonly hayAnterior = computed(() => this.pagina() > 0);
   protected readonly haySiguiente = computed(
     () => (this.pagina() + 1) * this.tamano() < this.total(),
@@ -116,5 +122,25 @@ export class CensoPagina implements OnInit {
   protected irA(desplazamiento: number): void {
     this.pagina.update((p) => Math.max(0, p + desplazamiento));
     void this.cargar();
+  }
+
+  /** Descarga en Excel lo que muestra la lista (los mismos filtros, sin paginar). */
+  protected async exportar(): Promise<void> {
+    if (this.exportando()) return;
+    this.exportando.set(true);
+    this.errorExportacion.set(null);
+    try {
+      const { texto, estado, orden, categoria } = this.busqueda.getRawValue();
+      await this.importacion.exportar({
+        buscar: texto,
+        estado,
+        orden,
+        categoria: categoria || null,
+      });
+    } catch (e) {
+      this.errorExportacion.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+    } finally {
+      this.exportando.set(false);
+    }
   }
 }

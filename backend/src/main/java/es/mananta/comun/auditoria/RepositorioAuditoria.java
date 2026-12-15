@@ -2,6 +2,8 @@ package es.mananta.comun.auditoria;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -37,6 +39,14 @@ class RepositorioAuditoria {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?::jsonb)
                 """, usuarioId, entidadId, accion, recurso, recursoId, resultado.name(), ip,
                 json.writeValueAsString(detalle));
+    }
+
+    /** Registros de un usuario y una acción desde un instante. */
+    long contarDesde(UUID usuarioId, String accion, Instant desde) {
+        Long total = jdbc.queryForObject(
+                "SELECT count(*) FROM auditoria WHERE usuario_id = ? AND accion = ? AND instante >= ?", Long.class,
+                usuarioId, accion, Timestamp.from(desde));
+        return total == null ? 0 : total;
     }
 
     /** Últimos registros de una entidad, del más reciente al más antiguo. */

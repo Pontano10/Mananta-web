@@ -1,6 +1,6 @@
 # S18 · Importación y exportación del censo
 
-**Épica:** E3 · **Depende de:** S17 (y S15, S16) · **Estado:** pendiente
+**Épica:** E3 · **Depende de:** S17 (y S15, S16) · **Estado:** hecho
 
 ## Objetivo
 Que una entidad pueda **cargar su censo de una vez** desde la hoja de cálculo que ya usa (Excel o CSV),
@@ -141,7 +141,7 @@ S16 (primer periodo al dar de alta), S17 (categoría, pagador, mandato y sus reg
   lector.
 - **Repudio:** importación y exportación auditadas con autor, fecha, huella y número de filas.
 
-## Decisiones (pendientes de confirmar por el responsable)
+## Decisiones (confirmadas por el responsable el 2026-12-15)
 - **D-S18-1 · Hermanos que ya existen:** se reconocen (número → DNI → nombre + nacimiento) y se
   **omiten**; la importación nunca modifica fichas. Alternativa: actualizar sus datos con los del
   fichero (más cómodo para corregir en bloque, pero arriesgado: un fichero viejo pisaría datos buenos).

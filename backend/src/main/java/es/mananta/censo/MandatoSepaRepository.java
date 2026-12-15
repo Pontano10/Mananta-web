@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import es.mananta.censo.api.EstadoMandato;
 
@@ -19,4 +20,8 @@ interface MandatoSepaRepository extends JpaRepository<MandatoSepa, UUID> {
     List<MandatoSepa> findByHermanoIdInAndEstado(List<UUID> hermanos, EstadoMandato estado);
 
     boolean existsByReferenciaAndIdNot(String referencia, UUID id);
+
+    /** Referencias usadas en la entidad (S18: la importación no puede repetirlas). */
+    @Query("select m.referencia from MandatoSepa m")
+    List<String> referencias();
 }

@@ -182,6 +182,10 @@ class Hermano extends EntidadScoped {
         return dni;
     }
 
+    String getNombreBusqueda() {
+        return nombreBusqueda;
+    }
+
     String getDniHuella() {
         return dniHuella;
     }
