@@ -176,8 +176,23 @@ public class InvitacionService {
                         fila.getObject("entidad_id", UUID.class),
                         List.of((String[]) fila.getArray("perfiles").getArray())))
                 .list();
+        int vinculados = 0;
         for (Pendiente pendiente : pendientes) {
             UUID membresia = membresiaActiva(usuarioId, pendiente.entidadId());
+            if (membresia == null) {
+                // Bloqueada en esa entidad (S13): una invitación no levanta el bloqueo ni añade perfiles.
+                jdbc.sql("""
+                        UPDATE acceso_pendiente SET estado = 'ANULADO', actualizado = now() WHERE id = :id
+                        """)
+                        .param("id", pendiente.id())
+                        .update();
+                LOG_SEGURIDAD.info("Invitación descartada: la persona está bloqueada en la entidad (usuario={}, "
+                        + "entidad={}, acceso={})", usuarioId, pendiente.entidadId(), pendiente.id());
+                auditor.registrarPara(usuarioId, pendiente.entidadId(), "invitacion.aceptar", RECURSO, pendiente.id(),
+                        ResultadoAuditoria.DENEGADO, Map.of("motivo", "membresia_bloqueada"));
+                continue;
+            }
+            vinculados++;
             int asignados = jdbc.sql("""
                     INSERT INTO membresia_perfil (membresia_id, perfil_id, entidad_id)
                     SELECT :membresia, p.id, p.entidad_id FROM perfil p
@@ -201,7 +216,7 @@ public class InvitacionService {
             auditor.registrarPara(usuarioId, pendiente.entidadId(), "invitacion.aceptar", RECURSO, pendiente.id(),
                     ResultadoAuditoria.EXITO, Map.of("membresia", membresia, "perfilesAsignados", asignados));
         }
-        return pendientes.size();
+        return vinculados;
     }
 
     /** Correo tal como se compara: sin espacios a los lados y en minúsculas. */
@@ -212,10 +227,11 @@ public class InvitacionService {
     private record Pendiente(UUID id, UUID entidadId, List<String> perfiles) {
     }
 
+    /** La membresía activa (creándola si no hay ninguna vigente), o {@code null} si está bloqueada. */
     private UUID membresiaActiva(UUID usuarioId, UUID entidadId) {
         jdbc.sql("""
                 INSERT INTO membresia (id, entidad_id, usuario_id) VALUES (:id, :entidad, :usuario)
-                ON CONFLICT (entidad_id, usuario_id) WHERE estado = 'ACTIVA' DO NOTHING
+                ON CONFLICT (entidad_id, usuario_id) WHERE estado IN ('ACTIVA', 'BLOQUEADA') DO NOTHING
                 """)
                 .param("id", UUID.randomUUID())
                 .param("entidad", entidadId)
@@ -225,7 +241,8 @@ public class InvitacionService {
                 .param("entidad", entidadId)
                 .param("usuario", usuarioId)
                 .query(UUID.class)
-                .single();
+                .optional()
+                .orElse(null);
     }
 
     private AccesoPendiente guardar(AccesoPendiente acceso) {

@@ -28,6 +28,11 @@ export const MENU: readonly EntradaMenu[] = [
     requiere: { permiso: 'CONFIGURACION:VER' },
   },
   {
+    clave: 'menu.usuarios',
+    ruta: '/gestion/usuarios',
+    requiere: { permiso: 'ACCESOS:VER' },
+  },
+  {
     clave: 'menu.permisos',
     ruta: '/gestion/permisos',
     requiere: { permiso: 'ACCESOS:VER' },

@@ -132,7 +132,7 @@ permisos fijos del Administrador; permisos efectivos = máximo de los perfiles.
 **Hecho cuando:** el Administrador crea un cargo, le da `VER` en Tesorería y quien lo tiene ve
 Tesorería sin poder modificarla.
 
-### S13 · Usuarios de la entidad — `pendiente`
+### S13 · Usuarios de la entidad — `hecho` — ficha ✔
 Depende de: S09, S12
 Dar acceso a un hermano del censo o a una persona sin ficha (otro Administrador), asignar varios
 perfiles, retirar acceso, bloquear en la entidad y listado de usuarios con su estado de invitación.

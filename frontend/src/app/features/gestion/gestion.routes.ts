@@ -20,6 +20,12 @@ export const RUTAS_GESTION: Routes = [
     loadComponent: () => import('./permisos/permisos').then((m) => m.PermisosPagina),
   },
   {
+    path: 'usuarios',
+    title: 'usuarios.titulo',
+    canActivate: [permisoGuard('ACCESOS:VER')],
+    loadComponent: () => import('./usuarios/usuarios').then((m) => m.UsuariosPagina),
+  },
+  {
     path: 'cargos-actos',
     title: 'catalogos.titulo',
     canActivate: [permisoGuard('CONFIGURACION:VER')],

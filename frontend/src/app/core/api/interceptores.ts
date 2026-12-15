@@ -31,6 +31,12 @@ export const credencialesInterceptor: HttpInterceptorFn = (peticion, siguiente) 
 const SIN_ENTIDAD_VALIDA = new Set(['entidad_suspendida', 'sin_entidad_activa']);
 
 /**
+ * 403 de una regla de negocio sobre una acción concreta (S13): la persona sí puede usar la pantalla,
+ * así que el mensaje se muestra en ella en lugar de llevarla a «sin permiso».
+ */
+const PROHIBIDO_EN_SITIO = new Set(['solo_administrador']);
+
+/**
  * Errores comunes: 401 lleva al login; una entidad suspendida o sin elegir, a elegir entidad (tras
  * recargar la sesión); otro 403, a «sin permiso». Todos los errores siguen su camino como
  * {@link ErrorApi}, con una clave de traducción para mostrarlos.
@@ -47,7 +53,11 @@ export const erroresInterceptor: HttpInterceptorFn = (peticion, siguiente) => {
         navegador.irALogin();
       } else if (SIN_ENTIDAD_VALIDA.has(errorApi.codigo) && !esCambioDeEntidad(peticion.url)) {
         void sesion.recargar().then(() => router.navigateByUrl('/elegir-entidad'));
-      } else if (error.status === 403 && !esCambioDeEntidad(peticion.url)) {
+      } else if (
+        error.status === 403 &&
+        !esCambioDeEntidad(peticion.url) &&
+        !PROHIBIDO_EN_SITIO.has(errorApi.codigo)
+      ) {
         void router.navigateByUrl('/sin-permiso');
       }
       return throwError(() => errorApi);

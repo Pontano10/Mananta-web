@@ -209,6 +209,17 @@ membresia_perfil (membresia_id, perfil_id)
   `entidad.InterceptorModulos` responde `404 no_encontrado` en toda la API del módulo desactivado
   (`/api/reservas/**`, `/api/donativos/**`, `/api/facturacion/**`) antes de mirar permisos, para no
   revelar que existe. `GET /api/yo` devuelve `modulos` y el menú y las rutas los respetan.
+- **Usuarios de la entidad (S13):** `acceso.UsuariosEntidadService` sobre `membresia` (tabla de
+  plataforma: cada consulta filtra por la entidad activa de forma explícita; otra entidad → `404`).
+  Estados: `ACTIVA`, `BLOQUEADA` (no entra, conserva perfiles) y `BAJA` (acceso retirado, sin
+  perfiles, historial). El filtro de contexto solo admite `ACTIVA`, así que bloquear o retirar quita la
+  entidad en la siguiente petición. Índice único `uq_membresia_vigente` sobre `ACTIVA` y `BLOQUEADA`:
+  la vinculación de una invitación no crea otra membresía a una persona bloqueada (anula el acceso
+  pendiente). Reglas: siempre un Administrador activo (las membresías de los Administradores se
+  bloquean con `FOR UPDATE` antes de comprobarlo), nadie se bloquea, se retira ni se quita
+  Administrador a sí mismo, y solo un Administrador da o quita ese perfil o actúa sobre otro
+  Administrador, aunque la matriz dé `ACCESOS:EDITAR` a otros perfiles. Invitaciones desde la entidad
+  en `/api/entidad/invitaciones` con la mecánica de S09. Bloquear o retirar no toca auth-server.
 - **Terminología, cargos y actos (S11):** los cargos son perfiles `CARGO` (`acceso.PerfilService`,
   `/api/entidad/cargos`) y los actos propios, la tabla `tipo_acto` del módulo `calendario`
   (`TiposActoService`, `/api/entidad/actos`). Sus valores iniciales están en `CatalogoPerfiles` y

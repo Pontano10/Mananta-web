@@ -156,7 +156,7 @@ class EventosAuth {
                         """).param("id", usuario).update();
                 int bajas = jdbc.sql("""
                         UPDATE membresia SET estado = 'BAJA', hasta = GREATEST(CURRENT_DATE, desde), actualizado = now()
-                         WHERE usuario_id = :id AND estado = 'ACTIVA'
+                         WHERE usuario_id = :id AND estado IN ('ACTIVA', 'BLOQUEADA')
                         """).param("id", usuario).update();
                 int cerradas = cierres.cerrar(evento.sub(), null);
                 LOG_SEGURIDAD.info("Cuenta borrada en auth-server (usuario={}, membresías de baja={})", usuario, bajas);
