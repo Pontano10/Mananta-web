@@ -1,0 +1,17 @@
+:host {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+:host ::ng-deep h3 {
+  font-size: 1.25rem;
+  margin: 1em 0 0.25em;
+}
+
+:host ::ng-deep p {
+  margin: 0 0 0.75em;
+}
+
+:host ::ng-deep a {
+  color: var(--mat-sys-primary);
+}

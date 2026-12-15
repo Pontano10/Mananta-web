@@ -23,7 +23,8 @@
     "configuracion": "Configuración",
     "cargos_actos": "Cargos y actos",
     "permisos": "Permisos",
-    "usuarios": "Usuarios"
+    "usuarios": "Usuarios",
+    "tablon": "Tablón"
   },
   "inicio": {
     "titulo": "Inicio",
@@ -82,6 +83,18 @@
       "estado_APLICADA": "Tu última solicitud se aplicó el {{fecha}}.",
       "estado_RECHAZADA": "Tu última solicitud no se aplicó ({{fecha}}).",
       "estado_ANULADA": "Anulaste tu última solicitud el {{fecha}}."
+    },
+    "tablon": {
+      "titulo": "Tablón de anuncios",
+      "anuncio": "Anuncio",
+      "ultimos": "Últimos anuncios",
+      "sin_anuncios": "No hay anuncios nuevos para ti.",
+      "ver_todos": "Ver todos los anuncios",
+      "vacio": "No hay anuncios para ti ahora mismo.",
+      "publicado": "Publicado el {{fecha}}",
+      "hasta": "visible hasta el {{fecha}}",
+      "volver": "Volver al tablón",
+      "no_encontrado": "Este anuncio no existe, ya no está publicado o no va dirigido a ti."
     }
   },
   "gestion": {
@@ -309,7 +322,11 @@
     "listado_vacio": "Ningún hermano cumple los filtros: no hay nada que sacar. Cambia los filtros e inténtalo de nuevo.",
     "sin_ficha": "Tu acceso no está unido a tu ficha de hermano. Pide a Secretaría que lo vincule.",
     "solicitud_pendiente": "Ya tienes una solicitud pendiente. Espera a que Secretaría la revise o anúlala.",
-    "solicitud_resuelta": "Esta solicitud ya se ha resuelto o anulado."
+    "solicitud_resuelta": "Esta solicitud ya se ha resuelto o anulado.",
+    "anuncio_publicado": "Este anuncio ya se ha publicado: no se puede borrar, solo retirar.",
+    "estado_no_valido": "El anuncio ha cambiado mientras tanto. Lo hemos vuelto a cargar para que veas cómo está.",
+    "caducado": "La fecha de caducidad ya ha pasado. Cámbiala o quítala antes de publicar.",
+    "max_adjuntos": "El anuncio ya tiene el máximo de 5 adjuntos. Quita alguno para añadir otro."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -976,5 +993,107 @@
       "si_rechazar": "Rechazar la solicitud",
       "rechazada": "Solicitud rechazada. Se ha avisado al hermano."
     }
+  },
+  "tablon": {
+    "titulo": "Tablón de anuncios",
+    "ayuda": "Anuncios para los hermanos: a todos o a quien elijas. Se ven en el portal de cada uno y, si quieres, se avisa por correo.",
+    "filtro": "Mostrar",
+    "filtros": {
+      "VIGENTES": "Publicados y vigentes",
+      "BORRADORES": "Borradores",
+      "CADUCADOS": "Caducados",
+      "RETIRADOS": "Retirados",
+      "TODOS": "Todos"
+    },
+    "estados": {
+      "BORRADOR": "Borrador",
+      "PUBLICADO": "Publicado",
+      "RETIRADO": "Retirado",
+      "CADUCADO": "Caducado"
+    },
+    "destino": {
+      "TODOS": "Todos los hermanos",
+      "SELECCION": "Solo a quien elija"
+    },
+    "nuevo": "Nuevo anuncio",
+    "anuncio": "Anuncio",
+    "cargando": "Anuncio",
+    "volver": "Volver al tablón",
+    "vacio": "No hay anuncios con este filtro.",
+    "total": "{{total}} anuncios",
+    "paginacion": "Páginas de anuncios",
+    "publicado_el": "publicado el {{fecha}}",
+    "editado_el": "editado el {{fecha}}",
+    "caduca_el": "caduca el {{fecha}}",
+    "n_adjuntos": "{{n}} adjuntos",
+    "con_aviso": "avisado por correo",
+    "aviso_enviado_el": "aviso por correo enviado el {{fecha}}",
+    "campo": {
+      "titulo": "Título",
+      "cuerpo": "Texto del anuncio",
+      "destino": "¿Quién lo verá?",
+      "caduca_el": "Visible hasta (opcional)"
+    },
+    "error": {
+      "titulo": "Escribe un título (hasta 150 caracteres).",
+      "cuerpo": "Escribe el texto del anuncio."
+    },
+    "ayuda_cuerpo": "Puedes poner negrita, cursiva, listas, títulos y enlaces. Las imágenes y documentos van como adjuntos.",
+    "ayuda_seleccion": "Elige perfiles o cargos (lo verá quien los tenga en cada momento) y, si quieres, hermanos concretos.",
+    "ayuda_caducidad": "El anuncio se verá hasta el final de ese día. Déjalo vacío para que no caduque.",
+    "perfiles": "Perfiles y cargos",
+    "hermanos": "Hermanos concretos",
+    "hermanos_elegidos": "Hermanos elegidos",
+    "sin_hermanos": "No has elegido ningún hermano concreto.",
+    "buscar_hermano": "Buscar por número o nombre",
+    "buscar": "Buscar",
+    "resultados": "{{n}} hermanos encontrados",
+    "anadir": "Añadir",
+    "quitar": "Quitar",
+    "anadir_hermano": "Añadir a {{nombre}}",
+    "quitar_hermano": "Quitar a {{nombre}}",
+    "vista_previa": "Ver cómo quedará",
+    "ocultar_vista_previa": "Ocultar la vista previa",
+    "guardar_borrador": "Guardar borrador",
+    "guardar": "Guardar cambios",
+    "guardado": "Cambios guardados.",
+    "adjuntos": "Adjuntos",
+    "sin_adjuntos": "No tiene adjuntos.",
+    "subir_adjunto": "Añadir un adjunto",
+    "ayuda_adjunto": "PDF, imagen, Word o Excel de hasta 10 MB. Como mucho 5 adjuntos.",
+    "adjunto_subido": "Adjunto añadido.",
+    "adjunto_quitado": "Adjunto quitado.",
+    "quitar_adjunto": "Quitar el adjunto {{nombre}}",
+    "publicacion": "Publicación",
+    "publicar": "Publicar",
+    "volver_a_publicar": "Volver a publicar",
+    "retirar": "Retirar",
+    "borrar": "Borrar borrador",
+    "cancelar": "Cancelar",
+    "confirmar_publicar": "Lo verán {{personas}} personas en su portal. ¿Publicarlo ahora?",
+    "avisar": "Avisar también por correo ({{correos}} correos)",
+    "aviso_ya_enviado": "El aviso por correo ya se envió la primera vez: no se vuelve a enviar.",
+    "si_publicar": "Sí, publicar",
+    "publicado": "Anuncio publicado.",
+    "confirmar_retirar": "Dejará de verse en el portal. Podrás volver a publicarlo. ¿Retirarlo?",
+    "si_retirar": "Sí, retirar",
+    "retirado": "Anuncio retirado.",
+    "confirmar_borrar": "Se borrará el borrador con sus adjuntos. No se puede deshacer. ¿Borrarlo?",
+    "si_borrar": "Sí, borrar"
+  },
+  "editor": {
+    "barra": "Formato del texto",
+    "negrita": "Negrita",
+    "cursiva": "Cursiva",
+    "subrayado": "Subrayado",
+    "titulo": "Título",
+    "lista": "Lista",
+    "lista_numerada": "Lista numerada",
+    "enlace": "Enlace",
+    "direccion_enlace": "Dirección del enlace (web o correo)",
+    "enlace_no_valido": "Escribe una dirección web que empiece por https:// o un correo.",
+    "poner_enlace": "Poner enlace",
+    "quitar_enlace": "Quitar enlace",
+    "cancelar": "Cancelar"
   }
 }

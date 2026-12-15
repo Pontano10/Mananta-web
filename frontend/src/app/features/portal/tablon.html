@@ -1,0 +1,36 @@
+<p>
+  <a routerLink="/portal">{{ 'portal.volver' | translate }}</a>
+</p>
+<h1>{{ 'portal.tablon.titulo' | translate }}</h1>
+
+<mn-estado-contenido [estado]="estado()" mensaje="portal.tablon.vacio" (reintentar)="cargar()">
+  <ul class="anuncios">
+    @for (a of anuncios(); track a.id) {
+      <li>
+        <article [attr.aria-labelledby]="'anuncio-' + a.id">
+          <h2 [id]="'anuncio-' + a.id">
+            <a [routerLink]="['/portal/tablon', a.id]">{{ a.titulo }}</a>
+          </h2>
+          <p class="fecha">
+            {{ 'portal.tablon.publicado' | translate: { fecha: fechaHora(a.publicadoEn) } }}
+            @if (a.adjuntos) {
+              · {{ 'tablon.n_adjuntos' | translate: { n: a.adjuntos } }}
+            }
+          </p>
+          <p class="extracto">{{ a.extracto }}</p>
+        </article>
+      </li>
+    }
+  </ul>
+  @if (hayAnterior() || haySiguiente()) {
+    <nav class="paginacion" [attr.aria-label]="'tablon.paginacion' | translate">
+      <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+        {{ 'censo.anterior' | translate }}
+      </button>
+      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+        {{ 'censo.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>

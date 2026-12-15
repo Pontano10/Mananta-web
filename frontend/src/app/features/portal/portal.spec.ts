@@ -94,13 +94,54 @@ describe('Portal del hermano', () => {
   });
 
   describe('Inicio', () => {
-    async function abrir(inicio: InicioPortal): Promise<ComponentFixture<PortalInicioPagina>> {
+    const ANUNCIOS = ['a-1', 'a-2', 'a-3', 'a-4'].map((id) => ({
+      id,
+      titulo: `Anuncio ${id}`,
+      extracto: 'Texto',
+      publicadoEn: '2026-12-15T10:00:00Z',
+      caducaEl: null,
+      adjuntos: 0,
+    }));
+
+    async function abrir(
+      inicio: InicioPortal,
+      anuncios: unknown[] | 'error' = [],
+    ): Promise<ComponentFixture<PortalInicioPagina>> {
       const f = TestBed.createComponent(PortalInicioPagina);
       f.detectChanges();
       backend.expectOne('/api/portal/inicio').flush(inicio);
+      const tablon = backend.expectOne((r) => r.url === '/api/portal/tablon');
+      if (anuncios === 'error') {
+        tablon.flush({ error: 'error_interno' }, { status: 500, statusText: 'Error' });
+      } else {
+        tablon.flush({ elementos: anuncios, pagina: 0, tamano: 20, total: anuncios.length });
+      }
       await esperar(f);
       return f;
     }
+
+    it('muestra los tres últimos anuncios y enlaza al tablón', async () => {
+      const f = await abrir(
+        { ficha: YO, pagador: null, dependientes: [], solicitud: null },
+        ANUNCIOS,
+      );
+      const enlaces = Array.from(
+        f.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
+      ).map((a) => a.getAttribute('href'));
+      expect(enlaces).toContain('/portal/tablon/a-1');
+      expect(enlaces).toContain('/portal/tablon/a-3');
+      expect(enlaces).not.toContain('/portal/tablon/a-4');
+      expect(enlaces).toContain('/portal/tablon');
+    });
+
+    it('si el tablón falla, el resto del inicio se ve igual', async () => {
+      const f = await abrir(
+        { ficha: YO, pagador: null, dependientes: [], solicitud: null },
+        'error',
+      );
+      expect(f.nativeElement.textContent).toContain('portal.saludo');
+      expect(f.nativeElement.textContent).not.toContain('portal.tablon.ultimos');
+    });
 
     it('saluda y enlaza a mis datos, a mi familia y a la solicitud', async () => {
       const f = await abrir({ ficha: YO, pagador: null, dependientes: [HIJA], solicitud: null });
@@ -120,10 +161,12 @@ describe('Portal del hermano', () => {
       expect(f.nativeElement.textContent).toContain('portal.inicio.pagador');
     });
 
-    it('sin ficha vinculada explica qué hacer y no muestra tarjetas', async () => {
+    it('sin ficha vinculada explica qué hacer y solo muestra los anuncios', async () => {
       const f = await abrir({ ficha: null, pagador: null, dependientes: [], solicitud: null });
       expect(f.nativeElement.textContent).toContain('portal.sin_ficha');
-      expect(f.nativeElement.querySelector('.tarjeta')).toBeNull();
+      const tarjetas = f.nativeElement.querySelectorAll('.tarjeta');
+      expect(tarjetas.length).toBe(1);
+      expect(tarjetas[0].textContent).toContain('portal.tablon.sin_anuncios');
     });
 
     it('muestra el motivo de una solicitud rechazada', async () => {

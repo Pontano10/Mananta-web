@@ -5,6 +5,7 @@
     @if (i.ficha; as yo) {
       <p class="saludo">{{ 'portal.saludo' | translate: { nombre: yo.nombre } }}</p>
       <div class="tarjetas">
+        <ng-container *ngTemplateOutlet="tarjetaAnuncios" />
         <section class="tarjeta" aria-labelledby="tarjeta-mis-datos">
           <h2 id="tarjeta-mis-datos">{{ 'portal.mis_datos.titulo' | translate }}</h2>
           <p>{{ 'portal.inicio.numero' | translate: { numero: yo.numero } }}</p>
@@ -53,6 +54,29 @@
       </div>
     } @else {
       <p class="aviso" role="status">{{ 'portal.sin_ficha' | translate }}</p>
+      <div class="tarjetas">
+        <ng-container *ngTemplateOutlet="tarjetaAnuncios" />
+      </div>
     }
   }
 </mn-estado-contenido>
+
+<ng-template #tarjetaAnuncios>
+  @if (anuncios(); as lista) {
+    <section class="tarjeta" aria-labelledby="tarjeta-anuncios">
+      <h2 id="tarjeta-anuncios">{{ 'portal.tablon.ultimos' | translate }}</h2>
+      @if (lista.length) {
+        <ul>
+          @for (a of lista; track a.id) {
+            <li>
+              <a [routerLink]="['/portal/tablon', a.id]">{{ a.titulo }}</a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>{{ 'portal.tablon.sin_anuncios' | translate }}</p>
+      }
+      <a routerLink="/portal/tablon">{{ 'portal.tablon.ver_todos' | translate }}</a>
+    </section>
+  }
+</ng-template>
