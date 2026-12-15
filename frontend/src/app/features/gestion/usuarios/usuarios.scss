@@ -1,0 +1,159 @@
+:host {
+  display: block;
+  max-width: 960px;
+}
+
+section {
+  margin-block: 24px;
+}
+
+.secundario {
+  font-size: 0.9375rem;
+  max-width: 70ch;
+}
+
+.mensajes {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mat-sys-surface);
+
+  p:empty {
+    margin: 0;
+  }
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 16px;
+  align-items: start;
+}
+
+.perfiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+
+  legend {
+    font-weight: 600;
+    padding-inline: 4px;
+  }
+}
+
+.busqueda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 8px 16px;
+
+  mat-form-field {
+    flex: 1 1 240px;
+  }
+
+  button {
+    margin-top: 8px;
+    min-height: 48px;
+  }
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.usuario {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+
+  &[data-estado='BLOQUEADA'] {
+    background: var(--mat-sys-surface-container);
+  }
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.nombre {
+  font-size: 1.125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tu {
+  font-size: 0.875rem;
+  font-weight: 400;
+  margin-inline-start: 8px;
+}
+
+.insignia {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+
+  &[data-estado='BLOQUEADA'],
+  &[data-estado='ANULADO'],
+  &[data-estado='CADUCADO'] {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+
+  button {
+    min-height: 44px;
+  }
+}
+
+.confirmacion {
+  margin-top: 8px;
+
+  p {
+    font-weight: 600;
+  }
+}
+
+.peligro {
+  background: var(--mat-sys-error);
+  color: var(--mat-sys-on-error);
+}
+
+.paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.ok {
+  font-weight: 600;
+}

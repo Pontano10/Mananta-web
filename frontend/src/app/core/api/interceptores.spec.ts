@@ -90,6 +90,23 @@ describe('Interceptores HTTP', () => {
     expect(navegador.irALogin).not.toHaveBeenCalled();
   });
 
+  it('un 403 solo_administrador se queda en la pantalla para mostrar el mensaje', async () => {
+    const router = TestBed.inject(Router);
+    const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const respuesta = firstValueFrom(http.put('/api/entidad/usuarios/1/perfiles', {}));
+    backend
+      .expectOne('/api/entidad/usuarios/1/perfiles')
+      .flush(
+        { error: 'solo_administrador', status: 403 },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    await expect(respuesta).rejects.toMatchObject({
+      estado: 403,
+      clave: 'errores.solo_administrador',
+    });
+    expect(navegar).not.toHaveBeenCalled();
+  });
+
   it('un 403 lleva a «sin permiso»', async () => {
     const router = TestBed.inject(Router);
     const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);

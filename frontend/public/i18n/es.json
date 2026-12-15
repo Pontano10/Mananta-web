@@ -21,7 +21,8 @@
     "facturacion": "Facturación",
     "configuracion": "Configuración",
     "cargos_actos": "Cargos y actos",
-    "permisos": "Permisos"
+    "permisos": "Permisos",
+    "usuarios": "Usuarios"
   },
   "inicio": {
     "titulo": "Inicio",
@@ -234,7 +235,11 @@
     "servicio_no_disponible": "Un servicio necesario no responde ahora mismo. Inténtalo de nuevo más tarde.",
     "desconocido": "Se ha producido un error. Inténtalo de nuevo.",
     "nombre_repetido": "Ya hay otro con ese nombre. Elige uno distinto.",
-    "en_uso": "No se puede borrar porque está en uso: alguien lo tiene o hay una invitación pendiente con él. Quítalo primero."
+    "en_uso": "No se puede borrar porque está en uso: alguien lo tiene o hay una invitación pendiente con él. Quítalo primero.",
+    "ya_tiene_acceso": "Esa persona ya tiene acceso a la entidad. Cambia sus perfiles desde la lista de usuarios.",
+    "ultimo_administrador": "La entidad tiene que conservar al menos un Administrador. Da antes ese perfil a otra persona.",
+    "accion_sobre_si_mismo": "No puedes bloquearte, retirarte el acceso ni quitarte el perfil de Administrador a ti mismo. Pídeselo a otro Administrador.",
+    "solo_administrador": "Solo un Administrador puede dar o quitar el perfil de Administrador o cambiar el acceso de otro Administrador."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -376,5 +381,54 @@
       "titulo": "Perfiles personalizados",
       "ayuda": "Crea un perfil cuando ningún perfil fijo ni cargo encaje (por ejemplo, «Archivero»). Empieza sin permisos: dáselos en la tabla de arriba."
     }
+  },
+  "usuarios": {
+    "titulo": "Usuarios",
+    "ayuda": "Personas que pueden entrar en Mananta con esta entidad, con sus perfiles. Los cambios se aplican la próxima vez que la persona use la aplicación.",
+    "invitar": {
+      "titulo": "Invitar a una persona",
+      "ayuda": "Le llegará un correo para crear su cuenta o, si ya tiene una, para aceptar el acceso. Cuando entre con ese correo, tendrá los perfiles que marques.",
+      "boton": "Invitar",
+      "revisar": "Revisa el correo y marca al menos un perfil antes de invitar."
+    },
+    "perfiles": "Perfiles",
+    "perfiles_de": "Perfiles de {{nombre}}",
+    "sin_perfiles": "ninguno",
+    "perfiles_obligatorios": "Marca al menos un perfil.",
+    "lista": "Personas con acceso",
+    "buscar": "Buscar por nombre o correo",
+    "buscar_boton": "Buscar",
+    "vacio": "No hay ninguna persona que coincida.",
+    "tu": "(tú)",
+    "estado": {
+      "ACTIVA": "Activo",
+      "BLOQUEADA": "Bloqueado"
+    },
+    "motivo": "Motivo del bloqueo: {{motivo}}",
+    "cambiar_perfiles": "Cambiar perfiles",
+    "cambiar_perfiles_de": "Cambiar perfiles de {{nombre}}",
+    "guardar_perfiles": "Guardar perfiles",
+    "perfiles_guardados": "Perfiles de {{nombre}} guardados.",
+    "bloquear": "Bloquear",
+    "bloquear_a": "Bloquear a {{nombre}}",
+    "desbloquear": "Desbloquear",
+    "desbloquear_a": "Desbloquear a {{nombre}}",
+    "retirar": "Retirar acceso",
+    "retirar_a": "Retirar acceso a {{nombre}}",
+    "confirmar": "Confirmar la acción",
+    "confirmar_bloquear": "{{nombre}} no podrá entrar en esta entidad hasta que la desbloquees. Conservará sus perfiles. ¿Seguro?",
+    "campo_motivo": "Motivo (opcional)",
+    "si_bloquear": "Sí, bloquear",
+    "confirmar_retirar": "{{nombre}} dejará de tener acceso a esta entidad y perderá sus perfiles. Para que vuelva habrá que invitarla de nuevo. ¿Seguro?",
+    "si_retirar": "Sí, retirar el acceso",
+    "bloqueado": "{{nombre}} está bloqueado en esta entidad.",
+    "desbloqueado": "{{nombre}} vuelve a tener acceso.",
+    "retirado": "Se ha retirado el acceso a {{nombre}}.",
+    "paginacion": "Páginas de usuarios",
+    "anterior": "Anterior",
+    "siguiente": "Siguiente",
+    "pagina": "Página {{pagina}} · {{total}} personas",
+    "invitaciones": "Invitaciones",
+    "invitaciones_vacio": "No hay invitaciones pendientes."
   }
 }

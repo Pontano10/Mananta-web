@@ -1,6 +1,6 @@
 # S13 · Usuarios de la entidad
 
-**Épica:** E2 · **Depende de:** S09, S12 · **Estado:** pendiente
+**Épica:** E2 · **Depende de:** S09, S12 · **Estado:** hecho
 
 ## Objetivo
 Que el Administrador (o quien tenga `ACCESOS:EDITAR`) gestione sin ayuda quién entra en su entidad:

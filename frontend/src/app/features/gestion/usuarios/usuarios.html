@@ -1,0 +1,328 @@
+<h1>{{ 'usuarios.titulo' | translate }}</h1>
+<p class="secundario">{{ 'usuarios.ayuda' | translate }}</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as a) {
+      {{ a.clave | translate: { nombre: a.nombre } }}
+    }
+  </p>
+</div>
+
+@if (puedeEditar()) {
+  <section aria-labelledby="titulo-invitar">
+    <h2 id="titulo-invitar">{{ 'usuarios.invitar.titulo' | translate }}</h2>
+    <p class="secundario">{{ 'usuarios.invitar.ayuda' | translate }}</p>
+    <form [formGroup]="formulario" (ngSubmit)="invitar()" novalidate>
+      <div class="campos">
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.invitaciones.campo.email' | translate }}</mat-label>
+          <input matInput type="email" formControlName="email" autocomplete="off" required />
+          @if (formulario.controls.email.touched && formulario.controls.email.invalid) {
+            <mat-error>{{ 'plataforma.invitaciones.email_no_valido' | translate }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.invitaciones.campo.nombre' | translate }}</mat-label>
+          <input matInput formControlName="nombre" autocomplete="off" maxlength="200" />
+          <mat-hint>{{ 'plataforma.invitaciones.ayuda_nombre' | translate }}</mat-hint>
+        </mat-form-field>
+      </div>
+      <fieldset class="perfiles">
+        <legend>{{ 'usuarios.perfiles' | translate }}</legend>
+        @for (p of perfiles(); track p.codigo) {
+          <mat-checkbox
+            [checked]="perfilesInvitacion().includes(p.codigo)"
+            (change)="alternar('invitacion', p.codigo, $event.checked)"
+          >
+            {{ p.nombre }}
+          </mat-checkbox>
+        }
+      </fieldset>
+      <div class="acciones">
+        <button mat-flat-button type="submit" [disabled]="enviando()">
+          {{
+            (enviando() ? 'plataforma.invitaciones.invitando' : 'usuarios.invitar.boton')
+              | translate
+          }}
+        </button>
+      </div>
+    </form>
+  </section>
+}
+
+<section aria-labelledby="titulo-usuarios">
+  <h2 id="titulo-usuarios">{{ 'usuarios.lista' | translate }}</h2>
+  <form class="busqueda" [formGroup]="busqueda" (ngSubmit)="buscarUsuarios()" role="search">
+    <mat-form-field>
+      <mat-label>{{ 'usuarios.buscar' | translate }}</mat-label>
+      <input matInput type="search" formControlName="texto" autocomplete="off" maxlength="100" />
+    </mat-form-field>
+    <button mat-stroked-button type="submit">{{ 'usuarios.buscar_boton' | translate }}</button>
+  </form>
+
+  <mn-estado-contenido
+    [estado]="estado()"
+    [mensaje]="estado() === 'vacio' ? 'usuarios.vacio' : null"
+    (reintentar)="cargar()"
+  >
+    <ul class="lista">
+      @for (u of usuarios(); track u.id) {
+        <li class="usuario" [attr.data-estado]="u.estado">
+          <div class="cabecera">
+            <span class="nombre">
+              {{ nombreDe(u) }}
+              @if (u.yo) {
+                <span class="tu">{{ 'usuarios.tu' | translate }}</span>
+              }
+            </span>
+            <span class="insignia" [attr.data-estado]="u.estado">
+              {{ 'usuarios.estado.' + u.estado | translate }}
+            </span>
+          </div>
+          @if (u.nombre && u.email) {
+            <span class="secundario">{{ u.email }}</span>
+          }
+          <span class="secundario">
+            {{ 'usuarios.perfiles' | translate }}:
+            @for (c of u.perfiles; track c; let ultimo = $last) {
+              {{ nombrePerfil(c) }}{{ ultimo ? '' : ', ' }}
+            } @empty {
+              {{ 'usuarios.sin_perfiles' | translate }}
+            }
+          </span>
+          @if (u.estado === 'BLOQUEADA' && u.motivo) {
+            <span class="secundario">{{
+              'usuarios.motivo' | translate: { motivo: u.motivo }
+            }}</span>
+          }
+
+          @if (puedeEditar()) {
+            @if (editando() === u.id) {
+              <fieldset class="perfiles">
+                <legend>{{ 'usuarios.perfiles_de' | translate: { nombre: nombreDe(u) } }}</legend>
+                @for (p of perfiles(); track p.codigo) {
+                  <mat-checkbox
+                    [checked]="seleccion().includes(p.codigo)"
+                    (change)="alternar('seleccion', p.codigo, $event.checked)"
+                  >
+                    {{ p.nombre }}
+                  </mat-checkbox>
+                }
+              </fieldset>
+              <div class="acciones">
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="ocupado() !== null"
+                  (click)="guardarPerfiles(u)"
+                >
+                  {{ 'usuarios.guardar_perfiles' | translate }}
+                </button>
+                <button mat-button type="button" (click)="cancelarEdicion()">
+                  {{ 'plataforma.entidades.cancelar' | translate }}
+                </button>
+              </div>
+            } @else if (confirmando()?.id === u.id) {
+              <div
+                class="confirmacion"
+                role="group"
+                [attr.aria-label]="'usuarios.confirmar' | translate"
+              >
+                @if (confirmando()?.accion === 'bloquear') {
+                  <p>{{ 'usuarios.confirmar_bloquear' | translate: { nombre: nombreDe(u) } }}</p>
+                  <mat-form-field>
+                    <mat-label>{{ 'usuarios.campo_motivo' | translate }}</mat-label>
+                    <input matInput [formControl]="motivo" maxlength="500" autocomplete="off" />
+                  </mat-form-field>
+                  <div class="acciones">
+                    <button
+                      mat-flat-button
+                      type="button"
+                      [disabled]="ocupado() !== null"
+                      (click)="bloquear(u)"
+                    >
+                      {{ 'usuarios.si_bloquear' | translate }}
+                    </button>
+                    <button mat-button type="button" (click)="cancelarConfirmacion()">
+                      {{ 'plataforma.entidades.cancelar' | translate }}
+                    </button>
+                  </div>
+                } @else {
+                  <p>{{ 'usuarios.confirmar_retirar' | translate: { nombre: nombreDe(u) } }}</p>
+                  <div class="acciones">
+                    <button
+                      mat-flat-button
+                      type="button"
+                      class="peligro"
+                      [disabled]="ocupado() !== null"
+                      (click)="retirar(u)"
+                    >
+                      {{ 'usuarios.si_retirar' | translate }}
+                    </button>
+                    <button mat-button type="button" (click)="cancelarConfirmacion()">
+                      {{ 'plataforma.entidades.cancelar' | translate }}
+                    </button>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="acciones">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="ocupado() !== null"
+                  [attr.aria-label]="
+                    'usuarios.cambiar_perfiles_de' | translate: { nombre: nombreDe(u) }
+                  "
+                  (click)="editarPerfiles(u)"
+                >
+                  {{ 'usuarios.cambiar_perfiles' | translate }}
+                </button>
+                @if (!u.yo) {
+                  @if (u.estado === 'ACTIVA') {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [disabled]="ocupado() !== null"
+                      [attr.aria-label]="'usuarios.bloquear_a' | translate: { nombre: nombreDe(u) }"
+                      (click)="pedir(u, 'bloquear')"
+                    >
+                      {{ 'usuarios.bloquear' | translate }}
+                    </button>
+                  } @else {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [disabled]="ocupado() !== null"
+                      [attr.aria-label]="
+                        'usuarios.desbloquear_a' | translate: { nombre: nombreDe(u) }
+                      "
+                      (click)="desbloquear(u)"
+                    >
+                      {{ 'usuarios.desbloquear' | translate }}
+                    </button>
+                  }
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="ocupado() !== null"
+                    [attr.aria-label]="'usuarios.retirar_a' | translate: { nombre: nombreDe(u) }"
+                    (click)="pedir(u, 'retirar')"
+                  >
+                    {{ 'usuarios.retirar' | translate }}
+                  </button>
+                }
+              </div>
+            }
+          }
+        </li>
+      }
+    </ul>
+    @if (hayAnterior() || haySiguiente()) {
+      <nav class="paginacion" [attr.aria-label]="'usuarios.paginacion' | translate">
+        <button mat-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+          {{ 'usuarios.anterior' | translate }}
+        </button>
+        <span>{{ 'usuarios.pagina' | translate: { pagina: pagina() + 1, total: total() } }}</span>
+        <button mat-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+          {{ 'usuarios.siguiente' | translate }}
+        </button>
+      </nav>
+    }
+  </mn-estado-contenido>
+</section>
+
+<section aria-labelledby="titulo-invitaciones">
+  <h2 id="titulo-invitaciones">{{ 'usuarios.invitaciones' | translate }}</h2>
+  <mn-estado-contenido
+    [estado]="estadoInvitaciones()"
+    [mensaje]="estadoInvitaciones() === 'vacio' ? 'usuarios.invitaciones_vacio' : null"
+    (reintentar)="cargarInvitaciones()"
+  >
+    <ul class="lista">
+      @for (inv of invitaciones(); track inv.id) {
+        <li class="usuario">
+          <div class="cabecera">
+            <span class="nombre">{{ inv.nombre ?? inv.email }}</span>
+            <span class="insignia" [attr.data-estado]="inv.estado">
+              {{ 'plataforma.invitaciones.estado.' + inv.estado | translate }}
+            </span>
+          </div>
+          @if (inv.nombre) {
+            <span class="secundario">{{ inv.email }}</span>
+          }
+          <span class="secundario">
+            {{ 'usuarios.perfiles' | translate }}:
+            @for (c of inv.perfiles; track c; let ultimo = $last) {
+              {{ nombrePerfil(c) }}{{ ultimo ? '' : ', ' }}
+            }
+          </span>
+          <span class="secundario">
+            {{ 'plataforma.invitaciones.creada' | translate: { fecha: fechaHora(inv.creado) } }}
+            @if (inv.estado === 'PENDIENTE') {
+              ·
+              {{ 'plataforma.invitaciones.caduca' | translate: { fecha: fechaHora(inv.caduca) } }} ·
+              {{ 'plataforma.invitaciones.envio.' + inv.envio | translate }}
+            }
+          </span>
+          @if (inv.envio === 'FALLIDA' && inv.error) {
+            <span class="error">{{
+              'plataforma.invitaciones.codigo_error' | translate: { codigo: inv.error }
+            }}</span>
+          }
+          @if (puedeEditar() && (sePuedeReenviar(inv) || inv.estado === 'PENDIENTE')) {
+            <div class="acciones">
+              @if (anulando() === inv.id) {
+                <p>
+                  {{ 'plataforma.invitaciones.confirmar_anular' | translate: { email: inv.email } }}
+                </p>
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="ocupado() !== null"
+                  (click)="anular(inv)"
+                >
+                  {{ 'plataforma.invitaciones.si_anular' | translate }}
+                </button>
+                <button mat-button type="button" (click)="cancelarAnular()">
+                  {{ 'plataforma.entidades.cancelar' | translate }}
+                </button>
+              } @else {
+                @if (sePuedeReenviar(inv)) {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="ocupado() !== null"
+                    [attr.aria-label]="
+                      'plataforma.invitaciones.reenviar_a' | translate: { email: inv.email }
+                    "
+                    (click)="reenviar(inv)"
+                  >
+                    {{ 'plataforma.invitaciones.reenviar' | translate }}
+                  </button>
+                }
+                @if (inv.estado === 'PENDIENTE') {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="ocupado() !== null"
+                    [attr.aria-label]="
+                      'plataforma.invitaciones.anular_a' | translate: { email: inv.email }
+                    "
+                    (click)="pedirAnular(inv)"
+                  >
+                    {{ 'plataforma.invitaciones.anular' | translate }}
+                  </button>
+                }
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  </mn-estado-contenido>
+</section>

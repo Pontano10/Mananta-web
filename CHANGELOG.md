@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- S13: usuarios de la entidad. Migración `V12` (estado `BLOQUEADA` en `membresia`, motivo y quién la
+  cambió; el índice único cubre también las bloqueadas para que una invitación no salte el bloqueo).
+  API `/api/entidad/usuarios` (listado con búsqueda y páginas de 50, cambiar perfiles, bloquear,
+  desbloquear y retirar el acceso) y `/api/entidad/invitaciones` (invitar con varios perfiles,
+  reenviar y anular), con `ACCESOS:VER` para consultar y `ACCESOS:EDITAR` para cambiar. Reglas: la
+  entidad conserva siempre un Administrador (con bloqueo de filas frente a cambios simultáneos),
+  nadie actúa sobre sí mismo y solo un Administrador da o quita ese perfil (`409
+  ultimo_administrador`, `409 accion_sobre_si_mismo`, `403 solo_administrador`, `409
+  ya_tiene_acceso`). Todo auditado. Pantalla «Usuarios» en Gestión con confirmación al bloquear y al
+  retirar; un `403 solo_administrador` se muestra en la pantalla en lugar de llevar a «sin permiso».
 - S12: perfiles y matriz de permisos. Migración `V11` (`permiso_perfil`, con la matriz inicial de los
   perfiles base para las entidades que ya existían). Once módulos en la matriz (Configuración, Accesos,
   Censo, Tablón, Calendario, Documentos, Secretaría, Tesorería, Reservas, Donativos y Facturación).
