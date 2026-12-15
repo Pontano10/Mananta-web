@@ -75,7 +75,8 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   concretos), con caducidad opcional, texto con formato básico y hasta 5 adjuntos (S21).
 - **Documentos**: los publicados por Secretaría y los compartidos con él (actas incluidas).
 - **Calendario**: eventos marcados por Secretaría que puede ver (visibilidad «todos» o «solo
-  cargos») y reservas aprobadas como «ocupado».
+  cargos»: quien tiene algún perfil distinto de Hermano) en vista de mes, semana o lista, y los
+  próximos en el inicio (S22); las reservas aprobadas saldrán como «ocupado» (S37).
 - **Reservas** (si la entidad las activa): solicitar la reserva de un espacio (cuartel, casa
   hermandad o espacios concretos).
 - Siguiente versión: suscripción iCal al calendario y pago online de recibos (tarjeta o Bizum).

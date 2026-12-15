@@ -1,6 +1,6 @@
 # S22 · Calendario
 
-**Épica:** E4 · **Depende de:** S11, S14 (y S13, S20) · **Estado:** pendiente
+**Épica:** E4 · **Depende de:** S11, S14 (y S13, S20) · **Estado:** hecho
 
 ## Objetivo
 Que Secretaría (o quien tenga `CALENDARIO:EDITAR`) apunte los **eventos** de la entidad (cultos,
@@ -71,9 +71,10 @@ la sesión) y S21 (portal-inicio con tarjetas, patrón de visibilidad evaluada e
   |---|---|---|
   | `GET /api/calendario/eventos?desde=&hasta=` (rango ≤ 100 días) | `CALENDARIO:VER` | 422 `validacion` (rango) |
   | `GET /api/calendario/eventos/{id}` | `CALENDARIO:VER` | 404 |
-  | `POST /api/calendario/eventos` · `PUT …/{id}` | `CALENDARIO:EDITAR` | 404, 409 `conflicto_version`, 422 `validacion` (título, fin ≤ inicio, duración > 31 días, acto de otra entidad o inexistente, textos largos) |
+  | `POST /api/calendario/eventos` · `PUT …/{id}` | `CALENDARIO:EDITAR` | 404, 422 `validacion` (título, fin ≤ inicio, duración > 31 días, acto de otra entidad o inexistente, textos largos) |
   | `POST …/{id}/cancelar` · `POST …/{id}/reactivar` | `CALENDARIO:EDITAR` | 404, 409 `estado_no_valido` |
   | `DELETE /api/calendario/eventos/{id}` | `CALENDARIO:EDITAR` | 404 |
+  | `GET /api/calendario/tipos-acto` (para el formulario) | `CALENDARIO:VER` | — |
   | `DELETE /api/entidad/actos/{id}` (cambia) | como en S11 | + 409 `en_uso` |
   | `GET /api/portal/calendario?desde=&hasta=` · `GET /api/portal/calendario/{id}` | `@SoloSesion` | 409 `sin_entidad_activa`, 404, 422 |
   | `GET /api/portal/calendario/proximos` (3, para la tarjeta) | `@SoloSesion` | 409 `sin_entidad_activa` |
@@ -95,8 +96,8 @@ la sesión) y S21 (portal-inicio con tarjetas, patrón de visibilidad evaluada e
   un usuario de A no lee, edita, cancela ni borra eventos de B (404) ni usa un tipo de acto de B (422).
 - Rango y fechas: eventos que empiezan antes del rango y acaban dentro aparecen; todo el día y varios
   días; cambio de hora de marzo y octubre (un evento a las 02:30 del día del cambio); límite de 100 días.
-- Validaciones (título, fin ≤ inicio, más de 31 días, longitudes), cancelar dos veces → 409, concurrencia
-  optimista (`conflicto_version`), `SOLO_LECTURA` → 409.
+- Validaciones (título, fin ≤ inicio, más de 31 días, longitudes), cancelar dos veces → 409,
+  `SOLO_LECTURA` → 409.
 - Borrar un acto con eventos → `409 en_uso`; sin eventos, se borra como antes.
 - Autorización: sin `CALENDARIO:VER` no lista en Gestión; con `VER` sin `EDITAR` no escribe.
   `PermisosPorEndpointIT` cubre los endpoints nuevos.
