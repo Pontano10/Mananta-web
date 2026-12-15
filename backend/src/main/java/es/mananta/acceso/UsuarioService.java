@@ -6,6 +6,8 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.mananta.acceso.api.ContactoUsuario;
+
 /** Usuarios de Mananta vinculados a una cuenta de auth-server por {@code sub}. */
 @Service
 public class UsuarioService {
@@ -34,6 +36,12 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public Optional<Usuario> buscar(UUID id) {
         return usuarios.findById(id);
+    }
+
+    /** Nombre y correo de una persona, para que otros módulos le escriban sin ver la entidad {@link Usuario}. */
+    @Transactional(readOnly = true)
+    public Optional<ContactoUsuario> contacto(UUID id) {
+        return usuarios.findById(id).map(u -> new ContactoUsuario(u.getNombre(), u.getEmail()));
     }
 
     private static String recortar(String valor, int maximo) {

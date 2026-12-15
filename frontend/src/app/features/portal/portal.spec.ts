@@ -1,0 +1,283 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { erroresInterceptor } from '../../core/api/interceptores';
+import { SesionService } from '../../core/sesion/sesion.service';
+import { DependientePagina } from './dependiente';
+import { MisDatosPagina } from './mis-datos';
+import { PortalInicioPagina } from './portal-inicio';
+import { InicioPortal, MisDatos, PortalService, fechaCorta, nombrePersona } from './portal.service';
+import { SolicitudCambioPagina } from './solicitud-cambio';
+
+// Datos inventados.
+const YO = { id: 'h-1', numero: 7, nombre: 'Ana', apellido1: 'Pérez', apellido2: null };
+const HIJA = { id: 'h-2', numero: 8, nombre: 'Lucía', apellido1: 'Pérez', apellido2: 'Gil' };
+const MIS_DATOS: MisDatos = {
+  numero: 7,
+  nombre: 'Ana',
+  apellido1: 'Pérez',
+  apellido2: null,
+  dniFinal: '678Z',
+  fechaNacimiento: '1980-02-03',
+  fechaAlta: '2000-01-01',
+  antiguedad: { desde: '2000-01-01', anios: 26, meses: 11 },
+  categoria: 'Adulto',
+  email: 'ana@ejemplo.test',
+  telefono: '600000000',
+  direccion: 'Calle Mayor 1',
+  codigoPostal: '14500',
+  localidad: 'Puente Genil',
+  provincia: 'Córdoba',
+  ibanFinal: '1332',
+  mandatoVigente: true,
+  pagador: null,
+};
+
+async function esperar(f: ComponentFixture<unknown>): Promise<void> {
+  await new Promise((r) => setTimeout(r));
+  await f.whenStable();
+  f.detectChanges();
+}
+
+describe('Portal del hermano', () => {
+  let backend: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([erroresInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideTranslateService({ lang: 'es' }),
+        {
+          provide: SesionService,
+          useValue: {
+            yo: signal(null),
+            tienePermiso: () => false,
+            recargar: () => Promise.resolve(),
+          },
+        },
+      ],
+    });
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => backend.verify());
+
+  describe('PortalService', () => {
+    it('no manda nunca un id de hermano para pedir mis datos', async () => {
+      const servicio = TestBed.inject(PortalService);
+      const espera = servicio.misDatos();
+      const peticion = backend.expectOne('/api/portal/mis-datos');
+      expect(peticion.request.params.keys()).toEqual([]);
+      peticion.flush(MIS_DATOS);
+      expect((await espera).dniFinal).toBe('678Z');
+    });
+
+    it('sin solicitud (204) devuelve null', async () => {
+      const espera = TestBed.inject(PortalService).solicitud();
+      backend
+        .expectOne('/api/portal/solicitud')
+        .flush(null, { status: 204, statusText: 'No Content' });
+      expect(await espera).toBeNull();
+    });
+
+    it('formatea nombres y fechas', () => {
+      expect(nombrePersona(HIJA)).toBe('Lucía Pérez Gil');
+      expect(nombrePersona(YO)).toBe('Ana Pérez');
+      expect(fechaCorta('2024-03-01')).toBe('01/03/2024');
+      expect(fechaCorta(null)).toBe('');
+    });
+  });
+
+  describe('Inicio', () => {
+    async function abrir(inicio: InicioPortal): Promise<ComponentFixture<PortalInicioPagina>> {
+      const f = TestBed.createComponent(PortalInicioPagina);
+      f.detectChanges();
+      backend.expectOne('/api/portal/inicio').flush(inicio);
+      await esperar(f);
+      return f;
+    }
+
+    it('saluda y enlaza a mis datos, a mi familia y a la solicitud', async () => {
+      const f = await abrir({ ficha: YO, pagador: null, dependientes: [HIJA], solicitud: null });
+      const texto = f.nativeElement.textContent as string;
+      expect(texto).toContain('portal.saludo');
+      const enlaces = Array.from(
+        f.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
+      ).map((a) => a.getAttribute('href'));
+      expect(enlaces).toContain('/portal/mis-datos');
+      expect(enlaces).toContain('/portal/familia/h-2');
+      expect(enlaces).toContain('/portal/solicitud');
+    });
+
+    it('sin dependientes no muestra «Mi familia»', async () => {
+      const f = await abrir({ ficha: YO, pagador: HIJA, dependientes: [], solicitud: null });
+      expect(f.nativeElement.textContent).not.toContain('portal.familia.titulo');
+      expect(f.nativeElement.textContent).toContain('portal.inicio.pagador');
+    });
+
+    it('sin ficha vinculada explica qué hacer y no muestra tarjetas', async () => {
+      const f = await abrir({ ficha: null, pagador: null, dependientes: [], solicitud: null });
+      expect(f.nativeElement.textContent).toContain('portal.sin_ficha');
+      expect(f.nativeElement.querySelector('.tarjeta')).toBeNull();
+    });
+
+    it('muestra el motivo de una solicitud rechazada', async () => {
+      const f = await abrir({
+        ficha: YO,
+        pagador: null,
+        dependientes: [],
+        solicitud: {
+          id: 's-1',
+          estado: 'RECHAZADA',
+          campos: ['telefono'],
+          comentario: null,
+          creadaEn: '2026-12-01T10:00:00Z',
+          resueltaEn: '2026-12-02T10:00:00Z',
+          motivoRechazo: 'Trae el DNI',
+        },
+      });
+      expect(f.nativeElement.textContent).toContain('portal.solicitud.estado_RECHAZADA');
+      expect(f.nativeElement.textContent).toContain('portal.solicitud.motivo');
+    });
+  });
+
+  describe('Mis datos', () => {
+    it('muestra DNI y cuenta solo con sus últimos caracteres', async () => {
+      const f = TestBed.createComponent(MisDatosPagina);
+      f.detectChanges();
+      backend.expectOne('/api/portal/mis-datos').flush(MIS_DATOS);
+      await esperar(f);
+      const texto = f.nativeElement.textContent as string;
+      expect(texto).toContain('portal.mis_datos.acaba_en');
+      expect(texto).toContain('Calle Mayor 1, 14500 Puente Genil, Córdoba');
+      expect(texto).toContain('portal.mis_datos.con_mandato');
+    });
+
+    it('sin ficha lo explica en lugar de dar un error', async () => {
+      const f = TestBed.createComponent(MisDatosPagina);
+      f.detectChanges();
+      backend
+        .expectOne('/api/portal/mis-datos')
+        .flush({ error: 'sin_ficha', status: 404 }, { status: 404, statusText: 'Not Found' });
+      await esperar(f);
+      expect(f.nativeElement.textContent).toContain('portal.sin_ficha');
+    });
+  });
+
+  describe('Dependiente', () => {
+    it('uno que no es mío se muestra como no encontrado', async () => {
+      const f = TestBed.createComponent(DependientePagina);
+      f.componentRef.setInput('id', 'h-9');
+      f.detectChanges();
+      backend
+        .expectOne('/api/portal/familia/h-9')
+        .flush({ error: 'no_encontrado', status: 404 }, { status: 404, statusText: 'Not Found' });
+      await esperar(f);
+      expect(f.nativeElement.textContent).toContain('portal.familia.no_encontrado');
+    });
+  });
+
+  describe('Solicitud de cambio', () => {
+    async function abrir(): Promise<ComponentFixture<SolicitudCambioPagina>> {
+      const f = TestBed.createComponent(SolicitudCambioPagina);
+      f.detectChanges();
+      backend.expectOne('/api/portal/mis-datos').flush(MIS_DATOS);
+      backend
+        .expectOne('/api/portal/solicitud')
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await esperar(f);
+      return f;
+    }
+
+    type Interna = {
+      formulario: { patchValue: (v: object) => void };
+      enviar: () => Promise<void>;
+      error: () => string | null;
+    };
+
+    it('envía solo lo que cambia y un campo vaciado como «quitar»', async () => {
+      const f = await abrir();
+      const interna = f.componentInstance as unknown as Interna;
+      interna.formulario.patchValue({
+        telefono: '611222333',
+        provincia: '',
+        comentario: ' Tilde ',
+      });
+      const envio = interna.enviar();
+      const peticion = backend.expectOne('/api/portal/solicitud');
+      expect(peticion.request.method).toBe('POST');
+      expect(peticion.request.body).toEqual({
+        telefono: '611222333',
+        provincia: '',
+        comentario: 'Tilde',
+      });
+      peticion.flush({
+        id: 's-1',
+        estado: 'PENDIENTE',
+        campos: ['telefono', 'provincia'],
+        comentario: 'Tilde',
+        creadaEn: '2026-12-15T10:00:00Z',
+        resueltaEn: null,
+        motivoRechazo: null,
+      });
+      await envio;
+      await esperar(f);
+      expect(f.nativeElement.textContent).toContain('portal.solicitud.enviada');
+      expect(f.nativeElement.querySelector('form')).toBeNull();
+    });
+
+    it('sin cambios ni comentario no envía nada', async () => {
+      const f = await abrir();
+      const interna = f.componentInstance as unknown as Interna;
+      await interna.enviar();
+      expect(interna.error()).toBe('portal.solicitud.sin_cambios');
+    });
+
+    it('con una pendiente se puede anular tras confirmar', async () => {
+      const f = TestBed.createComponent(SolicitudCambioPagina);
+      f.detectChanges();
+      backend.expectOne('/api/portal/mis-datos').flush(MIS_DATOS);
+      backend.expectOne('/api/portal/solicitud').flush({
+        id: 's-1',
+        estado: 'PENDIENTE',
+        campos: ['telefono'],
+        comentario: null,
+        creadaEn: '2026-12-15T10:00:00Z',
+        resueltaEn: null,
+        motivoRechazo: null,
+      });
+      await esperar(f);
+      expect(f.nativeElement.querySelector('form')).toBeNull();
+      const botones = () =>
+        Array.from(f.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>);
+      botones()
+        .find((b) => b.textContent?.includes('portal.solicitud.anular'))!
+        .click();
+      f.detectChanges();
+      botones()
+        .find((b) => b.textContent?.includes('portal.solicitud.si_anular'))!
+        .click();
+      const borrar = backend.expectOne('/api/portal/solicitud/s-1');
+      expect(borrar.request.method).toBe('DELETE');
+      borrar.flush(null, { status: 204, statusText: 'No Content' });
+      await new Promise((r) => setTimeout(r));
+      backend.expectOne('/api/portal/solicitud').flush({
+        id: 's-1',
+        estado: 'ANULADA',
+        campos: ['telefono'],
+        comentario: null,
+        creadaEn: '2026-12-15T10:00:00Z',
+        resueltaEn: '2026-12-15T11:00:00Z',
+        motivoRechazo: null,
+      });
+      await esperar(f);
+      expect(f.nativeElement.textContent).toContain('portal.solicitud.anulada');
+      expect(f.nativeElement.querySelector('form')).not.toBeNull();
+    });
+  });
+});

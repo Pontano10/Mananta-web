@@ -1,0 +1,128 @@
+<p>
+  <a routerLink="/gestion/censo/solicitudes">{{ 'censo.solicitudes.volver' | translate }}</a>
+</p>
+<h1>{{ 'censo.solicitudes.detalle_titulo' | translate }}</h1>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <p class="error" role="alert">{{ clave | translate }}</p>
+    }
+    <p class="ok" role="status">
+      @if (ok(); as clave) {
+        {{ clave | translate }}
+      }
+    </p>
+  </div>
+
+  @if (solicitud(); as s) {
+    <p>
+      @if (s.hermano; as h) {
+        <a [routerLink]="['/gestion/censo', h.id]">
+          {{ 'censo.numero_corto' | translate: { numero: h.numero } }} · {{ nombreCompleto(h) }}
+        </a>
+        @if (h.estado === 'BAJA') {
+          ({{ 'censo.estado.BAJA' | translate }})
+        }
+      }
+    </p>
+    <p>
+      {{ 'censo.solicitudes.estados.' + s.estado | translate }} ·
+      {{ 'censo.solicitudes.creada' | translate: { fecha: fechaHora(s.creadaEn) } }}
+      @if (s.resueltaEn) {
+        · {{ 'censo.solicitudes.resuelta' | translate: { fecha: fechaHora(s.resueltaEn) } }}
+      }
+    </p>
+    @if (s.motivoRechazo) {
+      <p>{{ 'censo.solicitudes.motivo_rechazo' | translate: { motivo: s.motivoRechazo } }}</p>
+    }
+
+    @if (s.cambios.length) {
+      <div class="tabla">
+        <table>
+          <caption class="visualmente-oculto">
+            {{
+              'censo.solicitudes.tabla' | translate
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'censo.solicitudes.campo' | translate }}</th>
+              @if (s.estado === 'PENDIENTE') {
+                <th scope="col">{{ 'censo.solicitudes.actual' | translate }}</th>
+              }
+              <th scope="col">{{ 'censo.solicitudes.propuesto' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of s.cambios; track c.campo) {
+              <tr>
+                <th scope="row">{{ claveCampo(c.campo) | translate }}</th>
+                @if (s.estado === 'PENDIENTE') {
+                  <td>{{ c.actual ?? '—' }}</td>
+                }
+                <td class="nuevo">{{ c.propuesto ?? ('censo.solicitudes.quitar' | translate) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @if (s.comentario) {
+      <h2>{{ 'censo.solicitudes.comentario' | translate }}</h2>
+      <p class="comentario">{{ s.comentario }}</p>
+    }
+
+    @if (s.estado === 'PENDIENTE' && puedeEditar()) {
+      @switch (accion()) {
+        @case ('aplicar') {
+          <div
+            class="confirmacion"
+            role="group"
+            [attr.aria-label]="'usuarios.confirmar' | translate"
+          >
+            <p>{{ 'censo.solicitudes.confirmar_aplicar' | translate }}</p>
+            <div class="acciones">
+              <button mat-flat-button type="button" [disabled]="ocupado()" (click)="aplicar()">
+                {{ 'censo.solicitudes.si_aplicar' | translate }}
+              </button>
+              <button mat-button type="button" (click)="elegir(null)">
+                {{ 'plataforma.entidades.cancelar' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+        @case ('rechazar') {
+          <form class="rechazo" [formGroup]="motivo" (ngSubmit)="rechazar()" novalidate>
+            <mat-form-field>
+              <mat-label>{{ 'censo.solicitudes.motivo' | translate }}</mat-label>
+              <textarea matInput formControlName="motivo" rows="3" maxlength="500"></textarea>
+              <mat-hint>{{ 'censo.solicitudes.motivo_ayuda' | translate }}</mat-hint>
+              @if (motivo.controls.motivo.touched && motivo.controls.motivo.invalid) {
+                <mat-error>{{ 'plataforma.entidades.error.obligatorio' | translate }}</mat-error>
+              }
+            </mat-form-field>
+            <div class="acciones">
+              <button mat-flat-button class="peligro" type="submit" [disabled]="ocupado()">
+                {{ 'censo.solicitudes.si_rechazar' | translate }}
+              </button>
+              <button mat-button type="button" (click)="elegir(null)">
+                {{ 'plataforma.entidades.cancelar' | translate }}
+              </button>
+            </div>
+          </form>
+        }
+        @default {
+          <div class="acciones">
+            <button mat-flat-button type="button" (click)="elegir('aplicar')">
+              {{ 'censo.solicitudes.aplicar' | translate }}
+            </button>
+            <button mat-stroked-button type="button" (click)="elegir('rechazar')">
+              {{ 'censo.solicitudes.rechazar' | translate }}
+            </button>
+          </div>
+        }
+      }
+    }
+  }
+</mn-estado-contenido>

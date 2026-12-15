@@ -25,6 +25,17 @@
   </div>
 </div>
 <p class="secundario">{{ 'censo.ayuda' | translate }}</p>
+@if (solicitudesPendientes(); as n) {
+  <p class="aviso-solicitudes" role="status">
+    <a routerLink="/gestion/censo/solicitudes">{{
+      'censo.solicitudes.aviso' | translate: { total: n }
+    }}</a>
+  </p>
+} @else {
+  <p>
+    <a routerLink="/gestion/censo/solicitudes">{{ 'censo.solicitudes.enlace' | translate }}</a>
+  </p>
+}
 @if (errorExportacion(); as clave) {
   <p class="error" role="alert">{{ clave | translate }}</p>
 }

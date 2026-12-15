@@ -59,6 +59,9 @@ const CODIGOS_CONOCIDOS = new Set([
   'importacion_en_curso',
   'importacion_con_errores',
   'listado_vacio',
+  'sin_ficha',
+  'solicitud_pendiente',
+  'solicitud_resuelta',
   'error_interno',
 ]);
 

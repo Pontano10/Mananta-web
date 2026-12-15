@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- S20: portal del hermano, inicio y mis datos. Migración `V16` (`solicitud_cambio_datos`, con teléfono
+  y dirección cifrados y una sola pendiente por hermano). API `/api/portal/inicio`, `/mis-datos`,
+  `/familia`, `/familia/{id}` y `/solicitud` (ver, pedir y anular) con `@SoloSesion`: la ficha sale de la
+  membresía de la sesión y de otros solo se ven los dependientes activos, con datos reducidos. Gestión
+  en `/api/censo/solicitudes` (`CENSO:VER` para ver; `CENSO:EDITAR` para aplicar o rechazar con motivo),
+  con aviso por correo al hermano. Códigos nuevos `404 sin_ficha`, `409 solicitud_pendiente` y
+  `solicitud_resuelta`. Pantallas «Mi portal», «Mis datos», familiar, «Pedir un cambio» y, en el censo,
+  «Solicitudes de cambio de datos».
 - S19: listados y búsqueda avanzada del censo. Sin migración. Filtros nuevos `antiguedadDesde`,
   `antiguedadHasta`, `edadDesde`, `edadHasta` (años, 0–120) y `acceso` (`CON_ACCESO`,
   `INVITACION_PENDIENTE`, `SIN_ACCESO`) en `/api/censo/hermanos` y `/api/censo/exportacion`; nuevos

@@ -1,2 +1,58 @@
 <h1>{{ 'portal.titulo' | translate }}</h1>
-<mn-estado-contenido estado="vacio" mensaje="portal.proximamente" />
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (inicio(); as i) {
+    @if (i.ficha; as yo) {
+      <p class="saludo">{{ 'portal.saludo' | translate: { nombre: yo.nombre } }}</p>
+      <div class="tarjetas">
+        <section class="tarjeta" aria-labelledby="tarjeta-mis-datos">
+          <h2 id="tarjeta-mis-datos">{{ 'portal.mis_datos.titulo' | translate }}</h2>
+          <p>{{ 'portal.inicio.numero' | translate: { numero: yo.numero } }}</p>
+          @if (i.pagador; as p) {
+            <p>{{ 'portal.inicio.pagador' | translate: { nombre: nombrePersona(p) } }}</p>
+          }
+          <a routerLink="/portal/mis-datos">{{ 'portal.inicio.ver_mis_datos' | translate }}</a>
+        </section>
+
+        @if (i.dependientes.length) {
+          <section class="tarjeta" aria-labelledby="tarjeta-familia">
+            <h2 id="tarjeta-familia">{{ 'portal.familia.titulo' | translate }}</h2>
+            <p>{{ 'portal.familia.ayuda' | translate }}</p>
+            <ul>
+              @for (d of i.dependientes; track d.id) {
+                <li>
+                  <a [routerLink]="['/portal/familia', d.id]">{{ nombrePersona(d) }}</a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        <section class="tarjeta" aria-labelledby="tarjeta-solicitud">
+          <h2 id="tarjeta-solicitud">{{ 'portal.solicitud.titulo' | translate }}</h2>
+          @if (i.solicitud; as s) {
+            <p>
+              {{
+                'portal.solicitud.estado_' + s.estado
+                  | translate: { fecha: fechaHora(s.resueltaEn ?? s.creadaEn) }
+              }}
+            </p>
+            @if (s.estado === 'RECHAZADA' && s.motivoRechazo) {
+              <p>{{ 'portal.solicitud.motivo' | translate: { motivo: s.motivoRechazo } }}</p>
+            }
+          } @else {
+            <p>{{ 'portal.solicitud.ayuda_corta' | translate }}</p>
+          }
+          <a routerLink="/portal/solicitud">{{
+            (i.solicitud?.estado === 'PENDIENTE'
+              ? 'portal.solicitud.ver'
+              : 'portal.solicitud.pedir'
+            ) | translate
+          }}</a>
+        </section>
+      </div>
+    } @else {
+      <p class="aviso" role="status">{{ 'portal.sin_ficha' | translate }}</p>
+    }
+  }
+</mn-estado-contenido>

@@ -1,0 +1,56 @@
+<p>
+  <a routerLink="/gestion/censo">{{ 'censo.volver' | translate }}</a>
+</p>
+<h1>{{ 'censo.solicitudes.titulo' | translate }}</h1>
+<p class="secundario">{{ 'censo.solicitudes.ayuda' | translate }}</p>
+
+<mat-form-field class="filtro">
+  <mat-label>{{ 'censo.solicitudes.filtro' | translate }}</mat-label>
+  <mat-select [value]="filtro()" (selectionChange)="cambiarFiltro($event.value)">
+    @for (e of estados; track e) {
+      <mat-option [value]="e">{{ 'censo.solicitudes.estados.' + e | translate }}</mat-option>
+    }
+    <mat-option value="TODAS">{{ 'censo.solicitudes.estados.TODAS' | translate }}</mat-option>
+  </mat-select>
+</mat-form-field>
+
+<mn-estado-contenido [estado]="estado()" mensaje="censo.solicitudes.vacio" (reintentar)="cargar()">
+  <p role="status">{{ 'censo.solicitudes.total' | translate: { total: total() } }}</p>
+  <ul class="lista">
+    @for (s of solicitudes(); track s.id) {
+      <li>
+        <a [routerLink]="['/gestion/censo/solicitudes', s.id]">
+          <span class="nombre">
+            @if (s.hermano; as h) {
+              {{ 'censo.numero_corto' | translate: { numero: h.numero } }} · {{ nombreCompleto(h) }}
+            }
+          </span>
+          <span class="detalle">
+            {{ 'censo.solicitudes.estados.' + s.estado | translate }} ·
+            {{ fechaHora(s.creadaEn) }}
+            @if (s.campos.length) {
+              ·
+              @for (c of s.campos; track c; let ultimo = $last) {
+                {{ claveCampo(c) | translate }}{{ ultimo ? '' : ', ' }}
+              }
+            }
+            @if (s.conComentario) {
+              · {{ 'censo.solicitudes.con_comentario' | translate }}
+            }
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+  @if (hayAnterior() || haySiguiente()) {
+    <nav class="paginacion" [attr.aria-label]="'censo.paginacion' | translate">
+      <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+        {{ 'censo.anterior' | translate }}
+      </button>
+      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+        {{ 'censo.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>

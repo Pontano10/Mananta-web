@@ -1,0 +1,113 @@
+:host {
+  display: block;
+  max-width: 960px;
+}
+
+.saludo {
+  font-size: 1.25rem;
+}
+
+.secundario {
+  font-size: 0.9375rem;
+  max-width: 70ch;
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-block: 16px;
+}
+
+.tarjeta {
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  padding: 16px;
+
+  h2 {
+    margin-top: 0;
+    font-size: 1.25rem;
+  }
+
+  ul {
+    padding-inline-start: 20px;
+  }
+
+  li,
+  a {
+    line-height: 2;
+  }
+}
+
+.aviso {
+  border-inline-start: 4px solid var(--mat-sys-primary);
+  padding: 12px 16px;
+  background: var(--mat-sys-surface-container);
+  max-width: 70ch;
+}
+
+dl.datos {
+  display: grid;
+  grid-template-columns: minmax(140px, max-content) 1fr;
+  gap: 8px 16px;
+  margin-block: 16px;
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 480px) {
+  dl.datos {
+    grid-template-columns: 1fr;
+
+    dd {
+      margin-bottom: 8px;
+    }
+  }
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+
+  a,
+  button {
+    min-height: 44px;
+  }
+}
+
+.peligro {
+  background: var(--mat-sys-error);
+  color: var(--mat-sys-on-error);
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.ok {
+  font-weight: 600;
+}
+
+.mensajes p:empty {
+  margin: 0;
+}
+
+form {
+  display: grid;
+  gap: 4px;
+  max-width: 560px;
+}
+
+.confirmacion p {
+  font-weight: 600;
+}

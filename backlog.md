@@ -184,7 +184,7 @@ Filtros (estado, categoría, antigüedad, edad, con o sin acceso), listados en P
 
 ## E4 · Portal del hermano
 
-### S20 · Portal: inicio y mis datos — `pendiente`
+### S20 · Portal: inicio y mis datos — `hecho` — ficha ✔
 Depende de: S13, S15
 Inicio del portal con resumen (anuncios, próximos eventos, recibos pendientes), consulta de la propia
 ficha y de los hermanos de los que es pagador; solicitud de cambio de datos a Secretaría.

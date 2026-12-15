@@ -3,6 +3,7 @@ package es.mananta.censo;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,6 +28,7 @@ import es.mananta.acceso.api.AccesoHermano;
 import es.mananta.acceso.api.EstadoAccesoHermano;
 import es.mananta.acceso.api.InvitacionResumen;
 import es.mananta.acceso.api.NuevaInvitacion;
+import es.mananta.censo.api.CampoSolicitud;
 import es.mananta.censo.api.CategoriaCuotaResumen;
 import es.mananta.censo.api.DatosHermano;
 import es.mananta.censo.api.EstadoHermano;
@@ -254,6 +256,51 @@ public class HermanoService {
         return ficha(hermano);
     }
 
+    /**
+     * Vuelca a la ficha los campos de una solicitud de cambio del portal (S20). Devuelve los campos que han
+     * cambiado de verdad; se audita como un cambio de ficha con origen «solicitud».
+     */
+    @Transactional
+    List<String> aplicarSolicitud(UUID id, Map<CampoSolicitud, String> propuestos, UUID solicitud) {
+        Hermano hermano = obligatorio(id);
+        if (hermano.getEstado() == EstadoHermano.BAJA) {
+            throw new ExcepcionNegocio(CodigoError.YA_DE_BAJA);
+        }
+        Map<String, Object> antes = huella(hermano);
+        propuestos.forEach((campo, valor) -> {
+            switch (campo) {
+                case EMAIL -> hermano.setEmail(valor == null ? null : valor.toLowerCase(Locale.ROOT));
+                case TELEFONO -> hermano.setTelefono(valor);
+                case DIRECCION -> hermano.setDireccion(valor);
+                case CODIGO_POSTAL -> hermano.setCodigoPostal(valor);
+                case LOCALIDAD -> hermano.setLocalidad(valor);
+                case PROVINCIA -> hermano.setProvincia(valor);
+            }
+        });
+        List<String> cambiados = cambiados(antes, huella(hermano));
+        if (!cambiados.isEmpty()) {
+            hermano.tocar(quien());
+            guardar(hermano);
+            auditor.registrar("hermano.editar", RECURSO, id, Map.of("campos", String.join(",", cambiados),
+                    "origen", "solicitud", "solicitud", solicitud));
+        }
+        return cambiados;
+    }
+
+    /** Valor actual de un campo de la ficha, para comparar con el propuesto (S20). */
+    @Transactional(readOnly = true)
+    Map<CampoSolicitud, String> valoresActuales(UUID id) {
+        Hermano h = obligatorio(id);
+        Map<CampoSolicitud, String> valores = new EnumMap<>(CampoSolicitud.class);
+        valores.put(CampoSolicitud.EMAIL, h.getEmail());
+        valores.put(CampoSolicitud.TELEFONO, h.getTelefono());
+        valores.put(CampoSolicitud.DIRECCION, h.getDireccion());
+        valores.put(CampoSolicitud.CODIGO_POSTAL, h.getCodigoPostal());
+        valores.put(CampoSolicitud.LOCALIDAD, h.getLocalidad());
+        valores.put(CampoSolicitud.PROVINCIA, h.getProvincia());
+        return valores;
+    }
+
     // --- Acceso a la aplicación ------------------------------------------------------------------
 
     /**
@@ -368,7 +415,7 @@ public class HermanoService {
         return c == null ? null : new CategoriaCuotaResumen(c.getId(), c.getNombre(), c.isActiva(), c.isPorDefecto(), 0);
     }
 
-    private static HermanoReferencia referencia(Hermano h) {
+    static HermanoReferencia referencia(Hermano h) {
         return h == null ? null
                 : new HermanoReferencia(h.getId(), h.getNumero(), h.getNombre(), h.getApellido1(), h.getApellido2(),
                         h.getEstado());

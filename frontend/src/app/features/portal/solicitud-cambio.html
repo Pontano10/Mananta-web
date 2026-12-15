@@ -1,0 +1,132 @@
+<p>
+  <a routerLink="/portal">{{ 'portal.volver' | translate }}</a>
+</p>
+<h1>{{ 'portal.solicitud.titulo' | translate }}</h1>
+
+<mn-estado-contenido [estado]="estado()" [mensaje]="mensaje()" (reintentar)="cargar()">
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <p class="error" role="alert">{{ clave | translate }}</p>
+    }
+    <p class="ok" role="status">
+      @if (ok(); as clave) {
+        {{ clave | translate }}
+      }
+    </p>
+  </div>
+
+  @if (solicitud(); as s) {
+    @if (s.estado === 'PENDIENTE') {
+      <section class="tarjeta" aria-labelledby="solicitud-pendiente">
+        <h2 id="solicitud-pendiente">
+          {{ 'portal.solicitud.estado_PENDIENTE' | translate: { fecha: fechaHora(s.creadaEn) } }}
+        </h2>
+        @if (s.campos.length) {
+          <p>{{ 'portal.solicitud.campos_pedidos' | translate }}</p>
+          <ul>
+            @for (c of s.campos; track c) {
+              <li>{{ claveCampo(c) | translate }}</li>
+            }
+          </ul>
+        }
+        @if (s.comentario) {
+          <p>{{ 'portal.solicitud.tu_comentario' | translate: { comentario: s.comentario } }}</p>
+        }
+        @if (confirmandoAnular()) {
+          <div
+            class="confirmacion"
+            role="group"
+            [attr.aria-label]="'usuarios.confirmar' | translate"
+          >
+            <p>{{ 'portal.solicitud.confirmar_anular' | translate }}</p>
+            <div class="acciones">
+              <button
+                mat-flat-button
+                class="peligro"
+                type="button"
+                [disabled]="ocupado()"
+                (click)="anular()"
+              >
+                {{ 'portal.solicitud.si_anular' | translate }}
+              </button>
+              <button mat-button type="button" (click)="cancelarAnular()">
+                {{ 'plataforma.entidades.cancelar' | translate }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="acciones">
+            <button mat-stroked-button type="button" (click)="pedirAnular()">
+              {{ 'portal.solicitud.anular' | translate }}
+            </button>
+          </div>
+        }
+      </section>
+    } @else {
+      <p class="aviso">
+        {{
+          'portal.solicitud.estado_' + s.estado
+            | translate: { fecha: fechaHora(s.resueltaEn ?? s.creadaEn) }
+        }}
+        @if (s.estado === 'RECHAZADA' && s.motivoRechazo) {
+          <br />{{ 'portal.solicitud.motivo' | translate: { motivo: s.motivoRechazo } }}
+        }
+      </p>
+    }
+  }
+
+  @if (!pendiente) {
+    <p class="secundario">{{ 'portal.solicitud.ayuda' | translate }}</p>
+    <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+      <mat-form-field>
+        <mat-label>{{ 'censo.campo.email' | translate }}</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="email" maxlength="254" />
+        @if (errorDe('email'); as e) {
+          <mat-error>{{ e | translate }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'censo.campo.telefono' | translate }}</mat-label>
+        <input matInput type="tel" formControlName="telefono" autocomplete="tel" maxlength="30" />
+        @if (errorDe('telefono'); as e) {
+          <mat-error>{{ e | translate }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'censo.campo.direccion' | translate }}</mat-label>
+        <input matInput formControlName="direccion" autocomplete="street-address" maxlength="200" />
+        @if (errorDe('direccion'); as e) {
+          <mat-error>{{ e | translate }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'censo.campo.codigo_postal' | translate }}</mat-label>
+        <input matInput formControlName="codigoPostal" autocomplete="postal-code" maxlength="10" />
+        @if (errorDe('codigoPostal'); as e) {
+          <mat-error>{{ e | translate }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'censo.campo.localidad' | translate }}</mat-label>
+        <input matInput formControlName="localidad" autocomplete="address-level2" maxlength="100" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'censo.campo.provincia' | translate }}</mat-label>
+        <input matInput formControlName="provincia" autocomplete="address-level1" maxlength="100" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'portal.solicitud.comentario' | translate }}</mat-label>
+        <textarea matInput formControlName="comentario" rows="4" maxlength="1000"></textarea>
+        <mat-hint>{{ 'portal.solicitud.comentario_ayuda' | translate }}</mat-hint>
+        @if (errorDe('comentario'); as e) {
+          <mat-error>{{ e | translate }}</mat-error>
+        }
+      </mat-form-field>
+      <div class="acciones">
+        <button mat-flat-button type="submit" [disabled]="ocupado()">
+          {{ 'portal.solicitud.enviar' | translate }}
+        </button>
+      </div>
+    </form>
+  }
+</mn-estado-contenido>

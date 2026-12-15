@@ -32,7 +32,57 @@
   },
   "portal": {
     "titulo": "Mi portal",
-    "proximamente": "Aquí verás tus datos, tus cuotas y los avisos de tu entidad."
+    "saludo": "Hola, {{nombre}}.",
+    "volver": "Volver a mi portal",
+    "sin_ficha": "Tu acceso todavía no está unido a tu ficha de hermano. Pide a Secretaría que lo vincule para ver aquí tus datos.",
+    "inicio": {
+      "numero": "Hermano n.º {{numero}}",
+      "pagador": "Tus cuotas las paga {{nombre}}.",
+      "ver_mis_datos": "Ver mis datos"
+    },
+    "mis_datos": {
+      "titulo": "Mis datos",
+      "nombre": "Nombre y apellidos",
+      "antiguedad": "Antigüedad",
+      "anios_meses": "{{anios}} años y {{meses}} meses",
+      "cuenta": "Cuenta bancaria",
+      "acaba_en": "Termina en {{final}}",
+      "domiciliacion": "Domiciliación de cuotas",
+      "con_mandato": "Con mandato SEPA firmado",
+      "sin_mandato": "Sin mandato SEPA",
+      "me_pago": "Pagas tus propias cuotas.",
+      "paga": "Tus cuotas las paga {{nombre}}.",
+      "ayuda_cambio": "¿Hay algo que no está bien? Pide a Secretaría que lo corrija."
+    },
+    "familia": {
+      "titulo": "Mi familia",
+      "ayuda": "Hermanos cuyas cuotas pagas tú.",
+      "no_encontrado": "No encontramos a ese hermano entre los que pagas tú.",
+      "cambios": "Si hay que corregir algún dato suyo, explícalo en una solicitud de cambio de tus datos."
+    },
+    "solicitud": {
+      "titulo": "Pedir un cambio de mis datos",
+      "pedir": "Pedir un cambio",
+      "ver": "Ver mi solicitud",
+      "ayuda": "Cambia los datos que no estén bien y envíalos. Secretaría los revisará y te avisará por correo. Para cambiar el nombre, la cuenta bancaria o los datos de un familiar, explícalo en el comentario.",
+      "ayuda_corta": "Si algún dato tuyo no está bien, puedes pedir que lo corrijan.",
+      "comentario": "Comentario para Secretaría (opcional)",
+      "comentario_ayuda": "Por ejemplo: «Mi segundo apellido lleva tilde» o «He cambiado de cuenta bancaria».",
+      "enviar": "Enviar a Secretaría",
+      "enviada": "Solicitud enviada. Te avisaremos por correo cuando Secretaría la revise.",
+      "sin_cambios": "No has cambiado ningún dato. Cambia alguno o escribe un comentario.",
+      "campos_pedidos": "Datos que has pedido cambiar:",
+      "tu_comentario": "Tu comentario: {{comentario}}",
+      "anular": "Anular la solicitud",
+      "confirmar_anular": "¿Seguro que quieres anular esta solicitud? Secretaría ya no la verá.",
+      "si_anular": "Sí, anular",
+      "anulada": "Solicitud anulada.",
+      "motivo": "Motivo: {{motivo}}",
+      "estado_PENDIENTE": "Solicitud enviada el {{fecha}}, pendiente de revisar.",
+      "estado_APLICADA": "Tu última solicitud se aplicó el {{fecha}}.",
+      "estado_RECHAZADA": "Tu última solicitud no se aplicó ({{fecha}}).",
+      "estado_ANULADA": "Anulaste tu última solicitud el {{fecha}}."
+    }
   },
   "gestion": {
     "titulo": "Gestión",
@@ -256,7 +306,10 @@
     "fichero_distinto": "El fichero ha cambiado desde que se validó. Vuelve a elegirlo para validarlo de nuevo.",
     "importacion_en_curso": "Ya hay otra importación en marcha en esta entidad. Espera a que termine e inténtalo de nuevo.",
     "importacion_con_errores": "El fichero tiene errores y no se ha importado nada. Corrígelos y vuelve a subirlo.",
-    "listado_vacio": "Ningún hermano cumple los filtros: no hay nada que sacar. Cambia los filtros e inténtalo de nuevo."
+    "listado_vacio": "Ningún hermano cumple los filtros: no hay nada que sacar. Cambia los filtros e inténtalo de nuevo.",
+    "sin_ficha": "Tu acceso no está unido a tu ficha de hermano. Pide a Secretaría que lo vincule.",
+    "solicitud_pendiente": "Ya tienes una solicitud pendiente. Espera a que Secretaría la revise o anúlala.",
+    "solicitud_resuelta": "Esta solicitud ya se ha resuelto o anulado."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -885,6 +938,43 @@
       "sin_direccion": "{{total}} hermanos no tienen dirección y no llevan etiqueta.",
       "error_inicio": "Elige una posición de la hoja entre 1 y 24.",
       "descargar_etiquetas": "Descargar etiquetas en PDF"
+    },
+    "solicitudes": {
+      "titulo": "Solicitudes de cambio de datos",
+      "enlace": "Solicitudes de cambio de datos",
+      "aviso": "Hay {{total}} solicitudes de cambio de datos pendientes",
+      "ayuda": "Cambios que piden los hermanos desde su portal. Al aplicarlos, se guardan en su ficha y se le avisa por correo.",
+      "filtro": "Mostrar",
+      "estados": {
+        "PENDIENTE": "Pendientes",
+        "APLICADA": "Aplicadas",
+        "RECHAZADA": "Rechazadas",
+        "ANULADA": "Anuladas",
+        "TODAS": "Todas"
+      },
+      "vacio": "No hay solicitudes en este estado.",
+      "total": "Solicitudes: {{total}}",
+      "con_comentario": "con comentario",
+      "volver": "Volver a las solicitudes",
+      "detalle_titulo": "Solicitud de cambio de datos",
+      "creada": "enviada el {{fecha}}",
+      "resuelta": "resuelta el {{fecha}}",
+      "motivo_rechazo": "Motivo del rechazo: {{motivo}}",
+      "tabla": "Datos que se piden cambiar",
+      "campo": "Dato",
+      "actual": "Ahora",
+      "propuesto": "Pide",
+      "quitar": "(quitar el dato)",
+      "comentario": "Comentario del hermano",
+      "aplicar": "Aplicar los cambios",
+      "confirmar_aplicar": "Los datos propuestos se guardarán en la ficha y se avisará al hermano por correo. ¿Continuar?",
+      "si_aplicar": "Sí, aplicar",
+      "aplicada": "Cambios aplicados en la ficha. Se ha avisado al hermano.",
+      "rechazar": "Rechazar",
+      "motivo": "Motivo del rechazo",
+      "motivo_ayuda": "Se enviará al hermano por correo.",
+      "si_rechazar": "Rechazar la solicitud",
+      "rechazada": "Solicitud rechazada. Se ha avisado al hermano."
     }
   }
 }
