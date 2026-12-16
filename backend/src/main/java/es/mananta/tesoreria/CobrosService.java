@@ -1,0 +1,265 @@
+package es.mananta.tesoreria;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import es.mananta.censo.CuotasCensoService;
+import es.mananta.censo.api.EstadoHermano;
+import es.mananta.comun.auditoria.Auditor;
+import es.mananta.comun.error.CodigoError;
+import es.mananta.comun.error.ExcepcionNegocio;
+import es.mananta.comun.multientidad.ContextoEntidad;
+import es.mananta.tesoreria.api.DatosAnulacion;
+import es.mananta.tesoreria.api.DatosCobro;
+import es.mananta.tesoreria.api.DatosCobroConjunto;
+import es.mananta.tesoreria.api.EstadoRecibo;
+import es.mananta.tesoreria.api.MedioCobro;
+import es.mananta.tesoreria.api.ResultadoCobro;
+
+/**
+ * Cobros manuales y anulaciones (S29). Cada operación bloquea las filas de los recibos afectados
+ * ({@code FOR UPDATE}) y comprueba la versión que vio quien la pide: dos cobros a la vez del mismo recibo no
+ * pueden dar un doble cobro. El estado lo calcula siempre este servicio.
+ */
+@Service
+public class CobrosService {
+
+    static final int MAX_CONJUNTO = 100;
+    private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
+
+    private final JdbcClient jdbc;
+    private final CuotasCensoService censo;
+    private final Auditor auditor;
+
+    CobrosService(JdbcClient jdbc, CuotasCensoService censo, Auditor auditor) {
+        this.jdbc = jdbc;
+        this.censo = censo;
+        this.auditor = auditor;
+    }
+
+    private record Fila(UUID id, UUID pagador, BigDecimal importe, BigDecimal cobrado, EstadoRecibo estado,
+            long version) {
+        BigDecimal pendiente() {
+            return importe.subtract(cobrado);
+        }
+    }
+
+    // --- Cobrar -----------------------------------------------------------------------------------
+
+    @Transactional
+    public ResultadoCobro cobrar(UUID reciboId, DatosCobro datos) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        LocalDate fecha = fechaValida(datos.fecha());
+        Fila r = bloquear(entidad, List.of(reciboId)).get(reciboId);
+        if (r == null) {
+            throw new ExcepcionNegocio(CodigoError.NO_ENCONTRADO);
+        }
+        comprobarVersion(r, datos.version());
+        BigDecimal importe = datos.importe() == null ? r.pendiente() : datos.importe();
+        BigDecimal cobrado = registrar(entidad, r, fecha, importe, datos.medio(), datos.nota(), null);
+        auditor.registrar("recibo.cobrar", "recibo", reciboId,
+                Map.of("importe", cobrado.toPlainString(), "medio", datos.medio().name()));
+        return new ResultadoCobro(1, cobrado);
+    }
+
+    /** Cobra lo pendiente de varios recibos del mismo pagador, todos o ninguno. */
+    @Transactional
+    public ResultadoCobro cobrarConjunto(DatosCobroConjunto datos) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        LocalDate fecha = fechaValida(datos.fecha());
+        Map<UUID, Long> versiones = new LinkedHashMap<>();
+        datos.recibos().forEach(rv -> versiones.putIfAbsent(rv.id(), rv.version()));
+        if (versiones.size() > MAX_CONJUNTO) {
+            throw ExcepcionNegocio.campoInvalido("recibos", "Se pueden cobrar como máximo 100 recibos a la vez.");
+        }
+        Map<UUID, Fila> filas = bloquear(entidad, new ArrayList<>(versiones.keySet()));
+        if (filas.size() != versiones.size()) {
+            throw new ExcepcionNegocio(CodigoError.RECIBO_NO_ENCONTRADO);
+        }
+        Set<UUID> pagadores = new HashSet<>();
+        filas.values().forEach(f -> pagadores.add(f.pagador()));
+        if (pagadores.size() > 1) {
+            throw new ExcepcionNegocio(CodigoError.PAGADORES_DISTINTOS);
+        }
+        for (Fila f : filas.values()) {
+            comprobarVersion(f, versiones.get(f.id()));
+        }
+        UUID lote = UUID.randomUUID();
+        BigDecimal total = BigDecimal.ZERO;
+        for (Fila f : filas.values()) {
+            total = total.add(registrar(entidad, f, fecha, f.pendiente(), datos.medio(), datos.nota(), lote));
+        }
+        auditor.registrar("recibo.cobro_conjunto", "recibo", lote,
+                Map.of("recibos", filas.size(), "importe", total.toPlainString(), "medio", datos.medio().name()));
+        return new ResultadoCobro(filas.size(), total);
+    }
+
+    private BigDecimal registrar(UUID entidad, Fila r, LocalDate fecha, BigDecimal importe, MedioCobro medio,
+            String nota, UUID lote) {
+        if (r.estado() != EstadoRecibo.PENDIENTE && r.estado() != EstadoRecibo.PARCIAL) {
+            throw new ExcepcionNegocio(CodigoError.RECIBO_NO_COBRABLE);
+        }
+        if (importe.scale() > 2 || importe.signum() <= 0) {
+            throw ExcepcionNegocio.campoInvalido("importe", "El importe debe ser mayor que cero y con dos decimales como máximo.");
+        }
+        if (importe.compareTo(r.pendiente()) > 0) {
+            throw new ExcepcionNegocio(CodigoError.IMPORTE_EXCEDE_PENDIENTE);
+        }
+        UUID usuario = usuario();
+        jdbc.sql("""
+                INSERT INTO cobro (id, entidad_id, recibo_id, fecha, importe, medio, nota, lote_id, creado_por)
+                VALUES (:id, :e, :r, :f, :i, :m, :n, :l, :u)""")
+                .param("id", UUID.randomUUID()).param("e", entidad).param("r", r.id()).param("f", fecha)
+                .param("i", importe).param("m", medio.name()).param("n", limpia(nota)).param("l", lote)
+                .param("u", usuario).update();
+        recalcular(entidad, r.id(), r.importe(), r.cobrado().add(importe));
+        return importe;
+    }
+
+    // --- Anulaciones ------------------------------------------------------------------------------
+
+    @Transactional
+    public ResultadoCobro anularCobro(UUID cobroId, DatosAnulacion datos) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        var cobro = jdbc.sql("SELECT recibo_id, importe, anulado FROM cobro WHERE entidad_id = :e AND id = :id")
+                .param("e", entidad).param("id", cobroId)
+                .query((rs, n) -> new Object[] { rs.getObject(1, UUID.class), rs.getBigDecimal(2), rs.getObject(3) })
+                .optional().orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
+        UUID reciboId = (UUID) cobro[0];
+        Fila r = bloquear(entidad, List.of(reciboId)).get(reciboId);
+        int cambiados = jdbc.sql("""
+                UPDATE cobro SET anulado = now(), anulado_por = :u, motivo_anulacion = :m
+                 WHERE entidad_id = :e AND id = :id AND anulado IS NULL""")
+                .param("u", usuario()).param("m", datos.motivo().strip()).param("e", entidad).param("id", cobroId)
+                .update();
+        if (cambiados == 0) {
+            throw new ExcepcionNegocio(CodigoError.COBRO_YA_ANULADO);
+        }
+        BigDecimal importe = (BigDecimal) cobro[1];
+        recalcular(entidad, reciboId, r.importe(), r.cobrado().subtract(importe));
+        auditor.registrar("recibo.cobro_anular", "cobro", cobroId, Map.of("importe", importe.toPlainString()));
+        return new ResultadoCobro(1, importe);
+    }
+
+    @Transactional
+    public ResultadoCobro anularRecibo(UUID reciboId, DatosAnulacion datos) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        if (datos.version() == null) {
+            throw ExcepcionNegocio.campoInvalido("version", "Falta la versión del recibo.");
+        }
+        Fila r = bloquear(entidad, List.of(reciboId)).get(reciboId);
+        if (r == null) {
+            throw new ExcepcionNegocio(CodigoError.NO_ENCONTRADO);
+        }
+        comprobarVersion(r, datos.version());
+        anular(entidad, r, datos.motivo().strip());
+        auditor.registrar("recibo.anular", "recibo", reciboId, Map.of("importe", r.importe().toPlainString()));
+        return new ResultadoCobro(1, r.importe());
+    }
+
+    /** Anula los recibos pendientes (sin cobros) de un hermano de baja. */
+    @Transactional
+    public ResultadoCobro anularPendientesDeBaja(UUID hermanoId, DatosAnulacion datos) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        var hermano = censo.hermanoParaCuota(hermanoId)
+                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
+        if (hermano.estado() != EstadoHermano.BAJA) {
+            throw new ExcepcionNegocio(CodigoError.HERMANO_NO_DE_BAJA);
+        }
+        List<UUID> ids = jdbc.sql("""
+                SELECT id FROM recibo WHERE entidad_id = :e AND hermano_id = :h AND estado = 'PENDIENTE'
+                 ORDER BY id""").param("e", entidad).param("h", hermanoId).query(UUID.class).list();
+        BigDecimal total = BigDecimal.ZERO;
+        int n = 0;
+        for (Fila r : bloquear(entidad, ids).values()) {
+            if (r.estado() == EstadoRecibo.PENDIENTE && r.cobrado().signum() == 0) {
+                anular(entidad, r, datos.motivo().strip());
+                total = total.add(r.importe());
+                n++;
+            }
+        }
+        auditor.registrar("recibo.anular_baja", "hermano", hermanoId,
+                Map.of("recibos", n, "importe", total.toPlainString()));
+        return new ResultadoCobro(n, total);
+    }
+
+    private void anular(UUID entidad, Fila r, String motivo) {
+        if (r.estado() == EstadoRecibo.ANULADO) {
+            throw new ExcepcionNegocio(CodigoError.RECIBO_YA_ANULADO);
+        }
+        boolean cobrosVigentes = r.cobrado().signum() > 0 || jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM cobro WHERE entidad_id = :e AND recibo_id = :r AND anulado IS NULL)""")
+                .param("e", entidad).param("r", r.id()).query(Boolean.class).single();
+        if (cobrosVigentes) {
+            throw new ExcepcionNegocio(CodigoError.RECIBO_CON_COBROS);
+        }
+        jdbc.sql("""
+                UPDATE recibo SET estado = 'ANULADO', anulado = now(), anulado_por = :u, motivo_anulacion = :m,
+                       version = version + 1 WHERE entidad_id = :e AND id = :id""")
+                .param("u", usuario()).param("m", motivo).param("e", entidad).param("id", r.id()).update();
+    }
+
+    // --- Auxiliares -------------------------------------------------------------------------------
+
+    private void recalcular(UUID entidad, UUID reciboId, BigDecimal importe, BigDecimal cobrado) {
+        EstadoRecibo estado = cobrado.signum() == 0 ? EstadoRecibo.PENDIENTE
+                : cobrado.compareTo(importe) >= 0 ? EstadoRecibo.COBRADO : EstadoRecibo.PARCIAL;
+        jdbc.sql("""
+                UPDATE recibo SET importe_cobrado = :c, estado = :s, version = version + 1
+                 WHERE entidad_id = :e AND id = :id""")
+                .param("c", cobrado).param("s", estado.name()).param("e", entidad).param("id", reciboId).update();
+    }
+
+    /** Lee y bloquea los recibos de la entidad activa (en orden de id, para no cruzar bloqueos). */
+    private Map<UUID, Fila> bloquear(UUID entidad, List<UUID> ids) {
+        Map<UUID, Fila> filas = new LinkedHashMap<>();
+        if (ids.isEmpty()) {
+            return filas;
+        }
+        jdbc.sql("""
+                SELECT id, pagador_id, importe, importe_cobrado, estado, version FROM recibo
+                 WHERE entidad_id = :e AND id IN (:ids) ORDER BY id FOR UPDATE""")
+                .param("e", entidad).param("ids", ids)
+                .query((rs, n) -> new Fila(rs.getObject("id", UUID.class), rs.getObject("pagador_id", UUID.class),
+                        rs.getBigDecimal("importe"), rs.getBigDecimal("importe_cobrado"),
+                        EstadoRecibo.valueOf(rs.getString("estado")), rs.getLong("version")))
+                .list().forEach(f -> filas.put(f.id(), f));
+        return filas;
+    }
+
+    private static void comprobarVersion(Fila r, Long version) {
+        if (version == null || r.version() != version) {
+            throw new ExcepcionNegocio(CodigoError.CONFLICTO,
+                    "Otra persona ha cambiado este recibo. Recarga la página y vuelve a intentarlo.");
+        }
+    }
+
+    private static LocalDate fechaValida(LocalDate fecha) {
+        LocalDate hoy = LocalDate.now(MADRID);
+        LocalDate f = fecha == null ? hoy : fecha;
+        if (f.isAfter(hoy) || f.isBefore(LocalDate.of(hoy.getYear() - 1, 1, 1))) {
+            throw new ExcepcionNegocio(CodigoError.FECHA_NO_VALIDA);
+        }
+        return f;
+    }
+
+    private static String limpia(String nota) {
+        return nota == null || nota.isBlank() ? null : nota.strip();
+    }
+
+    private static UUID usuario() {
+        return ContextoEntidad.usuario().orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_AUTENTICADO));
+    }
+}

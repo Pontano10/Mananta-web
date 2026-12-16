@@ -18,7 +18,10 @@ import es.mananta.censo.api.HermanoReferencia;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
+import es.mananta.tesoreria.api.CobroVista;
+import es.mananta.tesoreria.api.DetalleRecibo;
 import es.mananta.tesoreria.api.EstadoRecibo;
+import es.mananta.tesoreria.api.MedioCobro;
 import es.mananta.tesoreria.api.FormaPago;
 import es.mananta.tesoreria.api.PaginaRecibos;
 import es.mananta.tesoreria.api.ReciboVista;
@@ -41,7 +44,7 @@ public class RecibosService {
 
     @Transactional(readOnly = true)
     public PaginaRecibos listar(Integer ejercicio, Integer mes, String texto, String tipo, UUID extraordinaria,
-            int pagina) {
+            String estado, int pagina) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         if (mes != null && (mes < 1 || mes > 12)) {
             throw new ExcepcionNegocio(CodigoError.PERIODO_NO_VALIDO);
@@ -66,6 +69,15 @@ public class RecibosService {
             }
             donde.append(" AND tipo = :tipo");
             parametros.put("tipo", tipo);
+        }
+        if (estado != null && !estado.isBlank()) {
+            try {
+                EstadoRecibo.valueOf(estado);
+            } catch (IllegalArgumentException e) {
+                throw new ExcepcionNegocio(CodigoError.PETICION_INVALIDA);
+            }
+            donde.append(" AND estado = :estado");
+            parametros.put("estado", estado);
         }
         if (extraordinaria != null) {
             donde.append(" AND cuota_extraordinaria_id = :x");
@@ -105,15 +117,62 @@ public class RecibosService {
         return vistas(filas);
     }
 
-    private static String columnas() {
+    /** Un recibo de la entidad activa con sus cobros; {@code 404} si no existe o es de otra entidad. */
+    @Transactional(readOnly = true)
+    public DetalleRecibo detalle(UUID id) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        Fila fila = jdbc.sql(columnas() + " WHERE entidad_id = :e AND id = :id").param("e", entidad).param("id", id)
+                .query(RecibosService::fila).optional()
+                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
+        List<CobroVista> cobros = jdbc.sql("""
+                SELECT id, fecha, importe, medio, nota, creado, anulado, motivo_anulacion FROM cobro
+                 WHERE entidad_id = :e AND recibo_id = :id ORDER BY creado, id""")
+                .param("e", entidad).param("id", id)
+                .query((rs, n) -> new CobroVista(rs.getObject("id", UUID.class), rs.getObject("fecha", java.time.LocalDate.class),
+                        rs.getBigDecimal("importe"), MedioCobro.valueOf(rs.getString("medio")), rs.getString("nota"),
+                        rs.getTimestamp("creado").toInstant(),
+                        rs.getTimestamp("anulado") == null ? null : rs.getTimestamp("anulado").toInstant(),
+                        rs.getString("motivo_anulacion")))
+                .list();
+        String motivo = jdbc.sql("SELECT motivo_anulacion FROM recibo WHERE entidad_id = :e AND id = :id")
+                .param("e", entidad).param("id", id).query(String.class).optional().orElse(null);
+        return new DetalleRecibo(vistas(List.of(fila)).get(0), cobros, motivo);
+    }
+
+    /** Recibos de los ids dados (de la entidad activa), en el orden del ejercicio y el número. */
+    @Transactional(readOnly = true)
+    List<ReciboVista> porIds(java.util.Collection<UUID> ids) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        List<Fila> filas = jdbc.sql(columnas() + " WHERE entidad_id = :e AND id IN (:ids) ORDER BY ejercicio, numero")
+                .param("e", entidad).param("ids", ids).query(RecibosService::fila).list();
+        return vistas(filas);
+    }
+
+    /**
+     * Recibos que la remesa SEPA (S30) puede incluir: pendientes, sin ningún cobro vigente y con forma de pago
+     * domiciliada. Uno cobrado, cobrado en parte o anulado nunca entra.
+     */
+    @Transactional(readOnly = true)
+    public List<ReciboVista> remesables() {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        return vistas(jdbc.sql(columnas() + """
+                 WHERE entidad_id = :e AND estado = 'PENDIENTE' AND importe_cobrado = 0
+                   AND forma_pago = 'DOMICILIACION'
+                 ORDER BY fecha_inicio, ejercicio, numero""").param("e", entidad).query(RecibosService::fila).list());
+    }
+
+    static String columnas() {
         return """
                 SELECT id, ejercicio, numero, hermano_id, pagador_id, concepto, importe, prorrateado, forma_pago,
-                       estado, fecha_inicio, fecha_fin, tipo FROM recibo""";
+                       estado, fecha_inicio, fecha_fin, tipo, importe_cobrado, version FROM recibo""";
     }
 
     private record Fila(UUID id, int ejercicio, int numero, UUID hermano, UUID pagador, String concepto,
             BigDecimal importe, boolean prorrateado, FormaPago formaPago, EstadoRecibo estado,
-            java.time.LocalDate inicio, java.time.LocalDate fin, String tipo) {
+            java.time.LocalDate inicio, java.time.LocalDate fin, String tipo, BigDecimal cobrado, long version) {
     }
 
     private static Fila fila(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
@@ -122,7 +181,8 @@ public class RecibosService {
                 rs.getString("concepto"), rs.getBigDecimal("importe"), rs.getBoolean("prorrateado"),
                 FormaPago.valueOf(rs.getString("forma_pago")), EstadoRecibo.valueOf(rs.getString("estado")),
                 rs.getObject("fecha_inicio", java.time.LocalDate.class),
-                rs.getObject("fecha_fin", java.time.LocalDate.class), rs.getString("tipo"));
+                rs.getObject("fecha_fin", java.time.LocalDate.class), rs.getString("tipo"),
+                rs.getBigDecimal("importe_cobrado"), rs.getLong("version"));
     }
 
     private List<ReciboVista> vistas(List<Fila> filas) {
@@ -140,7 +200,9 @@ public class RecibosService {
             vistas.add(new ReciboVista(f.id(), f.ejercicio(), "%d/%06d".formatted(f.ejercicio(), f.numero()),
                     f.hermano(), h == null ? null : h.numero(), h == null ? null : nombre(h), f.pagador(),
                     p == null ? null : nombre(p), f.concepto(), f.importe(), f.prorrateado(), f.formaPago(),
-                    f.estado(), f.inicio(), f.fin(), f.tipo()));
+                    f.estado(), f.inicio(), f.fin(), f.tipo(), f.cobrado(),
+                    f.estado() == EstadoRecibo.ANULADO ? BigDecimal.ZERO : f.importe().subtract(f.cobrado()),
+                    f.version()));
         }
         return vistas;
     }

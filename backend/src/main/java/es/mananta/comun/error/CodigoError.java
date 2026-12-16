@@ -118,6 +118,22 @@ public enum CodigoError {
             "La selección no incluye a ningún hermano de alta."),
     HERMANO_NO_ENCONTRADO("hermano_no_encontrado", HttpStatus.UNPROCESSABLE_CONTENT,
             "Algún hermano no existe, no es de esta entidad o está de baja."),
+    RECIBO_NO_COBRABLE("recibo_no_cobrable", HttpStatus.CONFLICT,
+            "Este recibo ya está cobrado o anulado: no se puede cobrar."),
+    RECIBO_CON_COBROS("recibo_con_cobros", HttpStatus.CONFLICT,
+            "El recibo tiene cobros: anula primero los cobros y luego el recibo."),
+    RECIBO_YA_ANULADO("recibo_ya_anulado", HttpStatus.CONFLICT, "Este recibo ya está anulado."),
+    COBRO_YA_ANULADO("cobro_ya_anulado", HttpStatus.CONFLICT, "Este cobro ya está anulado."),
+    HERMANO_NO_DE_BAJA("hermano_no_de_baja", HttpStatus.CONFLICT,
+            "Solo se pueden anular así los recibos pendientes de un hermano de baja."),
+    IMPORTE_EXCEDE_PENDIENTE("importe_excede_pendiente", HttpStatus.UNPROCESSABLE_CONTENT,
+            "El importe es mayor que lo que queda por cobrar de este recibo."),
+    FECHA_NO_VALIDA("fecha_no_valida", HttpStatus.UNPROCESSABLE_CONTENT,
+            "La fecha del cobro no puede ser futura ni de antes del ejercicio anterior."),
+    PAGADORES_DISTINTOS("pagadores_distintos", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Para cobrar a la vez, todos los recibos deben ser del mismo pagador."),
+    RECIBO_NO_ENCONTRADO("recibo_no_encontrado", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Algún recibo no existe o no es de esta entidad."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;
