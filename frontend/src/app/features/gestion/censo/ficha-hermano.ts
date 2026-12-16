@@ -32,6 +32,7 @@ import {
   nombreCompleto,
 } from './censo.service';
 import { HistorialHermano } from './historial-hermano';
+import { CuotaHermanoSeccion } from '../tesoreria/cuota-hermano';
 import { MandatoHermano } from './mandato-hermano';
 import { dniValido, ibanValido } from './validadores';
 
@@ -50,6 +51,7 @@ const SEXOS: readonly Sexo[] = ['MUJER', 'HOMBRE', 'OTRO'];
     EstadoContenido,
     HistorialHermano,
     MandatoHermano,
+    CuotaHermanoSeccion,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,

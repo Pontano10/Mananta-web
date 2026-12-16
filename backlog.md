@@ -230,10 +230,10 @@ solo hash en BD), registro de envíos y de accesos, revocación del enlace.
 
 ## E6 · Tesorería I: cuotas, recibos y remesas
 
-### S27 · Cuotas ordinarias y generación de recibos — `pendiente` — ficha ✔
+### S27 · Cuotas ordinarias y generación de recibos — `hecho` — ficha ✔
 Depende de: S17
-Configuración de cuotas (periodicidad, importe por categoría, ejercicio), generación de recibos por
-periodo de forma idempotente, prorrateo opcional en altas.
+Cuota anual por categoría y ejercicio, fraccionamiento (anual, semestral, trimestral o mensual) por
+entidad y por hermano, generación de recibos mes a mes de forma idempotente, prorrateo opcional en altas.
 **Hecho cuando:** generar dos veces el mismo periodo no duplica recibos.
 
 ### S28 · Cuotas extraordinarias — `pendiente`

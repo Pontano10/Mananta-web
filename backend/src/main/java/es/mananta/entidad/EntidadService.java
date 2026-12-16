@@ -24,6 +24,7 @@ import es.mananta.entidad.api.EntidadListada;
 import es.mananta.entidad.api.EntidadResumen;
 import es.mananta.entidad.api.EstadoEntidad;
 import es.mananta.entidad.api.FiltroEntidades;
+import es.mananta.entidad.api.InicioEjercicio;
 import es.mananta.entidad.api.Logotipo;
 import es.mananta.entidad.api.ReglaAntiguedad;
 import es.mananta.entidad.api.TipoEntidad;
@@ -58,6 +59,14 @@ public class EntidadService {
     static String logoUrl(Entidad entidad) {
         UUID fichero = entidad.getLogoFicheroId();
         return fichero == null ? null : Logotipo.RUTA + "?v=" + fichero;
+    }
+
+    /** Día y mes en que empieza el ejercicio de la entidad activa (S10, usado por Tesorería en S27). */
+    @Transactional(readOnly = true)
+    public InicioEjercicio inicioEjercicio() {
+        UUID id = ContextoEntidad.entidadActivaObligatoria();
+        return entidades.findById(id).map(e -> new InicioEjercicio(e.getInicioEjercicioMes(), e.getInicioEjercicioDia()))
+                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
     }
 
     /** Regla de antigüedad de la entidad activa (S16). */

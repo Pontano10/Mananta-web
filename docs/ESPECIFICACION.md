@@ -105,8 +105,9 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 
 ## 7. Tesorería
 
-- **Cuotas ordinarias**: periodicidad e importes configurables por entidad y por categoría (adulto,
-  menor, jubilado, familia…). Generación de recibos por periodo, sin duplicados.
+- **Cuotas ordinarias**: cuota **anual** por categoría (adulto, menor, jubilado, familia…) y ejercicio, que
+  se cobra de una vez o **fraccionada** (semestral, trimestral o mensual): un fraccionamiento por defecto
+  de la entidad y, si hace falta, uno propio por hermano. Generación de recibos mes a mes, sin duplicados.
 - **Cuotas extraordinarias**: a una selección de hermanos (que puede ser «todos»).
 - **Pagador**: un hermano puede tener a otro como pagador. Se genera **un recibo por hermano**,
   agrupados en **un único cargo bancario por pagador**.

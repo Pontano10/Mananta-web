@@ -462,7 +462,8 @@ cambia.
 ## 9. Tesorería: notas de diseño
 
 - **Recibo:** `(entidad_id, hermano_id, pagador_id, concepto, periodo, importe, estado, remesa_id)`;
-  clave única `(entidad_id, hermano_id, concepto_id, periodo)` para que regenerar no duplique.
+  clave única `(entidad_id, hermano_id, ejercicio, mes_inicio)` (ordinarios) para que regenerar no duplique;
+  la cuota es anual y el recibo es un plazo de ella (S27).
 - **Remesa SEPA:** agrupa los recibos por pagador y mandato → un adeudo por pagador. XML pain.008
   validado contra el XSD antes de entregarlo; la secuencia FRST/RCUR sale del historial del mandato.
 - **Libro:** `movimiento (entidad_id, fecha, tipo, categoria, importe, cuenta, origen)`. Los cobros de

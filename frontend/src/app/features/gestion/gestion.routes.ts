@@ -219,6 +219,23 @@ export const RUTAS_GESTION: Routes = [
     ],
   },
   {
+    path: 'tesoreria',
+    canActivate: [permisoGuard('TESORERIA:VER')],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'recibos' },
+      {
+        path: 'cuotas',
+        title: 'tesoreria.cuotas.titulo',
+        loadComponent: () => import('./tesoreria/cuotas').then((m) => m.CuotasPagina),
+      },
+      {
+        path: 'recibos',
+        title: 'tesoreria.recibos.titulo',
+        loadComponent: () => import('./tesoreria/recibos').then((m) => m.RecibosPagina),
+      },
+    ],
+  },
+  {
     path: 'cargos-actos',
     title: 'catalogos.titulo',
     canActivate: [permisoGuard('CONFIGURACION:VER')],

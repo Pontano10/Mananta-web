@@ -29,7 +29,8 @@
     "documentos": "Documentos",
     "convocatorias": "Convocatorias",
     "actas": "Actas",
-    "envios": "Envíos"
+    "envios": "Envíos",
+    "tesoreria": "Tesorería"
   },
   "inicio": {
     "titulo": "Inicio",
@@ -382,7 +383,12 @@
     "acta_no_aprobada": "Solo se pueden enviar actas aprobadas.",
     "url_publica_no_configurada": "Falta configurar la dirección pública de Mananta: de momento no se pueden enviar enlaces.",
     "revocado": "Este enlace ya estaba revocado.",
-    "enlace_no_disponible": "Este enlace no está disponible. Puede que haya caducado."
+    "enlace_no_disponible": "Este enlace no está disponible. Puede que haya caducado.",
+    "periodo_no_valido": "Ese ejercicio o mes no es válido: solo se puede trabajar con el ejercicio actual, el anterior o el siguiente.",
+    "importes_incompletos": "Faltan las cuotas de alguna categoría que tiene hermanos. Ponlas en Cuotas antes de generar.",
+    "categoria_no_encontrada": "Alguna categoría ya no existe. Recarga la página e inténtalo de nuevo.",
+    "sin_importes_anteriores": "El ejercicio anterior no tiene cuotas que copiar.",
+    "recibos_con_movimientos": "Esos recibos ya tienen cobros o están en una remesa: no se pueden deshacer."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1616,5 +1622,85 @@
     "error_titulo": "No se ha podido cargar",
     "error": "Ha ocurrido un error. Comprueba tu conexión e inténtalo de nuevo.",
     "reintentar": "Reintentar"
+  },
+  "tesoreria": {
+    "fraccionamiento": {
+      "ANUAL": "Una vez al año",
+      "SEMESTRAL": "Cada seis meses",
+      "TRIMESTRAL": "Cada tres meses",
+      "MENSUAL": "Cada mes"
+    },
+    "forma_pago": {
+      "DOMICILIACION": "Domiciliado",
+      "VENTANILLA": "Ventanilla o transferencia"
+    },
+    "estado": {
+      "PENDIENTE": "Pendiente"
+    },
+    "cuotas": {
+      "titulo": "Cuotas",
+      "ayuda": "La cuota se fija al año por categoría. Cada hermano la paga de una vez o repartida en plazos.",
+      "ir_a_recibos": "Ir a los recibos",
+      "fraccionamiento": "Cómo se paga por defecto",
+      "fraccionamiento_ayuda": "Es lo que se aplica a todos los hermanos, salvo a quien tenga uno propio en su ficha.",
+      "prorrateo": "Cobrar solo los meses que quedan a quien se da de alta durante un plazo",
+      "prorrateo_ayuda": "Por ejemplo: cuota anual de 60 €, alta en mayo: paga 40 € (de mayo a diciembre). Apagado, paga el plazo entero.",
+      "guardar_configuracion": "Guardar forma de pago",
+      "configuracion_guardada": "Forma de pago guardada.",
+      "importes": "Cuota anual por categoría",
+      "importes_ayuda": "Escribe lo que paga un hermano al año. Con el pago elegido se reparte en {{plazos}} plazo(s). Un 0 significa que esa categoría no paga.",
+      "ejercicio": "Ejercicio",
+      "ejercicio_de": "Ejercicio {{ejercicio}}",
+      "anterior": "Ejercicio anterior",
+      "siguiente": "Ejercicio siguiente",
+      "con_recibos": "Este ejercicio ya tiene recibos: cambiar una cuota no modifica los que ya se han generado.",
+      "inactiva": "sin usar",
+      "al_ano": "Euros al año",
+      "error_importe": "Escribe un importe de 0 a 9.999,99, por ejemplo 60 o 12,50.",
+      "por_plazo": "{{importe}} por plazo ({{plazos}} plazo(s))",
+      "reparto_ultimo": "{{normal}}; el último, {{ultimo}}",
+      "guardar_importes": "Guardar cuotas",
+      "importes_guardados": "Cuotas guardadas.",
+      "copiar": "Copiar las del ejercicio anterior",
+      "copiado": "Cuotas copiadas del ejercicio anterior."
+    },
+    "recibos": {
+      "titulo": "Recibos",
+      "ayuda": "Los recibos se generan mes a mes. Generar de nuevo nunca duplica: solo se crean los que faltan.",
+      "ir_a_cuotas": "Ir a las cuotas",
+      "generar": "Generar recibos",
+      "generar_titulo": "Generar recibos",
+      "generar_ayuda": "Se crean los recibos de todos los plazos que empiezan en el mes elegido o antes y todavía no existen.",
+      "hasta": "Generar hasta",
+      "previa": "Se crearán {{recibos}} recibos por {{total}}. Ya existían {{existian}}; {{nopagan}} hermanos no pagan.",
+      "sin_importes": "Faltan las cuotas de estas categorías: {{categorias}}.",
+      "confirmar_generar": "Crear los recibos",
+      "generados": "Se han creado {{recibos}} recibos.",
+      "deshacer": "Deshacer la última generación",
+      "confirmar_deshacer": "¿Seguro que quieres borrar los recibos de la última generación? Solo se puede mientras sigan pendientes.",
+      "deshechos": "Se han borrado {{recibos}} recibos.",
+      "filtro_mes": "Mes",
+      "todos_los_meses": "Todos los meses",
+      "filtro_texto": "Hermano o número de recibo",
+      "filtrar": "Buscar",
+      "vacio": "Aún no hay recibos. Configura las cuotas y genera el primer mes.",
+      "total": "{{total}} recibos por {{importe}}",
+      "paga": "paga {{nombre}}",
+      "prorrateado": "prorrateado",
+      "paginacion": "Páginas de recibos"
+    },
+    "hermano": {
+      "titulo": "Cuota y recibos",
+      "categoria": "Categoría",
+      "cuota_anual": "Cuota anual {{ejercicio}}",
+      "sin_cuota": "Sin cuota puesta",
+      "fraccionamiento": "Cómo paga",
+      "como_entidad": "Como la entidad ({{valor}})",
+      "guardado": "Guardado.",
+      "desde_siguiente": "Guardado. Como ya tiene recibos este ejercicio, el cambio vale desde el siguiente.",
+      "bloqueado": "Este ejercicio sigue pagando {{valor}}, porque ya tiene recibos.",
+      "recibos": "Recibos",
+      "sin_recibos": "Todavía no tiene recibos."
+    }
   }
 }

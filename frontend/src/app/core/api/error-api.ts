@@ -77,6 +77,11 @@ const CODIGOS_CONOCIDOS = new Set([
   'url_publica_no_configurada',
   'revocado',
   'enlace_no_disponible',
+  'periodo_no_valido',
+  'importes_incompletos',
+  'categoria_no_encontrada',
+  'sin_importes_anteriores',
+  'recibos_con_movimientos',
   'error_interno',
 ]);
 
