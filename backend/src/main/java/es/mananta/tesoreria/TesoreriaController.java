@@ -119,7 +119,7 @@ class TesoreriaController {
     public PaginaRecibos listar(@RequestParam(required = false) Integer ejercicio,
             @RequestParam(required = false) Integer mes, @RequestParam(required = false) String texto,
             @RequestParam(required = false) String tipo, @RequestParam(required = false) UUID extraordinaria,
-            @RequestParam(defaultValue = "0") int pagina) {
-        return recibos.listar(extraordinaria != null && ejercicio == null ? null : cuotas.ejercicioValido(ejercicio), mes, texto, tipo, extraordinaria, pagina);
+            @RequestParam(required = false) String estado, @RequestParam(defaultValue = "0") int pagina) {
+        return recibos.listar(extraordinaria != null && ejercicio == null ? null : cuotas.ejercicioValido(ejercicio), mes, texto, tipo, extraordinaria, estado, pagina);
     }
 }

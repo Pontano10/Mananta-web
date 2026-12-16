@@ -1,4 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { guardarFichero, nombreDeDescarga } from '../../../shared/descarga/descarga';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -58,10 +59,71 @@ export interface Recibo {
   importe: number;
   prorrateado: boolean;
   formaPago: 'DOMICILIACION' | 'VENTANILLA';
-  estado: 'PENDIENTE';
+  estado: EstadoRecibo;
   fechaInicio: string;
   fechaFin: string;
   tipo: 'ORDINARIA' | 'EXTRAORDINARIA';
+  importeCobrado: number;
+  pendiente: number;
+  version: number;
+}
+
+export type EstadoRecibo = 'PENDIENTE' | 'PARCIAL' | 'COBRADO' | 'ANULADO';
+export const ESTADOS_RECIBO: readonly EstadoRecibo[] = [
+  'PENDIENTE',
+  'PARCIAL',
+  'COBRADO',
+  'ANULADO',
+];
+export type MedioCobro = 'EFECTIVO' | 'TRANSFERENCIA';
+export const MEDIOS_COBRO: readonly MedioCobro[] = ['EFECTIVO', 'TRANSFERENCIA'];
+
+export interface Cobro {
+  id: string;
+  fecha: string;
+  importe: number;
+  medio: MedioCobro;
+  nota: string | null;
+  creado: string;
+  anulado: string | null;
+  motivoAnulacion: string | null;
+}
+
+export interface DetalleRecibo {
+  recibo: Recibo;
+  cobros: Cobro[];
+  anulacionMotivo: string | null;
+}
+
+export interface DatosCobro {
+  fecha?: string;
+  importe?: number;
+  medio: MedioCobro;
+  nota?: string;
+  version: number;
+}
+
+export interface ResultadoCobro {
+  recibos: number;
+  importe: number;
+}
+
+export interface FilaMorosidad {
+  pagadorId: string;
+  pagadorNumero: number | null;
+  pagadorNombre: string | null;
+  recibos: number;
+  pendiente: number;
+  masAntiguo: string;
+}
+
+export interface PaginaMorosidad {
+  elementos: FilaMorosidad[];
+  pagina: number;
+  tamano: number;
+  total: number;
+  totalPendiente: number;
+  hasta: string;
 }
 
 export interface PaginaRecibos {
@@ -82,6 +144,7 @@ export interface CuotaHermano {
   fraccionamientoPropio: Fraccionamiento | null;
   fraccionamientoAplicado: Fraccionamiento;
   bloqueado: boolean;
+  deBaja: boolean;
   recibos: Recibo[];
 }
 
@@ -236,8 +299,10 @@ export class TesoreriaService {
     pagina: number,
     tipo?: string,
     extraordinaria?: string,
+    estado?: string,
   ): Promise<PaginaRecibos> {
     let params = new HttpParams().set('pagina', pagina);
+    if (estado) params = params.set('estado', estado);
     if (ejercicio !== undefined) params = params.set('ejercicio', ejercicio);
     if (tipo) params = params.set('tipo', tipo);
     if (extraordinaria) params = params.set('extraordinaria', extraordinaria);
@@ -336,5 +401,113 @@ export class TesoreriaService {
     return firstValueFrom(
       this.http.get<HermanoCuotaExtra[]>(`${API}/extraordinarias/buscar-hermanos`, { params }),
     );
+  }
+
+  // --- Cobros, anulaciones, PDF y morosidad (S29) ---
+
+  detalleRecibo(id: string): Promise<DetalleRecibo> {
+    return firstValueFrom(this.http.get<DetalleRecibo>(`${API}/recibos/${encodeURIComponent(id)}`));
+  }
+
+  cobrar(id: string, datos: DatosCobro): Promise<ResultadoCobro> {
+    return firstValueFrom(
+      this.http.post<ResultadoCobro>(`${API}/recibos/${encodeURIComponent(id)}/cobros`, datos),
+    );
+  }
+
+  cobrarConjunto(
+    recibos: { id: string; version: number }[],
+    medio: MedioCobro,
+    fecha: string | undefined,
+    nota: string | undefined,
+  ): Promise<ResultadoCobro> {
+    return firstValueFrom(
+      this.http.post<ResultadoCobro>(`${API}/cobros/conjunto`, { recibos, medio, fecha, nota }),
+    );
+  }
+
+  anularCobro(id: string, motivo: string): Promise<ResultadoCobro> {
+    return firstValueFrom(
+      this.http.post<ResultadoCobro>(`${API}/cobros/${encodeURIComponent(id)}/anulacion`, {
+        motivo,
+      }),
+    );
+  }
+
+  anularRecibo(id: string, motivo: string, version: number): Promise<ResultadoCobro> {
+    return firstValueFrom(
+      this.http.post<ResultadoCobro>(`${API}/recibos/${encodeURIComponent(id)}/anulacion`, {
+        motivo,
+        version,
+      }),
+    );
+  }
+
+  anularPendientesDeBaja(hermanoId: string, motivo: string): Promise<ResultadoCobro> {
+    return firstValueFrom(
+      this.http.post<ResultadoCobro>(
+        `${API}/hermanos/${encodeURIComponent(hermanoId)}/recibos-pendientes/anulacion`,
+        { motivo },
+      ),
+    );
+  }
+
+  async pdfRecibo(id: string): Promise<void> {
+    const r = await firstValueFrom(
+      this.http.get(`${API}/recibos/${encodeURIComponent(id)}/pdf`, {
+        observe: 'response',
+        responseType: 'blob',
+      }),
+    );
+    guardarFichero(r.body ?? new Blob(), nombreDeDescarga(r, 'recibo.pdf'));
+  }
+
+  async pdfRecibos(ids: string[]): Promise<void> {
+    const r = await firstValueFrom(
+      this.http.post(
+        `${API}/recibos/pdf`,
+        { recibos: ids },
+        { observe: 'response', responseType: 'blob' },
+      ),
+    );
+    guardarFichero(r.body ?? new Blob(), nombreDeDescarga(r, 'recibos.pdf'));
+  }
+
+  morosidad(
+    ejercicio: number | undefined,
+    hasta: string,
+    pagina: number,
+  ): Promise<PaginaMorosidad> {
+    let params = new HttpParams().set('pagina', pagina);
+    if (ejercicio !== undefined) params = params.set('ejercicio', ejercicio);
+    if (hasta) params = params.set('hasta', hasta);
+    return firstValueFrom(this.http.get<PaginaMorosidad>(`${API}/morosidad`, { params }));
+  }
+
+  morosidadDePagador(
+    pagadorId: string,
+    ejercicio: number | undefined,
+    hasta: string,
+  ): Promise<Recibo[]> {
+    let params = new HttpParams();
+    if (ejercicio !== undefined) params = params.set('ejercicio', ejercicio);
+    if (hasta) params = params.set('hasta', hasta);
+    return firstValueFrom(
+      this.http.get<Recibo[]>(`${API}/morosidad/${encodeURIComponent(pagadorId)}`, { params }),
+    );
+  }
+
+  async excelMorosidad(ejercicio: number | undefined, hasta: string): Promise<void> {
+    let params = new HttpParams();
+    if (ejercicio !== undefined) params = params.set('ejercicio', ejercicio);
+    if (hasta) params = params.set('hasta', hasta);
+    const r = await firstValueFrom(
+      this.http.get(`${API}/morosidad/excel`, {
+        params,
+        observe: 'response',
+        responseType: 'blob',
+      }),
+    );
+    guardarFichero(r.body ?? new Blob(), nombreDeDescarga(r, 'morosidad.xlsx'));
   }
 }

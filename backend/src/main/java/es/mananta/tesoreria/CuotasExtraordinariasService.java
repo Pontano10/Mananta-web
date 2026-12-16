@@ -365,7 +365,9 @@ public class CuotasExtraordinariasService {
     private void comprobarPendientes(UUID entidad, UUID cuota, UUID hermano) {
         boolean movimientos = jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM recibo WHERE entidad_id = :e AND cuota_extraordinaria_id = :id
-                                AND estado <> 'PENDIENTE' AND (CAST(:h AS uuid) IS NULL OR hermano_id = CAST(:h AS uuid)))""")
+                                AND (estado <> 'PENDIENTE' OR importe_cobrado > 0
+                                     OR EXISTS (SELECT 1 FROM cobro c WHERE c.entidad_id = recibo.entidad_id AND c.recibo_id = recibo.id))
+                                AND (CAST(:h AS uuid) IS NULL OR hermano_id = CAST(:h AS uuid)))""")
                 .param("e", entidad).param("id", cuota).param("h", hermano).query(Boolean.class).single();
         if (movimientos) {
             throw new ExcepcionNegocio(CodigoError.RECIBOS_CON_MOVIMIENTOS);

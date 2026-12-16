@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- S29: cobros manuales y estados de los recibos. Migración `V25` (tabla `cobro`; `recibo` gana
+  `importe_cobrado`, anulación con motivo y `version`; estados `PENDIENTE`, `PARCIAL`, `COBRADO`, `ANULADO`
+  con CHECK de coherencia). API en `/api/tesoreria` (`TESORERIA:VER` para ver un recibo, descargar el PDF y
+  consultar la morosidad; `TESORERIA:EDITAR` para cobrar, cobrar a la vez los recibos de un mismo pagador,
+  anular cobros y recibos con motivo y anular los pendientes de un hermano de baja). Cobros en efectivo o
+  transferencia, también parciales y sin sobrepago; el estado lo calcula el servidor con bloqueo de fila y
+  versión (dos cobros a la vez no duplican). Los cobros no se borran, se anulan. Un recibo con cobros (aunque
+  estén anulados) ya no se puede deshacer, quitar ni retirar. `RecibosService.remesables()` deja fuera lo
+  cobrado, cobrado en parte o anulado para la remesa de S30. Recibo en PDF (uno o varios, sin DNI ni IBAN) y
+  pantalla de morosidad por pagador con Excel. En la SPA: detalle del recibo, «Cobrar los marcados», filtro
+  por estado y «Tesorería → Morosidad».
 - S28: cuotas extraordinarias. Migración `V24` (`cuota_extraordinaria`, sus tablas de categorías y hermanos, y
   `recibo` admite el tipo `EXTRAORDINARIA` con `cuota_extraordinaria_id`). API en
   `/api/tesoreria/extraordinarias` (`TESORERIA:VER` para listar y ver; `TESORERIA:EDITAR` para crear, editar,

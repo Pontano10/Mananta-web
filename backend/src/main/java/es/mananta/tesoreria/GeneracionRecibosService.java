@@ -126,8 +126,7 @@ public class GeneracionRecibosService {
     }
 
     /**
-     * Borra los recibos de la última generación mientras todos sigan pendientes. Desde que haya cobros o
-     * remesas (S29, S30) dejará de poder hacerse: {@code 409 recibos_con_movimientos}.
+     * Borra los recibos de la última generación mientras todos sigan pendientes. Si hay cobros (S29) o remesas (S30) no puede hacerse: {@code 409 recibos_con_movimientos}.
      */
     @Transactional
     public ResumenGeneracion deshacerUltima() {
@@ -143,7 +142,8 @@ public class GeneracionRecibosService {
         UUID id = (UUID) ultima[0];
         boolean movimientos = jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM recibo WHERE entidad_id = :e AND generacion_id = :g
-                                AND estado <> 'PENDIENTE')""")
+                                AND (estado <> 'PENDIENTE' OR importe_cobrado > 0
+                                     OR EXISTS (SELECT 1 FROM cobro c WHERE c.entidad_id = recibo.entidad_id AND c.recibo_id = recibo.id)))""")
                 .param("e", entidad).param("g", id).query(Boolean.class).single();
         if (movimientos) {
             throw new ExcepcionNegocio(CodigoError.RECIBOS_CON_MOVIMIENTOS);

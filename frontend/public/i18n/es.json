@@ -391,7 +391,16 @@
     "recibos_con_movimientos": "Esos recibos ya tienen cobros o están en una remesa: no se pueden deshacer.",
     "cuota_emitida": "Esta cuota extraordinaria ya está emitida: solo se puede cambiar la descripción interna. Para cambiar lo demás, retira la emisión.",
     "seleccion_vacia": "La selección no incluye a ningún hermano de alta.",
-    "hermano_no_encontrado": "Algún hermano ya no existe o está de baja. Recarga la página e inténtalo de nuevo."
+    "hermano_no_encontrado": "Algún hermano ya no existe o está de baja. Recarga la página e inténtalo de nuevo.",
+    "recibo_no_cobrable": "Este recibo ya está cobrado o anulado: no se puede cobrar.",
+    "recibo_con_cobros": "El recibo tiene cobros: anula primero los cobros y luego el recibo.",
+    "recibo_ya_anulado": "Este recibo ya estaba anulado.",
+    "cobro_ya_anulado": "Este cobro ya estaba anulado.",
+    "hermano_no_de_baja": "Solo se pueden anular así los recibos pendientes de un hermano de baja.",
+    "importe_excede_pendiente": "El importe es mayor que lo que queda por cobrar de este recibo.",
+    "fecha_no_valida": "La fecha del cobro no puede ser futura ni de antes del ejercicio anterior.",
+    "pagadores_distintos": "Para cobrar a la vez, todos los recibos deben ser del mismo pagador.",
+    "recibo_no_encontrado": "Algún recibo ya no existe. Recarga la página e inténtalo de nuevo."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1638,7 +1647,10 @@
       "VENTANILLA": "Ventanilla o transferencia"
     },
     "estado": {
-      "PENDIENTE": "Pendiente"
+      "PENDIENTE": "Pendiente",
+      "PARCIAL": "Cobrado en parte",
+      "COBRADO": "Cobrado",
+      "ANULADO": "Anulado"
     },
     "cuotas": {
       "titulo": "Cuotas",
@@ -1698,7 +1710,16 @@
         "EXTRAORDINARIA": "Extraordinarios"
       },
       "de_una_cuota": "Mostrando solo los recibos de una cuota extraordinaria.",
-      "ver_todos": "Ver todos los recibos"
+      "ver_todos": "Ver todos los recibos",
+      "filtro_estado": "Estado",
+      "todos_los_estados": "Todos los estados",
+      "seleccion": "Recibos marcados",
+      "marcados": "{{n}} recibos marcados",
+      "pdf_seleccion": "Descargar PDF",
+      "cobrar_seleccion": "Cobrar los marcados",
+      "cobrar_ayuda": "Para cobrar a la vez, marca solo recibos pendientes de un mismo pagador.",
+      "marcar": "Marcar el recibo {{numero}}",
+      "queda": "queda {{importe}}"
     },
     "extra": {
       "titulo": "Cuotas extraordinarias",
@@ -1780,7 +1801,69 @@
       "desde_siguiente": "Guardado. Como ya tiene recibos este ejercicio, el cambio vale desde el siguiente.",
       "bloqueado": "Este ejercicio sigue pagando {{valor}}, porque ya tiene recibos.",
       "recibos": "Recibos",
-      "sin_recibos": "Todavía no tiene recibos."
+      "sin_recibos": "Todavía no tiene recibos.",
+      "pendientes_baja": "Este hermano está de baja y tiene {{n}} recibos pendientes por {{importe}}.",
+      "anular_pendientes": "Anular pendientes",
+      "anulados": "Recibos pendientes anulados."
+    },
+    "medio": {
+      "EFECTIVO": "Efectivo",
+      "TRANSFERENCIA": "Transferencia"
+    },
+    "cobro": {
+      "titulo": "Registrar un cobro",
+      "titulo_conjunto": "Cobrar {{recibos}} recibos a la vez",
+      "pendiente": "Queda por cobrar: {{importe}}.",
+      "importe": "Importe cobrado",
+      "importe_ayuda": "Déjalo vacío para cobrar todo lo pendiente. Puedes cobrar solo una parte.",
+      "importe_no_valido": "El importe no es válido. Escribe, por ejemplo, 25,50.",
+      "fecha": "Fecha del cobro",
+      "medio": "Cómo se ha cobrado",
+      "nota": "Nota (opcional)",
+      "registrar": "Registrar cobro",
+      "registrado": "Cobro registrado: {{importe}}."
+    },
+    "anular": {
+      "recibo": "Anular recibo",
+      "recibo_titulo": "Anular este recibo",
+      "recibo_ayuda": "El recibo dejará de contar como pendiente y conserva su número. No se puede deshacer.",
+      "cobro": "Anular cobro",
+      "cobro_titulo": "Anular este cobro",
+      "cobro_ayuda": "El cobro queda tachado con su motivo y el recibo vuelve a tener ese importe pendiente.",
+      "motivo": "Motivo (obligatorio)",
+      "confirmar": "Confirmar anulación",
+      "recibo_anulado": "Recibo anulado.",
+      "cobro_anulado": "Cobro anulado."
+    },
+    "detalle": {
+      "titulo_pagina": "Recibo",
+      "titulo": "Recibo {{numero}}",
+      "volver": "Volver a los recibos",
+      "no_existe": "Este recibo no existe.",
+      "concepto": "Concepto",
+      "hermano": "Hermano",
+      "pagador": "Quién paga",
+      "fecha": "Fecha",
+      "importe": "Importe",
+      "cobrado": "Cobrado",
+      "pendiente": "Pendiente",
+      "estado": "Estado",
+      "motivo": "Motivo de la anulación",
+      "pdf": "Descargar PDF",
+      "cobros": "Cobros",
+      "sin_cobros": "Todavía no hay cobros registrados.",
+      "cobro_anulado": "Anulado: {{motivo}}"
+    },
+    "moroso": {
+      "titulo": "Morosidad",
+      "ayuda": "Quién debe recibos ya vencidos, agrupado por quien paga. Pulsa un nombre para ver sus recibos y cobrarlos.",
+      "hasta": "Vencidos a fecha",
+      "excel": "Exportar a Excel",
+      "vacio": "No hay recibos pendientes vencidos.",
+      "total": "{{pagadores}} pagadores deben {{importe}} en total.",
+      "recibos": "{{n}} recibos vencidos",
+      "mas_antiguo": "el más antiguo, del {{fecha}}",
+      "cobrar_todo": "Cobrar todo lo pendiente"
     }
   }
 }

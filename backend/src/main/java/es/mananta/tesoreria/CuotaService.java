@@ -242,6 +242,7 @@ public class CuotaService {
         BigDecimal anual = importes(ejercicio).get(hermano.categoriaId());
         List<ReciboVista> lista = recibos.deHermano(hermano.id());
         return new CuotaHermano(hermano.id(), categoria, ejercicio, CalendarioCuotas.etiqueta(ejercicio, inicio),
-                anual, deLaEntidad, propio, aplicado, emitido.isPresent(), lista);
+                anual, deLaEntidad, propio, aplicado, emitido.isPresent(),
+                hermano.estado() == es.mananta.censo.api.EstadoHermano.BAJA, lista);
     }
 }

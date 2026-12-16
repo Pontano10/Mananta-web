@@ -1,0 +1,97 @@
+<h1>{{ 'tesoreria.moroso.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.moroso.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/recibos">{{ 'tesoreria.extra.ir_a_recibos' | translate }}</a>
+</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+</div>
+
+<div class="filtros">
+  <label>
+    <span>{{ 'tesoreria.moroso.hasta' | translate }}</span>
+    <input type="date" #fecha [value]="hasta()" (change)="cambiarFecha(fecha.value)" />
+  </label>
+  <button
+    mat-stroked-button
+    type="button"
+    [disabled]="ocupado() || estado() !== 'listo'"
+    (click)="exportar()"
+  >
+    {{ 'tesoreria.moroso.excel' | translate }}
+  </button>
+</div>
+
+<mn-estado-contenido [estado]="estado()" mensaje="tesoreria.moroso.vacio" (reintentar)="cargar()">
+  @if (pagina(); as p) {
+    <p role="status">
+      {{
+        'tesoreria.moroso.total'
+          | translate: { pagadores: p.total, importe: euros(p.totalPendiente) }
+      }}
+    </p>
+    <ul class="recibos">
+      @for (f of p.elementos; track f.pagadorId) {
+        <li>
+          <span>
+            <button mat-button type="button" (click)="ver(f)">
+              <strong>{{ f.pagadorNumero }} {{ f.pagadorNombre }}</strong>
+            </button>
+          </span>
+          <span>
+            {{ 'tesoreria.moroso.recibos' | translate: { n: f.recibos } }} ·
+            {{ 'tesoreria.moroso.mas_antiguo' | translate: { fecha: fechaCorta(f.masAntiguo) } }}
+          </span>
+          <span class="importe">{{ euros(f.pendiente) }}</span>
+        </li>
+      }
+    </ul>
+    @if (hayAnterior() || haySiguiente()) {
+      <nav class="paginacion" [attr.aria-label]="'tesoreria.recibos.paginacion' | translate">
+        <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+          {{ 'censo.anterior' | translate }}
+        </button>
+        <span>{{ 'censo.pagina' | translate: { pagina: numeroPagina() + 1 } }}</span>
+        <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+          {{ 'censo.siguiente' | translate }}
+        </button>
+      </nav>
+    }
+    @if (elegido(); as f) {
+      <section class="bloque" aria-labelledby="titulo-pagador">
+        <h2 id="titulo-pagador">{{ f.pagadorNombre }}</h2>
+        <ul class="recibos">
+          @for (r of recibos(); track r.id) {
+            <li>
+              <span>
+                <a [routerLink]="['/gestion/tesoreria/recibos', r.id]"
+                  ><strong>{{ r.numero }}</strong></a
+                >
+                · {{ r.hermanoNombre }}
+              </span>
+              <span>{{ r.concepto }} · {{ fechaCorta(r.fechaInicio) }}</span>
+              <span class="importe">{{ euros(r.pendiente) }}</span>
+            </li>
+          }
+        </ul>
+        @if (puedeEditar() && recibos().length) {
+          <div class="acciones">
+            <button mat-flat-button type="button" (click)="cobrando.set(true)">
+              {{ 'tesoreria.moroso.cobrar_todo' | translate }}
+            </button>
+          </div>
+        }
+        @if (cobrando()) {
+          <mn-cobro-form
+            [recibos]="recibos()"
+            (hecho)="cobrado()"
+            (cancelado)="cobrando.set(false)"
+          />
+        }
+      </section>
+    }
+  }
+</mn-estado-contenido>

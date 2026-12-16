@@ -241,7 +241,7 @@ Depende de: S27
 Cuota extraordinaria con concepto, importe y selección de hermanos (o todos); genera recibos.
 **Hecho cuando:** los recibos extraordinarios aparecen en la remesa junto con los ordinarios.
 
-### S29 · Cobros manuales y estados — `pendiente`
+### S29 · Cobros manuales y estados — `hecho` — ficha ✔
 Depende de: S27
 Cobro en efectivo o transferencia, cobros parciales, anulación con motivo, recibo en PDF, listado de
 pendientes y morosidad.

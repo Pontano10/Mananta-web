@@ -72,10 +72,50 @@
             <span>
               <span class="importe">{{ euros(r.importe) }}</span>
               · {{ 'tesoreria.estado.' + r.estado | translate }}
+              @if (r.estado === 'PARCIAL') {
+                · {{ 'tesoreria.recibos.queda' | translate: { importe: euros(r.pendiente) } }}
+              }
             </span>
           </li>
         }
       </ul>
+      @if (c.deBaja && puedeEditar() && pendientes().n > 0) {
+        <p role="status">
+          {{
+            'tesoreria.hermano.pendientes_baja'
+              | translate: { n: pendientes().n, importe: euros(pendientes().importe) }
+          }}
+        </p>
+        @if (anulando()) {
+          <label>
+            <span>{{ 'tesoreria.anular.motivo' | translate }}</span>
+            <input
+              #motivoTexto
+              [value]="motivo()"
+              (input)="motivo.set(motivoTexto.value)"
+              maxlength="300"
+            />
+          </label>
+          <div class="acciones">
+            <button
+              mat-flat-button
+              class="peligro"
+              type="button"
+              [disabled]="ocupado() || !motivo().trim()"
+              (click)="anularPendientes()"
+            >
+              {{ 'tesoreria.anular.confirmar' | translate }}
+            </button>
+            <button mat-button type="button" (click)="anulando.set(false)">
+              {{ 'plataforma.entidades.cancelar' | translate }}
+            </button>
+          </div>
+        } @else {
+          <button mat-stroked-button type="button" (click)="anulando.set(true)">
+            {{ 'tesoreria.hermano.anular_pendientes' | translate }}
+          </button>
+        }
+      }
     } @else {
       <p class="secundario">{{ 'tesoreria.hermano.sin_recibos' | translate }}</p>
     }
