@@ -46,9 +46,11 @@ public class GeneracionRecibosService {
     private final CategoriasCuotaService categorias;
     private final EntidadService entidades;
     private final Auditor auditor;
+    private final NumeradorRecibos numerador;
 
     GeneracionRecibosService(JdbcClient jdbc, JdbcTemplate plantilla, CuotaService cuotas, CuotasCensoService censo,
-            CategoriasCuotaService categorias, EntidadService entidades, Auditor auditor) {
+            CategoriasCuotaService categorias, EntidadService entidades, Auditor auditor,
+            NumeradorRecibos numerador) {
         this.jdbc = jdbc;
         this.plantilla = plantilla;
         this.cuotas = cuotas;
@@ -56,6 +58,7 @@ public class GeneracionRecibosService {
         this.categorias = categorias;
         this.entidades = entidades;
         this.auditor = auditor;
+        this.numerador = numerador;
     }
 
     private record Nuevo(HermanoCuota hermano, UUID pagador, Fraccionamiento fraccionamiento,
@@ -83,8 +86,7 @@ public class GeneracionRecibosService {
         int ejercicio = cuotas.ejercicioValido(ejercicioPedido);
         int mes = mesValido(hastaMes);
         // Una generación a la vez por entidad: la segunda espera y ya encuentra lo creado por la primera.
-        jdbc.sql("SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtextextended(:clave, 0))) x")
-                .param("clave", "recibos:" + entidad).query(Long.class).single();
+        numerador.bloquear(entidad);
         Plan plan = calcular(ejercicio, mes);
         if (!plan.sinImporte().isEmpty()) {
             throw new ExcepcionNegocio(CodigoError.IMPORTES_INCOMPLETOS);
@@ -101,12 +103,7 @@ public class GeneracionRecibosService {
                 .param("id", generacion).param("e", entidad).param("j", ejercicio).param("m", mes)
                 .param("n", resumen.recibos()).param("t", resumen.total()).param("u", usuario).update();
         int cuantos = plan.nuevos().size();
-        int ultimo = jdbc.sql("""
-                INSERT INTO recibo_contador (entidad_id, ejercicio, ultimo) VALUES (:e, :j, :n)
-                ON CONFLICT (entidad_id, ejercicio) DO UPDATE SET ultimo = recibo_contador.ultimo + EXCLUDED.ultimo
-                RETURNING ultimo""").param("e", entidad).param("j", ejercicio).param("n", cuantos)
-                .query(Integer.class).single();
-        int primero = ultimo - cuantos + 1;
+        int primero = numerador.reservar(entidad, ejercicio, cuantos);
         List<Object[]> filas = new ArrayList<>();
         for (int i = 0; i < cuantos; i++) {
             Nuevo n = plan.nuevos().get(i);
@@ -135,8 +132,7 @@ public class GeneracionRecibosService {
     @Transactional
     public ResumenGeneracion deshacerUltima() {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
-        jdbc.sql("SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtextextended(:clave, 0))) x")
-                .param("clave", "recibos:" + entidad).query(Long.class).single();
+        numerador.bloquear(entidad);
         var ultima = jdbc.sql("""
                 SELECT id, ejercicio, hasta_mes, recibos, total FROM recibo_generacion
                  WHERE entidad_id = :e ORDER BY creado DESC, id DESC LIMIT 1""")

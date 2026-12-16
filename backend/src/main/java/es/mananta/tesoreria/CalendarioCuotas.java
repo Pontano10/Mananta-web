@@ -60,7 +60,12 @@ final class CalendarioCuotas {
 
     /** Cuota de un plazo sin prorrateo: la anual entre los plazos, con los céntimos que sobren en el último. */
     static BigDecimal importePlazo(BigDecimal anual, Fraccionamiento fraccionamiento, int numeroPlazo) {
-        int n = fraccionamiento.plazos();
+        return repartir(anual, fraccionamiento.plazos(), numeroPlazo);
+    }
+
+    /** Reparte {@code total} en {@code n} plazos iguales a céntimos; el último lleva lo que sobre (S28). */
+    static BigDecimal repartir(BigDecimal total, int n, int numeroPlazo) {
+        BigDecimal anual = total;
         BigDecimal base = anual.divide(BigDecimal.valueOf(n), 2, RoundingMode.DOWN);
         if (numeroPlazo < n) {
             return base;

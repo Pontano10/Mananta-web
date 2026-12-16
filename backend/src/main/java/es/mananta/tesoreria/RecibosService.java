@@ -40,7 +40,8 @@ public class RecibosService {
     }
 
     @Transactional(readOnly = true)
-    public PaginaRecibos listar(int ejercicio, Integer mes, String texto, int pagina) {
+    public PaginaRecibos listar(Integer ejercicio, Integer mes, String texto, String tipo, UUID extraordinaria,
+            int pagina) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         if (mes != null && (mes < 1 || mes > 12)) {
             throw new ExcepcionNegocio(CodigoError.PERIODO_NO_VALIDO);
@@ -48,13 +49,27 @@ public class RecibosService {
         if (pagina < 0) {
             throw new ExcepcionNegocio(CodigoError.PETICION_INVALIDA);
         }
-        StringBuilder donde = new StringBuilder("entidad_id = :e AND ejercicio = :j");
+        StringBuilder donde = new StringBuilder("entidad_id = :e");
         Map<String, Object> parametros = new HashMap<>();
         parametros.put("e", entidad);
-        parametros.put("j", ejercicio);
+        if (ejercicio != null) {
+            donde.append(" AND ejercicio = :j");
+            parametros.put("j", ejercicio);
+        }
         if (mes != null) {
             donde.append(" AND mes_inicio = :m");
             parametros.put("m", mes);
+        }
+        if (tipo != null && !tipo.isBlank()) {
+            if (!tipo.equals("ORDINARIA") && !tipo.equals("EXTRAORDINARIA")) {
+                throw new ExcepcionNegocio(CodigoError.PETICION_INVALIDA);
+            }
+            donde.append(" AND tipo = :tipo");
+            parametros.put("tipo", tipo);
+        }
+        if (extraordinaria != null) {
+            donde.append(" AND cuota_extraordinaria_id = :x");
+            parametros.put("x", extraordinaria);
         }
         String buscado = texto == null ? "" : texto.strip();
         if (buscado.length() > 100) {
@@ -73,7 +88,7 @@ public class RecibosService {
         Object[] cifras = total.query((rs, n) -> new Object[] { rs.getLong(1), rs.getBigDecimal(2) }).single();
 
         JdbcClient.StatementSpec datos = jdbc.sql(columnas() + " WHERE " + donde
-                + " ORDER BY mes_inicio, numero LIMIT :limite OFFSET :desde");
+                + " ORDER BY ejercicio, mes_inicio, numero LIMIT :limite OFFSET :desde");
         parametros.forEach(datos::param);
         datos.param("limite", TAMANO_PAGINA).param("desde", (long) pagina * TAMANO_PAGINA);
         List<Fila> filas = datos.query(RecibosService::fila).list();
@@ -93,12 +108,12 @@ public class RecibosService {
     private static String columnas() {
         return """
                 SELECT id, ejercicio, numero, hermano_id, pagador_id, concepto, importe, prorrateado, forma_pago,
-                       estado, fecha_inicio, fecha_fin FROM recibo""";
+                       estado, fecha_inicio, fecha_fin, tipo FROM recibo""";
     }
 
     private record Fila(UUID id, int ejercicio, int numero, UUID hermano, UUID pagador, String concepto,
             BigDecimal importe, boolean prorrateado, FormaPago formaPago, EstadoRecibo estado,
-            java.time.LocalDate inicio, java.time.LocalDate fin) {
+            java.time.LocalDate inicio, java.time.LocalDate fin, String tipo) {
     }
 
     private static Fila fila(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
@@ -107,7 +122,7 @@ public class RecibosService {
                 rs.getString("concepto"), rs.getBigDecimal("importe"), rs.getBoolean("prorrateado"),
                 FormaPago.valueOf(rs.getString("forma_pago")), EstadoRecibo.valueOf(rs.getString("estado")),
                 rs.getObject("fecha_inicio", java.time.LocalDate.class),
-                rs.getObject("fecha_fin", java.time.LocalDate.class));
+                rs.getObject("fecha_fin", java.time.LocalDate.class), rs.getString("tipo"));
     }
 
     private List<ReciboVista> vistas(List<Fila> filas) {
@@ -125,7 +140,7 @@ public class RecibosService {
             vistas.add(new ReciboVista(f.id(), f.ejercicio(), "%d/%06d".formatted(f.ejercicio(), f.numero()),
                     f.hermano(), h == null ? null : h.numero(), h == null ? null : nombre(h), f.pagador(),
                     p == null ? null : nombre(p), f.concepto(), f.importe(), f.prorrateado(), f.formaPago(),
-                    f.estado(), f.inicio(), f.fin()));
+                    f.estado(), f.inicio(), f.fin(), f.tipo()));
         }
         return vistas;
     }

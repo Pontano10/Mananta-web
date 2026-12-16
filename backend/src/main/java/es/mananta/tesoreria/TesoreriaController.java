@@ -118,7 +118,8 @@ class TesoreriaController {
     @Operation(summary = "Listar recibos", description = "50 por página. Sin ejercicio, el actual.")
     public PaginaRecibos listar(@RequestParam(required = false) Integer ejercicio,
             @RequestParam(required = false) Integer mes, @RequestParam(required = false) String texto,
+            @RequestParam(required = false) String tipo, @RequestParam(required = false) UUID extraordinaria,
             @RequestParam(defaultValue = "0") int pagina) {
-        return recibos.listar(cuotas.ejercicioValido(ejercicio), mes, texto, pagina);
+        return recibos.listar(extraordinaria != null && ejercicio == null ? null : cuotas.ejercicioValido(ejercicio), mes, texto, tipo, extraordinaria, pagina);
     }
 }

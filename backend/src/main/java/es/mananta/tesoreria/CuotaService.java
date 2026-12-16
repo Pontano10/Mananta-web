@@ -122,7 +122,7 @@ public class CuotaService {
         Map<UUID, BigDecimal> importes = importes(ejercicio);
         List<ImporteCategoria> lista = categorias.listar().stream()
                 .map(c -> new ImporteCategoria(c.id(), c.nombre(), c.activa(), importes.get(c.id()))).toList();
-        boolean conRecibos = jdbc.sql("SELECT EXISTS (SELECT 1 FROM recibo WHERE entidad_id = :e AND ejercicio = :j)")
+        boolean conRecibos = jdbc.sql("SELECT EXISTS (SELECT 1 FROM recibo WHERE entidad_id = :e AND ejercicio = :j AND tipo = 'ORDINARIA')")
                 .param("e", entidad).param("j", ejercicio).query(Boolean.class).single();
         return new CuotasVista(ejercicio, CalendarioCuotas.etiqueta(ejercicio, inicio), ejercicioActual(),
                 CalendarioCuotas.inicio(ejercicio, inicio), CalendarioCuotas.fin(ejercicio, inicio),

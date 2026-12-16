@@ -19,8 +19,8 @@ todos») · ficha S27 (tabla `recibo`, contador, pagador, forma de pago, bloqueo
     fecha de cargo, hermanos, total emitido y estado (`BORRADOR`, `EMITIDA`).
   - **Datos:** concepto (≤ 150, obligatorio; va en el recibo), descripción interna opcional (≤ 1.000),
     importe por hermano (0,01–9.999,99 €), **fecha de cargo** (fecha prevista de cobro, que S30 usará
-    en la remesa) y **plazos** (ver decisión pendiente: recomendación 1 por defecto, hasta 12 mensuales
-    con el reparto de céntimos de S27: el sobrante va al último).
+    en la remesa) y **plazos** (1 por defecto, hasta 12 mensuales desde la fecha de cargo, con el reparto de
+    céntimos de S27: el sobrante va al último).
   - **Selección** (decisión PREGUNTAS §22):
     - `TODOS`: hermanos `ACTIVO` en el momento de emitir.
     - `CATEGORIAS`: los activos de las categorías marcadas.
@@ -136,10 +136,9 @@ todos») · ficha S27 (tabla `recibo`, contador, pagador, forma de pago, bloqueo
 - **Integridad entre entidades:** FK compuestas `(entidad_id, id)` en cuota, categoría, hermano y
   pagador.
 
-## Decisiones pendientes
-- **¿Se puede fraccionar una cuota extraordinaria?** Recomendación: sí, de 1 (por defecto) a 12 plazos
-  mensuales iguales para todos los hermanos de la cuota, desde la fecha de cargo. Alternativa: siempre
-  un único recibo (más simple; quien quiera repartirlo crea varias cuotas).
+## Decisiones
+- **Fraccionar** (Víctor, 2026-12-16): sí, de 1 (por defecto) a 12 plazos mensuales iguales para todos
+  los hermanos de la cuota, desde la fecha de cargo; los céntimos sobrantes van al último plazo.
 
 ## Hecho cuando
 - Una cuota extraordinaria emitida crea un recibo por hermano (y plazo) en la misma tabla, numeración
