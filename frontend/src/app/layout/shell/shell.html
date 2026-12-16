@@ -4,7 +4,7 @@
 
 <header>
   <mat-toolbar class="barra">
-    @if (esMovil()) {
+    @if (esMovil() && !paginaPublica()) {
       <button
         mat-icon-button
         type="button"
@@ -29,7 +29,9 @@
 
     <span class="hueco"></span>
 
-    @if (sesion.yo(); as yo) {
+    @if (paginaPublica()) {
+      <!-- Sin menú ni sesión en las páginas públicas. -->
+    } @else if (sesion.yo(); as yo) {
       @if (sesion.entidades().length > 1) {
         <button
           mat-stroked-button
@@ -105,7 +107,7 @@
     id="menu-principal"
     class="menu"
     [mode]="esMovil() ? 'over' : 'side'"
-    [opened]="!esMovil()"
+    [opened]="!esMovil() && !paginaPublica()"
     [autoFocus]="esMovil() ? 'first-tabbable' : false"
   >
     <nav [attr.aria-label]="'layout.menu_principal' | translate">

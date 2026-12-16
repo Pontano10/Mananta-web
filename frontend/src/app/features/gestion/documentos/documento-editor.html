@@ -223,6 +223,16 @@
   </form>
 
   @if (documento(); as d) {
+    @if (puedeEnviar()) {
+      <p>
+        <a
+          mat-stroked-button
+          routerLink="/gestion/secretaria/envios/nuevo"
+          [queryParams]="{ documento: d.id }"
+          >{{ 'secretaria.envios.enviar_por_enlace' | translate }}</a
+        >
+      </p>
+    }
     <section class="seccion" aria-labelledby="titulo-versiones">
       <h2 id="titulo-versiones">{{ 'documentos.versiones' | translate }}</h2>
       <p class="ayuda">{{ 'documentos.ayuda_versiones' | translate }}</p>

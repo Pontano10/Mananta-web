@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- S26: envíos con enlace seguro. Migración `V22` (`envio`, `envio_elemento`, `envio_destinatario`,
+  `envio_acceso` y `limite_ventana`). Gestión en `/api/secretaria/envios` (`SECRETARIA:VER` para el
+  registro y el detalle; `SECRETARIA:EDITAR` para calcular el alcance, enviar, revocar y reenviar; los
+  documentos exigen además `DOCUMENTOS:VER`). Un enlace personal por hermano activo con correo: token de
+  256 bits, solo su SHA-256 en la base de datos, en el fragmento de la dirección del correo
+  (`/enlace#token`). Página pública sin sesión en `POST /api/enlaces/consultar` y `/descargar`: un enlace
+  inexistente, caducado, revocado, de un hermano de baja o de una entidad suspendida da siempre el mismo
+  `404 enlace_no_disponible`. Límites en PostgreSQL: 30 peticiones por minuto e IP y 20 descargas por
+  minuto y enlace (`429`). El acta se sirve con sus diligencias; el documento, en la versión enviada.
+  Crear es idempotente por el id del envío. En la SPA, «Secretaría → Envíos» (registro, nuevo envío,
+  detalle con accesos, revocar y reenviar), botón «Enviar por enlace» en actas y documentos y la página
+  pública `/enlace` sin menú.
 - S25: actas. Migración `V21` (`acta`, `acta_diligencia` y triggers de inmutabilidad). API en
   `/api/secretaria/actas` (`SECRETARIA:VER` para libro, pendientes, detalle, PDF y libro del año;
   `SECRETARIA:EDITAR` para redactar desde `POST /api/secretaria/convocatorias/{id}/acta`, guardar con

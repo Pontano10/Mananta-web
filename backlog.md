@@ -222,7 +222,7 @@ Acta enlazada a su convocatoria, editor de texto enriquecido, estados `BORRADOR`
 (inmutable), exportación a PDF con los datos y el logotipo de la entidad, libro de actas.
 **Hecho cuando:** un acta aprobada no se puede modificar ni por API.
 
-### S26 · Envíos con enlace seguro — `pendiente` — ficha ✔
+### S26 · Envíos con enlace seguro — `hecho` — ficha ✔
 Depende de: S23, S25
 Envío de actas y documentos a hermanos seleccionados mediante enlace con caducidad (token de 256 bits,
 solo hash en BD), registro de envíos y de accesos, revocación del enlace.

@@ -1,6 +1,6 @@
 # S26 · Envíos con enlace seguro
 
-**Épica:** E5 · **Depende de:** S23, S25 (y S21, S24, S07) · **Estado:** pendiente
+**Épica:** E5 · **Depende de:** S23, S25 (y S21, S24, S07) · **Estado:** hecho
 
 ## Objetivo
 Que Secretaría pueda **enviar por correo actas aprobadas y documentos** a hermanos seleccionados sin

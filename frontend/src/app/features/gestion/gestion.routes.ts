@@ -197,6 +197,28 @@ export const RUTAS_GESTION: Routes = [
     ],
   },
   {
+    path: 'secretaria/envios',
+    canActivate: [permisoGuard('SECRETARIA:VER')],
+    children: [
+      {
+        path: '',
+        title: 'secretaria.envios.titulo',
+        loadComponent: () => import('./secretaria/envios').then((m) => m.EnviosPagina),
+      },
+      {
+        path: 'nuevo',
+        title: 'secretaria.envios.nuevo',
+        canActivate: [permisoGuard('SECRETARIA:EDITAR')],
+        loadComponent: () => import('./secretaria/envio-nuevo').then((m) => m.EnvioNuevoPagina),
+      },
+      {
+        path: ':id',
+        title: 'secretaria.envios.detalle',
+        loadComponent: () => import('./secretaria/envio').then((m) => m.EnvioPagina),
+      },
+    ],
+  },
+  {
     path: 'cargos-actos',
     title: 'catalogos.titulo',
     canActivate: [permisoGuard('CONFIGURACION:VER')],

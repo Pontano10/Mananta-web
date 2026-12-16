@@ -358,8 +358,21 @@ membresia_perfil (membresia_id, perfil_id)
   PDF guardado al añadir una diligencia). El PDF lo maqueta `comun.pdf.DocumentoPdf` (membrete, bloques
   y el subconjunto de HTML de `SaneadorHtml` interpretado por `HtmlPdf`, nunca HTML libre); el libro del
   año, `LibroPdf` (portada con índice + `PDFMergerUtility`). Textos en `i18n/actas.properties`.
-- **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
-  registro de cada acceso.
+- **Envíos con enlace seguro (S26, `secretaria`):** `envio`, `envio_elemento` (acta aprobada o versión
+  fija de un documento), `envio_destinatario` (un enlace por hermano) y `envio_acceso` (V22). El token
+  (`TokenEnlace`: 256 bits, Base64url) solo existe en el correo, en el **fragmento** (`/enlace#token`):
+  en la base de datos solo está su SHA-256 (único) y el correo del outbox es lo único que lo contiene.
+  `EnlacesPublicosService` busca por hash con una consulta nativa que devuelve solo entidad e id del
+  enlace, y a partir de ahí trabaja con `ContextoEntidad.ejecutarPara(entidad)` **antes** de abrir la
+  transacción (`TransactionTemplate`), de modo que el filtro común de entidades vale igual que con
+  sesión. Cualquier fallo (formato, inexistente, caducado, revocado, hermano de baja, entidad suspendida)
+  es `404 enlace_no_disponible` con el mismo cuerpo. Los dos endpoints `/api/enlaces/*` llevan
+  `@SinSesion` y están en `RutasPublicas`/`LoginConfig.RUTAS_SIN_SESION` (sin CSRF). Límites sin estado
+  en memoria: `comun.seguridad.LimitadorPeticiones` cuenta por clave y minuto en `limite_ventana` (la IP
+  va como HMAC; 30 por minuto e IP, 20 descargas por minuto y enlace; purga cada 15 min). Crear es
+  idempotente por el id del envío; revocar y reenviar bloquean la fila del envío. Servir
+  un acta usa `ActasService.pdfParaEnlace` (PDF vigente con diligencias) y un documento
+  `DocumentosService.abrirParaEnlace` (versión fijada), ambos auditados con origen `ENLACE`.
 - **Correo (S07, `comun.correo`):** `ServicioCorreo.encolar(CorreoNuevo)` renderiza la plantilla
   (Thymeleaf, `resources/correo/<plantilla>.html` y `.txt` dentro del marco con nombre, color y
   logotipo de la entidad; textos fijos en `correo/mensajes.properties`) y la deja en la tabla
