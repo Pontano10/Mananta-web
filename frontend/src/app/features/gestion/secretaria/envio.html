@@ -1,0 +1,160 @@
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (envio(); as e) {
+    <h1>{{ e.asunto }}</h1>
+    <p class="secundario">
+      {{ fechaHora(e.creado) }} ·
+      @if (e.revocadoEn) {
+        <span class="etiqueta">{{ 'secretaria.envios.revocado' | translate }}</span>
+      } @else {
+        {{ 'secretaria.envios.caduca' | translate: { fecha: fechaLarga(e.caducaEl) } }}
+      }
+    </p>
+
+    <div class="mensajes">
+      @if (aviso(); as clave) {
+        <p class="ok" role="status">{{ clave | translate }}</p>
+      }
+      @if (error(); as clave) {
+        <div class="error" role="alert">
+          <p>{{ clave | translate }}</p>
+        </div>
+      }
+    </div>
+
+    @if (e.mensaje) {
+      <p class="comentario">{{ e.mensaje }}</p>
+    }
+
+    <section class="seccion" aria-labelledby="titulo-elementos">
+      <h2 id="titulo-elementos">{{ 'secretaria.envios.elementos' | translate }}</h2>
+      <ul class="elegidos">
+        @for (el of e.elementos; track el.orden) {
+          <li>
+            <span
+              ><span class="etiqueta">{{ 'secretaria.envios.tipos.' + el.tipo | translate }}</span>
+              ·
+              {{ el.titulo }}
+              @if (!el.disponible) {
+                · <em>{{ 'secretaria.envios.no_disponible' | translate }}</em>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-destinatarios">
+      <h2 id="titulo-destinatarios">{{ 'secretaria.envios.destinatarios' | translate }}</h2>
+      @if (puedeEditar() && !e.revocadoEn) {
+        <div class="acciones">
+          <button
+            mat-stroked-button
+            class="peligro"
+            type="button"
+            [disabled]="ocupado()"
+            (click)="revocarEnvio()"
+          >
+            {{ 'secretaria.envios.revocar_todo' | translate }}
+          </button>
+        </div>
+      }
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <caption class="visualmente-oculto">
+            {{
+              'secretaria.envios.destinatarios' | translate
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'secretaria.envios.col_hermano' | translate }}</th>
+              <th scope="col">{{ 'secretaria.envios.col_correo' | translate }}</th>
+              <th scope="col">{{ 'secretaria.envios.col_accesos' | translate }}</th>
+              <th scope="col">{{ 'secretaria.envios.col_estado' | translate }}</th>
+              @if (puedeEditar()) {
+                <th scope="col">
+                  <span class="visualmente-oculto">{{
+                    'secretaria.envios.col_acciones' | translate
+                  }}</span>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of e.destinatarios; track d.id) {
+              <tr>
+                <th scope="row">
+                  {{ 'censo.numero_corto' | translate: { numero: d.numero } }} · {{ d.nombre }}
+                </th>
+                <td>
+                  @if (d.correo) {
+                    {{ 'secretaria.envios.correo.' + d.correo | translate }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  @if (d.primerAcceso) {
+                    {{
+                      'secretaria.envios.accesos'
+                        | translate
+                          : {
+                              ultimo: fechaHora(d.ultimoAcceso),
+                              consultas: d.consultas,
+                              descargas: d.descargas,
+                            }
+                    }}
+                  } @else {
+                    {{ 'secretaria.envios.sin_accesos' | translate }}
+                  }
+                </td>
+                <td>
+                  @if (d.revocadoEn || e.revocadoEn) {
+                    {{ 'secretaria.envios.revocado' | translate }}
+                  } @else {
+                    {{ 'secretaria.envios.caduca' | translate: { fecha: fechaLarga(d.caducaEl) } }}
+                  }
+                </td>
+                @if (puedeEditar()) {
+                  <td class="acciones-fila">
+                    <button
+                      mat-button
+                      type="button"
+                      [disabled]="ocupado()"
+                      [attr.aria-label]="
+                        'secretaria.envios.reenviar_a' | translate: { nombre: d.nombre }
+                      "
+                      (click)="reenviar(d)"
+                    >
+                      {{ 'secretaria.envios.reenviar' | translate }}
+                    </button>
+                    @if (!d.revocadoEn && !e.revocadoEn) {
+                      <button
+                        mat-button
+                        class="peligro"
+                        type="button"
+                        [disabled]="ocupado()"
+                        [attr.aria-label]="
+                          'secretaria.envios.revocar_a' | translate: { nombre: d.nombre }
+                        "
+                        (click)="revocar(d)"
+                      >
+                        {{ 'secretaria.envios.revocar' | translate }}
+                      </button>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p>
+      <a mat-button routerLink="/gestion/secretaria/envios">{{
+        'secretaria.envios.volver' | translate
+      }}</a>
+    </p>
+  }
+</mn-estado-contenido>

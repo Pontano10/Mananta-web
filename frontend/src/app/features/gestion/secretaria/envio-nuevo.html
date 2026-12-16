@@ -1,0 +1,234 @@
+<h1>{{ 'secretaria.envios.nuevo' | translate }}</h1>
+<p class="secundario">{{ 'secretaria.envios.ayuda_nuevo' | translate }}</p>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="ngOnInit()">
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <div class="error" role="alert">
+        <p>{{ clave | translate }}</p>
+      </div>
+    }
+  </div>
+
+  <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+    <fieldset>
+      <legend>{{ 'secretaria.envios.que_enviar' | translate: { max: maxElementos } }}</legend>
+
+      <p class="ayuda">{{ 'secretaria.envios.ayuda_actas' | translate }}</p>
+      <div class="perfiles">
+        @for (a of actasAprobadas(); track a.id) {
+          <mat-checkbox
+            [checked]="actaElegida(a.id)"
+            [disabled]="lleno() && !actaElegida(a.id)"
+            (change)="alternarActa(a, $event.checked)"
+            >{{ numeroActa(a) }} · {{ a.titulo }}</mat-checkbox
+          >
+        } @empty {
+          <p class="ayuda">{{ 'secretaria.envios.sin_actas' | translate }}</p>
+        }
+      </div>
+
+      @if (puedeVerDocumentos()) {
+        <p class="ayuda">{{ 'secretaria.envios.ayuda_documentos' | translate }}</p>
+        <div class="busqueda">
+          <mat-form-field>
+            <mat-label>{{ 'secretaria.envios.buscar_documento' | translate }}</mat-label>
+            <input
+              matInput
+              [formControl]="buscarDocumento"
+              autocomplete="off"
+              (keydown.enter)="$event.preventDefault(); buscarDocumentos()"
+            />
+          </mat-form-field>
+          <button mat-stroked-button type="button" (click)="buscarDocumentos()">
+            {{ 'tablon.buscar' | translate }}
+          </button>
+        </div>
+        @if (resultadosDocumentos(); as lista) {
+          <p role="status">{{ 'tablon.resultados' | translate: { n: lista.length } }}</p>
+          <ul class="resultados">
+            @for (d of lista; track d.id) {
+              <li>
+                <span>{{ d.titulo }}</span>
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="lleno()"
+                  (click)="anadirDocumento(d)"
+                  [attr.aria-label]="
+                    'secretaria.envios.anadir_documento' | translate: { titulo: d.titulo }
+                  "
+                >
+                  {{ 'tablon.anadir' | translate }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+
+      @if (elegidos().length) {
+        <h2 class="subtitulo">{{ 'secretaria.envios.elegidos' | translate }}</h2>
+        <ul class="elegidos" [attr.aria-label]="'secretaria.envios.elegidos' | translate">
+          @for (e of elegidos(); track e.tipo + e.id) {
+            <li>
+              <span
+                ><span class="etiqueta">{{ 'secretaria.envios.tipos.' + e.tipo | translate }}</span>
+                · {{ e.titulo }}</span
+              >
+              <button
+                mat-button
+                type="button"
+                (click)="quitar(e)"
+                [attr.aria-label]="
+                  'secretaria.envios.quitar_elemento' | translate: { titulo: e.titulo }
+                "
+              >
+                {{ 'tablon.quitar' | translate }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @if (errorServidor('elementos'); as e) {
+        <p class="error" role="alert">{{ e }}</p>
+      }
+    </fieldset>
+
+    <fieldset>
+      <legend>{{ 'secretaria.envios.a_quien' | translate }}</legend>
+      <mat-radio-group
+        formControlName="destino"
+        [attr.aria-label]="'secretaria.envios.a_quien' | translate"
+      >
+        <mat-radio-button value="TODOS">{{
+          'secretaria.destino.TODOS' | translate
+        }}</mat-radio-button>
+        <mat-radio-button value="SELECCION">{{
+          'secretaria.destino.SELECCION' | translate
+        }}</mat-radio-button>
+      </mat-radio-group>
+      <p class="ayuda">{{ 'secretaria.envios.ayuda_correo' | translate }}</p>
+
+      @if (formulario.controls.destino.value === 'SELECCION') {
+        <fieldset>
+          <legend>{{ 'tablon.perfiles' | translate }}</legend>
+          <div class="perfiles">
+            @for (p of perfiles(); track p.id) {
+              <mat-checkbox
+                [checked]="perfilElegido(p.id)"
+                (change)="cambiarPerfil(p.id, $event.checked)"
+                >{{ p.nombre }}</mat-checkbox
+              >
+            }
+          </div>
+          @if (errorServidor('perfiles'); as e) {
+            <p class="error" role="alert">{{ e }}</p>
+          }
+        </fieldset>
+
+        <fieldset>
+          <legend>{{ 'tablon.hermanos' | translate }}</legend>
+          @if (hermanos().length) {
+            <ul class="elegidos" [attr.aria-label]="'tablon.hermanos_elegidos' | translate">
+              @for (h of hermanos(); track h.id) {
+                <li>
+                  <span
+                    >{{ 'censo.numero_corto' | translate: { numero: h.numero } }} ·
+                    {{ nombreHermano(h) }}</span
+                  >
+                  <button
+                    mat-button
+                    type="button"
+                    (click)="quitarHermano(h)"
+                    [attr.aria-label]="
+                      'tablon.quitar_hermano' | translate: { nombre: nombreHermano(h) }
+                    "
+                  >
+                    {{ 'tablon.quitar' | translate }}
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="ayuda">{{ 'tablon.sin_hermanos' | translate }}</p>
+          }
+          <div class="busqueda">
+            <mat-form-field>
+              <mat-label>{{ 'tablon.buscar_hermano' | translate }}</mat-label>
+              <input
+                matInput
+                [formControl]="buscar"
+                autocomplete="off"
+                (keydown.enter)="$event.preventDefault(); buscarHermanos()"
+              />
+            </mat-form-field>
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="buscando()"
+              (click)="buscarHermanos()"
+            >
+              {{ 'tablon.buscar' | translate }}
+            </button>
+          </div>
+          @if (resultados(); as lista) {
+            <p role="status">{{ 'tablon.resultados' | translate: { n: lista.length } }}</p>
+            <ul class="resultados">
+              @for (h of lista; track h.id) {
+                <li>
+                  <span
+                    >{{ 'censo.numero_corto' | translate: { numero: h.numero } }} ·
+                    {{ nombreHermano(h) }}</span
+                  >
+                  <button
+                    mat-button
+                    type="button"
+                    (click)="anadirHermano(h)"
+                    [attr.aria-label]="
+                      'tablon.anadir_hermano' | translate: { nombre: nombreHermano(h) }
+                    "
+                  >
+                    {{ 'tablon.anadir' | translate }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          @if (errorServidor('hermanos'); as e) {
+            <p class="error" role="alert">{{ e }}</p>
+          }
+        </fieldset>
+        @if (errorServidor('destinatarios'); as e) {
+          <p class="error" role="alert">{{ e | translate }}</p>
+        }
+      }
+    </fieldset>
+
+    <mat-form-field>
+      <mat-label>{{ 'secretaria.envios.asunto' | translate }}</mat-label>
+      <input matInput formControlName="asunto" maxlength="150" autocomplete="off" />
+      <mat-hint>{{ 'secretaria.envios.asunto_ayuda' | translate }}</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'secretaria.envios.mensaje' | translate }}</mat-label>
+      <textarea matInput formControlName="mensaje" rows="4" maxlength="2000"></textarea>
+    </mat-form-field>
+
+    <mat-form-field class="campo-corto">
+      <mat-label>{{ 'secretaria.envios.dias' | translate }}</mat-label>
+      <input matInput type="number" formControlName="dias" min="1" max="90" inputmode="numeric" />
+      <mat-hint>{{ 'secretaria.envios.dias_ayuda' | translate }}</mat-hint>
+      @if (formulario.controls.dias.invalid) {
+        <mat-error>{{ 'secretaria.envios.dias_error' | translate }}</mat-error>
+      }
+    </mat-form-field>
+
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="ocupado()">
+        {{ 'secretaria.envios.enviar' | translate }}
+      </button>
+    </div>
+  </form>
+</mn-estado-contenido>

@@ -46,6 +46,7 @@ import es.mananta.documentos.api.DatosDocumento;
 import es.mananta.documentos.api.DocumentoDetalle;
 import es.mananta.documentos.api.DocumentoResumen;
 import es.mananta.documentos.api.PaginaDocumentos;
+import es.mananta.documentos.api.VersionParaEnvio;
 import es.mananta.documentos.api.VersionVista;
 import es.mananta.documentos.api.VisibilidadDocumento;
 
@@ -257,6 +258,31 @@ public class DocumentosService {
         }
         auditor.registrar(DESCARGAR, RECURSO, documento.getId(), Map.of("version", version.getNumero(), "origen", origen));
         return ficheros.abrir(POLITICA, version.getFicheroId());
+    }
+
+    // --- Envíos con enlace seguro (S26) ------------------------------------------------------------
+
+    /** Versión vigente de un documento de la entidad activa, para fijarla en un envío; {@code 404} si no existe. */
+    @Transactional(readOnly = true)
+    public VersionParaEnvio vigenteParaEnvio(UUID documentoId) {
+        Documento documento = obligatorio(documentoId);
+        DocumentoVersion vigente = versiones.findByDocumentoIdOrderByNumeroDesc(documentoId).stream().findFirst()
+                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
+        return new VersionParaEnvio(documento.getId(), vigente.getId(), vigente.getNumero(), documento.getTitulo());
+    }
+
+    /**
+     * Abre una versión concreta para un enlace de envío (S26), sin sesión; vacío si el documento o la versión
+     * ya no existen. Queda en la auditoría como cualquier descarga, con origen {@code ENLACE}.
+     */
+    @Transactional
+    public java.util.Optional<ContenidoFichero> abrirParaEnlace(UUID documentoId, UUID versionId) {
+        return documentos.findById(documentoId)
+                .flatMap(d -> versiones.findByIdAndDocumentoId(versionId, d.getId()))
+                .map(v -> {
+                    auditor.registrar(DESCARGAR, RECURSO, documentoId, Map.of("version", v.getNumero(), "origen", "ENLACE"));
+                    return ficheros.abrir(POLITICA, v.getFicheroId());
+                });
     }
 
     // --- Apoyo (también para el portal) ----------------------------------------------------------

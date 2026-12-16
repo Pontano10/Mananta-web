@@ -95,6 +95,13 @@ public enum CodigoError {
             "El acta ya está aprobada y no se puede modificar ni borrar. Puedes añadirle una diligencia."),
     YA_TIENE_ACTA("ya_tiene_acta", HttpStatus.CONFLICT, "Esta convocatoria ya tiene acta."),
     CON_ACTA("con_acta", HttpStatus.CONFLICT, "La convocatoria ya tiene acta y su asistencia no se puede reabrir."),
+    ACTA_NO_APROBADA("acta_no_aprobada", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Solo se pueden enviar actas aprobadas."),
+    URL_PUBLICA_NO_CONFIGURADA("url_publica_no_configurada", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Falta configurar la dirección pública de Mananta: no se pueden enviar enlaces."),
+    REVOCADO("revocado", HttpStatus.CONFLICT, "Este enlace ya está revocado."),
+    ENLACE_NO_DISPONIBLE("enlace_no_disponible", HttpStatus.NOT_FOUND,
+            "Este enlace no está disponible. Puede que haya caducado."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

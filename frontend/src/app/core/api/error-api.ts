@@ -70,6 +70,13 @@ const CODIGOS_CONOCIDOS = new Set([
   'max_versiones',
   'version_vigente',
   'gestionado_por_convocatoria',
+  'acta_aprobada',
+  'ya_tiene_acta',
+  'con_acta',
+  'acta_no_aprobada',
+  'url_publica_no_configurada',
+  'revocado',
+  'enlace_no_disponible',
   'error_interno',
 ]);
 

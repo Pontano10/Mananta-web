@@ -9,6 +9,7 @@ import org.springframework.security.oauth2.client.web.HttpSessionOAuth2Authorize
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 
 import es.mananta.comun.seguridad.AjusteSeguridad;
+import es.mananta.comun.seguridad.RutasPublicas;
 import es.mananta.comun.seguridad.SesionConfig;
 import es.mananta.comun.auditoria.Auditor;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,7 +35,8 @@ class LoginConfig {
      * Rutas que se usan sin sesión ni CSRF: las de los endpoints marcados {@code @SinSesion}. Una prueba
      * comprueba que esta lista y las anotaciones coinciden (S14).
      */
-    static final String[] RUTAS_SIN_SESION = {RUTA_BACKCHANNEL, EventosAuthController.RUTA};
+    static final String[] RUTAS_SIN_SESION = {RUTA_BACKCHANNEL, EventosAuthController.RUTA,
+            RutasPublicas.ENLACE_CONSULTAR, RutasPublicas.ENLACE_DESCARGAR};
 
     @Bean
     @Order(0)
@@ -63,7 +65,8 @@ class LoginConfig {
                     .addLogoutHandler(new AuditoriaSalida(personas, auditor))
                     .logoutSuccessHandler(new SalidaHandler(registro, json)));
 
-            // Avisos servidor a servidor de auth-server: los autentica su firma, no la sesión.
+            // Avisos servidor a servidor de auth-server (los autentica su firma) y enlaces seguros de los
+            // envíos (S26, los autentica el token del enlace): sin sesión ni CSRF.
             http.csrf(csrf -> csrf.ignoringRequestMatchers(RUTAS_SIN_SESION));
             http.authorizeHttpRequests(peticiones -> peticiones.requestMatchers(RUTAS_SIN_SESION).permitAll());
         };

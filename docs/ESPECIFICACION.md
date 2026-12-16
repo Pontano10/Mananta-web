@@ -95,8 +95,11 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 - **Documentos** de la entidad en carpetas (hasta 3 niveles), con versiones (hasta 20; la más reciente
   es la vigente) y visibilidad por documento: solo en Gestión (por defecto), solo cargos, todos o una
   selección. PDF, Word, Excel o imagen de hasta 20 MB (S23).
-- **Envíos por correo** de actas y documentos a hermanos seleccionados, mediante **enlace seguro con
-  caducidad**; registro de a quién se envió y cuándo.
+- **Envíos por correo** de actas aprobadas y documentos a hermanos seleccionados (S26), mediante
+  **enlace seguro con caducidad** (30 días por defecto, de 1 a 90): un enlace personal por hermano activo
+  con correo, sin adjuntos, que abre una página sin iniciar sesión. Registro de a quién se envió, cuándo y
+  cada acceso o descarga; se puede revocar un enlace o el envío entero y reenviar a una persona. Un
+  enlace caducado, revocado o inexistente se ve igual.
 - **Tablón** y **calendario**: publica Secretaría y quien tenga permiso de edición en el módulo. Aviso
   por correo opcional al publicar un anuncio.
 

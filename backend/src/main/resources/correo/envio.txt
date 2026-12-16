@@ -1,0 +1,10 @@
+[# th:if="${nombrePersona != ''}"][(#{envio.saludo(${nombrePersona})})][/][# th:if="${nombrePersona == ''}"][(#{envio.saludo_sin_nombre})][/]
+
+[# th:if="${mensaje != ''}"][(${mensaje})]
+
+[/][(#{envio.intro})]
+[# th:each="e : ${elementos}"]- [(${e})]
+[/]
+[(#{envio.ver})]: [(${enlace})]
+
+[(#{envio.caduca(${caduca})})]

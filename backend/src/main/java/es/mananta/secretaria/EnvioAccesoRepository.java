@@ -1,0 +1,8 @@
+package es.mananta.secretaria;
+
+import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+interface EnvioAccesoRepository extends JpaRepository<EnvioAcceso, UUID> {
+}

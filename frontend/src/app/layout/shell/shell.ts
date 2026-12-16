@@ -64,6 +64,16 @@ export class Shell {
     }),
   );
 
+  /** Las páginas públicas (enlace de un envío, S26) no llevan menú ni acceso de la persona. */
+  private readonly urlActual = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map((e) => (e as NavigationEnd).urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  protected readonly paginaPublica = computed(() => /^\/enlace(\/|\?|#|$)/.test(this.urlActual()));
+
   protected readonly nombreEntidad = computed(() => this.sesion.entidadActiva()?.nombre ?? null);
   protected readonly logoEntidad = computed(() => this.sesion.entidadActiva()?.logoUrl ?? null);
 

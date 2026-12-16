@@ -104,6 +104,13 @@ export class DocumentoEditorPagina implements OnInit {
     this.sesion.yo();
     return this.sesion.tienePermiso('DOCUMENTOS:EDITAR');
   });
+  /** Enviar por enlace (S26) exige editar Secretaría y ver Documentos. */
+  protected readonly puedeEnviar = computed(() => {
+    this.sesion.yo();
+    return (
+      this.sesion.tienePermiso('SECRETARIA:EDITAR') && this.sesion.tienePermiso('DOCUMENTOS:VER')
+    );
+  });
   protected readonly confirmandoVersion = computed(() => {
     const c = this.confirmar();
     return c && typeof c === 'object' ? c.version : null;

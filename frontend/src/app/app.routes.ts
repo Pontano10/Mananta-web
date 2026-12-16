@@ -30,6 +30,12 @@ export const routes: Routes = [
       import('./features/plataforma/plataforma.routes').then((m) => m.RUTAS_PLATAFORMA),
   },
   {
+    // Página pública de un enlace de envío (S26): sin sesión ni entidad; el token va en el fragmento.
+    path: 'enlace',
+    title: 'enlace.titulo',
+    loadComponent: () => import('./features/enlace/enlace').then((m) => m.EnlacePagina),
+  },
+  {
     path: 'elegir-entidad',
     title: 'entidad.elegir_titulo',
     canActivate: [sesionGuard],

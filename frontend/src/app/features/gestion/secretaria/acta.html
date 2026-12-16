@@ -240,6 +240,16 @@
       </section>
 
       @if (a.estado === 'APROBADA') {
+        @if (puedeEditar()) {
+          <p>
+            <a
+              mat-stroked-button
+              routerLink="/gestion/secretaria/envios/nuevo"
+              [queryParams]="{ acta: a.id }"
+              >{{ 'secretaria.envios.enviar_por_enlace' | translate }}</a
+            >
+          </p>
+        }
         <section aria-labelledby="titulo-diligencias">
           <h2 id="titulo-diligencias">{{ 'secretaria.acta.diligencias' | translate }}</h2>
           <p class="ayuda">{{ 'secretaria.acta.ayuda_diligencias' | translate }}</p>

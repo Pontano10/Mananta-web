@@ -81,6 +81,16 @@ public class ServicioCorreo {
         return correos.findById(id).map(CorreoSaliente::getEstado);
     }
 
+    /** Estado de varios correos de la entidad activa (los que no existen o ya se purgaron no aparecen). */
+    @Transactional(readOnly = true)
+    public java.util.Map<UUID, EstadoCorreo> estados(java.util.Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return java.util.Map.of();
+        }
+        return correos.findAllById(ids).stream()
+                .collect(java.util.stream.Collectors.toMap(CorreoSaliente::getId, CorreoSaliente::getEstado));
+    }
+
     /** Una sola dirección, sin nombre visible ni grupos, con sintaxis estricta. */
     /** Si {@link #encolar} aceptaría la dirección (para saltar las no válidas en un envío masivo). */
     public static boolean direccionValida(String valor) {

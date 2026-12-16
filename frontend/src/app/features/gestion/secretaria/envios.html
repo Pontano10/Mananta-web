@@ -1,0 +1,47 @@
+<h1>{{ 'secretaria.envios.titulo' | translate }}</h1>
+<p class="secundario">{{ 'secretaria.envios.ayuda' | translate }}</p>
+
+@if (puedeEditar()) {
+  <div class="cabecera">
+    <a mat-flat-button routerLink="/gestion/secretaria/envios/nuevo">{{
+      'secretaria.envios.nuevo' | translate
+    }}</a>
+  </div>
+}
+
+<mn-estado-contenido [estado]="estado()" mensaje="secretaria.envios.vacio" (reintentar)="cargar()">
+  <p role="status">{{ 'secretaria.envios.total' | translate: { total: total() } }}</p>
+  <ul class="lista">
+    @for (e of envios(); track e.id) {
+      <li>
+        <a [routerLink]="['/gestion/secretaria/envios', e.id]">
+          <span class="nombre">{{ e.asunto }}</span>
+          <span class="detalle">
+            {{ fechaHora(e.creado) }} ·
+            {{
+              'secretaria.envios.resumen'
+                | translate: { elementos: e.elementos, destinatarios: e.destinatarios }
+            }}
+            ·
+            @if (e.revocado) {
+              <span class="etiqueta">{{ 'secretaria.envios.revocado' | translate }}</span>
+            } @else {
+              {{ 'secretaria.envios.caduca' | translate: { fecha: fechaLarga(e.caducaEl) } }}
+            }
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+  @if (hayAnterior() || haySiguiente()) {
+    <nav class="paginacion" [attr.aria-label]="'secretaria.envios.paginacion' | translate">
+      <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+        {{ 'censo.anterior' | translate }}
+      </button>
+      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+        {{ 'censo.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>

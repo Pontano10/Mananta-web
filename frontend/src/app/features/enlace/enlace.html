@@ -1,0 +1,70 @@
+<article class="enlace" [style.--color-entidad]="vista()?.colorPrimario ?? null">
+  @switch (situacion()) {
+    @case ('cargando') {
+      <p role="status">{{ 'enlace.cargando' | translate }}</p>
+    }
+    @case ('listo') {
+      @if (vista(); as v) {
+        <header>
+          <p class="entidad">{{ v.entidad }}</p>
+          <h1>{{ v.asunto }}</h1>
+        </header>
+        <p>
+          @if (v.nombre) {
+            {{ 'enlace.saludo' | translate: { nombre: v.nombre } }}
+          } @else {
+            {{ 'enlace.saludo_sin_nombre' | translate }}
+          }
+        </p>
+        @if (v.mensaje) {
+          <p class="mensaje">{{ v.mensaje }}</p>
+        }
+
+        <h2>{{ 'enlace.documentos' | translate }}</h2>
+        <ul class="elementos">
+          @for (el of v.elementos; track el.orden) {
+            <li>
+              <span class="titulo">{{ el.titulo }}</span>
+              @if (el.disponible) {
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="descargando() !== null"
+                  [attr.aria-label]="'enlace.descargar_de' | translate: { titulo: el.titulo }"
+                  (click)="descargar(el.orden)"
+                >
+                  {{ 'enlace.descargar' | translate }}
+                </button>
+              } @else {
+                <span class="no-disponible">{{ 'enlace.ya_no_esta' | translate }}</span>
+              }
+            </li>
+          }
+        </ul>
+        <div class="mensajes">
+          @if (errorDescarga(); as clave) {
+            <p class="error" role="alert">{{ clave | translate }}</p>
+          }
+        </div>
+        <p class="caduca">
+          {{ 'enlace.caduca' | translate: { fecha: fechaLarga(v.caducaEl) } }}
+        </p>
+      }
+    }
+    @case ('no_disponible') {
+      <h1>{{ 'enlace.no_disponible_titulo' | translate }}</h1>
+      <p role="alert">{{ 'enlace.no_disponible' | translate }}</p>
+    }
+    @case ('limite') {
+      <h1>{{ 'enlace.limite_titulo' | translate }}</h1>
+      <p role="alert">{{ 'enlace.demasiadas' | translate }}</p>
+    }
+    @default {
+      <h1>{{ 'enlace.error_titulo' | translate }}</h1>
+      <p role="alert">{{ 'enlace.error' | translate }}</p>
+      <button mat-stroked-button type="button" (click)="cargar()">
+        {{ 'enlace.reintentar' | translate }}
+      </button>
+    }
+  }
+</article>
