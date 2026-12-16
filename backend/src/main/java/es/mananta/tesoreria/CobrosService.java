@@ -108,8 +108,15 @@ public class CobrosService {
 
     private BigDecimal registrar(UUID entidad, Fila r, LocalDate fecha, BigDecimal importe, MedioCobro medio,
             String nota, UUID lote) {
+        if (r.estado() == EstadoRecibo.REMESADO) {
+            throw new ExcepcionNegocio(CodigoError.RECIBO_EN_REMESA);
+        }
         if (r.estado() != EstadoRecibo.PENDIENTE && r.estado() != EstadoRecibo.PARCIAL) {
             throw new ExcepcionNegocio(CodigoError.RECIBO_NO_COBRABLE);
+        }
+        if (medio == MedioCobro.DOMICILIACION) {
+            throw ExcepcionNegocio.campoInvalido("medio",
+                    "Los cobros por domiciliación se registran al marcar la remesa como cargada.");
         }
         if (importe.scale() > 2 || importe.signum() <= 0) {
             throw ExcepcionNegocio.campoInvalido("importe", "El importe debe ser mayor que cero y con dos decimales como máximo.");
@@ -198,6 +205,9 @@ public class CobrosService {
     private void anular(UUID entidad, Fila r, String motivo) {
         if (r.estado() == EstadoRecibo.ANULADO) {
             throw new ExcepcionNegocio(CodigoError.RECIBO_YA_ANULADO);
+        }
+        if (r.estado() == EstadoRecibo.REMESADO) {
+            throw new ExcepcionNegocio(CodigoError.RECIBO_EN_REMESA);
         }
         boolean cobrosVigentes = r.cobrado().signum() > 0 || jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM cobro WHERE entidad_id = :e AND recibo_id = :r AND anulado IS NULL)""")

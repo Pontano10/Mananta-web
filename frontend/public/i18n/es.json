@@ -400,7 +400,16 @@
     "importe_excede_pendiente": "El importe es mayor que lo que queda por cobrar de este recibo.",
     "fecha_no_valida": "La fecha del cobro no puede ser futura ni de antes del ejercicio anterior.",
     "pagadores_distintos": "Para cobrar a la vez, todos los recibos deben ser del mismo pagador.",
-    "recibo_no_encontrado": "Algún recibo ya no existe. Recarga la página e inténtalo de nuevo."
+    "recibo_no_encontrado": "Algún recibo ya no existe. Recarga la página e inténtalo de nuevo.",
+    "recibo_en_remesa": "Este recibo está en una remesa enviada al banco: márcala como cargada o anúlala antes de tocarlo.",
+    "fecha_cobro_invalida": "La fecha de cobro debe ser un día hábil, con al menos dos días hábiles de antelación y antes de un año.",
+    "datos_acreedor_incompletos": "Faltan datos de la entidad para cobrar por banco: nombre, IBAN e identificador de acreedor SEPA. Complétalos en Configuración.",
+    "sin_recibos_remesables": "No hay recibos domiciliados pendientes que se puedan cobrar en esas fechas.",
+    "recibos_cambiados": "Los recibos han cambiado desde la vista previa. Revísala de nuevo antes de generar la remesa.",
+    "remesa_demasiado_grande": "Una remesa admite como máximo 5.000 cargos. Usa una fecha «hasta» anterior.",
+    "remesa_no_generada": "Esta remesa ya está cargada o anulada.",
+    "antes_de_fecha_cobro": "La remesa solo se puede marcar como cargada a partir de su fecha de cobro.",
+    "remesa_manual": "Esta remesa es de envío manual: no tiene fichero SEPA. Descarga la relación de cargos."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1650,7 +1659,8 @@
       "PENDIENTE": "Pendiente",
       "PARCIAL": "Cobrado en parte",
       "COBRADO": "Cobrado",
-      "ANULADO": "Anulado"
+      "ANULADO": "Anulado",
+      "REMESADO": "En remesa"
     },
     "cuotas": {
       "titulo": "Cuotas",
@@ -1808,7 +1818,8 @@
     },
     "medio": {
       "EFECTIVO": "Efectivo",
-      "TRANSFERENCIA": "Transferencia"
+      "TRANSFERENCIA": "Transferencia",
+      "DOMICILIACION": "Domiciliación bancaria"
     },
     "cobro": {
       "titulo": "Registrar un cobro",
@@ -1864,6 +1875,92 @@
       "recibos": "{{n}} recibos vencidos",
       "mas_antiguo": "el más antiguo, del {{fecha}}",
       "cobrar_todo": "Cobrar todo lo pendiente"
+    },
+    "remesas": {
+      "titulo": "Remesas",
+      "ayuda": "Una remesa cobra por banco los recibos domiciliados pendientes: un cargo por pagador, con todos sus recibos.",
+      "ir_a_remesas": "Remesas",
+      "nueva": "Nueva remesa",
+      "vacio": "Todavía no hay remesas.",
+      "paginacion": "Páginas de remesas",
+      "resumen": "{{adeudos}} cargos · {{recibos}} recibos · {{total}}",
+      "cobro_el": "cobro el {{fecha}}",
+      "estado": {
+        "GENERADA": "Generada, pendiente de cargo",
+        "CARGADA": "Cargada",
+        "ANULADA": "Anulada"
+      },
+      "forma": {
+        "FICHERO_SEPA": "Fichero SEPA",
+        "MANUAL": "Envío manual al banco"
+      },
+      "forma_ayuda": {
+        "FICHERO_SEPA": "Se descarga un fichero XML (pain.008) para subirlo a la banca electrónica.",
+        "MANUAL": "Se descarga una relación de cargos en Excel o PDF para darlos de alta a mano en el banco."
+      },
+      "config_titulo": "Forma de envío por defecto",
+      "config_ayuda": "Es la que se propone en cada remesa nueva; en cada una se puede cambiar.",
+      "config_guardada": "Forma de envío guardada.",
+      "guardar": "Guardar",
+      "acreedor_incompleto": "Para cobrar por banco faltan datos de la entidad (nombre, IBAN o identificador de acreedor SEPA).",
+      "ir_a_configuracion": "Ir a Configuración",
+      "paso_datos": "1. Fecha de cobro y forma de envío",
+      "fecha_cobro": "Fecha de cobro",
+      "fecha_cobro_ayuda": "Día hábil, al menos el {{fecha}}.",
+      "hasta": "Recibos hasta",
+      "hasta_ayuda": "Entran los recibos cuyo periodo o fecha de cargo empieza ese día o antes. Si lo dejas vacío, hasta el fin del mes de cobro.",
+      "ver_previa": "Ver los cargos",
+      "paso_previa": "2. Revisa los cargos",
+      "previa_resumen": "Se cobrarán {{adeudos}} cargos con {{recibos}} recibos por {{total}}.",
+      "incluir": "Incluir el cargo de {{nombre}}",
+      "mandato": "Mandato {{referencia}}",
+      "cuenta": "Cuenta acabada en {{final}}",
+      "secuencia": {
+        "FRST": "Primer cargo",
+        "RCUR": "Recurrente"
+      },
+      "excluidos_titulo": "Recibos que no entran",
+      "excluidos_ayuda": "Estos pagadores no se pueden cobrar por banco. Revísalos en su ficha o cóbralos a mano.",
+      "motivo": {
+        "SIN_IBAN": "No tiene cuenta bancaria",
+        "SIN_MANDATO": "No tiene mandato SEPA vigente",
+        "MANDATO_CADUCADO": "El mandato caducó (36 meses sin cargos)",
+        "CUENTA_CAMBIADA": "La cuenta cambió después de firmar el mandato"
+      },
+      "excluido_detalle": "{{recibos}} recibos por {{importe}}",
+      "sin_cargos": "No hay ningún cargo seleccionado.",
+      "paso_generar": "3. Generar",
+      "generar": "Generar la remesa",
+      "generando": "Generando…",
+      "aviso_banco": "Revisa con tu banco qué caracteres y qué antelación admite antes de enviar la primera remesa.",
+      "detalle_titulo": "Remesa {{referencia}}",
+      "datos_forma": "Forma de envío",
+      "datos_fecha": "Fecha de cobro",
+      "datos_hasta": "Recibos hasta",
+      "datos_estado": "Estado",
+      "datos_total": "Total",
+      "datos_creada": "Generada el",
+      "datos_cargada": "Cargada el",
+      "datos_anulada": "Anulada el",
+      "datos_motivo": "Motivo de la anulación",
+      "descargar_xml": "Descargar fichero SEPA",
+      "descargar_excel": "Relación en Excel",
+      "descargar_pdf": "Relación en PDF",
+      "cargar": "Marcar como cargada",
+      "cargar_ayuda": "Cuando el banco haya hecho los cargos, márcala como cargada: sus recibos quedarán cobrados.",
+      "cargar_pronto": "Se podrá marcar como cargada a partir del {{fecha}}.",
+      "confirmar_cargar": "¿El banco ya ha hecho los cargos? Todos los recibos de la remesa quedarán cobrados.",
+      "cargada_ok": "La remesa está cargada y sus recibos, cobrados.",
+      "anular": "Anular la remesa",
+      "anular_titulo": "Anular la remesa",
+      "anular_ayuda": "Hazlo si el banco rechazó el fichero o no llegaste a enviarlo. Sus recibos volverán a estar pendientes.",
+      "anular_motivo": "Motivo",
+      "anular_confirmar": "Anular",
+      "anulada_ok": "La remesa está anulada y sus recibos vuelven a estar pendientes.",
+      "cancelar": "Cancelar",
+      "cargos": "Cargos",
+      "recibo_de": "{{numero}} · {{nombre}}",
+      "volver": "Volver a las remesas"
     }
   }
 }

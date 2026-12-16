@@ -470,8 +470,12 @@ cambia.
   anula con motivo) y `recibo.importe_cobrado`/`estado`/`version`; `CobrosService` bloquea las filas
   (`FOR UPDATE`), comprueba la versión y recalcula el estado en la misma transacción. S30 solo debe tomar
   recibos de `RecibosService.remesables()`.
-- **Remesa SEPA:** agrupa los recibos por pagador y mandato → un adeudo por pagador. XML pain.008
-  validado contra el XSD antes de entregarlo; la secuencia FRST/RCUR sale del historial del mandato.
+- **Remesa SEPA (S30):** agrupa los recibos por pagador y mandato → un adeudo por pagador
+  (`remesa_adeudo`, con copia cifrada del IBAN, y `remesa_recibo`). XML `pain.008.001.08` validado contra el
+  XSD oficial antes de guardarlo (cifrado); la secuencia FRST/RCUR sale del historial del mandato (cargos en
+  remesas no anuladas o `fecha_ultimo_cobro`). Envío por fichero o manual (relación de cargos). Estados
+  `GENERADA` → `CARGADA` (cobros `DOMICILIACION`) o `ANULADA` (recibos a pendientes). El generador y
+  `comun.sepa` (juego de caracteres, días TARGET) no acceden a datos, para reutilizarlos en S39.
 - **Libro:** `movimiento (entidad_id, fecha, tipo, categoria, importe, cuenta, origen)`. Los cobros de
   recibos, las facturas de proveedores y las reservas con coste generan movimientos. Para pasar a
   partida doble más adelante, cada movimiento podrá descomponerse en apuntes sin cambiar su origen.

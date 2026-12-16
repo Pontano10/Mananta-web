@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- S30: remesas SEPA. Migración `V26` (`remesa`, `remesa_adeudo`, `remesa_recibo`, `remesa_contador`; `recibo`
+  gana `remesa_id` y el estado `REMESADO`; `cobro` admite el medio `DOMICILIACION` ligado a una remesa;
+  `cuota_configuracion.forma_envio_remesa`). API en `/api/tesoreria/remesas` (`TESORERIA:VER` para listar y ver;
+  `TESORERIA:EDITAR` para la vista previa, generar, marcar como cargada, anular, cambiar la forma de envío por
+  defecto y descargar el fichero o la relación, que llevan IBAN completos). Un cargo por pagador y mandato con
+  todos sus recibos; FRST si el mandato no tiene cargos en remesas no anuladas y RCUR si no; fecha de cobro en
+  día hábil TARGET con dos días hábiles de antelación. Fichero `pain.008.001.08` validado contra el XSD oficial
+  (incluido en `resources/sepa/`) y guardado cifrado; envío manual con relación de cargos en Excel o PDF.
+  Juego de caracteres SEPA conservador en `comun.sepa.CaracteresSepa`, pendiente de confirmar con el banco
+  (D-4). Un recibo remesado no se cobra a mano ni se anula (`409 recibo_en_remesa`). En la SPA: «Tesorería →
+  Remesas», nueva remesa en tres pasos y detalle con descargas, carga y anulación.
 - S29: cobros manuales y estados de los recibos. Migración `V25` (tabla `cobro`; `recibo` gana
   `importe_cobrado`, anulación con motivo y `version`; estados `PENDIENTE`, `PARCIAL`, `COBRADO`, `ANULADO`
   con CHECK de coherencia). API en `/api/tesoreria` (`TESORERIA:VER` para ver un recibo, descargar el PDF y

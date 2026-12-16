@@ -1,0 +1,149 @@
+<p>
+  <a routerLink="/gestion/tesoreria/remesas">{{ 'tesoreria.remesas.volver' | translate }}</a>
+</p>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (remesa(); as r) {
+    <h1>{{ 'tesoreria.remesas.detalle_titulo' | translate: { referencia: r.referencia } }}</h1>
+
+    <div class="mensajes">
+      @if (error(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+      <p class="ok" role="status">
+        @if (aviso(); as clave) {
+          {{ clave | translate }}
+        }
+      </p>
+    </div>
+
+    <dl class="datos">
+      <dt>{{ 'tesoreria.remesas.datos_estado' | translate }}</dt>
+      <dd>{{ 'tesoreria.remesas.estado.' + r.estado | translate }}</dd>
+      <dt>{{ 'tesoreria.remesas.datos_forma' | translate }}</dt>
+      <dd>{{ 'tesoreria.remesas.forma.' + r.formaEnvio | translate }}</dd>
+      <dt>{{ 'tesoreria.remesas.datos_fecha' | translate }}</dt>
+      <dd>{{ fecha(r.fechaCobro) }}</dd>
+      <dt>{{ 'tesoreria.remesas.datos_hasta' | translate }}</dt>
+      <dd>{{ fecha(r.hasta) }}</dd>
+      <dt>{{ 'tesoreria.remesas.datos_total' | translate }}</dt>
+      <dd>
+        {{
+          'tesoreria.remesas.resumen'
+            | translate: { adeudos: r.adeudos, recibos: r.recibos, total: euros(r.total) }
+        }}
+      </dd>
+      <dt>{{ 'tesoreria.remesas.datos_creada' | translate }}</dt>
+      <dd>{{ fechaHora(r.creado) }}</dd>
+      @if (r.cargada) {
+        <dt>{{ 'tesoreria.remesas.datos_cargada' | translate }}</dt>
+        <dd>{{ fechaHora(r.cargada) }}</dd>
+      }
+      @if (r.anulada) {
+        <dt>{{ 'tesoreria.remesas.datos_anulada' | translate }}</dt>
+        <dd>{{ fechaHora(r.anulada) }}</dd>
+        <dt>{{ 'tesoreria.remesas.datos_motivo' | translate }}</dt>
+        <dd>{{ r.motivoAnulacion }}</dd>
+      }
+    </dl>
+
+    @if (puedeEditar()) {
+      <div class="acciones">
+        @if (r.formaEnvio === 'FICHERO_SEPA') {
+          <button mat-flat-button type="button" [disabled]="ocupado()" (click)="descargar('XML')">
+            {{ 'tesoreria.remesas.descargar_xml' | translate }}
+          </button>
+        }
+        <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="descargar('XLSX')">
+          {{ 'tesoreria.remesas.descargar_excel' | translate }}
+        </button>
+        <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="descargar('PDF')">
+          {{ 'tesoreria.remesas.descargar_pdf' | translate }}
+        </button>
+      </div>
+
+      @if (r.estado === 'GENERADA') {
+        <section class="bloque" aria-labelledby="titulo-cargar">
+          <h2 id="titulo-cargar">{{ 'tesoreria.remesas.cargar' | translate }}</h2>
+          <p class="secundario">{{ 'tesoreria.remesas.cargar_ayuda' | translate }}</p>
+          @if (!r.cargable) {
+            <p>
+              {{ 'tesoreria.remesas.cargar_pronto' | translate: { fecha: fecha(r.fechaCobro) } }}
+            </p>
+          }
+          <div class="acciones">
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="ocupado() || !r.cargable"
+              (click)="cargarEnBanco()"
+            >
+              {{ 'tesoreria.remesas.cargar' | translate }}
+            </button>
+            <button
+              mat-stroked-button
+              class="peligro"
+              type="button"
+              [disabled]="ocupado()"
+              (click)="abrirAnulacion()"
+            >
+              {{ 'tesoreria.remesas.anular' | translate }}
+            </button>
+          </div>
+        </section>
+
+        @if (anulando()) {
+          <form class="bloque" [formGroup]="formulario" (ngSubmit)="anular()">
+            <h2>{{ 'tesoreria.remesas.anular_titulo' | translate }}</h2>
+            <p class="secundario">{{ 'tesoreria.remesas.anular_ayuda' | translate }}</p>
+            <mat-form-field>
+              <mat-label>{{ 'tesoreria.remesas.anular_motivo' | translate }}</mat-label>
+              <input matInput formControlName="motivo" maxlength="300" autocomplete="off" />
+            </mat-form-field>
+            <div class="acciones">
+              <button
+                mat-flat-button
+                class="peligro"
+                type="submit"
+                [disabled]="ocupado() || formulario.invalid"
+              >
+                {{ 'tesoreria.remesas.anular_confirmar' | translate }}
+              </button>
+              <button mat-button type="button" (click)="anulando.set(false)">
+                {{ 'tesoreria.remesas.cancelar' | translate }}
+              </button>
+            </div>
+          </form>
+        }
+      }
+    }
+
+    <section class="bloque" aria-labelledby="titulo-cargos">
+      <h2 id="titulo-cargos">{{ 'tesoreria.remesas.cargos' | translate }}</h2>
+      <ul class="recibos">
+        @for (a of r.lista; track a.pagadorId) {
+          <li>
+            <span
+              ><strong>{{ a.pagadorNumero }} {{ a.titular }}</strong></span
+            >
+            <span>
+              {{ 'tesoreria.remesas.cuenta' | translate: { final: a.ibanFinal } }} ·
+              {{ 'tesoreria.remesas.mandato' | translate: { referencia: a.mandatoReferencia } }} ·
+              {{ 'tesoreria.remesas.secuencia.' + a.secuencia | translate }}
+            </span>
+            <span>
+              @for (rc of a.recibos; track rc.id; let ultimo = $last) {
+                <a [routerLink]="['/gestion/tesoreria/recibos', rc.id]">{{ rc.numero }}</a>
+                {{ rc.hermanoNombre }}
+                @if (!ultimo) {
+                  ;
+                }
+              }
+            </span>
+            <span class="importe">{{ euros(a.importe) }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</mn-estado-contenido>

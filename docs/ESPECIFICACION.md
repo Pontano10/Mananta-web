@@ -114,8 +114,10 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   puede añadir o quitar hermanos o retirar la emisión mientras los recibos sigan pendientes.
 - **Pagador**: un hermano puede tener a otro como pagador. Se genera **un recibo por hermano**,
   agrupados en **un único cargo bancario por pagador**.
-- **Remesas SEPA (pain.008)** con mandatos, secuencia FRST/RCUR y fecha de cobro; **importación de
-  devoluciones** que marca los recibos y permite volver a cobrarlos.
+- **Remesas SEPA (pain.008)** con mandatos, secuencia FRST/RCUR y fecha de cobro (S30): un cargo por pagador,
+  vista previa con lo que se queda fuera y por qué, y envío por **fichero SEPA** o **manual** (relación de
+  cargos en Excel o PDF para darlos de alta en el banco). Se marca como cargada (recibos cobrados) o se anula
+  (vuelven a pendientes). **Importación de devoluciones** que marca los recibos y permite volver a cobrarlos.
 - **Cobros manuales** (S29): efectivo y transferencia, también parciales y sin sobrepago. Estados del recibo:
   pendiente, cobrado en parte, cobrado y anulado (S30 añadirá remesado y S31 devuelto). Se pueden cobrar a la
   vez los recibos de un mismo pagador. Los cobros no se borran: se anulan con motivo, igual que un recibo (que

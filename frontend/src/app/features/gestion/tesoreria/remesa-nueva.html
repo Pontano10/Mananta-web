@@ -1,0 +1,173 @@
+<h1>{{ 'tesoreria.remesas.nueva' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.remesas.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/remesas">{{ 'tesoreria.remesas.volver' | translate }}</a>
+</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+</div>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (configuracion(); as c) {
+    @if (!c.acreedorCompleto) {
+      <p class="error" role="alert">
+        {{ 'tesoreria.remesas.acreedor_incompleto' | translate }}
+        <a routerLink="/gestion/configuracion">{{
+          'tesoreria.remesas.ir_a_configuracion' | translate
+        }}</a>
+      </p>
+    }
+
+    <section class="bloque" aria-labelledby="paso-datos">
+      <h2 id="paso-datos">{{ 'tesoreria.remesas.paso_datos' | translate }}</h2>
+      <div class="filtros">
+        <label>
+          <span>{{ 'tesoreria.remesas.fecha_cobro' | translate }}</span>
+          <input
+            id="fecha-cobro"
+            type="date"
+            #fc
+            [min]="c.fechaCobroMinima"
+            [value]="fechaCobro()"
+            aria-describedby="ayuda-fecha-cobro"
+            (change)="cambiarFecha(fc.value)"
+          />
+        </label>
+        <label>
+          <span>{{ 'tesoreria.remesas.hasta' | translate }}</span>
+          <input
+            id="hasta"
+            type="date"
+            #h
+            [value]="hasta()"
+            aria-describedby="ayuda-hasta"
+            (change)="cambiarHasta(h.value)"
+          />
+        </label>
+      </div>
+      <p id="ayuda-fecha-cobro" class="secundario">
+        {{
+          'tesoreria.remesas.fecha_cobro_ayuda' | translate: { fecha: fecha(c.fechaCobroMinima) }
+        }}
+      </p>
+      <p id="ayuda-hasta" class="secundario">{{ 'tesoreria.remesas.hasta_ayuda' | translate }}</p>
+      <fieldset class="opciones-fracc">
+        <legend>{{ 'tesoreria.remesas.config_titulo' | translate }}</legend>
+        @for (f of formas; track f) {
+          <label>
+            <input
+              type="radio"
+              name="forma-envio"
+              [value]="f"
+              [checked]="forma() === f"
+              (change)="forma.set(f)"
+            />
+            {{ 'tesoreria.remesas.forma.' + f | translate }}
+          </label>
+        }
+      </fieldset>
+      <p class="secundario">{{ 'tesoreria.remesas.forma_ayuda.' + forma() | translate }}</p>
+      <div class="acciones">
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="ocupado() || !fechaCobro() || !c.acreedorCompleto"
+          (click)="verPrevia()"
+        >
+          {{ 'tesoreria.remesas.ver_previa' | translate }}
+        </button>
+      </div>
+    </section>
+
+    @if (previa(); as p) {
+      <section class="bloque" aria-labelledby="paso-previa">
+        <h2 id="paso-previa">{{ 'tesoreria.remesas.paso_previa' | translate }}</h2>
+        <p role="status">
+          {{
+            'tesoreria.remesas.previa_resumen'
+              | translate
+                : {
+                    adeudos: seleccion().adeudos,
+                    recibos: seleccion().recibos,
+                    total: euros(seleccion().total),
+                  }
+          }}
+        </p>
+        <ul class="recibos">
+          @for (a of p.adeudos; track a.pagadorId) {
+            <li>
+              <label class="casilla">
+                <input
+                  type="checkbox"
+                  [checked]="!excluidos().has(a.pagadorId)"
+                  (change)="alternar(a.pagadorId, $any($event.target).checked)"
+                />
+                <span class="visualmente-oculto">{{
+                  'tesoreria.remesas.incluir' | translate: { nombre: a.titular }
+                }}</span>
+                <strong>{{ a.pagadorNumero }} {{ a.titular }}</strong>
+              </label>
+              <span>
+                {{ 'tesoreria.remesas.cuenta' | translate: { final: a.ibanFinal } }} ·
+                {{ 'tesoreria.remesas.mandato' | translate: { referencia: a.mandatoReferencia } }} ·
+                {{ 'tesoreria.remesas.secuencia.' + a.secuencia | translate }}
+              </span>
+              <span>
+                @for (r of a.recibos; track r.id; let ultimo = $last) {
+                  {{ r.numero }} {{ r.hermanoNombre }}
+                  @if (!ultimo) {
+                    ;
+                  }
+                }
+              </span>
+              <span class="importe">{{ euros(a.importe) }}</span>
+            </li>
+          }
+        </ul>
+        @if (p.excluidos.length) {
+          <h3>{{ 'tesoreria.remesas.excluidos_titulo' | translate }}</h3>
+          <p class="secundario">{{ 'tesoreria.remesas.excluidos_ayuda' | translate }}</p>
+          <ul class="recibos">
+            @for (x of p.excluidos; track x.pagadorId) {
+              <li>
+                <span
+                  ><strong>{{ x.pagadorNumero }} {{ x.titular }}</strong></span
+                >
+                <span>{{ 'tesoreria.remesas.motivo.' + x.motivo | translate }}</span>
+                <span class="importe">
+                  {{
+                    'tesoreria.remesas.excluido_detalle'
+                      | translate: { recibos: x.recibos, importe: euros(x.importe) }
+                  }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="bloque" aria-labelledby="paso-generar">
+        <h2 id="paso-generar">{{ 'tesoreria.remesas.paso_generar' | translate }}</h2>
+        <p class="secundario">{{ 'tesoreria.remesas.aviso_banco' | translate }}</p>
+        @if (!seleccion().adeudos) {
+          <p>{{ 'tesoreria.remesas.sin_cargos' | translate }}</p>
+        }
+        <div class="acciones">
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="ocupado() || !seleccion().adeudos"
+            (click)="generar()"
+          >
+            {{
+              (ocupado() ? 'tesoreria.remesas.generando' : 'tesoreria.remesas.generar') | translate
+            }}
+          </button>
+        </div>
+      </section>
+    }
+  }
+</mn-estado-contenido>

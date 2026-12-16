@@ -26,6 +26,7 @@ import es.mananta.comun.cifrado.HuellaBusqueda;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
+import es.mananta.comun.sepa.CaracteresSepa;
 
 /**
  * Mandatos SEPA de las fichas de la entidad activa (S17), según el SDD Core Rulebook del EPC (2025
@@ -39,10 +40,10 @@ public class MandatosService {
     /** Meses sin adeudos tras los que caduca un mandato (Rulebook SDD Core). */
     static final int MESES_CADUCIDAD = 36;
     /**
-     * Caracteres admitidos en la referencia: el juego reducido que acepta cualquier banco (sin espacios),
-     * sin empezar ni acabar en «/» y sin «//».
+     * Caracteres admitidos en la referencia: el juego reducido que acepta cualquier banco (S30, pendiente de
+     * confirmar con el banco: ver {@link CaracteresSepa}).
      */
-    private static final Pattern REFERENCIA = Pattern.compile("^(?!/)(?!.*//)(?!.*/$)[A-Z0-9/?:().,'+-]{1,35}$");
+    private static final Pattern REFERENCIA = CaracteresSepa.IDENTIFICADOR;
     private static final String RECURSO = "hermano";
     private static final String AMBITO_HUELLA = "iban";
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
@@ -220,9 +221,7 @@ public class MandatosService {
     private static String referencia(String texto) {
         String referencia = texto == null ? "" : texto.strip().toUpperCase(Locale.ROOT);
         if (!REFERENCIA.matcher(referencia).matches()) {
-            throw ExcepcionNegocio.campoInvalido("referencia",
-                    "La referencia admite hasta 35 letras sin tilde, números y los signos - / ? : ( ) . , ' +, "
-                            + "sin espacios, sin empezar ni acabar en «/» y sin «//».");
+            throw ExcepcionNegocio.campoInvalido("referencia", CaracteresSepa.AYUDA_IDENTIFICADOR);
         }
         return referencia;
     }

@@ -1,6 +1,6 @@
 # S30 · Remesas SEPA (pain.008)
 
-**Épica:** E6 · **Depende de:** S29 (y S17 mandatos, S10 datos de la entidad) · **Estado:** pendiente
+**Épica:** E6 · **Depende de:** S29 (y S17 mandatos, S10 datos de la entidad) · **Estado:** hecho
 
 ## Objetivo
 Que Tesorería genere, con unos pocos clics, el **fichero de adeudos SEPA (pain.008)** de los recibos
@@ -48,8 +48,8 @@ ESPECIFICACION §7 (remesas, pagador) y §8 (mandato) · ARQUITECTURA §9 (remes
       agrupación por pagador.
     - En ambos casos la remesa guarda la forma de envío; el resultado se guarda cifrado (lleva IBAN
       completos) y se puede volver a descargar idéntico.
-  - **Configuración:** en Configuración → Tesorería, «Forma de envío de remesas por defecto»
-    (`FICHERO_SEPA` / `MANUAL`). Solo cambia lo que se propone; cada remesa puede elegir.
+  - **Configuración:** en la pantalla de remesas, «Forma de envío por defecto» (`FICHERO_SEPA` / `MANUAL`),
+    con `TESORERIA:EDITAR`. Solo cambia lo que se propone; cada remesa puede elegir.
   - **Agrupación:** un adeudo (`DrctDbtTxInf`) por pagador y mandato, con la suma de sus recibos
     (los del pagador y los de sus dependientes). Concepto (`Ustrd`, ≤ 140): «Cuotas <entidad>» + los
     números de recibo que quepan («2026/000123, 2026/000124 y 3 más»).
@@ -120,7 +120,8 @@ ESPECIFICACION §7 (remesas, pagador) y §8 (mandato) · ARQUITECTURA §9 (remes
   `ck_recibo_estado` añade `REMESADO`; índice parcial por `remesa_id`. Cobro: medio `DOMICILIACION`
   añadido al `CHECK` del medio.
 - Contador `remesa_contador (entidad_id, anio, ultimo)`.
-- Configuración de la entidad: `forma_envio_remesa VARCHAR(15) NOT NULL DEFAULT 'FICHERO_SEPA'`.
+- Configuración: `cuota_configuracion.forma_envio_remesa VARCHAR(15) NOT NULL DEFAULT 'FICHERO_SEPA'` (la
+  configuración de Tesorería ya vive ahí, S27).
 
 **Backend** (`tesoreria`, paquete `remesas`; usa `MandatosService` y `HermanosService` por su API,
 nunca sus tablas):
@@ -140,9 +141,10 @@ nunca sus tablas):
 | `GET /api/tesoreria/remesas?pagina` · `GET …/{id}` | VER | 404 |
 | `GET /api/tesoreria/remesas/{id}/xml` | **EDITAR** (lleva IBAN completos) | 404, 409 `remesa_manual`, 429 |
 | `GET /api/tesoreria/remesas/{id}/relacion?formato=xlsx\|pdf` | **EDITAR** (lleva IBAN completos) | 404, 429 |
-| `PUT /api/configuracion/tesoreria` `{formaEnvioRemesa}` | CONFIGURACION:EDITAR | 422 |
-| `POST …/{id}/cargar` | EDITAR | 409 `remesa_no_generada`, 422 `antes_de_fecha_cobro` |
-| `POST …/{id}/anular` `{motivo}` | EDITAR | 409 `remesa_no_generada`, 422 |
+| `GET /api/tesoreria/remesas/configuracion` | VER | — |
+| `PUT /api/tesoreria/remesas/configuracion` `{formaEnvio}` | EDITAR | 422 |
+| `POST …/{id}/carga` | EDITAR | 409 `remesa_no_generada`, 422 `antes_de_fecha_cobro` |
+| `POST …/{id}/anulacion` `{motivo}` | EDITAR | 409 `remesa_no_generada`, 422 |
 
 Cobros y anulación de S29 añaden `409 recibo_en_remesa`.
 

@@ -68,15 +68,105 @@ export interface Recibo {
   version: number;
 }
 
-export type EstadoRecibo = 'PENDIENTE' | 'PARCIAL' | 'COBRADO' | 'ANULADO';
+export type EstadoRecibo = 'PENDIENTE' | 'PARCIAL' | 'COBRADO' | 'ANULADO' | 'REMESADO';
 export const ESTADOS_RECIBO: readonly EstadoRecibo[] = [
   'PENDIENTE',
   'PARCIAL',
+  'REMESADO',
   'COBRADO',
   'ANULADO',
 ];
-export type MedioCobro = 'EFECTIVO' | 'TRANSFERENCIA';
+/** Medios con los que se cobra a mano; DOMICILIACION solo llega desde una remesa. */
+export type MedioCobro = 'EFECTIVO' | 'TRANSFERENCIA' | 'DOMICILIACION';
 export const MEDIOS_COBRO: readonly MedioCobro[] = ['EFECTIVO', 'TRANSFERENCIA'];
+
+export type FormaEnvioRemesa = 'FICHERO_SEPA' | 'MANUAL';
+export const FORMAS_ENVIO: readonly FormaEnvioRemesa[] = ['FICHERO_SEPA', 'MANUAL'];
+export type EstadoRemesa = 'GENERADA' | 'CARGADA' | 'ANULADA';
+export type SecuenciaAdeudo = 'FRST' | 'RCUR';
+export type MotivoExclusion = 'SIN_IBAN' | 'SIN_MANDATO' | 'MANDATO_CADUCADO' | 'CUENTA_CAMBIADA';
+
+export interface ConfiguracionRemesas {
+  formaEnvio: FormaEnvioRemesa;
+  fechaCobroMinima: string;
+  fechaCobroSugerida: string;
+  acreedorCompleto: boolean;
+}
+
+export interface ReciboAdeudo {
+  id: string;
+  numero: string;
+  hermanoNombre: string | null;
+  concepto: string;
+  importe: number;
+}
+
+export interface AdeudoRemesa {
+  pagadorId: string;
+  pagadorNumero: number | null;
+  titular: string;
+  ibanFinal: string;
+  mandatoReferencia: string;
+  mandatoFechaFirma: string;
+  secuencia: SecuenciaAdeudo;
+  concepto: string;
+  importe: number;
+  recibos: ReciboAdeudo[];
+}
+
+export interface ExclusionRemesa {
+  pagadorId: string;
+  pagadorNumero: number | null;
+  titular: string | null;
+  motivo: MotivoExclusion;
+  recibos: number;
+  importe: number;
+}
+
+export interface VistaPreviaRemesa {
+  fechaCobro: string;
+  hasta: string;
+  adeudos: AdeudoRemesa[];
+  excluidos: ExclusionRemesa[];
+  recibos: number;
+  total: number;
+}
+
+export interface DatosRemesa {
+  fechaCobro: string;
+  hasta: string | null;
+  formaEnvio: FormaEnvioRemesa;
+  pagadoresExcluidos: string[];
+  totalEsperado: number;
+}
+
+export interface RemesaResumen {
+  id: string;
+  referencia: string;
+  formaEnvio: FormaEnvioRemesa;
+  fechaCobro: string;
+  estado: EstadoRemesa;
+  adeudos: number;
+  recibos: number;
+  total: number;
+  creado: string;
+}
+
+export interface PaginaRemesas {
+  elementos: RemesaResumen[];
+  pagina: number;
+  tamano: number;
+  total: number;
+}
+
+export interface DetalleRemesa extends RemesaResumen {
+  hasta: string;
+  cargada: string | null;
+  anulada: string | null;
+  motivoAnulacion: string | null;
+  cargable: boolean;
+  lista: AdeudoRemesa[];
+}
 
 export interface Cobro {
   id: string;
@@ -509,5 +599,73 @@ export class TesoreriaService {
       }),
     );
     guardarFichero(r.body ?? new Blob(), nombreDeDescarga(r, 'morosidad.xlsx'));
+  }
+
+  // --- Remesas (S30) ---------------------------------------------------------------------------
+
+  configuracionRemesas(): Promise<ConfiguracionRemesas> {
+    return firstValueFrom(this.http.get<ConfiguracionRemesas>(`${API}/remesas/configuracion`));
+  }
+
+  configurarRemesas(formaEnvio: FormaEnvioRemesa): Promise<ConfiguracionRemesas> {
+    return firstValueFrom(
+      this.http.put<ConfiguracionRemesas>(`${API}/remesas/configuracion`, { formaEnvio }),
+    );
+  }
+
+  vistaPreviaRemesa(fechaCobro: string, hasta: string | null): Promise<VistaPreviaRemesa> {
+    return firstValueFrom(
+      this.http.post<VistaPreviaRemesa>(`${API}/remesas/vista-previa`, { fechaCobro, hasta }),
+    );
+  }
+
+  generarRemesa(datos: DatosRemesa): Promise<DetalleRemesa> {
+    return firstValueFrom(this.http.post<DetalleRemesa>(`${API}/remesas`, datos));
+  }
+
+  remesas(pagina: number): Promise<PaginaRemesas> {
+    const params = new HttpParams().set('pagina', pagina);
+    return firstValueFrom(this.http.get<PaginaRemesas>(`${API}/remesas`, { params }));
+  }
+
+  remesa(id: string): Promise<DetalleRemesa> {
+    return firstValueFrom(this.http.get<DetalleRemesa>(`${API}/remesas/${encodeURIComponent(id)}`));
+  }
+
+  cargarRemesa(id: string): Promise<DetalleRemesa> {
+    return firstValueFrom(
+      this.http.post<DetalleRemesa>(`${API}/remesas/${encodeURIComponent(id)}/carga`, {}),
+    );
+  }
+
+  anularRemesa(id: string, motivo: string): Promise<DetalleRemesa> {
+    return firstValueFrom(
+      this.http.post<DetalleRemesa>(`${API}/remesas/${encodeURIComponent(id)}/anulacion`, {
+        motivo,
+      }),
+    );
+  }
+
+  async ficheroRemesa(id: string): Promise<void> {
+    const r = await firstValueFrom(
+      this.http.get(`${API}/remesas/${encodeURIComponent(id)}/xml`, {
+        observe: 'response',
+        responseType: 'blob',
+      }),
+    );
+    guardarFichero(r.body ?? new Blob(), nombreDeDescarga(r, 'remesa.xml'));
+  }
+
+  async relacionRemesa(id: string, formato: 'XLSX' | 'PDF'): Promise<void> {
+    const params = new HttpParams().set('formato', formato);
+    const r = await firstValueFrom(
+      this.http.get(`${API}/remesas/${encodeURIComponent(id)}/relacion`, {
+        params,
+        observe: 'response',
+        responseType: 'blob',
+      }),
+    );
+    const defecto = formato === 'PDF' ? 'remesa.pdf' : 'remesa.xlsx';
+    guardarFichero(r.body ?? new Blob(), nombreDeDescarga(r, defecto));
   }
 }
