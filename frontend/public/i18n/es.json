@@ -24,7 +24,8 @@
     "cargos_actos": "Cargos y actos",
     "permisos": "Permisos",
     "usuarios": "Usuarios",
-    "tablon": "Tablón"
+    "tablon": "Tablón",
+    "calendario": "Calendario"
   },
   "inicio": {
     "titulo": "Inicio",
@@ -95,6 +96,15 @@
       "hasta": "visible hasta el {{fecha}}",
       "volver": "Volver al tablón",
       "no_encontrado": "Este anuncio no existe, ya no está publicado o no va dirigido a ti."
+    },
+    "calendario": {
+      "titulo": "Calendario",
+      "evento": "Evento",
+      "volver": "Volver al calendario",
+      "proximos": "Próximos eventos",
+      "sin_proximos": "No hay eventos próximos.",
+      "ver": "Ver el calendario",
+      "no_encontrado": "Este evento no existe o no está a tu disposición."
     }
   },
   "gestion": {
@@ -299,7 +309,7 @@
     "servicio_no_disponible": "Un servicio necesario no responde ahora mismo. Inténtalo de nuevo más tarde.",
     "desconocido": "Se ha producido un error. Inténtalo de nuevo.",
     "nombre_repetido": "Ya hay otro con ese nombre. Elige uno distinto.",
-    "en_uso": "No se puede borrar porque está en uso: alguien lo tiene o hay una invitación pendiente con él. Quítalo primero.",
+    "en_uso": "No se puede borrar porque está en uso: alguien lo tiene, hay una invitación pendiente con él o hay eventos del calendario de ese tipo. Quítalo primero.",
     "ya_tiene_acceso": "Esa persona ya tiene acceso a la entidad. Cambia sus perfiles desde la lista de usuarios.",
     "ultimo_administrador": "La entidad tiene que conservar al menos un Administrador. Da antes ese perfil a otra persona.",
     "accion_sobre_si_mismo": "No puedes bloquearte, retirarte el acceso ni quitarte el perfil de Administrador a ti mismo. Pídeselo a otro Administrador.",
@@ -324,7 +334,7 @@
     "solicitud_pendiente": "Ya tienes una solicitud pendiente. Espera a que Secretaría la revise o anúlala.",
     "solicitud_resuelta": "Esta solicitud ya se ha resuelto o anulado.",
     "anuncio_publicado": "Este anuncio ya se ha publicado: no se puede borrar, solo retirar.",
-    "estado_no_valido": "El anuncio ha cambiado mientras tanto. Lo hemos vuelto a cargar para que veas cómo está.",
+    "estado_no_valido": "Ha cambiado mientras tanto. Lo hemos vuelto a cargar para que veas cómo está.",
     "caducado": "La fecha de caducidad ya ha pasado. Cámbiala o quítala antes de publicar.",
     "max_adjuntos": "El anuncio ya tiene el máximo de 5 adjuntos. Quita alguno para añadir otro."
   },
@@ -1095,5 +1105,69 @@
     "poner_enlace": "Poner enlace",
     "quitar_enlace": "Quitar enlace",
     "cancelar": "Cancelar"
+  },
+  "calendario": {
+    "titulo": "Calendario",
+    "nuevo": "Nuevo evento",
+    "evento": "Evento",
+    "volver": "Volver al calendario",
+    "ayuda_gestion": "Los eventos «Solo cargos» solo los ven en su portal quienes tienen un cargo o un perfil distinto de Hermano.",
+    "anterior": "Anterior",
+    "hoy": "Hoy",
+    "siguiente": "Siguiente",
+    "vista": "Vista",
+    "vista_mes": "Mes",
+    "vista_semana": "Semana",
+    "vista_lista": "Lista",
+    "ayuda_rejilla": "Usa las flechas para cambiar de día.",
+    "sin_eventos": "sin eventos",
+    "un_evento": "1 evento",
+    "n_eventos": "{{n}} eventos",
+    "nuevo_este_dia": "Nuevo evento este día",
+    "sin_eventos_mes": "No hay eventos este mes.",
+    "dia_sin_eventos": "No hay eventos este día.",
+    "todo_el_dia": "Todo el día",
+    "otro": "Otro",
+    "cancelado": "Cancelado",
+    "solo_cargos": "Solo cargos",
+    "evento_cancelado": "Este evento se ha cancelado.",
+    "cuando": "Cuándo",
+    "del_al": "Del {{desde}} al {{hasta}}",
+    "campo": {
+      "titulo": "Título",
+      "tipo": "Tipo de acto",
+      "todo_el_dia": "Todo el día",
+      "fecha_inicio": "Fecha de inicio",
+      "hora_inicio": "Hora de inicio",
+      "fecha_fin": "Fecha de fin (opcional)",
+      "hora_fin": "Hora de fin (opcional)",
+      "lugar": "Lugar (opcional)",
+      "descripcion": "Descripción (opcional)",
+      "visibilidad": "Quién lo ve"
+    },
+    "visibilidad": {
+      "TODOS": "Todos los hermanos",
+      "SOLO_CARGOS": "Solo cargos"
+    },
+    "ayuda_visibilidad": "«Solo cargos»: quienes tienen un cargo o un perfil distinto de Hermano (Junta, Secretaría, Tesorería…).",
+    "ayuda_fin": "Si dura varios días, indica la fecha de fin. Puede durar como mucho 31 días.",
+    "en_sede": "En el lugar habitual: {{sede}}",
+    "error": {
+      "titulo": "Escribe un título de hasta 150 caracteres.",
+      "fecha": "Indica la fecha."
+    },
+    "guardar": "Guardar",
+    "guardado": "Evento guardado.",
+    "mas_acciones": "Más acciones",
+    "cancelar_evento": "Cancelar el evento",
+    "reactivar": "Volver a activar",
+    "borrar": "Borrar el evento",
+    "confirmar_cancelar": "¿Cancelar este evento? Seguirá en el calendario, tachado y marcado como cancelado.",
+    "si_cancelar": "Sí, cancelar el evento",
+    "confirmar_borrar": "¿Borrar este evento? Desaparecerá del calendario y no se puede deshacer.",
+    "si_borrar": "Sí, borrar",
+    "no": "No, volver",
+    "cancelado_ok": "Evento cancelado.",
+    "reactivado": "El evento vuelve a estar activo."
   }
 }

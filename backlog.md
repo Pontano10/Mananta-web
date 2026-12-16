@@ -196,7 +196,7 @@ Anuncios con texto enriquecido y adjuntos, destinatarios (todos o selección), f
 aviso opcional por correo.
 **Hecho cuando:** un anuncio dirigido a una selección no lo ve nadie más; el aviso usa el outbox.
 
-### S22 · Calendario — `pendiente`
+### S22 · Calendario — `hecho` — ficha ✔
 Depende de: S11, S14
 Eventos con tipo de acto, fecha y hora, lugar y visibilidad (`TODOS` o `SOLO_CARGOS`); vistas de mes,
 semana y lista; adaptable a móvil.

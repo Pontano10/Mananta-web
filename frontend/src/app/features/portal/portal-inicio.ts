@@ -11,14 +11,16 @@ import {
   nombrePersona,
 } from './portal.service';
 import { AnuncioPortalResumen, TablonPortalService } from './tablon-portal.service';
+import { CalendarioPortalService } from './calendario-portal.service';
+import { Evento, fechas, horario } from '../../shared/calendario/calendario';
 
 /** Anuncios que se muestran en el inicio. */
 const ULTIMOS_ANUNCIOS = 3;
 
 /**
  * Inicio del portal del hermano (S20): saludo, mis datos, mi familia y el estado de mi solicitud de
- * cambio, y los últimos anuncios del tablón (S21). Eventos y recibos se añaden con sus *slices* (S22,
- * S32).
+ * cambio, los últimos anuncios del tablón (S21) y los próximos eventos del calendario (S22). Los
+ * recibos se añaden con su *slice* (S32).
  */
 @Component({
   selector: 'mn-portal-inicio',
@@ -30,14 +32,19 @@ const ULTIMOS_ANUNCIOS = 3;
 export class PortalInicioPagina implements OnInit {
   private readonly servicio = inject(PortalService);
   private readonly tablon = inject(TablonPortalService);
+  private readonly calendario = inject(CalendarioPortalService);
 
   protected readonly nombrePersona = nombrePersona;
   protected readonly claveCampo = claveCampo;
   protected readonly fechaHora = fechaHora;
+  protected readonly fechas = fechas;
+  protected readonly horario = horario;
   protected readonly estado = signal<Estado>('cargando');
   protected readonly inicio = signal<InicioPortal | null>(null);
   /** Últimos anuncios; null si no se han podido cargar (no impide ver el resto del inicio). */
   protected readonly anuncios = signal<AnuncioPortalResumen[] | null>(null);
+  /** Próximos eventos; null si no se han podido cargar. */
+  protected readonly eventos = signal<Evento[] | null>(null);
 
   ngOnInit(): void {
     void this.cargar();
@@ -46,12 +53,14 @@ export class PortalInicioPagina implements OnInit {
   protected async cargar(): Promise<void> {
     this.estado.set('cargando');
     try {
-      const [inicio, anuncios] = await Promise.all([
+      const [inicio, anuncios, eventos] = await Promise.all([
         this.servicio.inicio(),
         this.tablon.listar(0).catch(() => null),
+        this.calendario.proximos().catch(() => null),
       ]);
       this.inicio.set(inicio);
       this.anuncios.set(anuncios ? anuncios.elementos.slice(0, ULTIMOS_ANUNCIOS) : null);
+      this.eventos.set(eventos);
       this.estado.set('listo');
     } catch {
       this.estado.set('error');

@@ -1,0 +1,200 @@
+<p>
+  <a routerLink="/gestion/calendario" [queryParams]="{ fecha: diaVuelta() }">{{
+    'calendario.volver' | translate
+  }}</a>
+</p>
+<h1>
+  @if (esNuevo()) {
+    {{ 'calendario.nuevo' | translate }}
+  } @else if (evento(); as e) {
+    {{ e.titulo }}
+  } @else {
+    {{ 'calendario.evento' | translate }}
+  }
+</h1>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <div class="error" role="alert">
+        <p>{{ clave | translate }}</p>
+      </div>
+    }
+    <p class="ok" role="status">
+      @if (aviso(); as clave) {
+        {{ clave | translate }}
+      }
+    </p>
+  </div>
+
+  @if (evento()?.cancelado) {
+    <p>
+      <span class="etiqueta">{{ 'calendario.cancelado' | translate }}</span>
+    </p>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+    <mat-form-field>
+      <mat-label>{{ 'calendario.campo.titulo' | translate }}</mat-label>
+      <input matInput formControlName="titulo" maxlength="150" required autocomplete="off" />
+      @if (formulario.controls.titulo.touched && formulario.controls.titulo.invalid) {
+        <mat-error>{{ 'calendario.error.titulo' | translate }}</mat-error>
+      } @else if (errorServidor('titulo'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'calendario.campo.tipo' | translate }}</mat-label>
+      <mat-select formControlName="tipoActoId">
+        <mat-option value="">{{ 'calendario.otro' | translate }}</mat-option>
+        @for (t of tipos(); track t.id) {
+          <mat-option [value]="t.id">{{ t.nombre }}</mat-option>
+        }
+      </mat-select>
+      @if (errorServidor('tipoActoId'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-checkbox formControlName="todoElDia">{{
+      'calendario.campo.todo_el_dia' | translate
+    }}</mat-checkbox>
+
+    <div class="fila">
+      <mat-form-field>
+        <mat-label>{{ 'calendario.campo.fecha_inicio' | translate }}</mat-label>
+        <input matInput type="date" formControlName="fechaInicio" required />
+        @if (formulario.controls.fechaInicio.touched && formulario.controls.fechaInicio.invalid) {
+          <mat-error>{{ 'calendario.error.fecha' | translate }}</mat-error>
+        }
+      </mat-form-field>
+      @if (!formulario.controls.todoElDia.value) {
+        <mat-form-field>
+          <mat-label>{{ 'calendario.campo.hora_inicio' | translate }}</mat-label>
+          <input matInput type="time" formControlName="horaInicio" />
+          @if (errorServidor('horaInicio'); as e) {
+            <mat-hint class="error">{{ e }}</mat-hint>
+          }
+        </mat-form-field>
+      }
+    </div>
+
+    <div class="fila">
+      <mat-form-field>
+        <mat-label>{{ 'calendario.campo.fecha_fin' | translate }}</mat-label>
+        <input matInput type="date" formControlName="fechaFin" aria-describedby="ayuda-fin" />
+        @if (errorServidor('fechaFin'); as e) {
+          <mat-hint class="error">{{ e }}</mat-hint>
+        }
+      </mat-form-field>
+      @if (!formulario.controls.todoElDia.value) {
+        <mat-form-field>
+          <mat-label>{{ 'calendario.campo.hora_fin' | translate }}</mat-label>
+          <input matInput type="time" formControlName="horaFin" aria-describedby="ayuda-fin" />
+          @if (errorServidor('horaFin'); as e) {
+            <mat-hint class="error">{{ e }}</mat-hint>
+          }
+        </mat-form-field>
+      }
+    </div>
+    <p class="ayuda" id="ayuda-fin">{{ 'calendario.ayuda_fin' | translate }}</p>
+
+    <mat-form-field>
+      <mat-label>{{ 'calendario.campo.lugar' | translate }}</mat-label>
+      <input matInput formControlName="lugar" maxlength="200" autocomplete="off" />
+    </mat-form-field>
+    @if (puedeEditar()) {
+      <button mat-stroked-button type="button" class="atajo" (click)="enLaSede()">
+        {{ 'calendario.en_sede' | translate: { sede: ('sede' | termino) } }}
+      </button>
+    }
+
+    <mat-form-field>
+      <mat-label>{{ 'calendario.campo.descripcion' | translate }}</mat-label>
+      <textarea matInput formControlName="descripcion" rows="4" maxlength="2000"></textarea>
+    </mat-form-field>
+
+    <fieldset>
+      <legend>{{ 'calendario.campo.visibilidad' | translate }}</legend>
+      <mat-radio-group formControlName="visibilidad">
+        <mat-radio-button value="TODOS">{{
+          'calendario.visibilidad.TODOS' | translate
+        }}</mat-radio-button>
+        <mat-radio-button value="SOLO_CARGOS">{{
+          'calendario.visibilidad.SOLO_CARGOS' | translate
+        }}</mat-radio-button>
+      </mat-radio-group>
+      <p class="ayuda">{{ 'calendario.ayuda_visibilidad' | translate }}</p>
+    </fieldset>
+
+    @if (puedeEditar()) {
+      <div class="acciones">
+        <button mat-flat-button type="submit" [disabled]="ocupado()">
+          {{ 'calendario.guardar' | translate }}
+        </button>
+      </div>
+    }
+  </form>
+
+  @if (puedeEditar() && evento(); as e) {
+    <section class="seccion" aria-labelledby="titulo-acciones">
+      <h2 id="titulo-acciones">{{ 'calendario.mas_acciones' | translate }}</h2>
+      @switch (confirmar()) {
+        @case ('cancelar') {
+          <div class="confirmacion" role="group" aria-labelledby="pregunta-cancelar">
+            <p id="pregunta-cancelar">{{ 'calendario.confirmar_cancelar' | translate }}</p>
+            <div class="acciones">
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="ocupado()"
+                (click)="cancelarEvento()"
+              >
+                {{ 'calendario.si_cancelar' | translate }}
+              </button>
+              <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                {{ 'calendario.no' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+        @case ('borrar') {
+          <div class="confirmacion" role="group" aria-labelledby="pregunta-borrar">
+            <p id="pregunta-borrar">{{ 'calendario.confirmar_borrar' | translate }}</p>
+            <div class="acciones">
+              <button
+                mat-flat-button
+                class="peligro"
+                type="button"
+                [disabled]="ocupado()"
+                (click)="borrar()"
+              >
+                {{ 'calendario.si_borrar' | translate }}
+              </button>
+              <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                {{ 'calendario.no' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+        @default {
+          <div class="acciones">
+            @if (e.cancelado) {
+              <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="reactivar()">
+                {{ 'calendario.reactivar' | translate }}
+              </button>
+            } @else {
+              <button mat-stroked-button type="button" (click)="confirmar.set('cancelar')">
+                {{ 'calendario.cancelar_evento' | translate }}
+              </button>
+            }
+            <button mat-stroked-button type="button" (click)="confirmar.set('borrar')">
+              {{ 'calendario.borrar' | translate }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+  }
+</mn-estado-contenido>

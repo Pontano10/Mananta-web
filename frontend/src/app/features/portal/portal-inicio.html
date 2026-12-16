@@ -6,6 +6,7 @@
       <p class="saludo">{{ 'portal.saludo' | translate: { nombre: yo.nombre } }}</p>
       <div class="tarjetas">
         <ng-container *ngTemplateOutlet="tarjetaAnuncios" />
+        <ng-container *ngTemplateOutlet="tarjetaEventos" />
         <section class="tarjeta" aria-labelledby="tarjeta-mis-datos">
           <h2 id="tarjeta-mis-datos">{{ 'portal.mis_datos.titulo' | translate }}</h2>
           <p>{{ 'portal.inicio.numero' | translate: { numero: yo.numero } }}</p>
@@ -56,6 +57,7 @@
       <p class="aviso" role="status">{{ 'portal.sin_ficha' | translate }}</p>
       <div class="tarjetas">
         <ng-container *ngTemplateOutlet="tarjetaAnuncios" />
+        <ng-container *ngTemplateOutlet="tarjetaEventos" />
       </div>
     }
   }
@@ -77,6 +79,34 @@
         <p>{{ 'portal.tablon.sin_anuncios' | translate }}</p>
       }
       <a routerLink="/portal/tablon">{{ 'portal.tablon.ver_todos' | translate }}</a>
+    </section>
+  }
+</ng-template>
+
+<ng-template #tarjetaEventos>
+  @if (eventos(); as lista) {
+    <section class="tarjeta proximos" aria-labelledby="tarjeta-eventos">
+      <h2 id="tarjeta-eventos">{{ 'portal.calendario.proximos' | translate }}</h2>
+      @if (lista.length) {
+        <ul>
+          @for (e of lista; track e.id) {
+            <li>
+              <a [routerLink]="['/portal/calendario', e.id]">{{ e.titulo }}</a>
+              <span class="cuando">
+                {{ fechas(e).desde }} ·
+                @if (e.todoElDia) {
+                  {{ 'calendario.todo_el_dia' | translate }}
+                } @else {
+                  {{ horario(e) }}
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>{{ 'portal.calendario.sin_proximos' | translate }}</p>
+      }
+      <a routerLink="/portal/calendario">{{ 'portal.calendario.ver' | translate }}</a>
     </section>
   }
 </ng-template>

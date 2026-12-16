@@ -1,0 +1,25 @@
+<div class="cabecera">
+  <h1>{{ 'calendario.titulo' | translate }}</h1>
+  @if (puedeEditar()) {
+    <a
+      mat-flat-button
+      routerLink="/gestion/calendario/nuevo"
+      [queryParams]="{ fecha: posicion().dia }"
+    >
+      {{ 'calendario.nuevo' | translate }}
+    </a>
+  }
+</div>
+<p class="secundario">{{ 'calendario.ayuda_gestion' | translate }}</p>
+
+<mn-vista-calendario
+  [eventos]="eventos()"
+  [vista]="posicion().vista"
+  [dia]="posicion().dia"
+  rutaDetalle="/gestion/calendario"
+  [rutaNuevo]="puedeEditar() ? '/gestion/calendario/nuevo' : null"
+  (navegar)="navegar($event)"
+/>
+@if (estado() !== 'listo') {
+  <mn-estado-contenido [estado]="estado()" (reintentar)="recargar()" />
+}

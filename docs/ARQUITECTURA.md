@@ -314,6 +314,17 @@ membresia_perfil (membresia_id, perfil_id)
   y enlaces `https`/`mailto` con `rel="noopener noreferrer nofollow"`). En la SPA, `mn-editor-texto`
   edita sin librerías externas y `mn-texto-formato` es el único componente que pinta HTML (vuelve a
   sanearlo; las plantillas siguen sin `[innerHTML]`).
+- **Calendario (S22, `calendario`):** `evento` (V18) con `inicio` y `fin` en `timestamptz`; el tipo de
+  acto se referencia por `(entidad_id, tipo_acto_id)` con `ON DELETE RESTRICT` y `TiposActoService`
+  responde `409 en_uso` antes. La API recibe y devuelve fechas y horas locales de `Europe/Madrid` y el
+  servidor convierte (un evento «todo el día» va de las 00:00 de su primer día a las 00:00 del día
+  siguiente al último; sin hora de fin, `fin = inicio`). La consulta por rango es de solapamiento
+  (`EventoRepository.enRango`). Qué ve cada persona en el portal se decide en la consulta: los
+  `SOLO_CARGOS` solo si alguno de sus perfiles de la sesión (`MembresiaService.perfilesDeLaSesion()`)
+  no es el perfil base `HERMANO`; lo demás da el mismo `404`. En la SPA, `shared/calendario` tiene los
+  cálculos de fechas (texto `aaaa-mm-dd`, semana en lunes), el componente `mn-vista-calendario` (mes,
+  semana, lista) y `PaginaCalendario`, que guarda vista y día en la URL y solo pide cuando cambia el
+  rango.
 - **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
   registro de cada acceso.
 - **Correo (S07, `comun.correo`):** `ServicioCorreo.encolar(CorreoNuevo)` renderiza la plantilla

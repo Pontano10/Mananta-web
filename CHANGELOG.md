@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- S22: calendario. Migración `V18` (`evento`, con el tipo de acto por clave compuesta de la misma
+  entidad). Gestión en `/api/calendario/eventos` (`CALENDARIO:VER` para ver un rango de hasta 100 días;
+  `CALENDARIO:EDITAR` para crear, cambiar, cancelar, reactivar y borrar) y `/api/calendario/tipos-acto`.
+  Portal en `/api/portal/calendario` (rango, detalle y `proximos`) con `@SoloSesion`: los eventos
+  «solo cargos» solo los ve quien tiene algún perfil distinto de Hermano (se mira en cada consulta);
+  lo demás da el mismo `404`. Fechas y horas de Madrid en la API, UTC en la base de datos; todo el día
+  y varios días (hasta 31). Borrar un acto con eventos da `409 en_uso`. En la SPA, componente propio de
+  mes, semana y lista (rejilla navegable con flechas; en el móvil, lista por defecto y marcas por día),
+  con la vista y el día en la URL, y tarjeta «Próximos eventos» en el inicio del portal.
 - S21: tablón de anuncios. Migración `V17` (`anuncio`, `anuncio_destinatario` y `anuncio_adjunto`, con
   claves compuestas para que perfiles, hermanos y ficheros sean de la misma entidad). Gestión en
   `/api/tablon/anuncios` (`TABLON:VER` para ver; `TABLON:EDITAR` para redactar, publicar con aviso

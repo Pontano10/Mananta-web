@@ -105,6 +105,29 @@ export const RUTAS_GESTION: Routes = [
     ],
   },
   {
+    path: 'calendario',
+    canActivate: [permisoGuard('CALENDARIO:VER')],
+    children: [
+      {
+        path: '',
+        title: 'calendario.titulo',
+        loadComponent: () =>
+          import('./calendario/calendario').then((m) => m.CalendarioGestionPagina),
+      },
+      {
+        path: 'nuevo',
+        title: 'calendario.nuevo',
+        canActivate: [permisoGuard('CALENDARIO:EDITAR')],
+        loadComponent: () => import('./calendario/evento-editor').then((m) => m.EventoEditorPagina),
+      },
+      {
+        path: ':id',
+        title: 'calendario.evento',
+        loadComponent: () => import('./calendario/evento-editor').then((m) => m.EventoEditorPagina),
+      },
+    ],
+  },
+  {
     path: 'cargos-actos',
     title: 'catalogos.titulo',
     canActivate: [permisoGuard('CONFIGURACION:VER')],
