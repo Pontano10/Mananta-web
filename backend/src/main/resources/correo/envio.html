@@ -1,0 +1,7 @@
+<p style="margin:0 0 12px 0;" th:if="${nombrePersona != ''}" th:text="#{envio.saludo(${nombrePersona})}">Saludo</p>
+<p style="margin:0 0 12px 0;" th:if="${nombrePersona == ''}" th:text="#{envio.saludo_sin_nombre}">Saludo</p>
+<p style="margin:0 0 16px 0;white-space:pre-line;" th:if="${mensaje != ''}" th:text="${mensaje}">Mensaje</p>
+<p style="margin:0 0 8px 0;" th:text="#{envio.intro}">Intro</p>
+<ul style="margin:0 0 16px 0;padding-left:20px;"><li th:each="e : ${elementos}" th:text="${e}">Elemento</li></ul>
+<p style="margin:0 0 16px 0;"><a th:href="${enlace}" style="color:#6b1d2e;font-weight:bold;" th:text="#{envio.ver}">Ver</a></p>
+<p style="margin:0;font-size:14px;" th:text="#{envio.caduca(${caduca})}">Caduca</p>

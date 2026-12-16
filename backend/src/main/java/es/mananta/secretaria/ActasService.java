@@ -286,6 +286,29 @@ public class ActasService {
         return enMemoria(pdf, TextosActas.texto("nombre.borrador"));
     }
 
+    /**
+     * Título con el que un acta aprobada va en un envío (S26): «Acta n.º 3/2026 · título». {@code 404} si no
+     * es de la entidad; {@code 422 acta_no_aprobada} si es un borrador.
+     */
+    @Transactional(readOnly = true)
+    public String tituloParaEnvio(UUID id) {
+        Acta acta = obligatoria(id);
+        if (!acta.aprobada()) {
+            throw new ExcepcionNegocio(CodigoError.ACTA_NO_APROBADA);
+        }
+        return TextosActas.texto("titulo.envio", String.valueOf(acta.getNumero()), String.valueOf(acta.getAnio()),
+                acta.getTitulo());
+    }
+
+    /** PDF definitivo vigente (con sus diligencias) para un enlace de envío (S26); vacío si ya no se puede servir. */
+    @Transactional
+    java.util.Optional<ContenidoFichero> pdfParaEnlace(UUID id) {
+        return actas.findById(id).filter(Acta::aprobada).map(acta -> {
+            auditor.registrar("acta.descargar", RECURSO, id, Map.of("definitiva", true, "origen", "ENLACE"));
+            return ficheros.abrir(POLITICA, acta.getPdfFicheroId());
+        });
+    }
+
     /** Libro de actas de un año: portada con índice y los PDF definitivos de las actas aprobadas, por número. */
     @Transactional
     public ContenidoFichero libro(int anio) {
