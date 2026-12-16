@@ -64,7 +64,7 @@ class EventosController {
 
     @PutMapping("/eventos/{id}")
     @RequierePermiso(modulo = Modulo.CALENDARIO, nivel = NivelPermiso.EDITAR)
-    @Operation(summary = "Cambiar un evento")
+    @Operation(summary = "Cambiar un evento", description = "409 gestionado_por_convocatoria si lo creó una convocatoria.")
     public EventoVista cambiar(@PathVariable UUID id, @Valid @RequestBody DatosEvento datos) {
         return eventos.actualizar(id, datos);
     }
@@ -86,7 +86,7 @@ class EventosController {
     @DeleteMapping("/eventos/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @RequierePermiso(modulo = Modulo.CALENDARIO, nivel = NivelPermiso.EDITAR)
-    @Operation(summary = "Borrar un evento")
+    @Operation(summary = "Borrar un evento", description = "409 gestionado_por_convocatoria si lo creó una convocatoria.")
     public void borrar(@PathVariable UUID id) {
         eventos.borrar(id);
     }

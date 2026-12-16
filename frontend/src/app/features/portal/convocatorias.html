@@ -1,0 +1,62 @@
+<p>
+  <a routerLink="/portal">{{ 'portal.volver' | translate }}</a>
+</p>
+<h1>{{ 'portal.convocatorias.titulo' | translate }}</h1>
+
+<mn-estado-contenido
+  [estado]="estado()"
+  mensaje="portal.convocatorias.vacio"
+  (reintentar)="cargar()"
+>
+  @if (mias(); as m) {
+    <section aria-labelledby="titulo-proximas">
+      <h2 id="titulo-proximas">{{ 'portal.convocatorias.proximas' | translate }}</h2>
+      @if (m.proximas.length) {
+        <ul class="lista-convocatorias">
+          @for (c of m.proximas; track c.id) {
+            <li>
+              <a
+                [routerLink]="['/portal/convocatorias', c.id]"
+                [class.tachado]="c.estado === 'CANCELADA'"
+                >{{ c.titulo }}</a
+              >
+              <span class="cuando">
+                <span class="primera-mayuscula">{{ fechaLarga(c.fecha) }}</span>,
+                {{ hora(c.horaPrimera) }}
+                @if (c.estado === 'CANCELADA') {
+                  · <strong>{{ 'secretaria.estados.CANCELADA' | translate }}</strong>
+                } @else if (c.miConfirmacion) {
+                  · {{ 'secretaria.confirmacion.' + c.miConfirmacion | translate }}
+                } @else if (c.puedeConfirmar) {
+                  · {{ 'portal.convocatorias.sin_confirmar' | translate }}
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>{{ 'portal.convocatorias.sin_proximas' | translate }}</p>
+      }
+    </section>
+    @if (m.pasadas.length) {
+      <section aria-labelledby="titulo-pasadas">
+        <h2 id="titulo-pasadas">{{ 'portal.convocatorias.pasadas' | translate }}</h2>
+        <ul class="lista-convocatorias">
+          @for (c of m.pasadas; track c.id) {
+            <li>
+              <a
+                [routerLink]="['/portal/convocatorias', c.id]"
+                [class.tachado]="c.estado === 'CANCELADA'"
+                >{{ c.titulo }}</a
+              >
+              <span class="cuando">
+                <span class="primera-mayuscula">{{ fechaLarga(c.fecha) }}</span>
+                · {{ 'secretaria.estados.' + c.estado | translate }}
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</mn-estado-contenido>

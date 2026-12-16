@@ -89,3 +89,10 @@ fieldset {
 .seccion {
   margin-top: 24px;
 }
+
+.aviso {
+  border-inline-start: 4px solid var(--mat-sys-primary);
+  padding: 12px 16px;
+  background: var(--mat-sys-surface-container);
+  max-width: 70ch;
+}

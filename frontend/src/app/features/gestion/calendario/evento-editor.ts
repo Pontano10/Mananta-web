@@ -78,8 +78,10 @@ export class EventoEditorPagina implements OnInit {
   protected readonly esNuevo = computed(() => !this.id());
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
-    return this.sesion.tienePermiso('CALENDARIO:EDITAR');
+    return this.sesion.tienePermiso('CALENDARIO:EDITAR') && !this.deConvocatoria();
   });
+  /** Evento creado por una convocatoria (S24): se cambia desde Secretaría. */
+  protected readonly deConvocatoria = computed(() => this.evento()?.origen === 'CONVOCATORIA');
   /** Día al que vuelve el enlace «Volver al calendario». */
   protected readonly diaVuelta = computed(
     () => this.evento()?.fechaInicio ?? (esDia(this.fecha()) ? this.fecha() : hoyEnMadrid()),

@@ -239,6 +239,18 @@ describe('Calendario (Gestión)', () => {
       });
     });
 
+    it('un evento de una convocatoria no se edita aquí y enlaza a ella', async () => {
+      const f = await abrir({ ...EVENTO, origen: 'CONVOCATORIA', origenId: 'c-1' });
+      expect((f.componentInstance as unknown as EditorInterno).formulario.disabled).toBe(true);
+      expect(boton(f, 'calendario.guardar')).toBeUndefined();
+      expect(boton(f, 'calendario.borrar')).toBeUndefined();
+      expect(f.nativeElement.textContent).toContain('calendario.de_convocatoria');
+      const enlaces = Array.from(
+        f.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
+      ).map((a) => a.getAttribute('href'));
+      expect(enlaces).toContain('/gestion/secretaria/convocatorias/c-1');
+    });
+
     it('con solo VER el formulario queda en lectura y no hay acciones', async () => {
       permisos = ['CALENDARIO:VER'];
       const f = await abrir();

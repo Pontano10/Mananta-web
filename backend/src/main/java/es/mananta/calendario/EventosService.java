@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.mananta.calendario.api.DatosEvento;
 import es.mananta.calendario.api.EventoVista;
+import es.mananta.calendario.api.OrigenEvento;
 import es.mananta.calendario.api.TipoActoResumen;
 import es.mananta.calendario.api.VisibilidadEvento;
 import es.mananta.comun.auditoria.Auditor;
@@ -95,7 +96,7 @@ public class EventosService {
 
     @Transactional
     public EventoVista actualizar(UUID id, DatosEvento datos) {
-        Evento evento = obligatorio(id);
+        Evento evento = manual(id);
         aplicar(evento, datos);
         evento = eventos.saveAndFlush(evento);
         auditor.registrar("evento.editar", RECURSO, evento.getId(), Map.of("titulo", evento.getTitulo()));
@@ -105,7 +106,7 @@ public class EventosService {
     /** Cancela (o reactiva) el evento: sigue en el calendario, marcado como cancelado. */
     @Transactional
     public EventoVista cancelar(UUID id, boolean cancelar) {
-        Evento evento = obligatorio(id);
+        Evento evento = manual(id);
         if (evento.isCancelado() == cancelar) {
             throw new ExcepcionNegocio(CodigoError.ESTADO_NO_VALIDO);
         }
@@ -118,10 +119,48 @@ public class EventosService {
 
     @Transactional
     public void borrar(UUID id) {
-        Evento evento = obligatorio(id);
+        Evento evento = manual(id);
         eventos.delete(evento);
         eventos.flush();
         auditor.registrar("evento.borrar", RECURSO, id, Map.of("titulo", evento.getTitulo()));
+    }
+
+    // --- Eventos de otros módulos (S24) ----------------------------------------------------------
+
+    /**
+     * Crea un evento ligado a su origen (p. ej. una convocatoria). Solo se cambia, cancela o reactiva con
+     * los métodos «gestionado»; desde el calendario da {@code 409 gestionado_por_convocatoria}.
+     */
+    @Transactional
+    public UUID crearGestionado(OrigenEvento origen, UUID origenId, DatosEvento datos) {
+        ContextoEntidad.entidadActivaObligatoria();
+        if (origen == OrigenEvento.MANUAL || origenId == null) {
+            throw new IllegalArgumentException("Un evento gestionado necesita origen e id");
+        }
+        Evento evento = new Evento(quien(), origen, origenId);
+        aplicar(evento, datos);
+        evento = eventos.saveAndFlush(evento);
+        auditor.registrar("evento.crear", RECURSO, evento.getId(), Map.of("titulo", evento.getTitulo(),
+                "origen", origen));
+        return evento.getId();
+    }
+
+    /** Cambia un evento gestionado por su origen. */
+    @Transactional
+    public void actualizarGestionado(UUID id, OrigenEvento origen, UUID origenId, DatosEvento datos) {
+        Evento evento = gestionado(id, origen, origenId);
+        aplicar(evento, datos);
+        eventos.saveAndFlush(evento);
+    }
+
+    /** Cancela o reactiva un evento gestionado por su origen (sin error si ya estaba así). */
+    @Transactional
+    public void cancelarGestionado(UUID id, OrigenEvento origen, UUID origenId, boolean cancelar) {
+        Evento evento = gestionado(id, origen, origenId);
+        if (evento.isCancelado() != cancelar) {
+            evento.cancelar(cancelar, quien());
+            eventos.saveAndFlush(evento);
+        }
     }
 
     // --- Apoyo -----------------------------------------------------------------------------------
@@ -141,12 +180,12 @@ public class EventosService {
         if (e.isTodoElDia()) {
             return new EventoVista(e.getId(), e.getTitulo(), tipo, e.getInicio(), e.getFin(), true,
                     inicio.toLocalDate(), null, fin.toLocalDate().minusDays(1), null, e.getLugar(),
-                    e.getDescripcion(), e.getVisibilidad(), e.isCancelado());
+                    e.getDescripcion(), e.getVisibilidad(), e.isCancelado(), e.getOrigen(), e.getOrigenId());
         }
         boolean sinFin = e.getFin().equals(e.getInicio());
         return new EventoVista(e.getId(), e.getTitulo(), tipo, e.getInicio(), e.getFin(), false,
                 inicio.toLocalDate(), inicio.toLocalTime(), fin.toLocalDate(), sinFin ? null : fin.toLocalTime(),
-                e.getLugar(), e.getDescripcion(), e.getVisibilidad(), e.isCancelado());
+                e.getLugar(), e.getDescripcion(), e.getVisibilidad(), e.isCancelado(), e.getOrigen(), e.getOrigenId());
     }
 
     private void aplicar(Evento evento, DatosEvento datos) {
@@ -194,6 +233,23 @@ public class EventosService {
 
     static Instant inicioDelDia(LocalDate dia) {
         return dia.atStartOfDay(MADRID).toInstant();
+    }
+
+    /** Un evento creado en el calendario. Si lo creó otro módulo, {@code 409 gestionado_por_convocatoria}. */
+    private Evento manual(UUID id) {
+        Evento evento = obligatorio(id);
+        if (evento.getOrigen() != OrigenEvento.MANUAL) {
+            throw new ExcepcionNegocio(CodigoError.GESTIONADO_POR_CONVOCATORIA);
+        }
+        return evento;
+    }
+
+    private Evento gestionado(UUID id, OrigenEvento origen, UUID origenId) {
+        Evento evento = obligatorio(id);
+        if (evento.getOrigen() != origen || !origenId.equals(evento.getOrigenId())) {
+            throw new ExcepcionNegocio(CodigoError.NO_ENCONTRADO);
+        }
+        return evento;
     }
 
     private Evento obligatorio(UUID id) {

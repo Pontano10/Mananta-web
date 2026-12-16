@@ -152,6 +152,34 @@ export const RUTAS_GESTION: Routes = [
     ],
   },
   {
+    path: 'secretaria/convocatorias',
+    canActivate: [permisoGuard('SECRETARIA:VER')],
+    children: [
+      {
+        path: '',
+        title: 'secretaria.convocatorias.titulo',
+        loadComponent: () =>
+          import('./secretaria/convocatorias').then((m) => m.ConvocatoriasPagina),
+      },
+      {
+        path: 'nueva',
+        title: 'secretaria.convocatorias.nueva',
+        canActivate: [permisoGuard('SECRETARIA:EDITAR')],
+        loadComponent: () => import('./secretaria/convocatoria').then((m) => m.ConvocatoriaPagina),
+      },
+      {
+        path: ':id',
+        title: 'secretaria.convocatoria.titulo',
+        loadComponent: () => import('./secretaria/convocatoria').then((m) => m.ConvocatoriaPagina),
+      },
+      {
+        path: ':id/asistencia',
+        title: 'secretaria.asistencia.titulo',
+        loadComponent: () => import('./secretaria/asistencia').then((m) => m.AsistenciaPagina),
+      },
+    ],
+  },
+  {
     path: 'cargos-actos',
     title: 'catalogos.titulo',
     canActivate: [permisoGuard('CONFIGURACION:VER')],

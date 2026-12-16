@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- S24: convocatorias. Migración `V20` (`convocatoria`, `convocatoria_punto`, `convocatoria_destinatario`,
+  `convocatoria_convocado`, `convocatoria_envio` y `evento.origen`/`origen_id`). Gestión en
+  `/api/secretaria/convocatorias` (`SECRETARIA:VER` para ver lista, detalle, convocados y alcance;
+  `SECRETARIA:EDITAR` para crear, cambiar, borrar borradores, convocar, reenviar, avisar de un cambio,
+  añadir convocados, cancelar, marcar asistencia, quórum y cerrar o reabrir). Portal en
+  `/api/portal/convocatorias` (mis convocatorias y confirmar asistencia) con `@SoloSesion`. Registro de
+  envíos con huella del correo: reenviar no duplica. Al convocar aparece en el calendario (evento
+  gestionado: `409 gestionado_por_convocatoria` si se toca desde allí); borrar un tipo de acto usado da
+  `409 en_uso`. Envíos limitados a 10 por minuto (`429`). En la SPA, lista, editor con orden del día
+  ordenable y confirmaciones de envío, pantalla de asistencia y quórum pensada para el móvil, página
+  del portal y tarjeta «Próximas convocatorias» en el inicio.
 - S23: documentos. Migración `V19` (`documento_carpeta`, `documento`, `documento_version`,
   `documento_destinatario`). Gestión en `/api/documentos` (`DOCUMENTOS:VER` para ver carpetas,
   documentos y descargar cualquier versión; `DOCUMENTOS:EDITAR` para carpetas, subir, cambiar, versiones,

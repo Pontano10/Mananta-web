@@ -1,0 +1,558 @@
+<p>
+  <a routerLink="/gestion/secretaria/convocatorias">{{
+    'secretaria.convocatoria.volver' | translate
+  }}</a>
+</p>
+<h1>
+  @if (esNuevo()) {
+    {{ 'secretaria.convocatorias.nueva' | translate }}
+  } @else if (convocatoria(); as c) {
+    <span [class.tachado]="c.estado === 'CANCELADA'">{{ c.titulo }}</span>
+  } @else {
+    {{ 'secretaria.convocatoria.titulo' | translate }}
+  }
+</h1>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <div class="error" role="alert">
+        <p>{{ clave | translate }}</p>
+      </div>
+    }
+    <p class="ok" role="status">
+      @if (aviso(); as a) {
+        {{ a.clave | translate: { n: a.n ?? 0 } }}
+      }
+    </p>
+  </div>
+
+  @if (convocatoria(); as c) {
+    <p>
+      <span class="etiqueta" [attr.data-estado]="c.estado">{{
+        'secretaria.estados.' + c.estado | translate
+      }}</span>
+      @if (c.convocadaEn) {
+        ·
+        {{
+          'secretaria.convocatoria.convocada_el' | translate: { fecha: fechaHora(c.convocadaEn) }
+        }}
+      }
+      @if (c.canceladaEn) {
+        ·
+        {{
+          'secretaria.convocatoria.cancelada_el' | translate: { fecha: fechaHora(c.canceladaEn) }
+        }}
+      }
+    </p>
+    @if (c.estado !== 'BORRADOR') {
+      <ul class="enlaces">
+        <li>
+          <a [routerLink]="['/gestion/secretaria/convocatorias', c.id, 'asistencia']">{{
+            'secretaria.convocatoria.ver_asistencia' | translate
+          }}</a>
+        </li>
+        @if (c.eventoId) {
+          <li>
+            <a [routerLink]="['/gestion/calendario', c.eventoId]">{{
+              'secretaria.convocatoria.ver_en_calendario' | translate
+            }}</a>
+          </li>
+        }
+      </ul>
+    }
+    @if (c.estado === 'CONVOCADA') {
+      <p class="ayuda">{{ 'secretaria.convocatoria.ayuda_convocada' | translate }}</p>
+    }
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+    <mat-form-field>
+      <mat-label>{{ 'secretaria.campo.tipo' | translate }}</mat-label>
+      <mat-select formControlName="tipoActoId" required>
+        @for (t of tipos(); track t.id) {
+          <mat-option [value]="t.id">{{ t.nombre }}</mat-option>
+        }
+      </mat-select>
+      @if (formulario.controls.tipoActoId.touched && formulario.controls.tipoActoId.invalid) {
+        <mat-error>{{ 'secretaria.convocatoria.error.tipo' | translate }}</mat-error>
+      } @else if (errorServidor('tipoActoId'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'secretaria.campo.titulo' | translate }}</mat-label>
+      <input matInput formControlName="titulo" maxlength="150" autocomplete="off" />
+      <mat-hint>{{ 'secretaria.convocatoria.ayuda_titulo' | translate }}</mat-hint>
+    </mat-form-field>
+
+    <div class="fila-horas">
+      <mat-form-field>
+        <mat-label>{{ 'secretaria.campo.fecha' | translate }}</mat-label>
+        <input matInput type="date" formControlName="fecha" required />
+        @if (formulario.controls.fecha.touched && formulario.controls.fecha.invalid) {
+          <mat-error>{{ 'secretaria.convocatoria.error.fecha' | translate }}</mat-error>
+        } @else if (errorServidor('fecha'); as e) {
+          <mat-error>{{ e }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'secretaria.campo.hora_primera' | translate }}</mat-label>
+        <input matInput type="time" formControlName="horaPrimera" required />
+        @if (formulario.controls.horaPrimera.touched && formulario.controls.horaPrimera.invalid) {
+          <mat-error>{{ 'secretaria.convocatoria.error.hora' | translate }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'secretaria.campo.hora_segunda' | translate }}</mat-label>
+        <input matInput type="time" formControlName="horaSegunda" />
+        @if (errorServidor('horaSegunda'); as e) {
+          <mat-hint class="error">{{ e }}</mat-hint>
+        }
+      </mat-form-field>
+    </div>
+    @if (errorServidor('fecha'); as e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+
+    <mat-form-field>
+      <mat-label>{{ 'secretaria.campo.lugar' | translate }}</mat-label>
+      <input matInput formControlName="lugar" maxlength="200" autocomplete="off" />
+    </mat-form-field>
+    @if (editableCompleta() || soloCita()) {
+      <button mat-stroked-button type="button" class="atajo" (click)="enLaSede()">
+        {{ 'calendario.en_sede' | translate: { sede: ('sede' | termino) } }}
+      </button>
+    }
+
+    <fieldset>
+      <legend>{{ 'secretaria.campo.orden_del_dia' | translate }}</legend>
+      <p class="ayuda">
+        {{ 'secretaria.convocatoria.ayuda_puntos' | translate: { max: maxPuntos } }}
+      </p>
+      <ol class="puntos" formArrayName="puntos">
+        @for (p of puntos.controls; track p; let i = $index) {
+          <li>
+            <span class="numero" aria-hidden="true">{{ i + 1 }}.</span>
+            <mat-form-field>
+              <mat-label>{{ 'secretaria.convocatoria.punto' | translate: { n: i + 1 } }}</mat-label>
+              <input matInput [formControlName]="i" maxlength="500" autocomplete="off" />
+            </mat-form-field>
+            @if (editableCompleta()) {
+              <div class="botones">
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="i === 0"
+                  (click)="moverPunto(i, -1)"
+                  [attr.aria-label]="
+                    'secretaria.convocatoria.subir_punto' | translate: { n: i + 1 }
+                  "
+                >
+                  {{ 'secretaria.convocatoria.subir' | translate }}
+                </button>
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="i === puntos.length - 1"
+                  (click)="moverPunto(i, 1)"
+                  [attr.aria-label]="
+                    'secretaria.convocatoria.bajar_punto' | translate: { n: i + 1 }
+                  "
+                >
+                  {{ 'secretaria.convocatoria.bajar' | translate }}
+                </button>
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="puntos.length === 1"
+                  (click)="quitarPunto(i)"
+                  [attr.aria-label]="
+                    'secretaria.convocatoria.quitar_punto' | translate: { n: i + 1 }
+                  "
+                >
+                  {{ 'secretaria.convocatoria.quitar' | translate }}
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ol>
+      @if (editableCompleta() && puntos.length < maxPuntos) {
+        <button mat-stroked-button type="button" (click)="anadirPunto()">
+          {{ 'secretaria.convocatoria.anadir_punto' | translate }}
+        </button>
+      }
+      @if (sinPuntos()) {
+        <p class="error" role="alert">{{ 'secretaria.convocatoria.error.puntos' | translate }}</p>
+      } @else if (errorServidor('puntos'); as e) {
+        <p class="error" role="alert">{{ e }}</p>
+      }
+    </fieldset>
+
+    <mat-form-field>
+      <mat-label>{{ 'secretaria.campo.observaciones' | translate }}</mat-label>
+      <textarea matInput formControlName="observaciones" rows="3" maxlength="2000"></textarea>
+    </mat-form-field>
+
+    <fieldset>
+      <legend>{{ 'secretaria.campo.destino' | translate }}</legend>
+      <mat-radio-group formControlName="destino" class="opciones">
+        <mat-radio-button value="TODOS">{{
+          'secretaria.destino.TODOS' | translate
+        }}</mat-radio-button>
+        <mat-radio-button value="SELECCION">{{
+          'secretaria.destino.SELECCION' | translate
+        }}</mat-radio-button>
+      </mat-radio-group>
+      @if (errorServidor('destino'); as e) {
+        <p class="error" role="alert">{{ e }}</p>
+      }
+
+      @if (formulario.controls.destino.value === 'SELECCION') {
+        <p class="ayuda">{{ 'secretaria.convocatoria.ayuda_seleccion' | translate }}</p>
+        <fieldset>
+          <legend>{{ 'tablon.perfiles' | translate }}</legend>
+          <div class="perfiles">
+            @for (p of perfiles(); track p.id) {
+              <mat-checkbox
+                [checked]="perfilElegido(p.id)"
+                [disabled]="!editableCompleta()"
+                (change)="cambiarPerfil(p.id, $event.checked)"
+                >{{ p.nombre }}</mat-checkbox
+              >
+            } @empty {
+              @for (p of convocatoria()?.perfiles ?? []; track p.id) {
+                <p>{{ p.nombre }}</p>
+              }
+            }
+          </div>
+          @if (errorServidor('perfiles'); as e) {
+            <p class="error" role="alert">{{ e }}</p>
+          }
+        </fieldset>
+
+        <fieldset>
+          <legend>{{ 'tablon.hermanos' | translate }}</legend>
+          @if (hermanos().length) {
+            <ul class="elegidos" [attr.aria-label]="'tablon.hermanos_elegidos' | translate">
+              @for (h of hermanos(); track h.id) {
+                <li>
+                  <span
+                    >{{ 'censo.numero_corto' | translate: { numero: h.numero } }} ·
+                    {{ nombreHermano(h) }}</span
+                  >
+                  @if (editableCompleta()) {
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="quitarHermano(h)"
+                      [attr.aria-label]="
+                        'tablon.quitar_hermano' | translate: { nombre: nombreHermano(h) }
+                      "
+                    >
+                      {{ 'tablon.quitar' | translate }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="ayuda">{{ 'tablon.sin_hermanos' | translate }}</p>
+          }
+          @if (editableCompleta()) {
+            <ng-container *ngTemplateOutlet="busqueda" />
+          }
+          @if (errorServidor('hermanos'); as e) {
+            <p class="error" role="alert">{{ e }}</p>
+          }
+        </fieldset>
+      }
+    </fieldset>
+
+    @if (editableCompleta() || soloCita()) {
+      <div class="acciones">
+        <button mat-flat-button type="submit" [disabled]="ocupado()">
+          {{
+            (esNuevo()
+              ? 'secretaria.convocatoria.guardar_borrador'
+              : 'secretaria.convocatoria.guardar'
+            ) | translate
+          }}
+        </button>
+      </div>
+    }
+  </form>
+
+  <ng-template #busqueda>
+    <div class="busqueda">
+      <mat-form-field>
+        <mat-label>{{ 'tablon.buscar_hermano' | translate }}</mat-label>
+        <input
+          matInput
+          [formControl]="buscar"
+          autocomplete="off"
+          (keydown.enter)="$event.preventDefault(); buscarHermanos()"
+        />
+      </mat-form-field>
+      <button mat-stroked-button type="button" [disabled]="buscando()" (click)="buscarHermanos()">
+        {{ 'tablon.buscar' | translate }}
+      </button>
+    </div>
+    @if (resultados(); as lista) {
+      <p role="status">{{ 'tablon.resultados' | translate: { n: lista.length } }}</p>
+      <ul class="resultados">
+        @for (h of lista; track h.id) {
+          <li>
+            <span
+              >{{ 'censo.numero_corto' | translate: { numero: h.numero } }} ·
+              {{ nombreHermano(h) }}</span
+            >
+            <button
+              mat-button
+              type="button"
+              (click)="anadirHermano(h)"
+              [attr.aria-label]="'tablon.anadir_hermano' | translate: { nombre: nombreHermano(h) }"
+            >
+              {{ 'tablon.anadir' | translate }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </ng-template>
+
+  @if (convocatoria(); as c) {
+    @if (c.estado === 'CONVOCADA' && puedeEditar()) {
+      <section class="seccion" aria-labelledby="titulo-anadir">
+        <h2 id="titulo-anadir">{{ 'secretaria.convocatoria.anadir_convocados' | translate }}</h2>
+        <p class="ayuda">{{ 'secretaria.convocatoria.ayuda_anadir' | translate }}</p>
+        <ng-container *ngTemplateOutlet="busqueda" />
+        @if (nuevos().length) {
+          <ul class="elegidos" [attr.aria-label]="'secretaria.convocatoria.nuevos' | translate">
+            @for (h of nuevos(); track h.id) {
+              <li>
+                <span
+                  >{{ 'censo.numero_corto' | translate: { numero: h.numero } }} ·
+                  {{ nombreHermano(h) }}</span
+                >
+                <button
+                  mat-button
+                  type="button"
+                  (click)="quitarNuevo(h)"
+                  [attr.aria-label]="
+                    'tablon.quitar_hermano' | translate: { nombre: nombreHermano(h) }
+                  "
+                >
+                  {{ 'tablon.quitar' | translate }}
+                </button>
+              </li>
+            }
+          </ul>
+          <div class="acciones">
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="ocupado()"
+              (click)="anadirConvocados()"
+            >
+              {{ 'secretaria.convocatoria.si_anadir' | translate: { n: nuevos().length } }}
+            </button>
+          </div>
+        }
+      </section>
+    }
+
+    @if (puedeEditar() && (c.estado === 'BORRADOR' || c.estado === 'CONVOCADA')) {
+      <section class="seccion" aria-labelledby="titulo-envio">
+        <h2 id="titulo-envio">{{ 'secretaria.convocatoria.envio' | translate }}</h2>
+        @if (c.estado === 'CONVOCADA' && alcance(); as al) {
+          <p class="alcance">
+            {{
+              'secretaria.convocatoria.resumen_envio'
+                | translate
+                  : {
+                      convocados: al.convocados,
+                      correos: al.correos,
+                      sinCorreo: al.sinCorreo,
+                      pendientes: al.pendientes,
+                    }
+            }}
+          </p>
+        }
+        @switch (confirmar()) {
+          @case ('convocar') {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-convocar">
+              <p id="pregunta-convocar">
+                @if (alcance(); as al) {
+                  {{
+                    'secretaria.convocatoria.confirmar_convocar'
+                      | translate
+                        : {
+                            convocados: al.convocados,
+                            correos: al.correos,
+                            sinCorreo: al.sinCorreo,
+                          }
+                  }}
+                }
+              </p>
+              <p>
+                {{ 'secretaria.convocatoria.aviso_fijo' | translate }}
+              </p>
+              <div class="acciones">
+                <button mat-flat-button type="button" [disabled]="ocupado()" (click)="convocar()">
+                  {{ 'secretaria.convocatoria.si_convocar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                  {{ 'secretaria.convocatoria.no' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+          @case ('reenviar') {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-reenviar">
+              <p id="pregunta-reenviar">
+                {{
+                  'secretaria.convocatoria.confirmar_reenviar'
+                    | translate: { n: alcance()?.pendientes ?? 0 }
+                }}
+              </p>
+              <div class="acciones">
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="ocupado() || !alcance()?.pendientes"
+                  (click)="reenviar()"
+                >
+                  {{ 'secretaria.convocatoria.si_reenviar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                  {{ 'secretaria.convocatoria.no' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+          @case ('cambio') {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-cambio">
+              <p id="pregunta-cambio">
+                {{
+                  'secretaria.convocatoria.confirmar_cambio'
+                    | translate: { n: alcance()?.correos ?? 0 }
+                }}
+              </p>
+              <div class="acciones">
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="avisarCambio()"
+                >
+                  {{ 'secretaria.convocatoria.si_avisar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                  {{ 'secretaria.convocatoria.no' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+          @case ('cancelar') {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-cancelar">
+              <p id="pregunta-cancelar">
+                {{ 'secretaria.convocatoria.confirmar_cancelar' | translate }}
+              </p>
+              @if (c.estado === 'CONVOCADA') {
+                <mat-checkbox
+                  [checked]="avisarCancelacion()"
+                  (change)="avisarCancelacion.set($event.checked)"
+                >
+                  {{
+                    'secretaria.convocatoria.avisar_cancelacion'
+                      | translate: { n: alcance()?.correos ?? 0 }
+                  }}
+                </mat-checkbox>
+              }
+              <div class="acciones">
+                <button
+                  mat-flat-button
+                  class="peligro"
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="cancelar()"
+                >
+                  {{ 'secretaria.convocatoria.si_cancelar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                  {{ 'secretaria.convocatoria.no' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+          @case ('borrar') {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-borrar">
+              <p id="pregunta-borrar">
+                {{ 'secretaria.convocatoria.confirmar_borrar' | translate }}
+              </p>
+              <div class="acciones">
+                <button
+                  mat-flat-button
+                  class="peligro"
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="borrar()"
+                >
+                  {{ 'secretaria.convocatoria.si_borrar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                  {{ 'secretaria.convocatoria.no' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+          @default {
+            <div class="acciones">
+              @if (c.estado === 'BORRADOR') {
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="pedir('convocar')"
+                >
+                  {{ 'secretaria.convocatoria.convocar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmar.set('borrar')">
+                  {{ 'secretaria.convocatoria.borrar' | translate }}
+                </button>
+              } @else {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="pedir('reenviar')"
+                >
+                  {{ 'secretaria.convocatoria.reenviar' | translate }}
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="pedir('cambio')"
+                >
+                  {{ 'secretaria.convocatoria.avisar_cambio' | translate }}
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="pedir('cancelar')"
+                >
+                  {{ 'secretaria.convocatoria.cancelar' | translate }}
+                </button>
+              }
+            </div>
+          }
+        }
+      </section>
+    }
+  }
+</mn-estado-contenido>

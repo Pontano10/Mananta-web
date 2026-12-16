@@ -1,0 +1,17 @@
+[# th:if="${nombrePersona != ''}"][(#{convocatoria.saludo(${nombrePersona})})]
+
+[/][(${intro})]
+
+[(${titulo})]
+
+[(#{convocatoria.cuando})] [(${fecha})]
+[# th:if="${horaSegunda == ''}"][(#{convocatoria.hora})] [(${horaPrimera})][/][# th:if="${horaSegunda != ''}"][(#{convocatoria.primera})] [(${horaPrimera})]
+[(#{convocatoria.segunda})] [(${horaSegunda})][/]
+[# th:if="${lugar != ''}"][(#{convocatoria.lugar})] [(${lugar})]
+[/]
+[(#{convocatoria.orden_del_dia})]
+[# th:each="punto, estado : ${puntos}"][(${estado.count})]. [(${punto})]
+[/]
+[# th:if="${observaciones != ''}"][(${observaciones})]
+
+[/][# th:if="${enlace != ''}"][(#{convocatoria.ver})]: [(${enlace})][/][# th:if="${enlace == ''}"][(#{convocatoria.en_portal})][/]

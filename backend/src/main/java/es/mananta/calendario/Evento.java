@@ -3,6 +3,7 @@ package es.mananta.calendario;
 import java.time.Instant;
 import java.util.UUID;
 
+import es.mananta.calendario.api.OrigenEvento;
 import es.mananta.calendario.api.VisibilidadEvento;
 import es.mananta.comun.multientidad.EntidadScoped;
 import jakarta.persistence.Column;
@@ -47,6 +48,13 @@ class Evento extends EntidadScoped {
     @Column(nullable = false)
     private boolean cancelado;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false)
+    private OrigenEvento origen;
+
+    @Column(name = "origen_id", updatable = false)
+    private UUID origenId;
+
     @Column(name = "creado_por", nullable = false, updatable = false)
     private UUID creadoPor;
 
@@ -66,7 +74,14 @@ class Evento extends EntidadScoped {
     }
 
     Evento(UUID autor) {
+        this(autor, OrigenEvento.MANUAL, null);
+    }
+
+    /** Evento creado por otro módulo (S24): solo se cambia desde su origen. */
+    Evento(UUID autor, OrigenEvento origen, UUID origenId) {
         this.id = UUID.randomUUID();
+        this.origen = origen;
+        this.origenId = origenId;
         this.visibilidad = VisibilidadEvento.TODOS;
         this.creadoPor = autor;
         this.actualizadoPor = autor;
@@ -135,5 +150,13 @@ class Evento extends EntidadScoped {
 
     boolean isCancelado() {
         return cancelado;
+    }
+
+    OrigenEvento getOrigen() {
+        return origen;
+    }
+
+    UUID getOrigenId() {
+        return origenId;
     }
 }

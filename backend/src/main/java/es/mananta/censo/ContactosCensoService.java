@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import es.mananta.censo.api.ContactoHermano;
 import es.mananta.censo.api.EstadoHermano;
+import es.mananta.censo.api.FichaContacto;
 import es.mananta.censo.api.FiltroCenso;
 import es.mananta.censo.api.FiltroEstado;
 import es.mananta.censo.api.OrdenCenso;
@@ -93,6 +94,31 @@ public class ContactosCensoService {
     public long contarActivos() {
         ContextoEntidad.entidadActivaObligatoria();
         return hermanos.countByEstado(EstadoHermano.ACTIVO);
+    }
+
+    /** Todos los hermanos activos, por número, con su nombre completo y el correo de la ficha (S24). */
+    @Transactional(readOnly = true)
+    public List<FichaContacto> fichasActivas() {
+        ContextoEntidad.entidadActivaObligatoria();
+        return hermanos.findByEstadoOrderByNumero(EstadoHermano.ACTIVO).stream().map(ContactosCensoService::ficha)
+                .toList();
+    }
+
+    /** Los indicados que son hermanos activos de la entidad activa, por número (S24). */
+    @Transactional(readOnly = true)
+    public List<FichaContacto> fichasActivas(Collection<UUID> ids) {
+        ContextoEntidad.entidadActivaObligatoria();
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return hermanos.findByIdInAndEstado(ids, EstadoHermano.ACTIVO).stream()
+                .sorted(Comparator.comparingInt(Hermano::getNumero)).map(ContactosCensoService::ficha).toList();
+    }
+
+    private static FichaContacto ficha(Hermano h) {
+        String completo = java.util.stream.Stream.of(h.getNombre(), h.getApellido1(), h.getApellido2())
+                .filter(parte -> parte != null && !parte.isBlank()).collect(Collectors.joining(" "));
+        return new FichaContacto(h.getId(), h.getNumero(), completo, h.getNombre(), h.getEmail());
     }
 
     private static ContactoHermano contacto(Hermano h) {
