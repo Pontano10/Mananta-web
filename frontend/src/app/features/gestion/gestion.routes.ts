@@ -128,6 +128,30 @@ export const RUTAS_GESTION: Routes = [
     ],
   },
   {
+    path: 'documentos',
+    canActivate: [permisoGuard('DOCUMENTOS:VER')],
+    children: [
+      {
+        path: '',
+        title: 'documentos.titulo',
+        loadComponent: () => import('./documentos/documentos').then((m) => m.DocumentosPagina),
+      },
+      {
+        path: 'nuevo',
+        title: 'documentos.subir',
+        canActivate: [permisoGuard('DOCUMENTOS:EDITAR')],
+        loadComponent: () =>
+          import('./documentos/documento-editor').then((m) => m.DocumentoEditorPagina),
+      },
+      {
+        path: ':id',
+        title: 'documentos.documento',
+        loadComponent: () =>
+          import('./documentos/documento-editor').then((m) => m.DocumentoEditorPagina),
+      },
+    ],
+  },
+  {
     path: 'cargos-actos',
     title: 'catalogos.titulo',
     canActivate: [permisoGuard('CONFIGURACION:VER')],

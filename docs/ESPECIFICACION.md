@@ -73,7 +73,9 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 - **Mis recibos**: recibos propios y de los hermanos de los que es pagador; estado y descarga en PDF.
 - **Tablón de anuncios**: anuncios dirigidos a todos o a una selección (perfiles o cargos y hermanos
   concretos), con caducidad opcional, texto con formato básico y hasta 5 adjuntos (S21).
-- **Documentos**: los publicados por Secretaría y los compartidos con él (actas incluidas).
+- **Documentos**: los publicados por Secretaría que le corresponden (para todos, solo cargos o una
+  selección de perfiles y hermanos), por carpetas y con buscador; solo la versión vigente, y cada
+  descarga queda registrada. Los recientes salen en el inicio (S23). Las actas, con S25.
 - **Calendario**: eventos marcados por Secretaría que puede ver (visibilidad «todos» o «solo
   cargos»: quien tiene algún perfil distinto de Hermano) en vista de mes, semana o lista, y los
   próximos en el inicio (S22); las reservas aprobadas saldrán como «ocupado» (S37).
@@ -87,7 +89,9 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   de asistentes y quórum.
 - **Actas** redactadas en la aplicación (editor de texto enriquecido), enlazadas a su convocatoria;
   estados `BORRADOR` → `APROBADA` (inmutable tras aprobar) y exportación a PDF.
-- **Documentos** de la entidad en carpetas, con visibilidad configurable.
+- **Documentos** de la entidad en carpetas (hasta 3 niveles), con versiones (hasta 20; la más reciente
+  es la vigente) y visibilidad por documento: solo en Gestión (por defecto), solo cargos, todos o una
+  selección. PDF, Word, Excel o imagen de hasta 20 MB (S23).
 - **Envíos por correo** de actas y documentos a hermanos seleccionados, mediante **enlace seguro con
   caducidad**; registro de a quién se envió y cuándo.
 - **Tablón** y **calendario**: publica Secretaría y quien tenga permiso de edición en el módulo. Aviso

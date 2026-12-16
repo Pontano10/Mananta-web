@@ -1,0 +1,103 @@
+<p>
+  <a routerLink="/portal">{{ 'portal.volver' | translate }}</a>
+</p>
+<h1>{{ 'portal.documentos.titulo' | translate }}</h1>
+
+<form class="buscador" role="search" [formGroup]="busqueda" (ngSubmit)="buscar()">
+  <mat-form-field>
+    <mat-label>{{ 'documentos.buscar' | translate }}</mat-label>
+    <input matInput formControlName="texto" autocomplete="off" maxlength="100" />
+  </mat-form-field>
+  <button mat-stroked-button type="submit">{{ 'documentos.buscar_boton' | translate }}</button>
+  @if (buscando()) {
+    <button mat-button type="button" (click)="limpiarBusqueda()">
+      {{ 'documentos.quitar_busqueda' | translate }}
+    </button>
+  }
+</form>
+
+@if (buscando()) {
+  <p role="status">{{ 'documentos.resultados_busqueda' | translate: { texto: buscando() } }}</p>
+} @else {
+  <nav class="migas" [attr.aria-label]="'documentos.migas' | translate">
+    <ol>
+      <li>
+        @if (actual()) {
+          <a routerLink="/portal/documentos">{{ 'portal.documentos.todos' | translate }}</a>
+        } @else {
+          <span aria-current="page">{{ 'portal.documentos.todos' | translate }}</span>
+        }
+      </li>
+      @for (c of migas(); track c.id; let ultima = $last) {
+        <li>
+          @if (ultima) {
+            <span aria-current="page">{{ c.nombre }}</span>
+          } @else {
+            <a routerLink="/portal/documentos" [queryParams]="{ carpeta: c.id }">{{ c.nombre }}</a>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+}
+
+@if (error(); as clave) {
+  <div class="error" role="alert">
+    <p>{{ clave | translate }}</p>
+  </div>
+}
+
+<mn-estado-contenido
+  [estado]="estado()"
+  [mensaje]="buscando() ? 'documentos.sin_resultados' : 'portal.documentos.vacio'"
+  (reintentar)="cargar()"
+>
+  @if (subcarpetas().length) {
+    <h2 class="visualmente-oculto">{{ 'documentos.carpetas' | translate }}</h2>
+    <ul class="carpetas">
+      @for (c of subcarpetas(); track c.id) {
+        <li>
+          <a routerLink="/portal/documentos" [queryParams]="{ carpeta: c.id }">{{ c.nombre }}</a>
+        </li>
+      }
+    </ul>
+  }
+  @if (documentos().length) {
+    <h2 class="visualmente-oculto">{{ 'documentos.documentos' | translate }}</h2>
+    <ul class="documentos">
+      @for (d of documentos(); track d.id) {
+        <li>
+          <article [attr.aria-labelledby]="'documento-' + d.id">
+            <h3 [id]="'documento-' + d.id">{{ d.titulo }}</h3>
+            @if (d.descripcion) {
+              <p class="descripcion">{{ d.descripcion }}</p>
+            }
+            <p class="fecha">
+              {{ claveTipo(d.tipoMime) | translate }} · {{ tamanoLegible(d.tamano) }}
+              @if (d.actualizado) {
+                ·
+                {{
+                  'portal.documentos.actualizado' | translate: { fecha: fechaHora(d.actualizado) }
+                }}
+              }
+            </p>
+            <button mat-stroked-button type="button" (click)="descargar(d)">
+              {{ 'portal.documentos.descargar' | translate: { titulo: d.titulo } }}
+            </button>
+          </article>
+        </li>
+      }
+    </ul>
+  }
+  @if (hayAnterior() || haySiguiente()) {
+    <nav class="paginacion" [attr.aria-label]="'documentos.paginacion' | translate">
+      <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+        {{ 'censo.anterior' | translate }}
+      </button>
+      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+        {{ 'censo.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>

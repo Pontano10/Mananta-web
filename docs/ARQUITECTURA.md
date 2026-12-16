@@ -325,6 +325,17 @@ membresia_perfil (membresia_id, perfil_id)
   cálculos de fechas (texto `aaaa-mm-dd`, semana en lunes), el componente `mn-vista-calendario` (mes,
   semana, lista) y `PaginaCalendario`, que guarda vista y día en la URL y solo pide cuando cambia el
   rango.
+- **Documentos (S23, `documentos`):** `documento_carpeta` (hasta 3 niveles, nombre único entre
+  hermanas sin distinguir mayúsculas, padre por clave compuesta y `RESTRICT`), `documento`,
+  `documento_version` (la vigente es la de número más alto; fichero de la política `documentos`, 20 MB)
+  y `documento_destinatario` (V19). La visibilidad es de cada documento: `INTERNO` (solo Gestión) o, en
+  el portal, `SOLO_CARGOS`, `TODOS` y `SELECCION`, todo evaluado en la consulta
+  (`DocumentoRepository.VISIBLE`) con la ficha, los perfiles y el «tengo cargo» de la sesión; lo
+  demás da el mismo `404`. `publicado_en`/`novedad_en` alimentan «Documentos recientes» (30 días).
+  Cada descarga pasa por el backend (sin URL prefirmada), queda en la auditoría como
+  `documento.descargar` (versión y origen `GESTION`/`PORTAL`) y está limitada a 60 por minuto y persona
+  contando en la propia auditoría. `POST /api/documentos/alcance` calcula a cuántas personas llegaría
+  una visibilidad antes de guardar.
 - **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
   registro de cada acceso.
 - **Correo (S07, `comun.correo`):** `ServicioCorreo.encolar(CorreoNuevo)` renderiza la plantilla

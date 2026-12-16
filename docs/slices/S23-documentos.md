@@ -1,6 +1,6 @@
 # S23 · Documentos
 
-**Épica:** E4 · **Depende de:** S07, S14 (y S13, S20, S21) · **Estado:** pendiente
+**Épica:** E4 · **Depende de:** S07, S14 (y S13, S20, S21) · **Estado:** hecho
 
 ## Objetivo
 Que Secretaría (o quien tenga `DOCUMENTOS:EDITAR`) mantenga la **biblioteca de documentos** de la
@@ -76,10 +76,10 @@ por perfiles + hermanos evaluados al consultar) y S22 («con cargo» = algún pe
   | Método y ruta | Permiso | Errores |
   |---|---|---|
   | `GET /api/documentos/carpetas` (árbol) | `DOCUMENTOS:VER` | — |
-  | `POST /api/documentos/carpetas` · `PUT …/{id}` (renombrar/mover) · `DELETE …/{id}` | `DOCUMENTOS:EDITAR` | 404, 409 `conflicto_version`, 409 `carpeta_no_vacia`, 409 `nombre_duplicado`, 422 `validacion` (nivel > 3, ciclo, padre de otra entidad) |
+  | `POST /api/documentos/carpetas` · `PUT …/{id}` (renombrar/mover) · `DELETE …/{id}` | `DOCUMENTOS:EDITAR` | 404, 409 `conflicto_version`, 409 `carpeta_no_vacia`, 409 `nombre_repetido`, 422 `validacion` (nivel > 3, ciclo, padre de otra entidad) |
   | `GET /api/documentos?carpeta=&buscar=&pagina=` · `GET /api/documentos/{id}` (con versiones) | `DOCUMENTOS:VER` | 404 |
   | `POST /api/documentos` (multipart: datos + fichero) · `PUT …/{id}` | `DOCUMENTOS:EDITAR` | 404, 409 `conflicto_version`, 413, 415, 422 `validacion` (título, selección vacía, perfil/hermano/carpeta de otra entidad) |
-  | `GET …/{id}/alcance` (cuántos lo verán) | `DOCUMENTOS:EDITAR` | 404 |
+  | `POST /api/documentos/alcance` (cuántos lo verían con esa visibilidad; ver decisiones) | `DOCUMENTOS:EDITAR` | 422 |
   | `POST …/{id}/versiones` (multipart) · `DELETE …/{id}/versiones/{versionId}` | `DOCUMENTOS:EDITAR` | 404, 409 `max_versiones`, 409 `version_vigente`, 413, 415 |
   | `DELETE /api/documentos/{id}` | `DOCUMENTOS:EDITAR` | 404 |
   | `GET /api/documentos/{id}/versiones/{versionId}/descarga` | `DOCUMENTOS:VER` | 404 |

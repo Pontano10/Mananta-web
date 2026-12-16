@@ -25,7 +25,8 @@
     "permisos": "Permisos",
     "usuarios": "Usuarios",
     "tablon": "Tablón",
-    "calendario": "Calendario"
+    "calendario": "Calendario",
+    "documentos": "Documentos"
   },
   "inicio": {
     "titulo": "Inicio",
@@ -105,6 +106,16 @@
       "sin_proximos": "No hay eventos próximos.",
       "ver": "Ver el calendario",
       "no_encontrado": "Este evento no existe o no está a tu disposición."
+    },
+    "documentos": {
+      "titulo": "Documentos",
+      "todos": "Todos mis documentos",
+      "vacio": "No hay documentos para ti aquí.",
+      "recientes": "Documentos recientes",
+      "sin_recientes": "No hay documentos nuevos en los últimos 30 días.",
+      "ver": "Ver todos los documentos",
+      "actualizado": "actualizado el {{fecha}}",
+      "descargar": "Descargar «{{titulo}}»"
     }
   },
   "gestion": {
@@ -336,7 +347,10 @@
     "anuncio_publicado": "Este anuncio ya se ha publicado: no se puede borrar, solo retirar.",
     "estado_no_valido": "Ha cambiado mientras tanto. Lo hemos vuelto a cargar para que veas cómo está.",
     "caducado": "La fecha de caducidad ya ha pasado. Cámbiala o quítala antes de publicar.",
-    "max_adjuntos": "El anuncio ya tiene el máximo de 5 adjuntos. Quita alguno para añadir otro."
+    "max_adjuntos": "El anuncio ya tiene el máximo de 5 adjuntos. Quita alguno para añadir otro.",
+    "carpeta_no_vacia": "La carpeta tiene documentos o subcarpetas. Muévelos o bórralos antes.",
+    "max_versiones": "El documento ya tiene el máximo de 20 versiones. Borra alguna antigua antes de subir otra.",
+    "version_vigente": "No se puede borrar la versión vigente ni la única del documento."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1169,5 +1183,96 @@
     "no": "No, volver",
     "cancelado_ok": "Evento cancelado.",
     "reactivado": "El evento vuelve a estar activo."
+  },
+  "documentos": {
+    "titulo": "Documentos",
+    "ayuda": "Biblioteca de la entidad ordenada en carpetas. Cada documento decide quién lo ve en el portal; los internos solo se ven aquí.",
+    "biblioteca": "Biblioteca",
+    "migas": "Carpeta actual",
+    "raiz": "Biblioteca (sin carpeta)",
+    "documento": "Documento",
+    "volver": "Volver a la biblioteca",
+    "buscar": "Buscar por título",
+    "buscar_boton": "Buscar",
+    "quitar_busqueda": "Quitar la búsqueda",
+    "resultados_busqueda": "Resultados de «{{texto}}» en todas las carpetas",
+    "sin_resultados": "Ningún documento tiene ese título.",
+    "vacio": "Esta carpeta está vacía.",
+    "carpetas": "Carpetas",
+    "documentos": "Documentos",
+    "carpeta_con": "{{n}} documentos",
+    "total": "{{total}} documentos",
+    "paginacion": "Páginas de documentos",
+    "subir": "Subir documento",
+    "subir_boton": "Subir documento",
+    "nueva_carpeta": "Nueva carpeta aquí",
+    "crear_carpeta": "Crear carpeta",
+    "cambiar_carpeta": "Renombrar o mover esta carpeta",
+    "borrar_carpeta": "Borrar esta carpeta",
+    "confirmar_borrar_carpeta": "Se borrará la carpeta «{{nombre}}». Solo se puede si está vacía. ¿Borrarla?",
+    "carpeta_creada": "Carpeta creada.",
+    "carpeta_cambiada": "Carpeta guardada.",
+    "carpeta_borrada": "Carpeta borrada.",
+    "guardar": "Guardar cambios",
+    "guardado": "Cambios guardados.",
+    "subido": "Documento subido.",
+    "publicado": "Documento publicado en el portal.",
+    "cancelar": "Cancelar",
+    "si_borrar": "Sí, borrar",
+    "si_publicar": "Sí, guardar y publicar",
+    "confirmar_publicar": "Lo verán {{personas}} personas en su portal. ¿Guardar y publicarlo?",
+    "publicado_el": "publicado el {{fecha}}",
+    "actualizado_el": "actualizado el {{fecha}}",
+    "en_carpeta": "en {{carpeta}}",
+    "version_n": "versión {{n}}",
+    "vigente": "vigente",
+    "subida_por": "subida el {{fecha}} por {{nombre}}",
+    "versiones": "Versiones",
+    "ayuda_versiones": "La más reciente es la vigente: es la que se ve y se descarga en el portal.",
+    "descargar_version": "Descargar versión {{n}}: {{nombre}} ({{tipo}}, {{tamano}})",
+    "borrar_version_n": "Borrar la versión {{n}}",
+    "confirmar_borrar_version": "Se borrará la versión {{n}} y su fichero. No se puede deshacer. ¿Borrarla?",
+    "version_subida": "Versión nueva subida: ya es la vigente.",
+    "version_borrada": "Versión borrada.",
+    "nueva_version": "Subir una versión nueva",
+    "subir_version": "Subir versión",
+    "max_versiones": "Este documento ya tiene 20 versiones. Borra alguna antigua para subir otra.",
+    "borrar_documento": "Borrar el documento",
+    "confirmar_borrar": "Se borrará el documento con todas sus versiones. No se puede deshacer. ¿Borrarlo?",
+    "ayuda_fichero": "PDF, Word, Excel o imagen (PNG, JPEG o WebP) de hasta 20 MB.",
+    "campo": {
+      "titulo": "Título",
+      "descripcion": "Descripción (opcional)",
+      "carpeta": "Carpeta",
+      "visibilidad": "¿Quién lo verá en el portal?",
+      "fichero": "Fichero",
+      "nota": "Nota de esta versión (opcional)",
+      "nombre_carpeta": "Nombre de la carpeta",
+      "dentro_de": "Dentro de"
+    },
+    "error": {
+      "titulo": "Escribe un título (hasta 150 caracteres).",
+      "fichero": "Elige el fichero del documento.",
+      "nombre_carpeta": "Escribe un nombre (hasta 100 caracteres)."
+    },
+    "visibilidad": {
+      "INTERNO": "Solo en Gestión",
+      "SOLO_CARGOS": "Solo cargos",
+      "TODOS": "Todos los hermanos",
+      "SELECCION": "Solo a quien elija"
+    },
+    "ayuda_visibilidad": {
+      "INTERNO": "No sale en el portal: solo lo ve quien tiene permiso en Documentos.",
+      "SOLO_CARGOS": "Lo ve en su portal quien tenga algún cargo o perfil distinto de Hermano.",
+      "TODOS": "Lo ve en su portal cualquier hermano con acceso.",
+      "SELECCION": "Lo ven los perfiles o cargos y los hermanos que elijas."
+    },
+    "tipos": {
+      "pdf": "PDF",
+      "word": "Word",
+      "excel": "Excel",
+      "imagen": "Imagen",
+      "otro": "Fichero"
+    }
   }
 }

@@ -7,6 +7,7 @@
       <div class="tarjetas">
         <ng-container *ngTemplateOutlet="tarjetaAnuncios" />
         <ng-container *ngTemplateOutlet="tarjetaEventos" />
+        <ng-container *ngTemplateOutlet="tarjetaDocumentos" />
         <section class="tarjeta" aria-labelledby="tarjeta-mis-datos">
           <h2 id="tarjeta-mis-datos">{{ 'portal.mis_datos.titulo' | translate }}</h2>
           <p>{{ 'portal.inicio.numero' | translate: { numero: yo.numero } }}</p>
@@ -58,6 +59,7 @@
       <div class="tarjetas">
         <ng-container *ngTemplateOutlet="tarjetaAnuncios" />
         <ng-container *ngTemplateOutlet="tarjetaEventos" />
+        <ng-container *ngTemplateOutlet="tarjetaDocumentos" />
       </div>
     }
   }
@@ -107,6 +109,28 @@
         <p>{{ 'portal.calendario.sin_proximos' | translate }}</p>
       }
       <a routerLink="/portal/calendario">{{ 'portal.calendario.ver' | translate }}</a>
+    </section>
+  }
+</ng-template>
+
+<ng-template #tarjetaDocumentos>
+  @if (documentos(); as lista) {
+    <section class="tarjeta recientes" aria-labelledby="tarjeta-documentos">
+      <h2 id="tarjeta-documentos">{{ 'portal.documentos.recientes' | translate }}</h2>
+      @if (lista.length) {
+        <ul>
+          @for (d of lista; track d.id) {
+            <li>
+              <a routerLink="/portal/documentos" [queryParams]="{ buscar: d.titulo }">{{
+                d.titulo
+              }}</a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>{{ 'portal.documentos.sin_recientes' | translate }}</p>
+      }
+      <a routerLink="/portal/documentos">{{ 'portal.documentos.ver' | translate }}</a>
     </section>
   }
 </ng-template>
