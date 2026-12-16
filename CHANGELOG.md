@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- S28: cuotas extraordinarias. Migración `V24` (`cuota_extraordinaria`, sus tablas de categorías y hermanos, y
+  `recibo` admite el tipo `EXTRAORDINARIA` con `cuota_extraordinaria_id`). API en
+  `/api/tesoreria/extraordinarias` (`TESORERIA:VER` para listar y ver; `TESORERIA:EDITAR` para crear, editar,
+  borrar el borrador, ver la vista previa, emitir, retirar la emisión y añadir o quitar hermanos). Una cuota
+  lleva concepto, importe, fecha de cargo, de 1 a 12 plazos mensuales (céntimos sobrantes en el último) y se
+  asigna a todos los hermanos de alta, a categorías o a hermanos concretos. Emitir crea un recibo por hermano
+  y plazo en la misma tabla y numeración que los ordinarios, con su pagador y forma de pago prevista, y es
+  idempotente (clave única por cuota, hermano y plazo; bloqueo por entidad). Añadir, quitar y retirar solo
+  mientras los recibos sigan pendientes (`409 recibos_con_movimientos`). El listado de recibos filtra por tipo
+  y por cuota. En la SPA, «Tesorería → Extraordinarias».
 - S27: cuotas ordinarias y recibos. Migración `V23` (`cuota_configuracion`, `cuota_importe`,
   `cuota_fraccionamiento_hermano`, `recibo_generacion`, `recibo_contador` y `recibo`). API en
   `/api/tesoreria` (`TESORERIA:VER` para consultar cuotas, recibos y la cuota de un hermano;

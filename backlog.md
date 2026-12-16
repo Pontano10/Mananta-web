@@ -236,7 +236,7 @@ Cuota anual por categoría y ejercicio, fraccionamiento (anual, semestral, trime
 entidad y por hermano, generación de recibos mes a mes de forma idempotente, prorrateo opcional en altas.
 **Hecho cuando:** generar dos veces el mismo periodo no duplica recibos.
 
-### S28 · Cuotas extraordinarias — `pendiente`
+### S28 · Cuotas extraordinarias — `hecho` — ficha ✔
 Depende de: S27
 Cuota extraordinaria con concepto, importe y selección de hermanos (o todos); genera recibos.
 **Hecho cuando:** los recibos extraordinarios aparecen en la remesa junto con los ordinarios.

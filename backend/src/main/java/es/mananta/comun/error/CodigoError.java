@@ -112,6 +112,12 @@ public enum CodigoError {
             "El ejercicio anterior no tiene cuotas que copiar."),
     RECIBOS_CON_MOVIMIENTOS("recibos_con_movimientos", HttpStatus.CONFLICT,
             "Esos recibos ya tienen cobros o están en una remesa: no se pueden deshacer."),
+    CUOTA_EMITIDA("cuota_emitida", HttpStatus.CONFLICT,
+            "Esta cuota extraordinaria ya está emitida: solo se puede cambiar su descripción interna."),
+    SELECCION_VACIA("seleccion_vacia", HttpStatus.UNPROCESSABLE_CONTENT,
+            "La selección no incluye a ningún hermano de alta."),
+    HERMANO_NO_ENCONTRADO("hermano_no_encontrado", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Algún hermano no existe, no es de esta entidad o está de baja."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

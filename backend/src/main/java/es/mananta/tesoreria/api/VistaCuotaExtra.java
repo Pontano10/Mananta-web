@@ -1,0 +1,9 @@
+package es.mananta.tesoreria.api;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Detalle de una cuota extraordinaria. {@code hermanos} lista la selección o, emitida, los asignados. */
+public record VistaCuotaExtra(ResumenCuotaExtra cuota, String descripcion, List<UUID> categorias,
+        List<HermanoCuotaExtra> hermanos, long version) {
+}

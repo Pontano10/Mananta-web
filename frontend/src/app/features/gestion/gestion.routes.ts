@@ -233,6 +233,18 @@ export const RUTAS_GESTION: Routes = [
         title: 'tesoreria.recibos.titulo',
         loadComponent: () => import('./tesoreria/recibos').then((m) => m.RecibosPagina),
       },
+      {
+        path: 'extraordinarias',
+        title: 'tesoreria.extra.titulo',
+        loadComponent: () =>
+          import('./tesoreria/extraordinarias').then((m) => m.ExtraordinariasPagina),
+      },
+      {
+        path: 'extraordinarias/:id',
+        title: 'tesoreria.extra.titulo',
+        loadComponent: () =>
+          import('./tesoreria/extraordinaria').then((m) => m.ExtraordinariaPagina),
+      },
     ],
   },
   {

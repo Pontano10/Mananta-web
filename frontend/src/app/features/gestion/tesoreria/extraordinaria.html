@@ -1,0 +1,263 @@
+<p>
+  <a routerLink="/gestion/tesoreria/extraordinarias">{{ 'tesoreria.extra.volver' | translate }}</a>
+</p>
+<h1>
+  @if (esNueva()) {
+    {{ 'tesoreria.extra.nueva' | translate }}
+  } @else {
+    {{ vista()?.cuota?.concepto ?? ('tesoreria.extra.cargando' | translate) }}
+  }
+</h1>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <p class="error" role="alert">{{ clave | translate }}</p>
+    }
+    <p class="ok" role="status">
+      @if (aviso(); as a) {
+        {{ a.clave | translate: { recibos: a.recibos } }}
+      }
+    </p>
+  </div>
+
+  @if (vista(); as v) {
+    <p>
+      <span class="etiqueta">{{ 'tesoreria.extra.estado.' + v.cuota.estado | translate }}</span>
+      @if (emitida()) {
+        ·
+        {{
+          'tesoreria.extra.emitido'
+            | translate
+              : {
+                  recibos: v.cuota.recibos,
+                  total: euros(v.cuota.total),
+                  hermanos: v.cuota.hermanos,
+                }
+        }}
+        ·
+        <a routerLink="/gestion/tesoreria/recibos" [queryParams]="{ extraordinaria: v.cuota.id }">{{
+          'tesoreria.extra.ver_recibos' | translate
+        }}</a>
+      }
+    </p>
+    @if (emitida()) {
+      <p class="secundario">{{ 'tesoreria.extra.emitida_ayuda' | translate }}</p>
+    }
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.extra.campo.concepto' | translate }}</mat-label>
+      <input matInput formControlName="concepto" maxlength="150" required autocomplete="off" />
+      @if (formulario.controls.concepto.touched && formulario.controls.concepto.invalid) {
+        <mat-error>{{ 'tesoreria.extra.error.concepto' | translate }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.extra.campo.importe' | translate }}</mat-label>
+      <input
+        matInput
+        formControlName="importe"
+        inputmode="decimal"
+        required
+        autocomplete="off"
+        (input)="escribirImporte($any($event.target).value)"
+      />
+      <mat-hint>{{ 'tesoreria.extra.campo.importe_ayuda' | translate }}</mat-hint>
+      @if (formulario.controls.importe.touched && formulario.controls.importe.invalid) {
+        <mat-error>{{ 'tesoreria.extra.error.importe' | translate }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.extra.campo.fecha' | translate }}</mat-label>
+      <input matInput type="date" formControlName="fechaCargo" required />
+      <mat-hint>{{ 'tesoreria.extra.campo.fecha_ayuda' | translate }}</mat-hint>
+    </mat-form-field>
+
+    <label class="filtros">
+      <span>{{ 'tesoreria.extra.campo.plazos' | translate }}</span>
+      <select #plazosSel [disabled]="emitida()" (change)="elegirPlazos(plazosSel.value)">
+        @for (n of plazosPosibles; track n) {
+          <option [value]="n" [selected]="n === plazosElegidos()">
+            {{
+              n === 1
+                ? ('tesoreria.extra.un_plazo' | translate)
+                : ('tesoreria.extra.n_plazos' | translate: { plazos: n })
+            }}
+          </option>
+        }
+      </select>
+    </label>
+    @if (reparto(); as r) {
+      <p class="secundario" role="status">
+        {{
+          'tesoreria.extra.reparto'
+            | translate: { normal: euros(r.normal), ultimo: euros(r.ultimo) }
+        }}
+      </p>
+    }
+
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.extra.campo.descripcion' | translate }}</mat-label>
+      <textarea matInput formControlName="descripcion" rows="2" maxlength="1000"></textarea>
+      <mat-hint>{{ 'tesoreria.extra.campo.descripcion_ayuda' | translate }}</mat-hint>
+    </mat-form-field>
+
+    <fieldset class="opciones-fracc" [disabled]="emitida()">
+      <legend>{{ 'tesoreria.extra.campo.alcance' | translate }}</legend>
+      @for (a of alcances; track a) {
+        <label>
+          <input
+            type="radio"
+            name="alcance"
+            [value]="a"
+            [checked]="alcance() === a"
+            (change)="cambiarAlcance(a)"
+          />
+          {{ 'tesoreria.extra.alcance.' + a | translate }}
+        </label>
+      }
+    </fieldset>
+
+    @if (alcance() === 'CATEGORIAS') {
+      <fieldset class="opciones-fracc" [disabled]="emitida()">
+        <legend>{{ 'tesoreria.extra.campo.categorias' | translate }}</legend>
+        @for (c of categorias(); track c.categoriaId) {
+          <label class="casilla">
+            <input
+              type="checkbox"
+              [checked]="estaCategoria(c.categoriaId)"
+              (change)="alternarCategoria(c.categoriaId, $any($event.target).checked)"
+            />
+            {{ c.nombre }}
+          </label>
+        }
+      </fieldset>
+    }
+
+    @if (alcance() === 'HERMANOS' || emitida()) {
+      <section class="bloque" aria-labelledby="titulo-hermanos">
+        <h2 id="titulo-hermanos">
+          {{ 'tesoreria.extra.hermanos' | translate: { total: hermanosElegidos().length } }}
+        </h2>
+        @if (puedeEditar()) {
+          <mat-form-field>
+            <mat-label>{{ 'tesoreria.extra.buscar' | translate }}</mat-label>
+            <input
+              matInput
+              #busqueda
+              type="search"
+              autocomplete="off"
+              maxlength="100"
+              (input)="buscar(busqueda.value)"
+            />
+            <mat-hint>{{ 'tesoreria.extra.buscar_ayuda' | translate }}</mat-hint>
+          </mat-form-field>
+          @if (resultados().length) {
+            <ul class="recibos" [attr.aria-label]="'tesoreria.extra.resultados' | translate">
+              @for (h of resultados(); track h.id) {
+                <li>
+                  <span>{{ h.numero }} {{ h.nombre }}</span>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="ocupado()"
+                    (click)="elegir(h)"
+                  >
+                    {{
+                      (emitida() ? 'tesoreria.extra.anadir' : 'tesoreria.extra.elegir') | translate
+                    }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+        @if (hermanosElegidos().length) {
+          <ul class="recibos">
+            @for (h of hermanosElegidos(); track h.id) {
+              <li>
+                <span>{{ h.numero }} {{ h.nombre }}</span>
+                @if (puedeEditar()) {
+                  <button
+                    mat-stroked-button
+                    class="peligro"
+                    type="button"
+                    [disabled]="ocupado()"
+                    (click)="quitar(h)"
+                  >
+                    {{ 'tesoreria.extra.quitar' | translate }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="secundario">{{ 'tesoreria.extra.sin_hermanos' | translate }}</p>
+        }
+      </section>
+    }
+
+    @if (puedeEditar()) {
+      <div class="acciones">
+        <button mat-flat-button type="submit" [disabled]="ocupado()">
+          {{ 'tesoreria.extra.guardar' | translate }}
+        </button>
+      </div>
+    }
+  </form>
+
+  @if (puedeEditar() && vista(); as v) {
+    <section class="bloque" aria-labelledby="titulo-emision">
+      <h2 id="titulo-emision">{{ 'tesoreria.extra.emision' | translate }}</h2>
+      @if (!emitida()) {
+        <p class="secundario">{{ 'tesoreria.extra.emision_ayuda' | translate }}</p>
+        @if (previa(); as p) {
+          <p class="previa" role="status">
+            {{
+              'tesoreria.extra.previa'
+                | translate: { hermanos: p.hermanos, recibos: p.recibos, total: euros(p.total) }
+            }}
+          </p>
+        }
+        <div class="acciones">
+          <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="verPrevia()">
+            {{ 'tesoreria.extra.ver_previa' | translate }}
+          </button>
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="ocupado() || !previa() || previa()!.recibos === 0"
+            (click)="emitir()"
+          >
+            {{ 'tesoreria.extra.emitir' | translate }}
+          </button>
+          <button
+            mat-stroked-button
+            class="peligro"
+            type="button"
+            [disabled]="ocupado()"
+            (click)="borrar()"
+          >
+            {{ 'tesoreria.extra.borrar' | translate }}
+          </button>
+        </div>
+      } @else {
+        <div class="acciones">
+          <button
+            mat-stroked-button
+            class="peligro"
+            type="button"
+            [disabled]="ocupado()"
+            (click)="retirar()"
+          >
+            {{ 'tesoreria.extra.retirar' | translate }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+</mn-estado-contenido>

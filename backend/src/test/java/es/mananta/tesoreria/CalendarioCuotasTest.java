@@ -122,4 +122,17 @@ class CalendarioCuotasTest {
         assertThat(CalendarioCuotas.concepto(CalendarioCuotas.plazos(Fraccionamiento.ANUAL, 2026, SEPTIEMBRE).getFirst(),
                 2026, SEPTIEMBRE)).isEqualTo("Cuota ordinaria 2026/2027");
     }
+
+    @Test
+    void repartirDaLosCentimosSobrantesAlUltimoPlazoDeCualquierCuota() {
+        java.math.BigDecimal total = new java.math.BigDecimal("100.00");
+        assertThat(CalendarioCuotas.repartir(total, 3, 1)).isEqualByComparingTo("33.33");
+        assertThat(CalendarioCuotas.repartir(total, 3, 3)).isEqualByComparingTo("33.34");
+        assertThat(CalendarioCuotas.repartir(total, 1, 1)).isEqualByComparingTo("100.00");
+        java.math.BigDecimal suma = java.math.BigDecimal.ZERO;
+        for (int n = 1; n <= 12; n++) {
+            suma = suma.add(CalendarioCuotas.repartir(new java.math.BigDecimal("0.07"), 12, n));
+        }
+        assertThat(suma).isEqualByComparingTo("0.07");
+    }
 }

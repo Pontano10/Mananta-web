@@ -82,6 +82,9 @@ const CODIGOS_CONOCIDOS = new Set([
   'categoria_no_encontrada',
   'sin_importes_anteriores',
   'recibos_con_movimientos',
+  'cuota_emitida',
+  'seleccion_vacia',
+  'hermano_no_encontrado',
   'error_interno',
 ]);
 
