@@ -79,11 +79,12 @@ public class ConvocatoriasService {
     private final MembresiaService membresias;
     private final ContactosCensoService censo;
     private final Auditor auditor;
+    private final ActaRepository actas;
 
     ConvocatoriasService(ConvocatoriaRepository convocatorias, ConvocatoriaPuntoRepository puntos,
             ConvocatoriaDestinatarioRepository destinatarios, ConvocadoRepository convocados,
             AvisoConvocatoria aviso, EventosService eventos, PerfilService perfiles, MembresiaService membresias,
-            ContactosCensoService censo, Auditor auditor) {
+            ContactosCensoService censo, Auditor auditor, ActaRepository actas) {
         this.convocatorias = convocatorias;
         this.puntos = puntos;
         this.destinatarios = destinatarios;
@@ -94,6 +95,7 @@ public class ConvocatoriasService {
         this.membresias = membresias;
         this.censo = censo;
         this.auditor = auditor;
+        this.actas = actas;
     }
 
     static LocalDate hoy() {
@@ -363,7 +365,9 @@ public class ConvocatoriasService {
                 primera.toLocalTime(), horaSegunda(c), c.getPrimera(), c.getSegunda(), c.getLugar(), c.getObservaciones(),
                 textosPuntos(c.getId()), c.getDestino(), perfilesElegidos, censo.referencias(seleccion.hermanos()),
                 c.getEstado(), c.getEventoId(), quorum(c), asistenciaAbierta(c), c.getAvisosCambio(),
-                c.getConvocadaEn(), c.getCelebradaEn(), c.getCanceladaEn(), c.getCreado(), c.getActualizado());
+                c.getConvocadaEn(), c.getCelebradaEn(), c.getCanceladaEn(), c.getCreado(), c.getActualizado(),
+                c.getEstado() == EstadoConvocatoria.CELEBRADA
+                        ? actas.findByConvocatoriaId(c.getId()).map(Acta::getId).orElse(null) : null);
     }
 
     /** Se registra asistencia desde el día de la reunión hasta que se cierra. */

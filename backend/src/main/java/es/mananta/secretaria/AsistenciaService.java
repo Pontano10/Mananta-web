@@ -30,13 +30,15 @@ public class AsistenciaService {
     private final ConvocadoRepository convocados;
     private final ConvocatoriaRepository repositorio;
     private final Auditor auditor;
+    private final ActaRepository actas;
 
     AsistenciaService(ConvocatoriasService convocatorias, ConvocadoRepository convocados,
-            ConvocatoriaRepository repositorio, Auditor auditor) {
+            ConvocatoriaRepository repositorio, Auditor auditor, ActaRepository actas) {
         this.convocatorias = convocatorias;
         this.convocados = convocados;
         this.repositorio = repositorio;
         this.auditor = auditor;
+        this.actas = actas;
     }
 
     /** Marca la asistencia de varios convocados. Un convocado de otra convocatoria da {@code 422}. */
@@ -90,12 +92,15 @@ public class AsistenciaService {
         return detalle;
     }
 
-    /** Reabre la asistencia de una convocatoria celebrada (mientras no tenga acta; las actas llegan en S25). */
+    /** Reabre la asistencia de una convocatoria celebrada mientras no tenga acta ({@code 409 con_acta}). */
     @Transactional
     public ConvocatoriaDetalle reabrir(UUID id) {
         Convocatoria c = convocatorias.bloqueada(id);
         if (c.getEstado() != EstadoConvocatoria.CELEBRADA) {
             throw new ExcepcionNegocio(CodigoError.ESTADO_NO_VALIDO);
+        }
+        if (actas.existsByConvocatoriaId(id)) {
+            throw new ExcepcionNegocio(CodigoError.CON_ACTA);
         }
         c.reabrir(ConvocatoriasService.quien());
         c = repositorio.saveAndFlush(c);
