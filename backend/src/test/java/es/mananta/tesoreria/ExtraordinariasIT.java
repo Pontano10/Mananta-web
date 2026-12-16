@@ -192,7 +192,7 @@ class ExtraordinariasIT extends PruebaAccesoCruzado {
         emitir(tesoreroA, cuota);
         jdbc.execute("ALTER TABLE recibo DROP CONSTRAINT ck_recibo_estado");
         try {
-            jdbc.update("UPDATE recibo SET estado = 'COBRADO' WHERE entidad_id = ?", entidadA);
+            jdbc.update("UPDATE recibo SET estado = 'COBRADO', importe_cobrado = importe WHERE entidad_id = ?", entidadA);
             MvcResult retirar = tesoreroA.hacerConCsrf(delete(BASE + "/" + cuota + "/emision"));
             assertThat(estado(retirar)).isEqualTo(409);
             assertThat(error(retirar)).isEqualTo("recibos_con_movimientos");
@@ -200,7 +200,7 @@ class ExtraordinariasIT extends PruebaAccesoCruzado {
                     .isEqualTo("recibos_con_movimientos");
             assertThat(recibosDe(entidadA)).isEqualTo(1);
         } finally {
-            jdbc.update("UPDATE recibo SET estado = 'PENDIENTE' WHERE entidad_id = ?", entidadA);
+            jdbc.update("UPDATE recibo SET estado = 'PENDIENTE', importe_cobrado = 0 WHERE entidad_id = ?", entidadA);
             jdbc.execute("ALTER TABLE recibo ADD CONSTRAINT ck_recibo_estado CHECK (estado IN ('PENDIENTE'))");
         }
     }

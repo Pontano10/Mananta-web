@@ -56,7 +56,7 @@ public class ReciboPdfService {
         this.auditor = auditor;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Pdf uno(UUID id) {
         limitar();
         DetalleRecibo d = recibos.detalle(id);
@@ -66,7 +66,7 @@ public class ReciboPdfService {
         return new Pdf(pdf, TextosTesoreria.texto("recibo.nombre", d.recibo().numero().replace('/', '-')));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Pdf varios(List<UUID> ids) {
         limitar();
         LinkedHashSet<UUID> unicos = new LinkedHashSet<>(ids);

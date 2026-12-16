@@ -158,8 +158,8 @@ public class RecibosService {
     @Transactional(readOnly = true)
     public List<ReciboVista> remesables() {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
-        return vistas(jdbc.sql(columnas() + """
-                 WHERE entidad_id = :e AND estado = 'PENDIENTE' AND importe_cobrado = 0
+        return vistas(jdbc.sql(columnas() + " " + """
+                WHERE entidad_id = :e AND estado = 'PENDIENTE' AND importe_cobrado = 0
                    AND forma_pago = 'DOMICILIACION'
                  ORDER BY fecha_inicio, ejercicio, numero""").param("e", entidad).query(RecibosService::fila).list());
     }
