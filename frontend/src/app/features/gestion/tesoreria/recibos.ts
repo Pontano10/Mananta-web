@@ -67,6 +67,8 @@ export class RecibosPagina implements OnInit {
   protected readonly pagina = signal<PaginaRecibos | null>(null);
   protected readonly mes = signal<number | undefined>(undefined);
   protected readonly texto = signal('');
+  protected readonly tipo = signal('');
+  protected readonly extraordinaria = signal<string | undefined>(undefined);
   protected readonly numeroPagina = signal(0);
 
   protected readonly generando = signal(false);
@@ -98,6 +100,9 @@ export class RecibosPagina implements OnInit {
     const mes = Number(params.get('mes'));
     this.mes.set(mes >= 1 && mes <= 12 ? mes : undefined);
     this.texto.set(params.get('texto') ?? '');
+    const tipo = params.get('tipo');
+    this.tipo.set(tipo === 'ORDINARIA' || tipo === 'EXTRAORDINARIA' ? tipo : '');
+    this.extraordinaria.set(params.get('extraordinaria') ?? undefined);
     try {
       const cuotas = await this.servicio.cuotas();
       this.cuotas.set(cuotas);
@@ -118,14 +123,21 @@ export class RecibosPagina implements OnInit {
     void this.router.navigate([], {
       relativeTo: this.ruta,
       replaceUrl: true,
-      queryParams: { mes: this.mes() ?? null, texto: this.texto().trim() || null },
+      queryParams: {
+        mes: this.mes() ?? null,
+        texto: this.texto().trim() || null,
+        tipo: this.tipo() || null,
+        extraordinaria: this.extraordinaria() ?? null,
+      },
     });
     try {
       const pagina = await this.servicio.recibos(
-        cuotas.ejercicio,
+        this.extraordinaria() ? undefined : cuotas.ejercicio,
         this.mes(),
         this.texto(),
         this.numeroPagina(),
+        this.tipo() || undefined,
+        this.extraordinaria(),
       );
       this.pagina.set(pagina);
       this.estado.set(pagina.total ? 'listo' : 'vacio');
@@ -134,9 +146,16 @@ export class RecibosPagina implements OnInit {
     }
   }
 
-  protected filtrar(mes: string, texto: string): void {
+  protected filtrar(mes: string, texto: string, tipo = ''): void {
     this.mes.set(mes ? Number(mes) : undefined);
     this.texto.set(texto);
+    this.tipo.set(tipo);
+    this.numeroPagina.set(0);
+    void this.cargar();
+  }
+
+  protected quitarCuota(): void {
+    this.extraordinaria.set(undefined);
     this.numeroPagina.set(0);
     void this.cargar();
   }

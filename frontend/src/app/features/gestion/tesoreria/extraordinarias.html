@@ -1,0 +1,58 @@
+<h1>{{ 'tesoreria.extra.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.extra.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/recibos">{{ 'tesoreria.extra.ir_a_recibos' | translate }}</a>
+  ·
+  <a routerLink="/gestion/tesoreria/cuotas">{{ 'tesoreria.recibos.ir_a_cuotas' | translate }}</a>
+</p>
+
+@if (puedeEditar()) {
+  <div class="acciones">
+    <a mat-flat-button routerLink="nueva">{{ 'tesoreria.extra.nueva' | translate }}</a>
+  </div>
+}
+
+<mn-estado-contenido [estado]="estado()" mensaje="tesoreria.extra.vacio" (reintentar)="cargar()">
+  @if (pagina(); as p) {
+    <ul class="recibos">
+      @for (c of p.elementos; track c.id) {
+        <li>
+          <span>
+            <a [routerLink]="[c.id]"
+              ><strong>{{ c.concepto }}</strong></a
+            >
+            · {{ 'tesoreria.extra.estado.' + c.estado | translate }}
+          </span>
+          <span>
+            {{ euros(c.importe) }}
+            @if (c.plazos > 1) {
+              · {{ 'tesoreria.extra.en_plazos' | translate: { plazos: c.plazos } }}
+            }
+            · {{ 'tesoreria.extra.cargo' | translate: { fecha: fecha(c.fechaCargo) } }}
+          </span>
+          <span>
+            {{ 'tesoreria.extra.alcance.' + c.alcance | translate }}
+            @if (c.estado === 'EMITIDA') {
+              ·
+              {{
+                'tesoreria.extra.emitido'
+                  | translate: { recibos: c.recibos, total: euros(c.total), hermanos: c.hermanos }
+              }}
+            }
+          </span>
+        </li>
+      }
+    </ul>
+    @if (hayAnterior() || haySiguiente()) {
+      <nav class="paginacion" [attr.aria-label]="'tesoreria.extra.paginacion' | translate">
+        <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+          {{ 'censo.anterior' | translate }}
+        </button>
+        <span>{{ 'censo.pagina' | translate: { pagina: numeroPagina() + 1 } }}</span>
+        <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+          {{ 'censo.siguiente' | translate }}
+        </button>
+      </nav>
+    }
+  }
+</mn-estado-contenido>

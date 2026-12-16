@@ -388,7 +388,10 @@
     "importes_incompletos": "Faltan las cuotas de alguna categoría que tiene hermanos. Ponlas en Cuotas antes de generar.",
     "categoria_no_encontrada": "Alguna categoría ya no existe. Recarga la página e inténtalo de nuevo.",
     "sin_importes_anteriores": "El ejercicio anterior no tiene cuotas que copiar.",
-    "recibos_con_movimientos": "Esos recibos ya tienen cobros o están en una remesa: no se pueden deshacer."
+    "recibos_con_movimientos": "Esos recibos ya tienen cobros o están en una remesa: no se pueden deshacer.",
+    "cuota_emitida": "Esta cuota extraordinaria ya está emitida: solo se puede cambiar la descripción interna. Para cambiar lo demás, retira la emisión.",
+    "seleccion_vacia": "La selección no incluye a ningún hermano de alta.",
+    "hermano_no_encontrado": "Algún hermano ya no existe o está de baja. Recarga la página e inténtalo de nuevo."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1687,7 +1690,84 @@
       "total": "{{total}} recibos por {{importe}}",
       "paga": "paga {{nombre}}",
       "prorrateado": "prorrateado",
-      "paginacion": "Páginas de recibos"
+      "paginacion": "Páginas de recibos",
+      "filtro_tipo": "Tipo",
+      "todos_los_tipos": "Todos los tipos",
+      "tipo": {
+        "ORDINARIA": "Ordinarios",
+        "EXTRAORDINARIA": "Extraordinarios"
+      },
+      "de_una_cuota": "Mostrando solo los recibos de una cuota extraordinaria.",
+      "ver_todos": "Ver todos los recibos"
+    },
+    "extra": {
+      "titulo": "Cuotas extraordinarias",
+      "ayuda": "Cobros puntuales (túnicas, una salida, una obra…) a todos los hermanos, a unas categorías o a hermanos concretos. Al emitirlos se crea un recibo por hermano.",
+      "ir_a_recibos": "Ir a los recibos",
+      "nueva": "Nueva cuota extraordinaria",
+      "vacio": "Aún no hay cuotas extraordinarias.",
+      "volver": "Volver a las cuotas extraordinarias",
+      "cargando": "Cargando…",
+      "estado": {
+        "BORRADOR": "Borrador",
+        "EMITIDA": "Emitida"
+      },
+      "alcance": {
+        "TODOS": "Todos los hermanos de alta",
+        "CATEGORIAS": "Por categorías",
+        "HERMANOS": "Hermanos concretos"
+      },
+      "en_plazos": "en {{plazos}} plazos",
+      "cargo": "cargo el {{fecha}}",
+      "emitido": "{{recibos}} recibos por {{total}} ({{hermanos}} hermanos)",
+      "paginacion": "Páginas de cuotas extraordinarias",
+      "ver_recibos": "Ver sus recibos",
+      "emitida_ayuda": "Ya está emitida: solo puedes cambiar la descripción interna, añadir o quitar hermanos o retirar la emisión.",
+      "campo": {
+        "concepto": "Concepto (aparece en el recibo)",
+        "importe": "Importe por hermano",
+        "importe_ayuda": "En euros, por ejemplo 25 o 12,50.",
+        "fecha": "Fecha de cargo",
+        "fecha_ayuda": "Cuándo se cobra. Con varios plazos, es la del primero.",
+        "plazos": "Cuántos plazos",
+        "descripcion": "Descripción interna (opcional)",
+        "descripcion_ayuda": "Solo la ve la gestión.",
+        "alcance": "A quién se cobra",
+        "categorias": "Categorías"
+      },
+      "un_plazo": "Un solo pago",
+      "n_plazos": "{{plazos}} plazos mensuales",
+      "reparto": "Cada plazo es de {{normal}}; el último, {{ultimo}}.",
+      "error": {
+        "concepto": "Escribe el concepto, de hasta 150 letras.",
+        "importe": "Escribe un importe de 0,01 a 9.999,99, por ejemplo 25 o 12,50.",
+        "sin_categorias": "Elige al menos una categoría.",
+        "sin_hermanos": "Elige al menos un hermano."
+      },
+      "guardar": "Guardar",
+      "guardada": "Cuota guardada.",
+      "hermanos": "Hermanos ({{total}})",
+      "buscar": "Buscar hermano por número o nombre",
+      "buscar_ayuda": "Escribe al menos dos letras.",
+      "resultados": "Hermanos encontrados",
+      "elegir": "Elegir",
+      "anadir": "Añadir y emitir su recibo",
+      "quitar": "Quitar",
+      "sin_hermanos": "Aún no hay hermanos elegidos.",
+      "hermano_anadido": "Hermano añadido. Se han creado {{recibos}} recibos.",
+      "hermano_quitado": "Hermano quitado y sus recibos borrados.",
+      "confirmar_quitar": "¿Quitar a {{nombre}} y borrar sus recibos de esta cuota? Solo se puede mientras sigan pendientes.",
+      "emision": "Emisión",
+      "emision_ayuda": "Antes de emitir, mira cuántos recibos saldrán. Emitir dos veces nunca duplica recibos.",
+      "ver_previa": "Ver cuántos recibos saldrán",
+      "previa": "Se emitirán {{recibos}} recibos por {{total}} a {{hermanos}} hermanos.",
+      "emitir": "Emitir recibos",
+      "emitida_ok": "Cuota emitida: se han creado {{recibos}} recibos.",
+      "borrar": "Borrar el borrador",
+      "confirmar_borrar": "¿Seguro que quieres borrar esta cuota extraordinaria?",
+      "retirar": "Retirar la emisión",
+      "confirmar_retirar": "¿Seguro que quieres borrar todos los recibos de esta cuota y volver a borrador? Solo se puede mientras sigan pendientes.",
+      "retirada_ok": "Emisión retirada: la cuota vuelve a ser un borrador."
     },
     "hermano": {
       "titulo": "Cuota y recibos",

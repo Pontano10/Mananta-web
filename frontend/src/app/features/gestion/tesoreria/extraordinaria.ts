@@ -1,0 +1,341 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { esErrorApi } from '../../../core/api/error-api';
+import { SesionService } from '../../../core/sesion/sesion.service';
+import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
+import {
+  ALCANCES,
+  AlcanceCuotaExtra,
+  DatosCuotaExtra,
+  HermanoCuotaExtra,
+  ImporteCategoria,
+  ResumenEmision,
+  TesoreriaService,
+  VistaCuotaExtra,
+  euros,
+  fechaCorta,
+  leerImporte,
+  repartoEnPlazos,
+} from './tesoreria.service';
+
+/** Importe de 0,01 a 9.999,99 escrito a la española. */
+function importeExtraValido(control: AbstractControl): ValidationErrors | null {
+  const valor = leerImporte(String(control.value ?? ''));
+  return valor !== null && valor >= 0.01 ? null : { importe: true };
+}
+
+/** Una cuota extraordinaria: preparar el borrador, emitirla y gestionar sus hermanos (S28). */
+@Component({
+  selector: 'mn-extraordinaria',
+  imports: [
+    EstadoContenido,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    ReactiveFormsModule,
+    RouterLink,
+    TranslatePipe,
+  ],
+  templateUrl: './extraordinaria.html',
+  styleUrls: ['../tablon/tablon.scss', './tesoreria.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ExtraordinariaPagina implements OnInit {
+  private readonly servicio = inject(TesoreriaService);
+  private readonly sesion = inject(SesionService);
+  private readonly traductor = inject(TranslateService);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder);
+
+  protected readonly euros = euros;
+  protected readonly fecha = fechaCorta;
+  protected readonly alcances = ALCANCES;
+  protected readonly plazosPosibles = Array.from({ length: 12 }, (_, i) => i + 1);
+
+  protected readonly formulario = this.fb.nonNullable.group({
+    concepto: ['', [Validators.required, Validators.maxLength(150)]],
+    descripcion: ['', [Validators.maxLength(1000)]],
+    importe: ['', [Validators.required, importeExtraValido]],
+    fechaCargo: ['', [Validators.required]],
+    plazos: [1],
+    alcance: ['TODOS' as AlcanceCuotaExtra],
+  });
+
+  protected readonly estado = signal<Estado>('cargando');
+  protected readonly vista = signal<VistaCuotaExtra | null>(null);
+  protected readonly categorias = signal<ImporteCategoria[]>([]);
+  protected readonly categoriasElegidas = signal<string[]>([]);
+  protected readonly hermanosElegidos = signal<HermanoCuotaExtra[]>([]);
+  protected readonly resultados = signal<HermanoCuotaExtra[]>([]);
+  protected readonly previa = signal<ResumenEmision | null>(null);
+  protected readonly ocupado = signal(false);
+  protected readonly intentado = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly aviso = signal<{ clave: string; recibos?: number } | null>(null);
+  protected readonly alcance = signal<AlcanceCuotaExtra>('TODOS');
+  protected readonly importeEscrito = signal('');
+  protected readonly plazosElegidos = signal(1);
+
+  protected readonly id = signal<string | null>(null);
+  protected readonly esNueva = computed(() => this.id() === null);
+  protected readonly emitida = computed(() => this.vista()?.cuota.estado === 'EMITIDA');
+  protected readonly puedeEditar = computed(() => {
+    this.sesion.yo();
+    return this.sesion.tienePermiso('TESORERIA:EDITAR');
+  });
+  protected readonly importeValido = computed(() => {
+    const v = leerImporte(this.importeEscrito());
+    return v !== null && v >= 0.01 ? v : null;
+  });
+  protected readonly reparto = computed(() => {
+    const v = this.importeValido();
+    const n = this.plazosElegidos();
+    return v !== null && n > 1 ? repartoEnPlazos(v, n) : null;
+  });
+
+  async ngOnInit(): Promise<void> {
+    const parametro = this.ruta.snapshot.paramMap.get('id');
+    this.id.set(parametro && parametro !== 'nueva' ? parametro : null);
+    try {
+      this.categorias.set((await this.servicio.cuotas()).importes.filter((c) => c.activa));
+      await this.cargar();
+    } catch {
+      this.estado.set('error');
+    }
+  }
+
+  protected async cargar(): Promise<void> {
+    const id = this.id();
+    if (id === null) {
+      this.formulario.patchValue({ fechaCargo: this.hoy() });
+      this.estado.set('listo');
+      return;
+    }
+    this.estado.set('cargando');
+    try {
+      this.aplicar(await this.servicio.extraordinaria(id));
+      this.estado.set('listo');
+    } catch {
+      this.estado.set('error');
+    }
+  }
+
+  private aplicar(v: VistaCuotaExtra): void {
+    this.vista.set(v);
+    this.formulario.setValue({
+      concepto: v.cuota.concepto,
+      descripcion: v.descripcion ?? '',
+      importe: String(v.cuota.importe).replace('.', ','),
+      fechaCargo: v.cuota.fechaCargo,
+      plazos: v.cuota.plazos,
+      alcance: v.cuota.alcance,
+    });
+    this.alcance.set(v.cuota.alcance);
+    this.importeEscrito.set(this.formulario.controls.importe.value);
+    this.plazosElegidos.set(v.cuota.plazos);
+    this.categoriasElegidas.set(v.categorias);
+    this.hermanosElegidos.set(v.hermanos);
+    if (v.cuota.estado === 'EMITIDA') {
+      for (const c of ['concepto', 'importe', 'fechaCargo', 'plazos', 'alcance'] as const) {
+        this.formulario.controls[c].disable();
+      }
+    }
+  }
+
+  private hoy(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  protected cambiarAlcance(valor: string): void {
+    this.formulario.controls.alcance.setValue(valor as AlcanceCuotaExtra);
+    this.alcance.set(valor as AlcanceCuotaExtra);
+  }
+
+  protected escribirImporte(valor: string): void {
+    this.importeEscrito.set(valor);
+  }
+
+  protected elegirPlazos(valor: string): void {
+    this.formulario.controls.plazos.setValue(Number(valor));
+    this.plazosElegidos.set(Number(valor));
+  }
+
+  protected alternarCategoria(id: string, marcada: boolean): void {
+    this.categoriasElegidas.update((l) =>
+      marcada ? [...new Set([...l, id])] : l.filter((c) => c !== id),
+    );
+  }
+
+  protected estaCategoria(id: string): boolean {
+    return this.categoriasElegidas().includes(id);
+  }
+
+  protected async buscar(texto: string): Promise<void> {
+    if (texto.trim().length < 2) {
+      this.resultados.set([]);
+      return;
+    }
+    try {
+      this.resultados.set(await this.servicio.buscarHermanos(texto.trim()));
+    } catch {
+      this.resultados.set([]);
+    }
+  }
+
+  /** En borrador se acumula en la selección; emitida, se añade de verdad (y se crean sus recibos). */
+  protected async elegir(h: HermanoCuotaExtra): Promise<void> {
+    this.resultados.set([]);
+    if (this.hermanosElegidos().some((x) => x.id === h.id)) return;
+    const id = this.id();
+    if (this.emitida() && id) {
+      await this.ejecutar(async () => {
+        const r = await this.servicio.anadirHermanos(id, [h.id]);
+        this.aplicar(await this.servicio.extraordinaria(id));
+        this.aviso.set({ clave: 'tesoreria.extra.hermano_anadido', recibos: r.recibos });
+      });
+      return;
+    }
+    this.hermanosElegidos.update((l) => [...l, h]);
+  }
+
+  protected async quitar(h: HermanoCuotaExtra): Promise<void> {
+    const id = this.id();
+    if (!this.emitida() || !id) {
+      this.hermanosElegidos.update((l) => l.filter((x) => x.id !== h.id));
+      return;
+    }
+    if (
+      !window.confirm(
+        this.traductor.instant('tesoreria.extra.confirmar_quitar', { nombre: h.nombre }),
+      )
+    )
+      return;
+    await this.ejecutar(async () => {
+      await this.servicio.quitarHermano(id, h.id);
+      this.aplicar(await this.servicio.extraordinaria(id));
+      this.aviso.set({ clave: 'tesoreria.extra.hermano_quitado' });
+    });
+  }
+
+  private datos(): DatosCuotaExtra | null {
+    const f = this.formulario.getRawValue();
+    const importe = this.importeValido();
+    if (this.formulario.invalid || importe === null) return null;
+    return {
+      concepto: f.concepto.trim(),
+      descripcion: f.descripcion.trim() || null,
+      importe,
+      fechaCargo: f.fechaCargo,
+      plazos: f.plazos,
+      alcance: f.alcance,
+      categorias: f.alcance === 'CATEGORIAS' ? this.categoriasElegidas() : [],
+      hermanos: f.alcance === 'HERMANOS' ? this.hermanosElegidos().map((h) => h.id) : [],
+      version: this.vista()?.version ?? null,
+    };
+  }
+
+  protected async guardar(): Promise<void> {
+    this.intentado.set(true);
+    this.formulario.markAllAsTouched();
+    const datos = this.datos();
+    if (!datos) return;
+    if (datos.alcance === 'CATEGORIAS' && datos.categorias.length === 0) {
+      this.error.set('tesoreria.extra.error.sin_categorias');
+      return;
+    }
+    if (datos.alcance === 'HERMANOS' && datos.hermanos.length === 0) {
+      this.error.set('tesoreria.extra.error.sin_hermanos');
+      return;
+    }
+    await this.ejecutar(async () => {
+      const id = this.id();
+      const v = id
+        ? await this.servicio.editarExtraordinaria(id, datos)
+        : await this.servicio.crearExtraordinaria(datos);
+      this.previa.set(null);
+      if (!id) {
+        await this.router.navigate(['/gestion/tesoreria/extraordinarias', v.cuota.id], {
+          replaceUrl: true,
+        });
+        this.id.set(v.cuota.id);
+      }
+      this.aplicar(v);
+      this.aviso.set({ clave: 'tesoreria.extra.guardada' });
+    });
+  }
+
+  protected async verPrevia(): Promise<void> {
+    const id = this.id();
+    if (!id) return;
+    await this.ejecutar(async () => {
+      this.previa.set(await this.servicio.vistaPreviaEmision(id));
+    });
+  }
+
+  protected async emitir(): Promise<void> {
+    const id = this.id();
+    if (!id) return;
+    await this.ejecutar(async () => {
+      const r = await this.servicio.emitirExtraordinaria(id);
+      this.previa.set(null);
+      this.aplicar(await this.servicio.extraordinaria(id));
+      this.aviso.set({ clave: 'tesoreria.extra.emitida_ok', recibos: r.recibos });
+    });
+  }
+
+  protected async retirar(): Promise<void> {
+    const id = this.id();
+    if (!id || !window.confirm(this.traductor.instant('tesoreria.extra.confirmar_retirar'))) return;
+    await this.ejecutar(async () => {
+      await this.servicio.retirarExtraordinaria(id);
+      for (const c of ['concepto', 'importe', 'fechaCargo', 'plazos', 'alcance'] as const) {
+        this.formulario.controls[c].enable();
+      }
+      this.aplicar(await this.servicio.extraordinaria(id));
+      this.aviso.set({ clave: 'tesoreria.extra.retirada_ok' });
+    });
+  }
+
+  protected async borrar(): Promise<void> {
+    const id = this.id();
+    if (!id || !window.confirm(this.traductor.instant('tesoreria.extra.confirmar_borrar'))) return;
+    await this.ejecutar(async () => {
+      await this.servicio.borrarExtraordinaria(id);
+      await this.router.navigate(['/gestion/tesoreria/extraordinarias']);
+    });
+  }
+
+  private async ejecutar(accion: () => Promise<void>): Promise<void> {
+    if (this.ocupado()) return;
+    this.ocupado.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+    try {
+      await accion();
+    } catch (e) {
+      this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+}

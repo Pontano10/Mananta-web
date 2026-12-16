@@ -61,6 +61,7 @@ export interface Recibo {
   estado: 'PENDIENTE';
   fechaInicio: string;
   fechaFin: string;
+  tipo: 'ORDINARIA' | 'EXTRAORDINARIA';
 }
 
 export interface PaginaRecibos {
@@ -82,6 +83,63 @@ export interface CuotaHermano {
   fraccionamientoAplicado: Fraccionamiento;
   bloqueado: boolean;
   recibos: Recibo[];
+}
+
+export type AlcanceCuotaExtra = 'TODOS' | 'CATEGORIAS' | 'HERMANOS';
+export const ALCANCES: readonly AlcanceCuotaExtra[] = ['TODOS', 'CATEGORIAS', 'HERMANOS'];
+export type EstadoCuotaExtra = 'BORRADOR' | 'EMITIDA';
+
+export interface ResumenCuotaExtra {
+  id: string;
+  concepto: string;
+  importe: number;
+  fechaCargo: string;
+  plazos: number;
+  alcance: AlcanceCuotaExtra;
+  estado: EstadoCuotaExtra;
+  hermanos: number;
+  recibos: number;
+  total: number;
+}
+
+export interface PaginaCuotasExtra {
+  elementos: ResumenCuotaExtra[];
+  pagina: number;
+  tamano: number;
+  total: number;
+}
+
+export interface HermanoCuotaExtra {
+  id: string;
+  numero: number;
+  nombre: string;
+}
+
+export interface VistaCuotaExtra {
+  cuota: ResumenCuotaExtra;
+  descripcion: string | null;
+  categorias: string[];
+  hermanos: HermanoCuotaExtra[];
+  version: number;
+}
+
+export interface DatosCuotaExtra {
+  concepto: string;
+  descripcion: string | null;
+  importe: number;
+  fechaCargo: string;
+  plazos: number;
+  alcance: AlcanceCuotaExtra;
+  categorias: string[];
+  hermanos: string[];
+  version: number | null;
+}
+
+export interface ResumenEmision {
+  hermanos: number;
+  recibos: number;
+  total: number;
+  yaExistian: number;
 }
 
 const API = '/api/tesoreria';
@@ -106,10 +164,20 @@ export function repartoPlazos(
   anual: number,
   f: Fraccionamiento,
 ): { normal: number; ultimo: number } {
-  const n = PLAZOS[f];
-  const centimos = Math.round(anual * 100);
+  return repartoEnPlazos(anual, PLAZOS[f]);
+}
+
+/** Reparto de un importe en `n` plazos iguales a céntimos; lo que sobre va en el último (S28). */
+export function repartoEnPlazos(total: number, n: number): { normal: number; ultimo: number } {
+  const centimos = Math.round(total * 100);
   const base = Math.floor(centimos / n);
   return { normal: base / 100, ultimo: (centimos - base * (n - 1)) / 100 };
+}
+
+/** Una fecha ISO (AAAA-MM-DD) como «15/06/2030». */
+export function fechaCorta(iso: string): string {
+  const [anio, mes, dia] = iso.split('-');
+  return `${dia}/${mes}/${anio}`;
 }
 
 /** Cuotas ordinarias y recibos (S27). */
@@ -166,9 +234,13 @@ export class TesoreriaService {
     mes: number | undefined,
     texto: string,
     pagina: number,
+    tipo?: string,
+    extraordinaria?: string,
   ): Promise<PaginaRecibos> {
     let params = new HttpParams().set('pagina', pagina);
     if (ejercicio !== undefined) params = params.set('ejercicio', ejercicio);
+    if (tipo) params = params.set('tipo', tipo);
+    if (extraordinaria) params = params.set('extraordinaria', extraordinaria);
     if (mes !== undefined) params = params.set('mes', mes);
     if (texto.trim()) params = params.set('texto', texto.trim());
     return firstValueFrom(this.http.get<PaginaRecibos>(`${API}/recibos`, { params }));
@@ -188,6 +260,81 @@ export class TesoreriaService {
       this.http.put<CuotaHermano>(`${API}/hermanos/${encodeURIComponent(id)}/fraccionamiento`, {
         fraccionamiento,
       }),
+    );
+  }
+
+  // --- Cuotas extraordinarias (S28) ---
+
+  extraordinarias(pagina: number): Promise<PaginaCuotasExtra> {
+    const params = new HttpParams().set('pagina', pagina);
+    return firstValueFrom(this.http.get<PaginaCuotasExtra>(`${API}/extraordinarias`, { params }));
+  }
+
+  extraordinaria(id: string): Promise<VistaCuotaExtra> {
+    return firstValueFrom(
+      this.http.get<VistaCuotaExtra>(`${API}/extraordinarias/${encodeURIComponent(id)}`),
+    );
+  }
+
+  crearExtraordinaria(datos: DatosCuotaExtra): Promise<VistaCuotaExtra> {
+    return firstValueFrom(this.http.post<VistaCuotaExtra>(`${API}/extraordinarias`, datos));
+  }
+
+  editarExtraordinaria(id: string, datos: DatosCuotaExtra): Promise<VistaCuotaExtra> {
+    return firstValueFrom(
+      this.http.put<VistaCuotaExtra>(`${API}/extraordinarias/${encodeURIComponent(id)}`, datos),
+    );
+  }
+
+  borrarExtraordinaria(id: string): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${API}/extraordinarias/${encodeURIComponent(id)}`),
+    );
+  }
+
+  vistaPreviaEmision(id: string): Promise<ResumenEmision> {
+    return firstValueFrom(
+      this.http.get<ResumenEmision>(
+        `${API}/extraordinarias/${encodeURIComponent(id)}/vista-previa`,
+      ),
+    );
+  }
+
+  emitirExtraordinaria(id: string): Promise<ResumenEmision> {
+    return firstValueFrom(
+      this.http.post<ResumenEmision>(
+        `${API}/extraordinarias/${encodeURIComponent(id)}/emision`,
+        null,
+      ),
+    );
+  }
+
+  retirarExtraordinaria(id: string): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${API}/extraordinarias/${encodeURIComponent(id)}/emision`),
+    );
+  }
+
+  anadirHermanos(id: string, hermanos: string[]): Promise<ResumenEmision> {
+    return firstValueFrom(
+      this.http.post<ResumenEmision>(`${API}/extraordinarias/${encodeURIComponent(id)}/hermanos`, {
+        hermanos,
+      }),
+    );
+  }
+
+  quitarHermano(id: string, hermanoId: string): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(
+        `${API}/extraordinarias/${encodeURIComponent(id)}/hermanos/${encodeURIComponent(hermanoId)}`,
+      ),
+    );
+  }
+
+  buscarHermanos(texto: string): Promise<HermanoCuotaExtra[]> {
+    const params = new HttpParams().set('texto', texto);
+    return firstValueFrom(
+      this.http.get<HermanoCuotaExtra[]>(`${API}/extraordinarias/buscar-hermanos`, { params }),
     );
   }
 }

@@ -56,6 +56,7 @@ function recibo(cambios: Partial<Recibo> = {}): Recibo {
     estado: 'PENDIENTE',
     fechaInicio: '2030-01-01',
     fechaFin: '2030-12-31',
+    tipo: 'ORDINARIA',
     ...cambios,
   };
 }

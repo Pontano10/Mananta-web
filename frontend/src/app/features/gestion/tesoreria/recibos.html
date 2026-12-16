@@ -2,7 +2,17 @@
 <p class="secundario">{{ 'tesoreria.recibos.ayuda' | translate }}</p>
 <p>
   <a routerLink="/gestion/tesoreria/cuotas">{{ 'tesoreria.recibos.ir_a_cuotas' | translate }}</a>
+  ·
+  <a routerLink="/gestion/tesoreria/extraordinarias">{{ 'tesoreria.extra.titulo' | translate }}</a>
 </p>
+@if (extraordinaria()) {
+  <p role="status">
+    {{ 'tesoreria.recibos.de_una_cuota' | translate }}
+    <button mat-button type="button" (click)="quitarCuota()">
+      {{ 'tesoreria.recibos.ver_todos' | translate }}
+    </button>
+  </p>
+}
 
 <div class="mensajes">
   @if (error(); as clave) {
@@ -91,7 +101,9 @@
   <form
     class="filtros"
     role="search"
-    (submit)="$event.preventDefault(); filtrar(mesFiltro.value, textoFiltro.value)"
+    (submit)="
+      $event.preventDefault(); filtrar(mesFiltro.value, textoFiltro.value, tipoFiltro.value)
+    "
   >
     <label>
       <span>{{ 'tesoreria.recibos.filtro_mes' | translate }}</span>
@@ -100,6 +112,18 @@
         @for (m of meses(); track m.numero) {
           <option [value]="m.numero" [selected]="m.numero === mes()">{{ m.nombre }}</option>
         }
+      </select>
+    </label>
+    <label>
+      <span>{{ 'tesoreria.recibos.filtro_tipo' | translate }}</span>
+      <select #tipoFiltro>
+        <option value="">{{ 'tesoreria.recibos.todos_los_tipos' | translate }}</option>
+        <option value="ORDINARIA" [selected]="tipo() === 'ORDINARIA'">
+          {{ 'tesoreria.recibos.tipo.ORDINARIA' | translate }}
+        </option>
+        <option value="EXTRAORDINARIA" [selected]="tipo() === 'EXTRAORDINARIA'">
+          {{ 'tesoreria.recibos.tipo.EXTRAORDINARIA' | translate }}
+        </option>
       </select>
     </label>
     <mat-form-field>

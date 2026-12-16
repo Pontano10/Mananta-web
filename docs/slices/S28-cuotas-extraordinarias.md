@@ -1,6 +1,6 @@
 # S28 · Cuotas extraordinarias
 
-**Épica:** E6 · **Depende de:** S27 (y S17, S19) · **Estado:** pendiente
+**Épica:** E6 · **Depende de:** S27 (y S17, S19) · **Estado:** hecho
 
 ## Objetivo
 Que Tesorería cree una **cuota extraordinaria** (por ejemplo, «Túnicas nuevas 2027» o «Salida

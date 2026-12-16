@@ -108,7 +108,10 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 - **Cuotas ordinarias**: cuota **anual** por categoría (adulto, menor, jubilado, familia…) y ejercicio, que
   se cobra de una vez o **fraccionada** (semestral, trimestral o mensual): un fraccionamiento por defecto
   de la entidad y, si hace falta, uno propio por hermano. Generación de recibos mes a mes, sin duplicados.
-- **Cuotas extraordinarias**: a una selección de hermanos (que puede ser «todos»).
+- **Cuotas extraordinarias** (S28): concepto, importe único por hermano, fecha de cargo y de 1 a 12 plazos
+  mensuales, a todos los hermanos de alta, a categorías o a hermanos concretos. Se preparan como borrador y
+  se **emiten** (un recibo por hermano y plazo, con la misma numeración que los ordinarios); después se
+  puede añadir o quitar hermanos o retirar la emisión mientras los recibos sigan pendientes.
 - **Pagador**: un hermano puede tener a otro como pagador. Se genera **un recibo por hermano**,
   agrupados en **un único cargo bancario por pagador**.
 - **Remesas SEPA (pain.008)** con mandatos, secuencia FRST/RCUR y fecha de cobro; **importación de

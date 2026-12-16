@@ -463,7 +463,10 @@ cambia.
 
 - **Recibo:** `(entidad_id, hermano_id, pagador_id, concepto, periodo, importe, estado, remesa_id)`;
   clave única `(entidad_id, hermano_id, ejercicio, mes_inicio)` (ordinarios) para que regenerar no duplique;
-  la cuota es anual y el recibo es un plazo de ella (S27).
+  la cuota es anual y el recibo es un plazo de ella (S27). Los extraordinarios (S28) son recibos de tipo
+  `EXTRAORDINARIA` con `cuota_extraordinaria_id`, sin generación ni categoría, y clave única `(entidad_id,
+  cuota_extraordinaria_id, hermano_id, plazo)`; comparten el correlativo `(entidad_id, ejercicio)` y el
+  bloqueo por entidad con los ordinarios (`NumeradorRecibos`).
 - **Remesa SEPA:** agrupa los recibos por pagador y mandato → un adeudo por pagador. XML pain.008
   validado contra el XSD antes de entregarlo; la secuencia FRST/RCUR sale del historial del mandato.
 - **Libro:** `movimiento (entidad_id, fecha, tipo, categoria, importe, cuenta, origen)`. Los cobros de
