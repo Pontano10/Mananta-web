@@ -69,6 +69,7 @@ const CODIGOS_CONOCIDOS = new Set([
   'carpeta_no_vacia',
   'max_versiones',
   'version_vigente',
+  'gestionado_por_convocatoria',
   'error_interno',
 ]);
 

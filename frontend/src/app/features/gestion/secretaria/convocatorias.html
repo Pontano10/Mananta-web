@@ -1,0 +1,75 @@
+<h1>{{ 'secretaria.convocatorias.titulo' | translate }}</h1>
+<p class="secundario">{{ 'secretaria.convocatorias.ayuda' | translate }}</p>
+
+<div class="cabecera">
+  <mat-form-field class="filtro">
+    <mat-label>{{ 'secretaria.convocatorias.filtro_estado' | translate }}</mat-label>
+    <mat-select [value]="filtroEstado()" (selectionChange)="cambiarEstado($event.value)">
+      <mat-option value="TODAS">{{ 'secretaria.convocatorias.todas' | translate }}</mat-option>
+      @for (e of estados; track e) {
+        <mat-option [value]="e">{{ 'secretaria.estados.' + e | translate }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field class="filtro">
+    <mat-label>{{ 'secretaria.convocatorias.filtro_anio' | translate }}</mat-label>
+    <mat-select [value]="filtroAnio()" (selectionChange)="cambiarAnio($event.value)">
+      <mat-option [value]="0">{{
+        'secretaria.convocatorias.todos_los_anios' | translate
+      }}</mat-option>
+      @for (a of anios; track a) {
+        <mat-option [value]="a">{{ a }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  @if (puedeEditar()) {
+    <a mat-flat-button routerLink="/gestion/secretaria/convocatorias/nueva">{{
+      'secretaria.convocatorias.nueva' | translate
+    }}</a>
+  }
+</div>
+
+<mn-estado-contenido
+  [estado]="estado()"
+  mensaje="secretaria.convocatorias.vacio"
+  (reintentar)="cargar()"
+>
+  <p role="status">{{ 'secretaria.convocatorias.total' | translate: { total: total() } }}</p>
+  <ul class="lista">
+    @for (c of convocatorias(); track c.id) {
+      <li>
+        <a [routerLink]="['/gestion/secretaria/convocatorias', c.id]">
+          <span class="nombre" [class.tachado]="c.estado === 'CANCELADA'">{{ c.titulo }}</span>
+          <span class="detalle">
+            <span class="etiqueta" [attr.data-estado]="c.estado">{{
+              'secretaria.estados.' + c.estado | translate
+            }}</span>
+            · <span class="primera-mayuscula">{{ fechaLarga(c.fecha) }}</span>,
+            {{ hora(c.horaPrimera) }}
+            @if (c.lugar) {
+              · {{ c.lugar }}
+            }
+            @if (c.estado !== 'BORRADOR') {
+              ·
+              {{
+                'secretaria.convocatorias.n_convocados'
+                  | translate: { convocados: c.convocados, presentes: c.presentes }
+              }}
+            }
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+  @if (hayAnterior() || haySiguiente()) {
+    <nav class="paginacion" [attr.aria-label]="'secretaria.convocatorias.paginacion' | translate">
+      <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+        {{ 'censo.anterior' | translate }}
+      </button>
+      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+        {{ 'censo.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>

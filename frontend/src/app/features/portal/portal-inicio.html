@@ -6,6 +6,7 @@
       <p class="saludo">{{ 'portal.saludo' | translate: { nombre: yo.nombre } }}</p>
       <div class="tarjetas">
         <ng-container *ngTemplateOutlet="tarjetaAnuncios" />
+        <ng-container *ngTemplateOutlet="tarjetaConvocatorias" />
         <ng-container *ngTemplateOutlet="tarjetaEventos" />
         <ng-container *ngTemplateOutlet="tarjetaDocumentos" />
         <section class="tarjeta" aria-labelledby="tarjeta-mis-datos">
@@ -58,6 +59,7 @@
       <p class="aviso" role="status">{{ 'portal.sin_ficha' | translate }}</p>
       <div class="tarjetas">
         <ng-container *ngTemplateOutlet="tarjetaAnuncios" />
+        <ng-container *ngTemplateOutlet="tarjetaConvocatorias" />
         <ng-container *ngTemplateOutlet="tarjetaEventos" />
         <ng-container *ngTemplateOutlet="tarjetaDocumentos" />
       </div>
@@ -131,6 +133,39 @@
         <p>{{ 'portal.documentos.sin_recientes' | translate }}</p>
       }
       <a routerLink="/portal/documentos">{{ 'portal.documentos.ver' | translate }}</a>
+    </section>
+  }
+</ng-template>
+
+<ng-template #tarjetaConvocatorias>
+  @if (convocatorias(); as lista) {
+    <section class="tarjeta proximos" aria-labelledby="tarjeta-convocatorias">
+      <h2 id="tarjeta-convocatorias">{{ 'portal.convocatorias.proximas' | translate }}</h2>
+      @if (lista.length) {
+        <ul>
+          @for (c of lista; track c.id) {
+            <li>
+              <a
+                [routerLink]="['/portal/convocatorias', c.id]"
+                [class.cancelado]="c.estado === 'CANCELADA'"
+                >{{ c.titulo }}</a
+              >
+              <span class="cuando">
+                <span class="primera-mayuscula">{{ fechaLarga(c.fecha) }}</span>,
+                {{ hora(c.horaPrimera) }}
+                @if (c.estado === 'CANCELADA') {
+                  · {{ 'secretaria.estados.CANCELADA' | translate }}
+                } @else if (c.miConfirmacion) {
+                  · {{ 'secretaria.confirmacion.' + c.miConfirmacion | translate }}
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>{{ 'portal.convocatorias.sin_proximas' | translate }}</p>
+      }
+      <a routerLink="/portal/convocatorias">{{ 'portal.convocatorias.ver' | translate }}</a>
     </section>
   }
 </ng-template>

@@ -1,0 +1,230 @@
+<p>
+  <a [routerLink]="['/gestion/secretaria/convocatorias', id()]">{{
+    'secretaria.asistencia.volver' | translate
+  }}</a>
+</p>
+<h1>{{ 'secretaria.asistencia.titulo' | translate }}</h1>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <div class="error" role="alert">
+        <p>{{ clave | translate }}</p>
+      </div>
+    }
+    <p class="ok" role="status">
+      @if (aviso(); as clave) {
+        {{ clave | translate }}
+      }
+    </p>
+  </div>
+
+  @if (convocatoria(); as c) {
+    <p>
+      <strong>{{ c.titulo }}</strong> ·
+      <span class="primera-mayuscula">{{ fechaLarga(c.fecha) }}</span>,
+      {{ hora(c.horaPrimera) }}
+      ·
+      <span class="etiqueta" [attr.data-estado]="c.estado">{{
+        'secretaria.estados.' + c.estado | translate
+      }}</span>
+    </p>
+
+    <section class="quorum" [attr.data-resultado]="c.quorum.resultado" aria-live="polite">
+      <p>
+        <strong>{{
+          'secretaria.asistencia.presentes'
+            | translate: { presentes: c.quorum.presentes, convocados: c.quorum.convocados }
+        }}</strong>
+        @if (c.quorum.excusados) {
+          · {{ 'secretaria.asistencia.excusados' | translate: { n: c.quorum.excusados } }}
+        }
+      </p>
+      <p>
+        <strong>{{ 'secretaria.quorum.' + c.quorum.resultado | translate }}</strong>
+      </p>
+      <p>
+        {{
+          'secretaria.asistencia.necesarios_primera' | translate: { n: c.quorum.requeridosPrimera }
+        }}
+        @if (c.quorum.requeridosSegunda !== null) {
+          ·
+          {{
+            'secretaria.asistencia.necesarios_segunda'
+              | translate: { n: c.quorum.requeridosSegunda }
+          }}
+        }
+      </p>
+      <p>{{ 'secretaria.asistencia.confirmados' | translate: { n: confirmados() } }}</p>
+    </section>
+
+    @if (c.estado === 'CONVOCADA' && !c.asistenciaAbierta) {
+      <p class="ayuda" role="note">{{ 'secretaria.asistencia.aun_no' | translate }}</p>
+    }
+
+    <section class="seccion" aria-labelledby="titulo-lista">
+      <h2 id="titulo-lista">{{ 'secretaria.asistencia.lista' | translate }}</h2>
+      <div class="busqueda">
+        <mat-form-field>
+          <mat-label>{{ 'secretaria.asistencia.buscar' | translate }}</mat-label>
+          <input matInput [formControl]="buscar" autocomplete="off" type="search" />
+        </mat-form-field>
+        @if (puedeMarcar()) {
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="ocupado()"
+            (click)="todosPresentes()"
+          >
+            {{
+              (texto().trim()
+                ? 'secretaria.asistencia.marcar_encontrados'
+                : 'secretaria.asistencia.marcar_todos'
+              ) | translate
+            }}
+          </button>
+        }
+      </div>
+      <p role="status">
+        {{
+          'secretaria.asistencia.mostrando'
+            | translate: { n: visibles().length, total: convocados().length }
+        }}
+      </p>
+      <ul class="asistentes">
+        @for (v of visibles(); track v.id) {
+          <li>
+            <span class="persona">
+              <span>
+                @if (v.numero !== null) {
+                  {{ 'censo.numero_corto' | translate: { numero: v.numero } }} ·
+                }
+                {{ v.nombre }}
+              </span>
+              <span class="confirmo">
+                @if (v.confirmacion) {
+                  {{ 'secretaria.confirmacion.' + v.confirmacion | translate }}
+                }
+                @if (!v.conCorreo) {
+                  @if (v.confirmacion) {
+                    ·
+                  }
+                  {{ 'secretaria.asistencia.sin_correo' | translate }}
+                } @else if (!v.recibidaEn) {
+                  @if (v.confirmacion) {
+                    ·
+                  }
+                  {{ 'secretaria.asistencia.no_recibida' | translate }}
+                }
+              </span>
+            </span>
+            @if (puedeMarcar()) {
+              <mat-radio-group
+                class="opciones"
+                [attr.aria-label]="'secretaria.asistencia.de' | translate: { nombre: v.nombre }"
+                [value]="v.asistencia"
+                [disabled]="ocupado()"
+                (change)="marcar(v, $event.value)"
+              >
+                @for (a of asistencias; track a) {
+                  <mat-radio-button [value]="a">{{
+                    'secretaria.asistencia_estado.' + a | translate
+                  }}</mat-radio-button>
+                }
+              </mat-radio-group>
+            } @else {
+              <span class="etiqueta">{{
+                'secretaria.asistencia_estado.' + v.asistencia | translate
+              }}</span>
+            }
+          </li>
+        } @empty {
+          <li>{{ 'secretaria.asistencia.nadie' | translate }}</li>
+        }
+      </ul>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-quorum">
+      <h2 id="titulo-quorum">{{ 'secretaria.asistencia.quorum_exigido' | translate }}</h2>
+      <form [formGroup]="quorum" (ngSubmit)="guardarQuorum()" novalidate>
+        <mat-radio-group
+          class="opciones"
+          formControlName="mitadMasUno"
+          [attr.aria-label]="'secretaria.asistencia.quorum_exigido' | translate"
+        >
+          <mat-radio-button [value]="true">{{
+            'secretaria.asistencia.mitad_mas_uno' | translate
+          }}</mat-radio-button>
+          <mat-radio-button [value]="false">{{
+            'secretaria.asistencia.porcentaje' | translate
+          }}</mat-radio-button>
+        </mat-radio-group>
+        @if (!quorum.controls.mitadMasUno.value) {
+          <mat-form-field>
+            <mat-label>{{ 'secretaria.asistencia.porcentaje_primera' | translate }}</mat-label>
+            <input matInput type="number" min="0" max="100" formControlName="primera" />
+          </mat-form-field>
+        }
+        @if (c.segunda) {
+          <mat-form-field>
+            <mat-label>{{ 'secretaria.asistencia.porcentaje_segunda' | translate }}</mat-label>
+            <input matInput type="number" min="0" max="100" formControlName="segunda" />
+            <mat-hint>{{ 'secretaria.asistencia.ayuda_segunda' | translate }}</mat-hint>
+          </mat-form-field>
+        }
+        @if (quorum.enabled) {
+          <div class="acciones">
+            <button mat-stroked-button type="submit" [disabled]="ocupado()">
+              {{ 'secretaria.asistencia.guardar_quorum' | translate }}
+            </button>
+          </div>
+        }
+      </form>
+    </section>
+
+    @if (puedeEditar()) {
+      <section class="seccion" aria-labelledby="titulo-cierre">
+        <h2 id="titulo-cierre">{{ 'secretaria.asistencia.cierre' | translate }}</h2>
+        @if (c.estado === 'CELEBRADA') {
+          <p>
+            {{
+              'secretaria.asistencia.cerrada_el' | translate: { fecha: fechaHora(c.celebradaEn!) }
+            }}
+          </p>
+          <div class="acciones">
+            <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="reabrir()">
+              {{ 'secretaria.asistencia.reabrir' | translate }}
+            </button>
+          </div>
+        } @else if (c.asistenciaAbierta) {
+          @if (confirmarCierre()) {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-cierre">
+              <p id="pregunta-cierre">
+                {{
+                  'secretaria.asistencia.confirmar_cierre'
+                    | translate: { presentes: c.quorum.presentes }
+                }}
+              </p>
+              <div class="acciones">
+                <button mat-flat-button type="button" [disabled]="ocupado()" (click)="cerrar()">
+                  {{ 'secretaria.asistencia.si_cerrar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmarCierre.set(false)">
+                  {{ 'secretaria.convocatoria.no' | translate }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="acciones">
+              <button mat-flat-button type="button" (click)="confirmarCierre.set(true)">
+                {{ 'secretaria.asistencia.cerrar' | translate }}
+              </button>
+            </div>
+          }
+        } @else {
+          <p class="ayuda">{{ 'secretaria.asistencia.ayuda_cierre' | translate }}</p>
+        }
+      </section>
+    }
+  }
+</mn-estado-contenido>

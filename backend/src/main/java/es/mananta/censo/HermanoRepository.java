@@ -65,4 +65,7 @@ interface HermanoRepository extends JpaRepository<Hermano, UUID>, JpaSpecificati
     List<Hermano> conCorreo(@Param("estado") EstadoHermano estado);
 
     long countByEstado(EstadoHermano estado);
+
+    /** Todas las fichas en un estado, por número (S24: convocar a todos los hermanos activos). */
+    List<Hermano> findByEstadoOrderByNumero(EstadoHermano estado);
 }

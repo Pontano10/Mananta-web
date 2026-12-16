@@ -1,0 +1,15 @@
+<p style="margin:0 0 12px 0;" th:if="${nombrePersona != ''}" th:text="#{convocatoria.saludo(${nombrePersona})}">Saludo</p>
+<p style="margin:0 0 12px 0;" th:text="${intro}">Introducción</p>
+<h1 style="margin:0 0 12px 0;font-size:22px;" th:text="${titulo}" th:style="${cancelada} ? 'margin:0 0 12px 0;font-size:22px;text-decoration:line-through;' : 'margin:0 0 12px 0;font-size:22px;'">Título</h1>
+<p style="margin:0 0 4px 0;"><strong th:text="#{convocatoria.cuando}">Cuándo</strong> <span th:text="${fecha}">fecha</span></p>
+<p style="margin:0 0 4px 0;" th:if="${horaSegunda == ''}"><strong th:text="#{convocatoria.hora}">Hora</strong> <span th:text="${horaPrimera}">hora</span></p>
+<p style="margin:0 0 4px 0;" th:if="${horaSegunda != ''}"><strong th:text="#{convocatoria.primera}">Primera</strong> <span th:text="${horaPrimera}">hora</span></p>
+<p style="margin:0 0 4px 0;" th:if="${horaSegunda != ''}"><strong th:text="#{convocatoria.segunda}">Segunda</strong> <span th:text="${horaSegunda}">hora</span></p>
+<p style="margin:0 0 12px 0;" th:if="${lugar != ''}"><strong th:text="#{convocatoria.lugar}">Lugar</strong> <span th:text="${lugar}">lugar</span></p>
+<h2 style="margin:16px 0 8px 0;font-size:18px;" th:text="#{convocatoria.orden_del_dia}">Orden del día</h2>
+<ol style="margin:0 0 16px 0;padding-left:24px;">
+  <li style="margin:0 0 4px 0;" th:each="punto : ${puntos}" th:text="${punto}">Punto</li>
+</ol>
+<p style="margin:0 0 16px 0;white-space:pre-line;" th:if="${observaciones != ''}" th:text="${observaciones}">Observaciones</p>
+<p style="margin:0;" th:if="${enlace != ''}"><a th:href="${enlace}" style="color:#6b1d2e;font-weight:bold;" th:text="#{convocatoria.ver}">Ver la convocatoria</a></p>
+<p style="margin:0;" th:if="${enlace == ''}" th:text="#{convocatoria.en_portal}">En tu portal</p>

@@ -108,6 +108,7 @@ describe('Portal del hermano', () => {
       anuncios: unknown[] | 'error' = [],
       eventos: unknown[] = [],
       documentos: unknown[] = [],
+      convocatorias: object = { proximas: [], pasadas: [] },
     ): Promise<ComponentFixture<PortalInicioPagina>> {
       const f = TestBed.createComponent(PortalInicioPagina);
       f.detectChanges();
@@ -120,6 +121,7 @@ describe('Portal del hermano', () => {
       }
       backend.expectOne('/api/portal/calendario/proximos').flush(eventos);
       backend.expectOne('/api/portal/documentos/recientes').flush(documentos);
+      backend.expectOne('/api/portal/convocatorias').flush(convocatorias);
       await esperar(f);
       return f;
     }
@@ -191,6 +193,46 @@ describe('Portal del hermano', () => {
       expect(enlaces).toContain('/portal/tablon/a-3');
       expect(enlaces).not.toContain('/portal/tablon/a-4');
       expect(enlaces).toContain('/portal/tablon');
+    });
+
+    it('muestra mis próximas convocatorias y enlaza a ellas', async () => {
+      const f = await abrir(
+        { ficha: YO, pagador: null, dependientes: [], solicitud: null },
+        [],
+        [],
+        [],
+        {
+          proximas: [
+            {
+              id: 'c-1',
+              titulo: 'Junta ordinaria',
+              tipoActo: 'Junta ordinaria',
+              fecha: '2030-03-15',
+              horaPrimera: '20:00',
+              horaSegunda: '20:30',
+              primera: '2030-03-15T19:00:00Z',
+              lugar: null,
+              observaciones: null,
+              puntos: [],
+              estado: 'CONVOCADA',
+              miConfirmacion: null,
+              puedeConfirmar: true,
+            },
+          ],
+          pasadas: [],
+        },
+      );
+      const enlaces = Array.from(
+        f.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
+      ).map((a) => a.getAttribute('href'));
+      expect(f.nativeElement.textContent).toContain('Junta ordinaria');
+      expect(enlaces).toContain('/portal/convocatorias/c-1');
+      expect(enlaces).toContain('/portal/convocatorias');
+    });
+
+    it('si nunca me han convocado no muestra la tarjeta de convocatorias', async () => {
+      const f = await abrir({ ficha: YO, pagador: null, dependientes: [], solicitud: null });
+      expect(f.nativeElement.textContent).not.toContain('portal.convocatorias.proximas');
     });
 
     it('si el tablón falla, el resto del inicio se ve igual', async () => {

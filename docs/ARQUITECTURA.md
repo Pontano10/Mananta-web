@@ -336,6 +336,19 @@ membresia_perfil (membresia_id, perfil_id)
   `documento.descargar` (versión y origen `GESTION`/`PORTAL`) y está limitada a 60 por minuto y persona
   contando en la propia auditoría. `POST /api/documentos/alcance` calcula a cuántas personas llegaría
   una visibilidad antes de guardar.
+- **Convocatorias (S24, `secretaria`):** `convocatoria`, `convocatoria_punto`,
+  `convocatoria_destinatario` (perfiles o hermanos, como el tablón), `convocatoria_convocado` (copia de
+  la lista al convocar: hermano o usuario, número y nombre; confirmación y asistencia) y
+  `convocatoria_envio` (V20). Cada correo enviado queda en `convocatoria_envio` con la huella SHA-256
+  del correo normalizado (nunca la dirección) y un único `(convocatoria_id, email_huella, tipo)`; el
+  envío bloquea la fila de la convocatoria (`PESSIMISTIC_WRITE`), así que reenviar o pulsar dos veces
+  no duplica. Al convocar se crea un evento del calendario con `origen = CONVOCATORIA` (columnas nuevas
+  `evento.origen`/`origen_id`) mediante `EventosService.crearGestionado`; ese evento solo se cambia o
+  cancela desde la convocatoria (`409 gestionado_por_convocatoria`). Para que `calendario` no dependa de
+  `secretaria`, `calendario.api.UsoTiposActo` es una interfaz que `secretaria` implementa: borrar un
+  tipo de acto usado por una convocatoria da `409 en_uso`. Quórum calculado en `CalculoQuorum`
+  (`null` = mitad más uno; segunda sin mínimo = al menos 1 presente). Portal en
+  `/api/portal/convocatorias` con `@SoloSesion` (solo las mías; lo demás, `404`).
 - **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
   registro de cada acceso.
 - **Correo (S07, `comun.correo`):** `ServicioCorreo.encolar(CorreoNuevo)` renderiza la plantilla

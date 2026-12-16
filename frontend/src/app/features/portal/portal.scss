@@ -285,3 +285,48 @@ form {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Convocatorias (S24) */
+.lista-convocatorias {
+  list-style: none;
+  padding: 0;
+
+  li {
+    display: grid;
+    gap: 2px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+  }
+
+  .cuando {
+    font-size: 0.9375rem;
+  }
+}
+
+.tachado {
+  text-decoration: line-through;
+}
+
+.primera-mayuscula {
+  display: inline-block;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.confirmar-asistencia {
+  margin-top: 24px;
+  max-width: 70ch;
+
+  .ayuda {
+    font-size: 0.9375rem;
+  }
+}

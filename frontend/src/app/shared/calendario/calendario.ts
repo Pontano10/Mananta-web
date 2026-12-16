@@ -29,6 +29,9 @@ export interface Evento {
   descripcion: string | null;
   visibilidad: VisibilidadEvento;
   cancelado: boolean;
+  /** Quién lo creó (S24): los de una convocatoria solo se cambian desde Secretaría. */
+  origen?: 'MANUAL' | 'CONVOCATORIA';
+  origenId?: string | null;
 }
 
 export interface Rango {

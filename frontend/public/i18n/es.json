@@ -26,7 +26,8 @@
     "usuarios": "Usuarios",
     "tablon": "Tablón",
     "calendario": "Calendario",
-    "documentos": "Documentos"
+    "documentos": "Documentos",
+    "convocatorias": "Convocatorias"
   },
   "inicio": {
     "titulo": "Inicio",
@@ -116,6 +117,27 @@
       "ver": "Ver todos los documentos",
       "actualizado": "actualizado el {{fecha}}",
       "descargar": "Descargar «{{titulo}}»"
+    },
+    "convocatorias": {
+      "titulo": "Mis convocatorias",
+      "convocatoria": "Convocatoria",
+      "volver": "Volver a mis convocatorias",
+      "vacio": "Todavía no te han convocado a ninguna reunión.",
+      "proximas": "Próximas convocatorias",
+      "pasadas": "Convocatorias pasadas",
+      "sin_proximas": "No tienes convocatorias próximas.",
+      "sin_confirmar": "Sin confirmar",
+      "ver": "Ver mis convocatorias",
+      "no_encontrada": "Esta convocatoria no existe o no estás convocado.",
+      "cancelada": "Esta reunión se ha cancelado y no se celebrará.",
+      "asistiras": "¿Vas a asistir?",
+      "ayuda_confirmar": "Tu respuesta ayuda a Secretaría a preparar la reunión. Puedes cambiarla hasta la hora de inicio.",
+      "asistire": "Asistiré",
+      "no_asistire": "No asistiré",
+      "tu_respuesta": "Tu respuesta:",
+      "confirmado_SI": "Has confirmado que asistirás.",
+      "confirmado_NO": "Has indicado que no asistirás.",
+      "ya_no_se_confirma": "La reunión ya ha empezado o se ha celebrado: ya no se puede confirmar la asistencia."
     }
   },
   "gestion": {
@@ -350,7 +372,8 @@
     "max_adjuntos": "El anuncio ya tiene el máximo de 5 adjuntos. Quita alguno para añadir otro.",
     "carpeta_no_vacia": "La carpeta tiene documentos o subcarpetas. Muévelos o bórralos antes.",
     "max_versiones": "El documento ya tiene el máximo de 20 versiones. Borra alguna antigua antes de subir otra.",
-    "version_vigente": "No se puede borrar la versión vigente ni la única del documento."
+    "version_vigente": "No se puede borrar la versión vigente ni la única del documento.",
+    "gestionado_por_convocatoria": "Este evento es de una convocatoria: cámbialo o cancélalo desde Secretaría."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1182,7 +1205,9 @@
     "si_borrar": "Sí, borrar",
     "no": "No, volver",
     "cancelado_ok": "Evento cancelado.",
-    "reactivado": "El evento vuelve a estar activo."
+    "reactivado": "El evento vuelve a estar activo.",
+    "de_convocatoria": "Este evento lo creó una convocatoria. Para cambiarlo o cancelarlo, hazlo desde la convocatoria.",
+    "ver_convocatoria": "Ir a la convocatoria"
   },
   "documentos": {
     "titulo": "Documentos",
@@ -1273,6 +1298,156 @@
       "excel": "Excel",
       "imagen": "Imagen",
       "otro": "Fichero"
+    }
+  },
+  "secretaria": {
+    "estados": {
+      "BORRADOR": "Borrador",
+      "CONVOCADA": "Convocada",
+      "CELEBRADA": "Celebrada",
+      "CANCELADA": "Cancelada"
+    },
+    "destino": {
+      "TODOS": "Todos los hermanos de alta",
+      "SELECCION": "Una selección de cargos, perfiles y hermanos"
+    },
+    "confirmacion": {
+      "SI": "Asistirá",
+      "NO": "No asistirá"
+    },
+    "asistencia_estado": {
+      "PRESENTE": "Presente",
+      "AUSENTE": "Ausente",
+      "EXCUSADO": "Excusado"
+    },
+    "quorum": {
+      "PRIMERA": "Hay quórum en primera convocatoria",
+      "SEGUNDA": "Hay quórum en segunda convocatoria",
+      "SIN_QUORUM": "Todavía no hay quórum"
+    },
+    "campo": {
+      "tipo": "Tipo de reunión",
+      "titulo": "Título (opcional)",
+      "fecha": "Fecha",
+      "hora": "Hora",
+      "hora_primera": "Hora de primera convocatoria",
+      "hora_segunda": "Hora de segunda convocatoria (opcional)",
+      "hora_segunda_corta": "Hora de segunda convocatoria",
+      "lugar": "Lugar (opcional)",
+      "lugar_corto": "Lugar",
+      "observaciones": "Observaciones (opcional)",
+      "orden_del_dia": "Orden del día",
+      "destino": "A quién se convoca"
+    },
+    "convocatorias": {
+      "titulo": "Convocatorias",
+      "nueva": "Nueva convocatoria",
+      "ayuda": "Prepara las convocatorias de juntas y asambleas, envíalas por correo y lleva la asistencia el día de la reunión.",
+      "filtro_estado": "Estado",
+      "filtro_anio": "Año",
+      "todas": "Todas",
+      "todos_los_anios": "Todos los años",
+      "vacio": "No hay convocatorias con estos filtros.",
+      "total": "Convocatorias: {{total}}",
+      "n_convocados": "Convocados: {{convocados}} · presentes: {{presentes}}",
+      "paginacion": "Páginas de convocatorias"
+    },
+    "convocatoria": {
+      "titulo": "Convocatoria",
+      "volver": "Volver a las convocatorias",
+      "convocada_el": "enviada el {{fecha}}",
+      "cancelada_el": "cancelada el {{fecha}}",
+      "ver_asistencia": "Asistencia y quórum",
+      "ver_en_calendario": "Ver en el calendario",
+      "ayuda_convocada": "Ya se ha enviado: solo se pueden cambiar la fecha, las horas, el lugar y las observaciones. Para cambiar el orden del día o a quién se convoca, cancélala y prepara otra.",
+      "ayuda_titulo": "Si lo dejas vacío, se usa el tipo de reunión.",
+      "ayuda_puntos": "Escribe cada punto por separado (como mucho {{max}}). Usa «Subir» y «Bajar» para ordenarlos.",
+      "punto": "Punto {{n}}",
+      "subir": "Subir",
+      "bajar": "Bajar",
+      "quitar": "Quitar",
+      "subir_punto": "Subir el punto {{n}}",
+      "bajar_punto": "Bajar el punto {{n}}",
+      "quitar_punto": "Quitar el punto {{n}}",
+      "punto_movido": "Punto movido a la posición {{n}}.",
+      "anadir_punto": "Añadir un punto",
+      "ayuda_seleccion": "Se convoca a las personas que tengan alguno de los perfiles o cargos elegidos en el momento de enviar, más los hermanos que añadas.",
+      "error": {
+        "tipo": "Elige el tipo de reunión.",
+        "fecha": "Indica la fecha.",
+        "hora": "Indica la hora.",
+        "puntos": "Escribe al menos un punto del orden del día."
+      },
+      "guardar": "Guardar",
+      "guardar_borrador": "Guardar borrador",
+      "guardada": "Convocatoria guardada.",
+      "guardada_convocada": "Cambios guardados. Si quieres que lo sepan los convocados, pulsa «Avisar del cambio».",
+      "envio": "Envío",
+      "resumen_envio": "Convocados: {{convocados}}. Correos distintos: {{correos}}. Sin correo: {{sinCorreo}}. Pendientes de recibirla: {{pendientes}}.",
+      "convocar": "Convocar y enviar",
+      "borrar": "Borrar borrador",
+      "reenviar": "Reenviar a quien no la ha recibido",
+      "avisar_cambio": "Avisar del cambio",
+      "cancelar": "Cancelar la convocatoria",
+      "confirmar_convocar": "Se convocará a {{convocados}} personas y se enviarán {{correos}} correos. Sin correo: {{sinCorreo}} (avísales por otro medio).",
+      "aviso_fijo": "Después, el orden del día y la lista de convocados quedan fijos. La reunión aparecerá en el calendario.",
+      "si_convocar": "Sí, convocar y enviar",
+      "confirmar_reenviar": "Se enviará a {{n}} direcciones que aún no la han recibido. Nadie la recibirá dos veces.",
+      "si_reenviar": "Sí, reenviar",
+      "confirmar_cambio": "Se enviará un aviso con los datos actuales a {{n}} direcciones.",
+      "si_avisar": "Sí, avisar",
+      "confirmar_cancelar": "¿Cancelar esta convocatoria? El evento del calendario quedará cancelado y no se puede deshacer.",
+      "avisar_cancelacion": "Avisar de la cancelación por correo ({{n}} direcciones)",
+      "si_cancelar": "Sí, cancelar",
+      "confirmar_borrar": "¿Borrar este borrador? No se puede deshacer.",
+      "si_borrar": "Sí, borrar",
+      "no": "No, volver",
+      "convocada": "Convocatoria enviada. Correos en cola: {{n}}.",
+      "reenviada": "Correos en cola: {{n}}.",
+      "cambio_avisado": "Aviso de cambio enviado. Correos en cola: {{n}}.",
+      "cancelada": "Convocatoria cancelada. Correos en cola: {{n}}.",
+      "anadir_convocados": "Añadir convocados",
+      "ayuda_anadir": "Para convocar a alguien más (por ejemplo, un alta reciente). Después pulsa «Reenviar» para enviarle el correo.",
+      "nuevos": "Hermanos que se añadirán",
+      "si_anadir": "Añadir a la convocatoria ({{n}})",
+      "anadidos": "Convocados añadidos: {{n}}. Pulsa «Reenviar» para enviarles el correo."
+    },
+    "asistencia": {
+      "titulo": "Asistencia y quórum",
+      "volver": "Volver a la convocatoria",
+      "presentes": "Presentes: {{presentes}} de {{convocados}}",
+      "excusados": "excusados: {{n}}",
+      "necesarios_primera": "En primera convocatoria hacen falta {{n}}",
+      "necesarios_segunda": "en segunda, {{n}}",
+      "confirmados": "Confirmaron en el portal que asistirían: {{n}}",
+      "aun_no": "La asistencia se podrá marcar a partir del día de la reunión.",
+      "lista": "Convocados",
+      "buscar": "Buscar por número o nombre",
+      "marcar_todos": "Marcar a todos presentes",
+      "marcar_encontrados": "Marcar presentes a los encontrados",
+      "mostrando": "Mostrando {{n}} de {{total}}",
+      "nadie": "Nadie coincide con la búsqueda.",
+      "sin_correo": "Sin correo",
+      "no_recibida": "Aún no ha recibido el correo",
+      "de": "Asistencia de {{nombre}}",
+      "todos_marcados": "Marcados como presentes.",
+      "quorum_exigido": "Quórum exigido",
+      "mitad_mas_uno": "Mitad más uno de los convocados",
+      "porcentaje": "Un porcentaje",
+      "porcentaje_primera": "Porcentaje en primera convocatoria",
+      "porcentaje_segunda": "Porcentaje en segunda convocatoria",
+      "ayuda_segunda": "0 = sin mínimo (basta con que haya alguien).",
+      "guardar_quorum": "Guardar el quórum",
+      "quorum_guardado": "Quórum guardado.",
+      "cierre": "Cerrar la asistencia",
+      "cerrar": "Cerrar la asistencia",
+      "confirmar_cierre": "¿Cerrar la asistencia con {{presentes}} presentes? La convocatoria quedará como celebrada.",
+      "si_cerrar": "Sí, cerrar",
+      "cerrada": "Asistencia cerrada: la convocatoria queda como celebrada.",
+      "cerrada_el": "Asistencia cerrada el {{fecha}}.",
+      "reabrir": "Reabrir para corregir",
+      "reabierta": "Asistencia reabierta.",
+      "ayuda_cierre": "Se podrá cerrar a partir del día de la reunión."
     }
   }
 }

@@ -27,6 +27,15 @@
     </p>
   </div>
 
+  @if (deConvocatoria() && evento(); as e) {
+    <p class="aviso" role="note">
+      {{ 'calendario.de_convocatoria' | translate }}
+      <a [routerLink]="['/gestion/secretaria/convocatorias', e.origenId]">{{
+        'calendario.ver_convocatoria' | translate
+      }}</a>
+    </p>
+  }
+
   @if (evento()?.cancelado) {
     <p>
       <span class="etiqueta">{{ 'calendario.cancelado' | translate }}</span>

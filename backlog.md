@@ -210,7 +210,7 @@ publicación en el portal.
 
 ## E5 · Secretaría
 
-### S24 · Convocatorias — `pendiente` — ficha ✔
+### S24 · Convocatorias — `hecho` — ficha ✔
 Depende de: S22, S07
 Convocatorias de reuniones y asambleas: tipo, fecha, lugar, orden del día, destinatarios, envío por
 correo, aparición en el calendario, asistencia y quórum.

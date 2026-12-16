@@ -1,0 +1,92 @@
+<p>
+  <a routerLink="/portal/convocatorias">{{ 'portal.convocatorias.volver' | translate }}</a>
+</p>
+
+<mn-estado-contenido [estado]="estado()" [mensaje]="mensaje()" (reintentar)="cargar()">
+  @if (convocatoria(); as c) {
+    <article
+      aria-labelledby="titulo-convocatoria"
+      class="evento"
+      [class.cancelado]="c.estado === 'CANCELADA'"
+    >
+      <h1 id="titulo-convocatoria">{{ c.titulo }}</h1>
+      @if (c.estado === 'CANCELADA') {
+        <p class="aviso" role="status">{{ 'portal.convocatorias.cancelada' | translate }}</p>
+      }
+      <dl class="datos">
+        <dt>{{ 'secretaria.campo.tipo' | translate }}</dt>
+        <dd>{{ c.tipoActo ?? '' }}</dd>
+        <dt>{{ 'secretaria.campo.fecha' | translate }}</dt>
+        <dd class="primera-mayuscula">{{ fechaLarga(c.fecha) }}</dd>
+        @if (c.horaSegunda) {
+          <dt>{{ 'secretaria.campo.hora_primera' | translate }}</dt>
+          <dd>{{ hora(c.horaPrimera) }}</dd>
+          <dt>{{ 'secretaria.campo.hora_segunda_corta' | translate }}</dt>
+          <dd>{{ hora(c.horaSegunda) }}</dd>
+        } @else {
+          <dt>{{ 'secretaria.campo.hora' | translate }}</dt>
+          <dd>{{ hora(c.horaPrimera) }}</dd>
+        }
+        @if (c.lugar) {
+          <dt>{{ 'secretaria.campo.lugar_corto' | translate }}</dt>
+          <dd>{{ c.lugar }}</dd>
+        }
+      </dl>
+
+      <h2>{{ 'secretaria.campo.orden_del_dia' | translate }}</h2>
+      <ol>
+        @for (p of c.puntos; track $index) {
+          <li>{{ p }}</li>
+        }
+      </ol>
+      @if (c.observaciones) {
+        <p class="descripcion">{{ c.observaciones }}</p>
+      }
+    </article>
+
+    <section aria-labelledby="titulo-asistire" class="confirmar-asistencia">
+      <h2 id="titulo-asistire">{{ 'portal.convocatorias.asistiras' | translate }}</h2>
+      <div class="mensajes">
+        @if (error(); as clave) {
+          <p class="error" role="alert">{{ clave | translate }}</p>
+        }
+        <p class="ok" role="status">
+          @if (aviso(); as clave) {
+            {{ clave | translate }}
+          }
+        </p>
+      </div>
+      @if (c.miConfirmacion) {
+        <p>
+          {{ 'portal.convocatorias.tu_respuesta' | translate }}
+          <strong>{{ 'secretaria.confirmacion.' + c.miConfirmacion | translate }}</strong>
+        </p>
+      }
+      @if (c.puedeConfirmar) {
+        <p class="ayuda">{{ 'portal.convocatorias.ayuda_confirmar' | translate }}</p>
+        <div class="acciones">
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="ocupado()"
+            [attr.aria-pressed]="c.miConfirmacion === 'SI'"
+            (click)="confirmar('SI')"
+          >
+            {{ 'portal.convocatorias.asistire' | translate }}
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="ocupado()"
+            [attr.aria-pressed]="c.miConfirmacion === 'NO'"
+            (click)="confirmar('NO')"
+          >
+            {{ 'portal.convocatorias.no_asistire' | translate }}
+          </button>
+        </div>
+      } @else if (c.estado !== 'CANCELADA') {
+        <p class="ayuda">{{ 'portal.convocatorias.ya_no_se_confirma' | translate }}</p>
+      }
+    </section>
+  }
+</mn-estado-contenido>

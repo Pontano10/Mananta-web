@@ -72,7 +72,7 @@ S22 (`EventosService`, «con cargo», fechas locales ↔ UTC) y S07 (outbox `cor
   - `convocatoria` (`id`, `entidad_id`, `tipo_acto_id` → `tipo_acto` compuesta, `titulo`, `primera`
     `timestamptz`, `segunda` `timestamptz` nula (`> primera`, mismo día en Madrid lo valida el servicio),
     `lugar`, `observaciones`, `destino` `TODOS | SELECCION`, `estado`, `quorum_primera` y
-    `quorum_segunda` `smallint` 0–100 nulos (nulo en primera = **mitad más uno**, `floor(n/2)+1`;
+    `quorum_segunda` `integer` 0–100 nulos (nulo en primera = **mitad más uno**, `floor(n/2)+1`;
     con valor, `ceil(n·p/100)`; segunda por defecto 0 = sin mínimo), `evento_id` nulo, `convocada_en`,
     `celebrada_en`, `cancelada_en`, auditoría de autor y `version`). Índice `(entidad_id, estado, primera DESC)`.
   - `convocatoria_punto` (`convocatoria_id`, `orden`, `texto`), único `(convocatoria_id, orden)`.

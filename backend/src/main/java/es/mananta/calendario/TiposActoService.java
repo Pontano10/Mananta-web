@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.mananta.calendario.api.TipoActoResumen;
+import es.mananta.calendario.api.UsoTiposActo;
 import es.mananta.comun.auditoria.Auditor;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
@@ -31,11 +32,14 @@ public class TiposActoService {
     private final TipoActoRepository actos;
     private final EventoRepository eventos;
     private final Auditor auditor;
+    private final List<UsoTiposActo> otrosUsos;
 
-    TiposActoService(TipoActoRepository actos, EventoRepository eventos, Auditor auditor) {
+    TiposActoService(TipoActoRepository actos, EventoRepository eventos, Auditor auditor,
+            List<UsoTiposActo> otrosUsos) {
         this.actos = actos;
         this.eventos = eventos;
         this.auditor = auditor;
+        this.otrosUsos = List.copyOf(otrosUsos);
     }
 
     /** Crea en la entidad activa los actos iniciales de su tipo. Se llama una vez, al dar de alta la entidad. */
@@ -83,11 +87,14 @@ public class TiposActoService {
         return acto.resumen();
     }
 
-    /** Borra el acto. Uno que tenga eventos en el calendario no se puede borrar ({@code 409 en_uso}, S22). */
+    /**
+     * Borra el acto. Uno que tenga eventos en el calendario (S22) o que use otro módulo, como las
+     * convocatorias (S24), no se puede borrar ({@code 409 en_uso}).
+     */
     @Transactional
     public void borrar(UUID id) {
         TipoActo acto = buscar(id);
-        if (eventos.existsByTipoActoId(id)) {
+        if (eventos.existsByTipoActoId(id) || otrosUsos.stream().anyMatch(uso -> uso.enUso(id))) {
             throw new ExcepcionNegocio(CodigoError.EN_USO);
         }
         actos.delete(acto);
