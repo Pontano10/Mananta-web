@@ -247,7 +247,7 @@ Cobro en efectivo o transferencia, cobros parciales, anulación con motivo, reci
 pendientes y morosidad.
 **Hecho cuando:** un recibo cobrado no se puede incluir en una remesa.
 
-### S30 · Remesas SEPA (pain.008) — `pendiente`
+### S30 · Remesas SEPA (pain.008) — `pendiente` · [ficha](docs/slices/S30-remesas-sepa.md)
 Depende de: S29
 Selección de recibos domiciliados, agrupación por pagador y mandato, secuencia FRST/RCUR, fecha de
 cobro, generación del XML validado contra el XSD y descarga.

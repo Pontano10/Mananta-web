@@ -177,3 +177,4 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 | D-1 | Lista de **actos propios** de cada tipo de entidad (por ejemplo, Semana Santa, Cuaresma, cultos…), para el calendario y las convocatorias. | S11 (se puede empezar con una lista vacía editable) |
 | D-2 | Formato del fichero de **devoluciones** que da el banco (pain.002, camt.054 o Norma 19 de devoluciones). | S31 |
 | D-3 | **Dominio** de producción. | S45 |
+| D-4 | **Caracteres** que admite el banco en la referencia del mandato y en los textos de la remesa, versión del mensaje (`pain.008.001.08` o `.02`) y antelación para subir el fichero. Mientras tanto, juego conservador SEPA (S30). | Primer uso real de S30 |
