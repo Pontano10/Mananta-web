@@ -226,7 +226,6 @@ class TesoreriaIT extends PruebaAccesoCruzado {
         importes(tesoreroA, "100.00", "60.00", "0.00");
         crear(tesoreroA, "Uno", "2020-01-10", null);
         generar(tesoreroA, 12);
-        jdbc.execute("ALTER TABLE recibo DROP CONSTRAINT ck_recibo_estado");
         try {
             jdbc.update("UPDATE recibo SET estado = 'COBRADO', importe_cobrado = importe WHERE entidad_id = ?", entidadA);
             MvcResult resultado = tesoreroA.hacerConCsrf(delete(TESORERIA + "/recibos/generacion/ultima"));
@@ -234,7 +233,6 @@ class TesoreriaIT extends PruebaAccesoCruzado {
             assertThat(error(resultado)).isEqualTo("recibos_con_movimientos");
         } finally {
             jdbc.update("UPDATE recibo SET estado = 'PENDIENTE', importe_cobrado = 0 WHERE entidad_id = ?", entidadA);
-            jdbc.execute("ALTER TABLE recibo ADD CONSTRAINT ck_recibo_estado CHECK (estado IN ('PENDIENTE'))");
         }
     }
 
