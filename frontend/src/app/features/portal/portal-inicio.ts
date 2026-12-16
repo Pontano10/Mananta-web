@@ -12,6 +12,7 @@ import {
 } from './portal.service';
 import { AnuncioPortalResumen, TablonPortalService } from './tablon-portal.service';
 import { CalendarioPortalService } from './calendario-portal.service';
+import { DocumentoPortal, DocumentosPortalService } from './documentos-portal.service';
 import { Evento, fechas, horario } from '../../shared/calendario/calendario';
 
 /** Anuncios que se muestran en el inicio. */
@@ -19,7 +20,8 @@ const ULTIMOS_ANUNCIOS = 3;
 
 /**
  * Inicio del portal del hermano (S20): saludo, mis datos, mi familia y el estado de mi solicitud de
- * cambio, los últimos anuncios del tablón (S21) y los próximos eventos del calendario (S22). Los
+ * cambio, los últimos anuncios del tablón (S21), los próximos eventos del calendario (S22) y los
+ * documentos recientes (S23). Los
  * recibos se añaden con su *slice* (S32).
  */
 @Component({
@@ -33,6 +35,7 @@ export class PortalInicioPagina implements OnInit {
   private readonly servicio = inject(PortalService);
   private readonly tablon = inject(TablonPortalService);
   private readonly calendario = inject(CalendarioPortalService);
+  private readonly biblioteca = inject(DocumentosPortalService);
 
   protected readonly nombrePersona = nombrePersona;
   protected readonly claveCampo = claveCampo;
@@ -45,6 +48,8 @@ export class PortalInicioPagina implements OnInit {
   protected readonly anuncios = signal<AnuncioPortalResumen[] | null>(null);
   /** Próximos eventos; null si no se han podido cargar. */
   protected readonly eventos = signal<Evento[] | null>(null);
+  /** Documentos recientes; null si no se han podido cargar. */
+  protected readonly documentos = signal<DocumentoPortal[] | null>(null);
 
   ngOnInit(): void {
     void this.cargar();
@@ -53,14 +58,16 @@ export class PortalInicioPagina implements OnInit {
   protected async cargar(): Promise<void> {
     this.estado.set('cargando');
     try {
-      const [inicio, anuncios, eventos] = await Promise.all([
+      const [inicio, anuncios, eventos, documentos] = await Promise.all([
         this.servicio.inicio(),
         this.tablon.listar(0).catch(() => null),
         this.calendario.proximos().catch(() => null),
+        this.biblioteca.recientes().catch(() => null),
       ]);
       this.inicio.set(inicio);
       this.anuncios.set(anuncios ? anuncios.elementos.slice(0, ULTIMOS_ANUNCIOS) : null);
       this.eventos.set(eventos);
+      this.documentos.set(documentos);
       this.estado.set('listo');
     } catch {
       this.estado.set('error');

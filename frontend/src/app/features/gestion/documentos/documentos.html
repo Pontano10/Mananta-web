@@ -1,0 +1,213 @@
+<h1>{{ 'documentos.titulo' | translate }}</h1>
+<p class="secundario">{{ 'documentos.ayuda' | translate }}</p>
+
+<form class="buscador" role="search" [formGroup]="busqueda" (ngSubmit)="buscar()">
+  <mat-form-field>
+    <mat-label>{{ 'documentos.buscar' | translate }}</mat-label>
+    <input matInput formControlName="texto" autocomplete="off" maxlength="100" />
+  </mat-form-field>
+  <button mat-stroked-button type="submit">{{ 'documentos.buscar_boton' | translate }}</button>
+  @if (buscando()) {
+    <button mat-button type="button" (click)="limpiarBusqueda()">
+      {{ 'documentos.quitar_busqueda' | translate }}
+    </button>
+  }
+</form>
+
+@if (buscando()) {
+  <p role="status">{{ 'documentos.resultados_busqueda' | translate: { texto: buscando() } }}</p>
+} @else {
+  <nav class="migas" [attr.aria-label]="'documentos.migas' | translate">
+    <ol>
+      <li>
+        @if (actual()) {
+          <a routerLink="/gestion/documentos">{{ 'documentos.biblioteca' | translate }}</a>
+        } @else {
+          <span aria-current="page">{{ 'documentos.biblioteca' | translate }}</span>
+        }
+      </li>
+      @for (c of migas(); track c.id; let ultima = $last) {
+        <li>
+          @if (ultima) {
+            <span aria-current="page">{{ c.nombre }}</span>
+          } @else {
+            <a routerLink="/gestion/documentos" [queryParams]="{ carpeta: c.id }">{{ c.nombre }}</a>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+}
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <div class="error" role="alert">
+      <p>{{ clave | translate }}</p>
+    </div>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+@if (puedeEditar() && !buscando()) {
+  <div class="acciones">
+    <a
+      mat-flat-button
+      routerLink="/gestion/documentos/nuevo"
+      [queryParams]="actual() ? { carpeta: actual() } : {}"
+      >{{ 'documentos.subir' | translate }}</a
+    >
+    @if (admiteSubcarpetas()) {
+      <button mat-stroked-button type="button" (click)="abrir('nueva')">
+        {{ 'documentos.nueva_carpeta' | translate }}
+      </button>
+    }
+    @if (carpetaActual()) {
+      <button mat-stroked-button type="button" (click)="abrir('cambiar')">
+        {{ 'documentos.cambiar_carpeta' | translate }}
+      </button>
+      <button mat-stroked-button type="button" (click)="abrir('borrar')">
+        {{ 'documentos.borrar_carpeta' | translate }}
+      </button>
+    }
+  </div>
+
+  @switch (panel()) {
+    @case ('nueva') {
+      <form class="panel" [formGroup]="nueva" (ngSubmit)="crearCarpeta()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'documentos.campo.nombre_carpeta' | translate }}</mat-label>
+          <input matInput formControlName="nombre" maxlength="100" required autocomplete="off" />
+          @if (nueva.controls.nombre.touched && nueva.controls.nombre.invalid) {
+            <mat-error>{{ 'documentos.error.nombre_carpeta' | translate }}</mat-error>
+          }
+        </mat-form-field>
+        @if (errorServidor('padreId'); as e) {
+          <p class="error" role="alert">{{ e }}</p>
+        }
+        <div class="acciones">
+          <button mat-flat-button type="submit" [disabled]="ocupado()">
+            {{ 'documentos.crear_carpeta' | translate }}
+          </button>
+          <button mat-stroked-button type="button" (click)="panel.set(null)">
+            {{ 'documentos.cancelar' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+    @case ('cambiar') {
+      <form class="panel" [formGroup]="cambio" (ngSubmit)="cambiarCarpeta()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'documentos.campo.nombre_carpeta' | translate }}</mat-label>
+          <input matInput formControlName="nombre" maxlength="100" required autocomplete="off" />
+          @if (cambio.controls.nombre.touched && cambio.controls.nombre.invalid) {
+            <mat-error>{{ 'documentos.error.nombre_carpeta' | translate }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'documentos.campo.dentro_de' | translate }}</mat-label>
+          <mat-select formControlName="padreId">
+            <mat-option value="">{{ 'documentos.raiz' | translate }}</mat-option>
+            @for (d of destinos(); track d.id) {
+              <mat-option [value]="d.id">{{ d.nombre }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        @if (errorServidor('padreId'); as e) {
+          <p class="error" role="alert">{{ e }}</p>
+        }
+        <div class="acciones">
+          <button mat-flat-button type="submit" [disabled]="ocupado()">
+            {{ 'documentos.guardar' | translate }}
+          </button>
+          <button mat-stroked-button type="button" (click)="panel.set(null)">
+            {{ 'documentos.cancelar' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+    @case ('borrar') {
+      <div class="confirmacion" role="group" aria-labelledby="pregunta-borrar-carpeta">
+        <p id="pregunta-borrar-carpeta">
+          {{
+            'documentos.confirmar_borrar_carpeta' | translate: { nombre: carpetaActual()?.nombre }
+          }}
+        </p>
+        <div class="acciones">
+          <button
+            mat-flat-button
+            class="peligro"
+            type="button"
+            [disabled]="ocupado()"
+            (click)="borrarCarpeta()"
+          >
+            {{ 'documentos.si_borrar' | translate }}
+          </button>
+          <button mat-stroked-button type="button" (click)="panel.set(null)">
+            {{ 'documentos.cancelar' | translate }}
+          </button>
+        </div>
+      </div>
+    }
+  }
+}
+
+<mn-estado-contenido
+  [estado]="estado()"
+  [mensaje]="buscando() ? 'documentos.sin_resultados' : 'documentos.vacio'"
+  (reintentar)="cargar()"
+>
+  @if (subcarpetas().length) {
+    <h2 class="visualmente-oculto">{{ 'documentos.carpetas' | translate }}</h2>
+    <ul class="lista carpetas">
+      @for (c of subcarpetas(); track c.id) {
+        <li>
+          <a routerLink="/gestion/documentos" [queryParams]="{ carpeta: c.id }">
+            <span class="nombre">{{ c.nombre }}</span>
+            <span class="detalle">{{
+              'documentos.carpeta_con' | translate: { n: c.documentos }
+            }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+  @if (documentos().length) {
+    <h2 class="visualmente-oculto">{{ 'documentos.documentos' | translate }}</h2>
+    <p role="status">{{ 'documentos.total' | translate: { total: total() } }}</p>
+    <ul class="lista">
+      @for (d of documentos(); track d.id) {
+        <li>
+          <a [routerLink]="['/gestion/documentos', d.id]">
+            <span class="nombre">{{ d.titulo }}</span>
+            <span class="detalle">
+              <span class="etiqueta" [attr.data-visibilidad]="d.visibilidad">{{
+                'documentos.visibilidad.' + d.visibilidad | translate
+              }}</span>
+              · {{ claveTipo(d.tipoMime) | translate }} ({{ tamanoLegible(d.tamano) }}) ·
+              {{ 'documentos.version_n' | translate: { n: d.versionVigente } }} ·
+              {{ 'documentos.actualizado_el' | translate: { fecha: fechaHora(d.actualizado) } }}
+              @if (buscando() && d.carpetaId) {
+                · {{ 'documentos.en_carpeta' | translate: { carpeta: nombreCarpeta(d.carpetaId) } }}
+              }
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+  @if (hayAnterior() || haySiguiente()) {
+    <nav class="paginacion" [attr.aria-label]="'documentos.paginacion' | translate">
+      <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+        {{ 'censo.anterior' | translate }}
+      </button>
+      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+        {{ 'censo.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>

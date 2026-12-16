@@ -107,6 +107,7 @@ describe('Portal del hermano', () => {
       inicio: InicioPortal,
       anuncios: unknown[] | 'error' = [],
       eventos: unknown[] = [],
+      documentos: unknown[] = [],
     ): Promise<ComponentFixture<PortalInicioPagina>> {
       const f = TestBed.createComponent(PortalInicioPagina);
       f.detectChanges();
@@ -118,6 +119,7 @@ describe('Portal del hermano', () => {
         tablon.flush({ elementos: anuncios, pagina: 0, tamano: 20, total: anuncios.length });
       }
       backend.expectOne('/api/portal/calendario/proximos').flush(eventos);
+      backend.expectOne('/api/portal/documentos/recientes').flush(documentos);
       await esperar(f);
       return f;
     }
@@ -149,6 +151,32 @@ describe('Portal del hermano', () => {
       expect(tarjeta.textContent).toContain('Convivencia');
       expect(tarjeta.textContent).toContain('calendario.todo_el_dia');
       expect(tarjeta.querySelector('a')?.getAttribute('href')).toBe('/portal/calendario/e-1');
+    });
+
+    it('muestra los documentos recientes y enlaza a la biblioteca', async () => {
+      const f = await abrir(
+        { ficha: YO, pagador: null, dependientes: [], solicitud: null },
+        [],
+        [],
+        [
+          {
+            id: 'd-1',
+            titulo: 'Estatutos',
+            descripcion: null,
+            carpetaId: null,
+            nombre: 'estatutos.pdf',
+            tipoMime: 'application/pdf',
+            tamano: 2048,
+            version: 1,
+            actualizado: '2026-12-15T10:00:00Z',
+          },
+        ],
+      );
+      const tarjeta = f.nativeElement.querySelector('.recientes') as HTMLElement;
+      expect(tarjeta.textContent).toContain('Estatutos');
+      const enlaces = Array.from(tarjeta.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+      expect(enlaces).toContain('/portal/documentos?buscar=Estatutos');
+      expect(enlaces).toContain('/portal/documentos');
     });
 
     it('muestra los tres últimos anuncios y enlaza al tablón', async () => {
@@ -192,11 +220,12 @@ describe('Portal del hermano', () => {
       expect(f.nativeElement.textContent).toContain('portal.inicio.pagador');
     });
 
-    it('sin ficha vinculada explica qué hacer y solo muestra anuncios y eventos', async () => {
+    it('sin ficha vinculada explica qué hacer y solo muestra anuncios, eventos y documentos', async () => {
       const f = await abrir({ ficha: null, pagador: null, dependientes: [], solicitud: null });
       expect(f.nativeElement.textContent).toContain('portal.sin_ficha');
       const tarjetas = f.nativeElement.querySelectorAll('.tarjeta');
-      expect(tarjetas.length).toBe(2);
+      expect(tarjetas.length).toBe(3);
+      expect(tarjetas[2].textContent).toContain('portal.documentos.sin_recientes');
       expect(tarjetas[0].textContent).toContain('portal.tablon.sin_anuncios');
       expect(tarjetas[1].textContent).toContain('portal.calendario.sin_proximos');
     });

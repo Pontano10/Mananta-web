@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- S23: documentos. Migración `V19` (`documento_carpeta`, `documento`, `documento_version`,
+  `documento_destinatario`). Gestión en `/api/documentos` (`DOCUMENTOS:VER` para ver carpetas,
+  documentos y descargar cualquier versión; `DOCUMENTOS:EDITAR` para carpetas, subir, cambiar, versiones,
+  borrar y `alcance`). Portal en `/api/portal/documentos` (lista por carpeta o búsqueda, carpetas con algo
+  visible, `recientes` y descarga de la vigente) con `@SoloSesion`. Visibilidad por documento (interno,
+  solo cargos, todos, selección) evaluada en la consulta; cada descarga se audita y se limita a 60 por
+  minuto (`429`). Errores nuevos `carpeta_no_vacia`, `max_versiones` y `version_vigente`; una parte
+  multipart que falta da `400 peticion_invalida` en lugar de `500`. En la SPA, biblioteca con carpetas,
+  migas y buscador, editor con versiones y confirmación de publicar, página del portal y tarjeta
+  «Documentos recientes».
 - S22: calendario. Migración `V18` (`evento`, con el tipo de acto por clave compuesta de la misma
   entidad). Gestión en `/api/calendario/eventos` (`CALENDARIO:VER` para ver un rango de hasta 100 días;
   `CALENDARIO:EDITAR` para crear, cambiar, cancelar, reactivar y borrar) y `/api/calendario/tipos-acto`.

@@ -1,0 +1,361 @@
+<p>
+  <a
+    routerLink="/gestion/documentos"
+    [queryParams]="documento()?.carpetaId ? { carpeta: documento()?.carpetaId } : {}"
+    >{{ 'documentos.volver' | translate }}</a
+  >
+</p>
+<h1>
+  @if (esNuevo()) {
+    {{ 'documentos.subir' | translate }}
+  } @else if (documento(); as d) {
+    {{ d.titulo }}
+  } @else {
+    {{ 'documentos.documento' | translate }}
+  }
+</h1>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <div class="error" role="alert">
+        <p>{{ clave | translate }}</p>
+      </div>
+    }
+    <p class="ok" role="status">
+      @if (aviso(); as clave) {
+        {{ clave | translate }}
+      }
+    </p>
+  </div>
+
+  @if (documento(); as d) {
+    <p>
+      <span class="etiqueta">{{ 'documentos.visibilidad.' + d.visibilidad | translate }}</span>
+      @if (d.publicadoEn) {
+        · {{ 'documentos.publicado_el' | translate: { fecha: fechaHora(d.publicadoEn) } }}
+      }
+    </p>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+    <mat-form-field>
+      <mat-label>{{ 'documentos.campo.titulo' | translate }}</mat-label>
+      <input matInput formControlName="titulo" maxlength="150" required autocomplete="off" />
+      @if (formulario.controls.titulo.touched && formulario.controls.titulo.invalid) {
+        <mat-error>{{ 'documentos.error.titulo' | translate }}</mat-error>
+      } @else if (errorServidor('titulo'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'documentos.campo.descripcion' | translate }}</mat-label>
+      <textarea matInput formControlName="descripcion" maxlength="1000" rows="3"></textarea>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'documentos.campo.carpeta' | translate }}</mat-label>
+      <mat-select formControlName="carpetaId">
+        <mat-option value="">{{ 'documentos.raiz' | translate }}</mat-option>
+        @for (c of carpetas(); track c.id) {
+          <mat-option [value]="c.id">{{ c.nombre }}</mat-option>
+        }
+      </mat-select>
+      @if (errorServidor('carpetaId'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
+    </mat-form-field>
+
+    <fieldset>
+      <legend>{{ 'documentos.campo.visibilidad' | translate }}</legend>
+      <mat-radio-group formControlName="visibilidad" class="opciones-columna">
+        @for (v of visibilidades; track v) {
+          <mat-radio-button [value]="v" [attr.aria-describedby]="'ayuda-vis-' + v">
+            {{ 'documentos.visibilidad.' + v | translate }}
+          </mat-radio-button>
+          <p class="ayuda" [id]="'ayuda-vis-' + v">
+            {{ 'documentos.ayuda_visibilidad.' + v | translate }}
+          </p>
+        }
+      </mat-radio-group>
+      @if (errorServidor('visibilidad'); as e) {
+        <p class="error" role="alert">{{ e }}</p>
+      }
+
+      @if (formulario.controls.visibilidad.value === 'SELECCION') {
+        <fieldset>
+          <legend>{{ 'tablon.perfiles' | translate }}</legend>
+          <div class="perfiles">
+            @for (p of perfiles(); track p.id) {
+              <mat-checkbox
+                [checked]="perfilElegido(p.id)"
+                [disabled]="!puedeEditar()"
+                (change)="cambiarPerfil(p.id, $event.checked)"
+                >{{ p.nombre }}</mat-checkbox
+              >
+            }
+          </div>
+          @if (errorServidor('perfiles'); as e) {
+            <p class="error" role="alert">{{ e }}</p>
+          }
+        </fieldset>
+
+        <fieldset>
+          <legend>{{ 'tablon.hermanos' | translate }}</legend>
+          @if (hermanos().length) {
+            <ul class="elegidos" [attr.aria-label]="'tablon.hermanos_elegidos' | translate">
+              @for (h of hermanos(); track h.id) {
+                <li>
+                  <span
+                    >{{ 'censo.numero_corto' | translate: { numero: h.numero } }} ·
+                    {{ nombreHermano(h) }}</span
+                  >
+                  @if (puedeEditar()) {
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="quitarHermano(h)"
+                      [attr.aria-label]="
+                        'tablon.quitar_hermano' | translate: { nombre: nombreHermano(h) }
+                      "
+                    >
+                      {{ 'tablon.quitar' | translate }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="ayuda">{{ 'tablon.sin_hermanos' | translate }}</p>
+          }
+          @if (puedeEditar()) {
+            <div class="busqueda">
+              <mat-form-field>
+                <mat-label>{{ 'tablon.buscar_hermano' | translate }}</mat-label>
+                <input
+                  matInput
+                  [formControl]="buscar"
+                  autocomplete="off"
+                  (keydown.enter)="$event.preventDefault(); buscarHermanos()"
+                />
+              </mat-form-field>
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="buscando()"
+                (click)="buscarHermanos()"
+              >
+                {{ 'tablon.buscar' | translate }}
+              </button>
+            </div>
+            @if (resultados(); as lista) {
+              <p role="status">{{ 'tablon.resultados' | translate: { n: lista.length } }}</p>
+              <ul class="resultados">
+                @for (h of lista; track h.id) {
+                  <li>
+                    <span
+                      >{{ 'censo.numero_corto' | translate: { numero: h.numero } }} ·
+                      {{ nombreHermano(h) }}</span
+                    >
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="anadirHermano(h)"
+                      [attr.aria-label]="
+                        'tablon.anadir_hermano' | translate: { nombre: nombreHermano(h) }
+                      "
+                    >
+                      {{ 'tablon.anadir' | translate }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @if (errorServidor('hermanos'); as e) {
+            <p class="error" role="alert">{{ e }}</p>
+          }
+        </fieldset>
+      }
+    </fieldset>
+
+    @if (esNuevo()) {
+      <div class="campo-fichero">
+        <label for="fichero">{{ 'documentos.campo.fichero' | translate }}</label>
+        <input
+          id="fichero"
+          type="file"
+          required
+          aria-describedby="ayuda-fichero"
+          accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg,.webp"
+          (change)="elegirFichero($event)"
+        />
+        <p class="ayuda" id="ayuda-fichero">{{ 'documentos.ayuda_fichero' | translate }}</p>
+      </div>
+      <mat-form-field>
+        <mat-label>{{ 'documentos.campo.nota' | translate }}</mat-label>
+        <input matInput formControlName="nota" maxlength="200" autocomplete="off" />
+      </mat-form-field>
+    }
+
+    @if (confirmar() === 'publicar') {
+      <div class="confirmacion" role="group" aria-labelledby="pregunta-publicar">
+        <p id="pregunta-publicar">
+          {{ 'documentos.confirmar_publicar' | translate: { personas: personas() ?? 0 } }}
+        </p>
+        <div class="acciones">
+          <button mat-flat-button type="button" [disabled]="ocupado()" (click)="guardarYa()">
+            {{ 'documentos.si_publicar' | translate }}
+          </button>
+          <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+            {{ 'documentos.cancelar' | translate }}
+          </button>
+        </div>
+      </div>
+    } @else if (puedeEditar()) {
+      <div class="acciones">
+        <button mat-flat-button type="submit" [disabled]="ocupado()">
+          {{ (esNuevo() ? 'documentos.subir_boton' : 'documentos.guardar') | translate }}
+        </button>
+      </div>
+    }
+  </form>
+
+  @if (documento(); as d) {
+    <section class="seccion" aria-labelledby="titulo-versiones">
+      <h2 id="titulo-versiones">{{ 'documentos.versiones' | translate }}</h2>
+      <p class="ayuda">{{ 'documentos.ayuda_versiones' | translate }}</p>
+      <ul class="versiones">
+        @for (v of d.versiones; track v.id) {
+          <li>
+            <span>
+              <strong>{{ 'documentos.version_n' | translate: { n: v.numero } }}</strong>
+              @if (v.vigente) {
+                · {{ 'documentos.vigente' | translate }}
+              }
+              ·
+              {{
+                'documentos.subida_por'
+                  | translate: { fecha: fechaHora(v.subido), nombre: v.subidoPor }
+              }}
+            </span>
+            @if (v.nota) {
+              <span>{{ v.nota }}</span>
+            }
+            <span class="acciones">
+              <button mat-stroked-button type="button" (click)="descargar(v)">
+                {{
+                  'documentos.descargar_version'
+                    | translate
+                      : {
+                          n: v.numero,
+                          nombre: v.nombre,
+                          tipo: (claveTipo(v.tipoMime) | translate),
+                          tamano: tamanoLegible(v.tamano),
+                        }
+                }}
+              </button>
+              @if (puedeEditar() && !v.vigente) {
+                <button mat-button type="button" (click)="confirmar.set({ version: v })">
+                  {{ 'documentos.borrar_version_n' | translate: { n: v.numero } }}
+                </button>
+              }
+            </span>
+            @if (confirmandoVersion()?.id === v.id) {
+              <div
+                class="confirmacion"
+                role="group"
+                [attr.aria-labelledby]="'pregunta-version-' + v.id"
+              >
+                <p [id]="'pregunta-version-' + v.id">
+                  {{ 'documentos.confirmar_borrar_version' | translate: { n: v.numero } }}
+                </p>
+                <div class="acciones">
+                  <button
+                    mat-flat-button
+                    class="peligro"
+                    type="button"
+                    [disabled]="ocupado()"
+                    (click)="borrarVersion(v)"
+                  >
+                    {{ 'documentos.si_borrar' | translate }}
+                  </button>
+                  <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                    {{ 'documentos.cancelar' | translate }}
+                  </button>
+                </div>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (puedeEditar()) {
+        @if (d.versiones.length < maxVersiones) {
+          <div class="subir">
+            <label for="fichero-version">{{ 'documentos.nueva_version' | translate }}</label>
+            <input
+              id="fichero-version"
+              type="file"
+              aria-describedby="ayuda-fichero-version"
+              accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg,.webp"
+              [disabled]="ocupado()"
+              (change)="elegirFichero($event, true)"
+            />
+            <p class="ayuda" id="ayuda-fichero-version">
+              {{ 'documentos.ayuda_fichero' | translate }}
+            </p>
+            <mat-form-field>
+              <mat-label>{{ 'documentos.campo.nota' | translate }}</mat-label>
+              <input matInput [formControl]="notaVersion" maxlength="200" autocomplete="off" />
+            </mat-form-field>
+            <div class="acciones">
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="ocupado() || !ficheroVersion()"
+                (click)="subirVersion()"
+              >
+                {{ 'documentos.subir_version' | translate }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <p class="ayuda">{{ 'documentos.max_versiones' | translate }}</p>
+        }
+      }
+    </section>
+
+    @if (puedeEditar()) {
+      <section class="seccion" aria-labelledby="titulo-borrar">
+        <h2 id="titulo-borrar">{{ 'documentos.borrar_documento' | translate }}</h2>
+        @if (confirmar() === 'borrar') {
+          <div class="confirmacion" role="group" aria-labelledby="pregunta-borrar">
+            <p id="pregunta-borrar">{{ 'documentos.confirmar_borrar' | translate }}</p>
+            <div class="acciones">
+              <button
+                mat-flat-button
+                class="peligro"
+                type="button"
+                [disabled]="ocupado()"
+                (click)="borrar()"
+              >
+                {{ 'documentos.si_borrar' | translate }}
+              </button>
+              <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                {{ 'documentos.cancelar' | translate }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="acciones">
+            <button mat-stroked-button type="button" (click)="confirmar.set('borrar')">
+              {{ 'documentos.borrar_documento' | translate }}
+            </button>
+          </div>
+        }
+      </section>
+    }
+  }
+</mn-estado-contenido>

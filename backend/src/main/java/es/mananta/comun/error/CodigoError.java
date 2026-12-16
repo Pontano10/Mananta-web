@@ -83,6 +83,12 @@ public enum CodigoError {
     ANUNCIO_CADUCADO("caducado", HttpStatus.UNPROCESSABLE_CONTENT,
             "La fecha de caducidad ya ha pasado. Cámbiala o quítala antes de publicar."),
     MAX_ADJUNTOS("max_adjuntos", HttpStatus.CONFLICT, "El anuncio ya tiene el máximo de adjuntos (5)."),
+    CARPETA_NO_VACIA("carpeta_no_vacia", HttpStatus.CONFLICT,
+            "La carpeta tiene documentos o subcarpetas. Muévelos o bórralos antes."),
+    MAX_VERSIONES("max_versiones", HttpStatus.CONFLICT,
+            "El documento ya tiene el máximo de versiones (20). Borra alguna antigua antes de subir otra."),
+    VERSION_VIGENTE("version_vigente", HttpStatus.CONFLICT,
+            "No se puede borrar la versión vigente ni la única del documento."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

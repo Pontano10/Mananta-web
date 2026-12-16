@@ -202,7 +202,7 @@ Eventos con tipo de acto, fecha y hora, lugar y visibilidad (`TODOS` o `SOLO_CAR
 semana y lista; adaptable a móvil.
 **Hecho cuando:** un evento `SOLO_CARGOS` no aparece a un hermano sin cargo.
 
-### S23 · Documentos — `pendiente`
+### S23 · Documentos — `hecho` — ficha ✔
 Depende de: S07, S14
 Biblioteca de documentos por carpetas, visibilidad (cargos, todos o selección), versiones y
 publicación en el portal.
