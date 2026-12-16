@@ -316,6 +316,8 @@
 
     <mn-mandato-hermano [ficha]="f" [puedeEditar]="puedeEditar()" (cambiado)="alCambiarMandato()" />
 
+    <mn-cuota-hermano [hermanoId]="f.id" />
+
     <section class="acceso" aria-labelledby="titulo-acceso">
       <h2 id="titulo-acceso">{{ 'censo.acceso_ficha.titulo' | translate }}</h2>
       <div class="mensajes-acceso">

@@ -1,0 +1,83 @@
+@if (puedeVer() && cuota(); as c) {
+  <section class="bloque" aria-labelledby="titulo-cuota-hermano">
+    <h2 id="titulo-cuota-hermano">{{ 'tesoreria.hermano.titulo' | translate }}</h2>
+    <div class="mensajes">
+      @if (error(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+      <p class="ok" role="status">
+        @if (aviso(); as clave) {
+          {{ clave | translate }}
+        }
+      </p>
+    </div>
+    <dl>
+      <dt>{{ 'tesoreria.hermano.categoria' | translate }}</dt>
+      <dd>{{ c.categoria }}</dd>
+      <dt>{{ 'tesoreria.hermano.cuota_anual' | translate: { ejercicio: c.etiquetaEjercicio } }}</dt>
+      <dd>
+        {{
+          c.importeAnual === null
+            ? ('tesoreria.hermano.sin_cuota' | translate)
+            : euros(c.importeAnual)
+        }}
+      </dd>
+      <dt>{{ 'tesoreria.hermano.fraccionamiento' | translate }}</dt>
+      <dd>
+        @if (puedeEditar()) {
+          <select
+            #sel
+            [attr.aria-label]="'tesoreria.hermano.fraccionamiento' | translate"
+            [disabled]="ocupado()"
+            (change)="cambiar(sel.value)"
+          >
+            <option value="" [selected]="c.fraccionamientoPropio === null">
+              {{
+                'tesoreria.hermano.como_entidad'
+                  | translate
+                    : {
+                        valor:
+                          ('tesoreria.fraccionamiento.' + c.fraccionamientoEntidad | translate),
+                      }
+              }}
+            </option>
+            @for (o of opciones; track o) {
+              <option [value]="o" [selected]="c.fraccionamientoPropio === o">
+                {{ 'tesoreria.fraccionamiento.' + o | translate }}
+              </option>
+            }
+          </select>
+        } @else {
+          {{ 'tesoreria.fraccionamiento.' + c.fraccionamientoAplicado | translate }}
+        }
+      </dd>
+    </dl>
+    @if (c.bloqueado) {
+      <p class="secundario">
+        {{
+          'tesoreria.hermano.bloqueado'
+            | translate
+              : { valor: ('tesoreria.fraccionamiento.' + c.fraccionamientoAplicado | translate) }
+        }}
+      </p>
+    }
+    @if (c.recibos.length) {
+      <h3>{{ 'tesoreria.hermano.recibos' | translate }}</h3>
+      <ul class="recibos">
+        @for (r of c.recibos; track r.id) {
+          <li>
+            <span
+              ><strong>{{ r.numero }}</strong> · {{ r.concepto }}</span
+            >
+            <span>
+              <span class="importe">{{ euros(r.importe) }}</span>
+              · {{ 'tesoreria.estado.' + r.estado | translate }}
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="secundario">{{ 'tesoreria.hermano.sin_recibos' | translate }}</p>
+    }
+  </section>
+}

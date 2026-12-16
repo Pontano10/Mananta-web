@@ -229,6 +229,14 @@ public class Entidad {
     }
 
     /** Configuración tal como la ve el Administrador: el IBAN, enmascarado. */
+    int getInicioEjercicioMes() {
+        return inicioEjercicioMes;
+    }
+
+    int getInicioEjercicioDia() {
+        return inicioEjercicioDia;
+    }
+
     ReglaAntiguedad getReglaAntiguedad() {
         return reglaAntiguedad;
     }

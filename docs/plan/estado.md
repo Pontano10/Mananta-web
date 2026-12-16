@@ -2,14 +2,14 @@
 
 **Actualizado:** 2026-12-16
 
-**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S26);
-**S01–S25** y la estabilización previa a S10, todo en `main` (#8–#28). Épicas E3 (censo) y E4 completas.
-**S26** envíos con enlace seguro (migración `V22`): un enlace personal por hermano con token de 256 bits
-(solo su hash en BD, en el fragmento `/enlace#token`), actas aprobadas y documentos, caducidad 1–90 días,
-registro de envíos y accesos, revocar y reenviar, página pública sin menú y límites por IP y por enlace
-en PostgreSQL. Cierra E5. PR pendiente de revisión.
+**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S27);
+**S01–S26** y la estabilización previa a S10, todo en `main` (#8–#29). Épicas E3, E4 y E5 completas.
+**S27** cuotas ordinarias y recibos (migración `V23`): cuota anual por categoría y ejercicio, fraccionamiento
+anual/semestral/trimestral/mensual por entidad y por hermano, «generar hasta un mes» idempotente, prorrateo
+opcional en altas, número correlativo `2026/000123`, pagador y forma de pago prevista, deshacer la última
+generación. Pantallas «Tesorería» y sección «Cuota y recibos» en la ficha. PR pendiente de revisión.
 
-**Siguiente:** S27 cuotas ordinarias y generación de recibos (E6, tesorería).
+**Siguiente:** S28 cuotas extraordinarias (E6) o S29 cobros manuales y estados.
 
 **Pendiente del responsable:** D-1 (lista definitiva de actos), D-2, D-3 (`ESPECIFICACION.md` §11) y
 las decisiones de S09 en `decisiones-por-defecto.md` (cliente de máquina propio, bloqueo por usuario).

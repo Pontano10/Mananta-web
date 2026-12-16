@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- S27: cuotas ordinarias y recibos. Migración `V23` (`cuota_configuracion`, `cuota_importe`,
+  `cuota_fraccionamiento_hermano`, `recibo_generacion`, `recibo_contador` y `recibo`). API en
+  `/api/tesoreria` (`TESORERIA:VER` para consultar cuotas, recibos y la cuota de un hermano;
+  `TESORERIA:EDITAR` para configurar, generar, deshacer y cambiar el fraccionamiento de un hermano).
+  La cuota es anual por categoría y ejercicio y se cobra de una vez o en 2, 4 o 12 plazos (por entidad y,
+  si hace falta, por hermano; los céntimos sobrantes van en el último plazo). Generar «hasta un mes»
+  crea los plazos que faltan y es idempotente (clave única por hermano, ejercicio y plazo; bloqueo por
+  entidad). Prorrateo opcional en altas, número de recibo correlativo por ejercicio (`2026/000123`),
+  pagador y forma de pago prevista en cada recibo, y deshacer la última generación mientras todo esté
+  pendiente. En la SPA, «Tesorería» (Cuotas y Recibos) y la sección «Cuota y recibos» de la ficha.
 - S26: envíos con enlace seguro. Migración `V22` (`envio`, `envio_elemento`, `envio_destinatario`,
   `envio_acceso` y `limite_ventana`). Gestión en `/api/secretaria/envios` (`SECRETARIA:VER` para el
   registro y el detalle; `SECRETARIA:EDITAR` para calcular el alcance, enviar, revocar y reenviar; los

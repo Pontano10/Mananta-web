@@ -102,6 +102,16 @@ public enum CodigoError {
     REVOCADO("revocado", HttpStatus.CONFLICT, "Este enlace ya está revocado."),
     ENLACE_NO_DISPONIBLE("enlace_no_disponible", HttpStatus.NOT_FOUND,
             "Este enlace no está disponible. Puede que haya caducado."),
+    PERIODO_NO_VALIDO("periodo_no_valido", HttpStatus.BAD_REQUEST,
+            "El ejercicio o el mes no son válidos: solo se puede trabajar con el ejercicio actual, el anterior o el siguiente."),
+    IMPORTES_INCOMPLETOS("importes_incompletos", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Faltan las cuotas de alguna categoría con hermanos en este ejercicio. Ponlas en Cuotas antes de generar."),
+    CATEGORIA_NO_ENCONTRADA("categoria_no_encontrada", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Alguna categoría no existe en esta entidad."),
+    SIN_IMPORTES_ANTERIORES("sin_importes_anteriores", HttpStatus.UNPROCESSABLE_CONTENT,
+            "El ejercicio anterior no tiene cuotas que copiar."),
+    RECIBOS_CON_MOVIMIENTOS("recibos_con_movimientos", HttpStatus.CONFLICT,
+            "Esos recibos ya tienen cobros o están en una remesa: no se pueden deshacer."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

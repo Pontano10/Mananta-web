@@ -1,0 +1,144 @@
+<h1>{{ 'tesoreria.cuotas.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.cuotas.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/recibos">{{ 'tesoreria.cuotas.ir_a_recibos' | translate }}</a>
+</p>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (vista(); as v) {
+    <div class="mensajes">
+      @if (error(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+      <p class="ok" role="status">
+        @if (aviso(); as clave) {
+          {{ clave | translate }}
+        }
+      </p>
+    </div>
+
+    <section class="bloque" aria-labelledby="titulo-config">
+      <h2 id="titulo-config">{{ 'tesoreria.cuotas.fraccionamiento' | translate }}</h2>
+      <p class="secundario">{{ 'tesoreria.cuotas.fraccionamiento_ayuda' | translate }}</p>
+      <fieldset class="opciones-fracc" [disabled]="!puedeEditar()">
+        <legend class="visualmente-oculto">
+          {{ 'tesoreria.cuotas.fraccionamiento' | translate }}
+        </legend>
+        @for (f of fraccionamientos; track f) {
+          <label>
+            <input
+              type="radio"
+              name="fraccionamiento"
+              [value]="f"
+              [checked]="fraccionamiento() === f"
+              (change)="fraccionamiento.set(f)"
+            />
+            {{ 'tesoreria.fraccionamiento.' + f | translate }}
+          </label>
+        }
+      </fieldset>
+      <label class="casilla">
+        <input
+          type="checkbox"
+          [checked]="prorrateo()"
+          [disabled]="!puedeEditar()"
+          (change)="prorrateo.set($any($event.target).checked)"
+        />
+        {{ 'tesoreria.cuotas.prorrateo' | translate }}
+      </label>
+      <p class="secundario">{{ 'tesoreria.cuotas.prorrateo_ayuda' | translate }}</p>
+      @if (puedeEditar()) {
+        <div class="acciones">
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="ocupado()"
+            (click)="guardarConfiguracion()"
+          >
+            {{ 'tesoreria.cuotas.guardar_configuracion' | translate }}
+          </button>
+        </div>
+      }
+    </section>
+
+    <section class="bloque" aria-labelledby="titulo-importes">
+      <h2 id="titulo-importes">{{ 'tesoreria.cuotas.importes' | translate }}</h2>
+      <nav class="ejercicios" [attr.aria-label]="'tesoreria.cuotas.ejercicio' | translate">
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="cambiarEjercicio(-1)"
+          [disabled]="v.ejercicio <= v.ejercicioActual - 1"
+        >
+          {{ 'tesoreria.cuotas.anterior' | translate }}
+        </button>
+        <strong>{{
+          'tesoreria.cuotas.ejercicio_de' | translate: { ejercicio: v.etiqueta }
+        }}</strong>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="cambiarEjercicio(1)"
+          [disabled]="v.ejercicio >= v.ejercicioActual + 1"
+        >
+          {{ 'tesoreria.cuotas.siguiente' | translate }}
+        </button>
+      </nav>
+      <p class="secundario">
+        {{ 'tesoreria.cuotas.importes_ayuda' | translate: { plazos: numeroPlazos() } }}
+      </p>
+      @if (v.conRecibos) {
+        <p class="secundario">{{ 'tesoreria.cuotas.con_recibos' | translate }}</p>
+      }
+      <ul class="categorias">
+        @for (c of v.importes; track c.categoriaId) {
+          <li>
+            <mat-form-field>
+              <mat-label
+                >{{ c.nombre
+                }}{{
+                  c.activa ? '' : ' (' + ('tesoreria.cuotas.inactiva' | translate) + ')'
+                }}</mat-label
+              >
+              <input
+                matInput
+                inputmode="decimal"
+                autocomplete="off"
+                [value]="escritos()[c.categoriaId] ?? ''"
+                [readonly]="!puedeEditar()"
+                (input)="escribir(c.categoriaId, $any($event.target).value)"
+              />
+              <span matTextSuffix>€</span>
+              <mat-hint>{{ 'tesoreria.cuotas.al_ano' | translate }}</mat-hint>
+            </mat-form-field>
+            @if (errorImporte(c.categoriaId)) {
+              <span class="error" role="alert">{{
+                'tesoreria.cuotas.error_importe' | translate
+              }}</span>
+            }
+            @if (plazos()[c.categoriaId]; as p) {
+              <span class="por-plazo">{{
+                'tesoreria.cuotas.por_plazo' | translate: { importe: p, plazos: numeroPlazos() }
+              }}</span>
+            }
+          </li>
+        }
+      </ul>
+      @if (puedeEditar()) {
+        <div class="acciones">
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="ocupado() || hayErrores()"
+            (click)="guardarImportes()"
+          >
+            {{ 'tesoreria.cuotas.guardar_importes' | translate }}
+          </button>
+          <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="copiar()">
+            {{ 'tesoreria.cuotas.copiar' | translate }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+</mn-estado-contenido>

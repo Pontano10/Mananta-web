@@ -1,0 +1,152 @@
+<h1>{{ 'tesoreria.recibos.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.recibos.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/cuotas">{{ 'tesoreria.recibos.ir_a_cuotas' | translate }}</a>
+</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as a) {
+      {{ a.clave | translate: { recibos: a.recibos } }}
+    }
+  </p>
+</div>
+
+@if (cuotas(); as c) {
+  @if (puedeEditar()) {
+    @if (generando()) {
+      <section class="bloque" aria-labelledby="titulo-generar">
+        <h2 id="titulo-generar">{{ 'tesoreria.recibos.generar_titulo' | translate }}</h2>
+        <p class="secundario">{{ 'tesoreria.recibos.generar_ayuda' | translate }}</p>
+        <label class="filtros">
+          <span>{{ 'tesoreria.recibos.hasta' | translate }}</span>
+          <select #mesSel (change)="elegirMes(mesSel.value)">
+            @for (m of meses(); track m.numero) {
+              <option [value]="m.numero" [selected]="m.numero === mesGeneracion()">
+                {{ m.nombre }}
+              </option>
+            }
+          </select>
+        </label>
+        @if (previa(); as p) {
+          <p class="previa" role="status">
+            {{
+              'tesoreria.recibos.previa'
+                | translate
+                  : {
+                      recibos: p.recibos,
+                      total: euros(p.total),
+                      existian: p.yaExistian,
+                      nopagan: p.noPagan,
+                    }
+            }}
+          </p>
+          @if (sinImportes()) {
+            <p class="error" role="alert">
+              {{
+                'tesoreria.recibos.sin_importes'
+                  | translate: { categorias: p.categoriasSinImporte.join(', ') }
+              }}
+              <a routerLink="/gestion/tesoreria/cuotas">{{
+                'tesoreria.recibos.ir_a_cuotas' | translate
+              }}</a>
+            </p>
+          }
+        }
+        <div class="acciones">
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="ocupado() || !previa() || sinImportes() || previa()!.recibos === 0"
+            (click)="confirmarGeneracion()"
+          >
+            {{ 'tesoreria.recibos.confirmar_generar' | translate }}
+          </button>
+          <button mat-button type="button" (click)="cerrarGeneracion()">
+            {{ 'plataforma.entidades.cancelar' | translate }}
+          </button>
+        </div>
+      </section>
+    } @else {
+      <div class="acciones">
+        <button mat-flat-button type="button" (click)="abrirGeneracion()">
+          {{ 'tesoreria.recibos.generar' | translate }}
+        </button>
+        <button
+          mat-stroked-button
+          class="peligro"
+          type="button"
+          [disabled]="ocupado()"
+          (click)="deshacer()"
+        >
+          {{ 'tesoreria.recibos.deshacer' | translate }}
+        </button>
+      </div>
+    }
+  }
+
+  <form
+    class="filtros"
+    role="search"
+    (submit)="$event.preventDefault(); filtrar(mesFiltro.value, textoFiltro.value)"
+  >
+    <label>
+      <span>{{ 'tesoreria.recibos.filtro_mes' | translate }}</span>
+      <select #mesFiltro>
+        <option value="">{{ 'tesoreria.recibos.todos_los_meses' | translate }}</option>
+        @for (m of meses(); track m.numero) {
+          <option [value]="m.numero" [selected]="m.numero === mes()">{{ m.nombre }}</option>
+        }
+      </select>
+    </label>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.recibos.filtro_texto' | translate }}</mat-label>
+      <input matInput #textoFiltro [value]="texto()" maxlength="100" autocomplete="off" />
+    </mat-form-field>
+    <button mat-stroked-button type="submit">{{ 'tesoreria.recibos.filtrar' | translate }}</button>
+  </form>
+}
+
+<mn-estado-contenido [estado]="estado()" mensaje="tesoreria.recibos.vacio" (reintentar)="cargar()">
+  @if (pagina(); as p) {
+    <p role="status">
+      {{
+        'tesoreria.recibos.total' | translate: { total: p.total, importe: euros(p.totalImporte) }
+      }}
+    </p>
+    <ul class="recibos">
+      @for (r of p.elementos; track r.id) {
+        <li>
+          <span>
+            <strong>{{ r.numero }}</strong> · {{ r.hermanoNumero }} {{ r.hermanoNombre }}
+            @if (r.pagadorId !== r.hermanoId) {
+              · {{ 'tesoreria.recibos.paga' | translate: { nombre: r.pagadorNombre } }}
+            }
+          </span>
+          <span>{{ r.concepto }}</span>
+          <span>
+            <span class="importe">{{ euros(r.importe) }}</span>
+            · {{ formaPago(r) | translate }} · {{ 'tesoreria.estado.' + r.estado | translate }}
+            @if (r.prorrateado) {
+              · {{ 'tesoreria.recibos.prorrateado' | translate }}
+            }
+          </span>
+        </li>
+      }
+    </ul>
+    @if (hayAnterior() || haySiguiente()) {
+      <nav class="paginacion" [attr.aria-label]="'tesoreria.recibos.paginacion' | translate">
+        <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+          {{ 'censo.anterior' | translate }}
+        </button>
+        <span>{{ 'censo.pagina' | translate: { pagina: numeroPagina() + 1 } }}</span>
+        <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+          {{ 'censo.siguiente' | translate }}
+        </button>
+      </nav>
+    }
+  }
+</mn-estado-contenido>
