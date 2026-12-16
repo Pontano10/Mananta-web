@@ -4,6 +4,8 @@
   <a routerLink="/gestion/tesoreria/cuotas">{{ 'tesoreria.recibos.ir_a_cuotas' | translate }}</a>
   ·
   <a routerLink="/gestion/tesoreria/extraordinarias">{{ 'tesoreria.extra.titulo' | translate }}</a>
+  ·
+  <a routerLink="/gestion/tesoreria/morosidad">{{ 'tesoreria.moroso.titulo' | translate }}</a>
 </p>
 @if (extraordinaria()) {
   <p role="status">
@@ -20,7 +22,7 @@
   }
   <p class="ok" role="status">
     @if (aviso(); as a) {
-      {{ a.clave | translate: { recibos: a.recibos } }}
+      {{ a.clave | translate: { recibos: a.recibos, importe: a.importe } }}
     }
   </p>
 </div>
@@ -102,7 +104,8 @@
     class="filtros"
     role="search"
     (submit)="
-      $event.preventDefault(); filtrar(mesFiltro.value, textoFiltro.value, tipoFiltro.value)
+      $event.preventDefault();
+      filtrar(mesFiltro.value, textoFiltro.value, tipoFiltro.value, estadoFiltro.value)
     "
   >
     <label>
@@ -126,6 +129,17 @@
         </option>
       </select>
     </label>
+    <label>
+      <span>{{ 'tesoreria.recibos.filtro_estado' | translate }}</span>
+      <select #estadoFiltro>
+        <option value="">{{ 'tesoreria.recibos.todos_los_estados' | translate }}</option>
+        @for (e of estados; track e) {
+          <option [value]="e" [selected]="filtroEstado() === e">
+            {{ 'tesoreria.estado.' + e | translate }}
+          </option>
+        }
+      </select>
+    </label>
     <mat-form-field>
       <mat-label>{{ 'tesoreria.recibos.filtro_texto' | translate }}</mat-label>
       <input matInput #textoFiltro [value]="texto()" maxlength="100" autocomplete="off" />
@@ -141,11 +155,56 @@
         'tesoreria.recibos.total' | translate: { total: p.total, importe: euros(p.totalImporte) }
       }}
     </p>
+    @if (seleccionados().length) {
+      <div
+        class="acciones"
+        role="group"
+        [attr.aria-label]="'tesoreria.recibos.seleccion' | translate"
+      >
+        <span role="status">
+          {{ 'tesoreria.recibos.marcados' | translate: { n: seleccionados().length } }}
+        </span>
+        <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="descargarPdf()">
+          {{ 'tesoreria.recibos.pdf_seleccion' | translate }}
+        </button>
+        @if (puedeEditar()) {
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="!puedeCobrarSeleccion()"
+            (click)="cobrandoSeleccion.set(true)"
+          >
+            {{ 'tesoreria.recibos.cobrar_seleccion' | translate }}
+          </button>
+        }
+      </div>
+      @if (puedeEditar() && !puedeCobrarSeleccion()) {
+        <p class="secundario">{{ 'tesoreria.recibos.cobrar_ayuda' | translate }}</p>
+      }
+    }
+    @if (cobrandoSeleccion()) {
+      <mn-cobro-form
+        [recibos]="cobrables()"
+        (hecho)="cobradoSeleccion($event)"
+        (cancelado)="cobrandoSeleccion.set(false)"
+      />
+    }
     <ul class="recibos">
       @for (r of p.elementos; track r.id) {
         <li>
           <span>
-            <strong>{{ r.numero }}</strong> · {{ r.hermanoNumero }} {{ r.hermanoNombre }}
+            <label class="casilla">
+              <input
+                type="checkbox"
+                [checked]="seleccion().has(r.id)"
+                (change)="marcar(r.id, $any($event.target).checked)"
+                [attr.aria-label]="'tesoreria.recibos.marcar' | translate: { numero: r.numero }"
+              />
+            </label>
+            <a [routerLink]="['/gestion/tesoreria/recibos', r.id]"
+              ><strong>{{ r.numero }}</strong></a
+            >
+            · {{ r.hermanoNumero }} {{ r.hermanoNombre }}
             @if (r.pagadorId !== r.hermanoId) {
               · {{ 'tesoreria.recibos.paga' | translate: { nombre: r.pagadorNombre } }}
             }
@@ -153,7 +212,11 @@
           <span>{{ r.concepto }}</span>
           <span>
             <span class="importe">{{ euros(r.importe) }}</span>
-            · {{ formaPago(r) | translate }} · {{ 'tesoreria.estado.' + r.estado | translate }}
+            · {{ formaPago(r) | translate }} ·
+            <strong>{{ 'tesoreria.estado.' + r.estado | translate }}</strong>
+            @if (r.estado === 'PARCIAL') {
+              · {{ 'tesoreria.recibos.queda' | translate: { importe: euros(r.pendiente) } }}
+            }
             @if (r.prorrateado) {
               · {{ 'tesoreria.recibos.prorrateado' | translate }}
             }

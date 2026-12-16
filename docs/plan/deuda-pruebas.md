@@ -36,3 +36,5 @@ quedar aquí antes de un despliegue con datos reales.
 | 2026-12-16 | S26 | Compilación y pruebas de S26 con JDK 25 | Alta | Probado aquí con JDK 21 (`-Djava.version=21`); lo cubre el job `verificar` de la CI. |
 | 2026-12-16 | S26 | Entrega real del correo con el enlace (Mailpit/SMTP) y apertura desde un cliente de correo | Media | Las pruebas leen el token del outbox (`correo_saliente`); no hay prueba de extremo a extremo con el SMTP real. Probar a mano con Mailpit en `deploy/dev` y con un cliente de correo que reescriba enlaces. |
 | 2026-12-16 | S26 | El flujo de gestión (nuevo envío, revocar, reenviar) no tiene e2e de Playwright | Baja | Lo cubren las pruebas unitarias de componentes y las de integración del backend; el e2e solo cubre la página pública `/enlace`. |
+| 2026-12-16 | S29 | Compilación y pruebas de S29 con JDK 25 | Alta | Probado aquí con JDK 21 (`-Djava.version=21`); lo cubre el job `verificar` de la CI. |
+| 2026-12-16 | S29 | El PDF del recibo con logotipo real no tiene prueba automática | Baja | Se prueba con y sin entidad sin logotipo; la composición del membrete con imagen la cubren las pruebas del acta (S25). |

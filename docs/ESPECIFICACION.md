@@ -116,7 +116,11 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   agrupados en **un único cargo bancario por pagador**.
 - **Remesas SEPA (pain.008)** con mandatos, secuencia FRST/RCUR y fecha de cobro; **importación de
   devoluciones** que marca los recibos y permite volver a cobrarlos.
-- **Cobros manuales**: efectivo y transferencia.
+- **Cobros manuales** (S29): efectivo y transferencia, también parciales y sin sobrepago. Estados del recibo:
+  pendiente, cobrado en parte, cobrado y anulado (S30 añadirá remesado y S31 devuelto). Se pueden cobrar a la
+  vez los recibos de un mismo pagador. Los cobros no se borran: se anulan con motivo, igual que un recibo (que
+  solo se anula si no tiene cobros vigentes). Un recibo cobrado, cobrado en parte o anulado no entra en una
+  remesa. Recibo en PDF y pantalla de **morosidad** por pagador (vencidos a una fecha) con exportación a Excel.
 - **Ingresos y gastos** por categorías, con saldos y cierre de ejercicio; diseño preparado para
   ampliarse a partida doble (Plan de Contabilidad de entidades sin fines lucrativos).
 - **Facturas de proveedores**: registro con PDF, fecha de vencimiento y estado de pago.

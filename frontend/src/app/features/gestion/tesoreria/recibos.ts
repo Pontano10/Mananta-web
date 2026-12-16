@@ -14,8 +14,10 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
+import { CobroForm } from './cobro-form';
 import {
   CuotasVista,
+  ESTADOS_RECIBO,
   PaginaRecibos,
   Recibo,
   ResumenGeneracion,
@@ -43,6 +45,7 @@ export function mesesDelEjercicio(inicio: string): MesEjercicio[] {
 @Component({
   selector: 'mn-recibos',
   imports: [
+    CobroForm,
     EstadoContenido,
     MatButtonModule,
     MatFormFieldModule,
@@ -69,6 +72,10 @@ export class RecibosPagina implements OnInit {
   protected readonly texto = signal('');
   protected readonly tipo = signal('');
   protected readonly extraordinaria = signal<string | undefined>(undefined);
+  protected readonly filtroEstado = signal('');
+  protected readonly estados = ESTADOS_RECIBO;
+  protected readonly seleccion = signal<ReadonlySet<string>>(new Set());
+  protected readonly cobrandoSeleccion = signal(false);
   protected readonly numeroPagina = signal(0);
 
   protected readonly generando = signal(false);
@@ -76,7 +83,9 @@ export class RecibosPagina implements OnInit {
   protected readonly previa = signal<ResumenGeneracion | null>(null);
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly aviso = signal<{ clave: string; recibos: number } | null>(null);
+  protected readonly aviso = signal<{ clave: string; recibos: number; importe?: string } | null>(
+    null,
+  );
 
   protected readonly meses = computed(() => {
     const c = this.cuotas();
@@ -85,6 +94,21 @@ export class RecibosPagina implements OnInit {
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
     return this.sesion.tienePermiso('TESORERIA:EDITAR');
+  });
+  protected readonly seleccionados = computed(
+    () => this.pagina()?.elementos.filter((r) => this.seleccion().has(r.id)) ?? [],
+  );
+  protected readonly cobrables = computed(() =>
+    this.seleccionados().filter((r) => r.estado === 'PENDIENTE' || r.estado === 'PARCIAL'),
+  );
+  /** Se puede cobrar a la vez si todos los marcados son cobrables y de un mismo pagador. */
+  protected readonly puedeCobrarSeleccion = computed(() => {
+    const c = this.cobrables();
+    return (
+      c.length > 0 &&
+      c.length === this.seleccionados().length &&
+      c.every((r) => r.pagadorId === c[0].pagadorId)
+    );
   });
   protected readonly hayAnterior = computed(() => this.numeroPagina() > 0);
   protected readonly haySiguiente = computed(() => {
@@ -103,6 +127,8 @@ export class RecibosPagina implements OnInit {
     const tipo = params.get('tipo');
     this.tipo.set(tipo === 'ORDINARIA' || tipo === 'EXTRAORDINARIA' ? tipo : '');
     this.extraordinaria.set(params.get('extraordinaria') ?? undefined);
+    const e = params.get('estado');
+    this.filtroEstado.set(ESTADOS_RECIBO.includes(e as never) ? (e as string) : '');
     try {
       const cuotas = await this.servicio.cuotas();
       this.cuotas.set(cuotas);
@@ -128,6 +154,7 @@ export class RecibosPagina implements OnInit {
         texto: this.texto().trim() || null,
         tipo: this.tipo() || null,
         extraordinaria: this.extraordinaria() ?? null,
+        estado: this.filtroEstado() || null,
       },
     });
     try {
@@ -138,15 +165,19 @@ export class RecibosPagina implements OnInit {
         this.numeroPagina(),
         this.tipo() || undefined,
         this.extraordinaria(),
+        this.filtroEstado() || undefined,
       );
       this.pagina.set(pagina);
+      this.seleccion.set(new Set());
+      this.cobrandoSeleccion.set(false);
       this.estado.set(pagina.total ? 'listo' : 'vacio');
     } catch {
       this.estado.set('error');
     }
   }
 
-  protected filtrar(mes: string, texto: string, tipo = ''): void {
+  protected filtrar(mes: string, texto: string, tipo = '', estado = ''): void {
+    this.filtroEstado.set(estado);
     this.mes.set(mes ? Number(mes) : undefined);
     this.texto.set(texto);
     this.tipo.set(tipo);
@@ -211,6 +242,35 @@ export class RecibosPagina implements OnInit {
       this.aviso.set({ clave: 'tesoreria.recibos.deshechos', recibos: r.recibos });
       this.numeroPagina.set(0);
       await this.cargar();
+    } catch (e) {
+      this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  protected marcar(id: string, marcado: boolean): void {
+    this.seleccion.update((actual) => {
+      const nuevo = new Set(actual);
+      if (marcado) nuevo.add(id);
+      else nuevo.delete(id);
+      return nuevo;
+    });
+  }
+
+  protected async cobradoSeleccion(importe: number): Promise<void> {
+    this.cobrandoSeleccion.set(false);
+    this.aviso.set({ clave: 'tesoreria.cobro.registrado', recibos: 0, importe: euros(importe) });
+    await this.cargar();
+  }
+
+  protected async descargarPdf(): Promise<void> {
+    const ids = this.seleccionados().map((r) => r.id);
+    if (!ids.length || this.ocupado()) return;
+    this.ocupado.set(true);
+    this.error.set(null);
+    try {
+      await this.servicio.pdfRecibos(ids);
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
     } finally {

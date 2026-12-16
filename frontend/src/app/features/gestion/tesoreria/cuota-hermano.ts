@@ -61,6 +61,32 @@ export class CuotaHermanoSeccion {
     });
   }
 
+  protected readonly pendientes = computed(() => {
+    const recibos = this.cuota()?.recibos ?? [];
+    const sin = recibos.filter((r) => r.estado === 'PENDIENTE');
+    return { n: sin.length, importe: sin.reduce((suma, r) => suma + r.importe, 0) };
+  });
+  protected readonly anulando = signal(false);
+  protected readonly motivo = signal('Baja del hermano');
+
+  protected async anularPendientes(): Promise<void> {
+    const motivo = this.motivo().trim();
+    if (this.ocupado() || !motivo) return;
+    this.ocupado.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+    try {
+      await this.servicio.anularPendientesDeBaja(this.hermanoId(), motivo);
+      this.anulando.set(false);
+      this.aviso.set('tesoreria.hermano.anulados');
+      await this.cargar(this.hermanoId());
+    } catch (e) {
+      this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
   protected async cambiar(valor: string): Promise<void> {
     if (this.ocupado()) return;
     this.ocupado.set(true);

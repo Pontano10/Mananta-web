@@ -1,6 +1,6 @@
 # S29 · Cobros manuales y estados de los recibos
 
-**Épica:** E6 · **Depende de:** S27, S28 · **Estado:** pendiente
+**Épica:** E6 · **Depende de:** S27, S28 · **Estado:** hecho
 
 ## Objetivo
 Que Tesorería registre los **cobros en efectivo o por transferencia** (también parciales), **anule**
@@ -154,7 +154,7 @@ la misma tabla) · S19 (PDF con PDFBox y Helvetica) · S18 (Excel con fastexcel)
 - **Denegación de servicio:** límites de 100 recibos por cobro conjunto, 200 por PDF y 30 descargas/min.
 - **Integridad entre entidades:** FK compuestas `(entidad_id, id)` en cobro y recibo.
 
-## Decisiones (propuestas, pendientes de confirmar)
+## Decisiones (confirmadas por Víctor el 2026-12-16)
 - Estado `PARCIAL` propio (en lugar de «pendiente con algo cobrado»), para filtrar y para S30.
 - Un recibo cobrado en parte **no** entra en remesa: el resto se cobra a mano.
 - Los cobros no se borran: se anulan con motivo. Un recibo con cobros vigentes no se anula.

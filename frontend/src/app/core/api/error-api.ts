@@ -85,6 +85,15 @@ const CODIGOS_CONOCIDOS = new Set([
   'cuota_emitida',
   'seleccion_vacia',
   'hermano_no_encontrado',
+  'recibo_no_cobrable',
+  'recibo_con_cobros',
+  'recibo_ya_anulado',
+  'cobro_ya_anulado',
+  'hermano_no_de_baja',
+  'importe_excede_pendiente',
+  'fecha_no_valida',
+  'pagadores_distintos',
+  'recibo_no_encontrado',
   'error_interno',
 ]);
 

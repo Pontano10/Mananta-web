@@ -466,7 +466,10 @@ cambia.
   la cuota es anual y el recibo es un plazo de ella (S27). Los extraordinarios (S28) son recibos de tipo
   `EXTRAORDINARIA` con `cuota_extraordinaria_id`, sin generación ni categoría, y clave única `(entidad_id,
   cuota_extraordinaria_id, hermano_id, plazo)`; comparten el correlativo `(entidad_id, ejercicio)` y el
-  bloqueo por entidad con los ordinarios (`NumeradorRecibos`).
+  bloqueo por entidad con los ordinarios (`NumeradorRecibos`). Cobros (S29): tabla `cobro` (no se borra, se
+  anula con motivo) y `recibo.importe_cobrado`/`estado`/`version`; `CobrosService` bloquea las filas
+  (`FOR UPDATE`), comprueba la versión y recalcula el estado en la misma transacción. S30 solo debe tomar
+  recibos de `RecibosService.remesables()`.
 - **Remesa SEPA:** agrupa los recibos por pagador y mandato → un adeudo por pagador. XML pain.008
   validado contra el XSD antes de entregarlo; la secuencia FRST/RCUR sale del historial del mandato.
 - **Libro:** `movimiento (entidad_id, fecha, tipo, categoria, importe, cuenta, origen)`. Los cobros de

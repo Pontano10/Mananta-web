@@ -57,6 +57,9 @@ function recibo(cambios: Partial<Recibo> = {}): Recibo {
     fechaInicio: '2030-01-01',
     fechaFin: '2030-12-31',
     tipo: 'ORDINARIA',
+    importeCobrado: 0,
+    pendiente: 120,
+    version: 0,
     ...cambios,
   };
 }
@@ -69,6 +72,12 @@ async function esperar(f: ComponentFixture<unknown>): Promise<void> {
 
 function texto(f: ComponentFixture<unknown>): string {
   return (f.nativeElement as HTMLElement).textContent ?? '';
+}
+
+function botonPorTexto(f: ComponentFixture<unknown>, clave: string): HTMLButtonElement | undefined {
+  return Array.from(
+    (f.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
+  ).find((b) => b.textContent?.includes(clave));
 }
 
 describe('Funciones de cuotas (S27)', () => {
@@ -331,10 +340,32 @@ describe('Pantallas de tesorería (S27)', () => {
         fraccionamientoPropio: null,
         fraccionamientoAplicado: 'ANUAL',
         bloqueado: false,
+        deBaja: false,
         recibos: [recibo()],
         ...cambios,
       };
     }
+
+    it('un hermano de baja con recibos pendientes ofrece anularlos con motivo', async () => {
+      const f = TestBed.createComponent(CuotaHermanoSeccion);
+      f.componentRef.setInput('hermanoId', 'h-1');
+      f.detectChanges();
+      await new Promise((r) => setTimeout(r));
+      backend.expectOne(`${API}/hermanos/h-1/cuota`).flush(cuota({ deBaja: true }));
+      await esperar(f);
+      expect(texto(f)).toContain('tesoreria.hermano.pendientes_baja');
+      botonPorTexto(f, 'tesoreria.hermano.anular_pendientes')!.click();
+      await esperar(f);
+      botonPorTexto(f, 'tesoreria.anular.confirmar')!.click();
+      await new Promise((r) => setTimeout(r));
+      const p = backend.expectOne(`${API}/hermanos/h-1/recibos-pendientes/anulacion`);
+      expect(p.request.body).toEqual({ motivo: 'Baja del hermano' });
+      p.flush({ recibos: 1, importe: 120 });
+      await new Promise((r) => setTimeout(r));
+      backend.expectOne(`${API}/hermanos/h-1/cuota`).flush(cuota({ deBaja: true, recibos: [] }));
+      await esperar(f);
+      expect(texto(f)).toContain('tesoreria.hermano.anulados');
+    });
 
     it('muestra la cuota y cambia el fraccionamiento propio', async () => {
       const f = TestBed.createComponent(CuotaHermanoSeccion);

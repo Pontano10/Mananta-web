@@ -1,0 +1,130 @@
+<p>
+  <a routerLink="/gestion/tesoreria/recibos">{{ 'tesoreria.detalle.volver' | translate }}</a>
+</p>
+
+<mn-estado-contenido
+  [estado]="estado()"
+  mensaje="tesoreria.detalle.no_existe"
+  (reintentar)="cargar()"
+>
+  @if (detalle(); as d) {
+    <h1>{{ 'tesoreria.detalle.titulo' | translate: { numero: d.recibo.numero } }}</h1>
+    <div class="mensajes">
+      @if (error(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+      <p class="ok" role="status">{{ aviso() }}</p>
+    </div>
+
+    <dl class="datos">
+      <dt>{{ 'tesoreria.detalle.concepto' | translate }}</dt>
+      <dd>{{ d.recibo.concepto }}</dd>
+      <dt>{{ 'tesoreria.detalle.hermano' | translate }}</dt>
+      <dd>{{ d.recibo.hermanoNumero }} {{ d.recibo.hermanoNombre }}</dd>
+      <dt>{{ 'tesoreria.detalle.pagador' | translate }}</dt>
+      <dd>{{ d.recibo.pagadorNombre }}</dd>
+      <dt>{{ 'tesoreria.detalle.fecha' | translate }}</dt>
+      <dd>{{ fechaCorta(d.recibo.fechaInicio) }}</dd>
+      <dt>{{ 'tesoreria.detalle.importe' | translate }}</dt>
+      <dd>{{ euros(d.recibo.importe) }}</dd>
+      <dt>{{ 'tesoreria.detalle.cobrado' | translate }}</dt>
+      <dd>{{ euros(d.recibo.importeCobrado) }}</dd>
+      <dt>{{ 'tesoreria.detalle.pendiente' | translate }}</dt>
+      <dd>{{ euros(d.recibo.pendiente) }}</dd>
+      <dt>{{ 'tesoreria.detalle.estado' | translate }}</dt>
+      <dd>
+        <strong class="etiqueta-estado">{{
+          'tesoreria.estado.' + d.recibo.estado | translate
+        }}</strong>
+      </dd>
+      @if (d.anulacionMotivo) {
+        <dt>{{ 'tesoreria.detalle.motivo' | translate }}</dt>
+        <dd>{{ d.anulacionMotivo }}</dd>
+      }
+    </dl>
+
+    <div class="acciones">
+      <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="descargar()">
+        {{ 'tesoreria.detalle.pdf' | translate }}
+      </button>
+      @if (puedeEditar() && cobrable()) {
+        <button mat-flat-button type="button" (click)="abrir('cobrar')">
+          {{ 'tesoreria.cobro.registrar' | translate }}
+        </button>
+      }
+      @if (puedeEditar() && d.recibo.estado !== 'ANULADO' && d.recibo.importeCobrado === 0) {
+        <button mat-stroked-button class="peligro" type="button" (click)="abrir('anular_recibo')">
+          {{ 'tesoreria.anular.recibo' | translate }}
+        </button>
+      }
+    </div>
+
+    @if (cobrando()) {
+      <mn-cobro-form [recibos]="[d.recibo]" (hecho)="cobrado($event)" (cancelado)="abrir(null)" />
+    }
+
+    @if (anulandoRecibo() || cobroAAnular()) {
+      <form class="bloque" [formGroup]="motivo" (ngSubmit)="confirmarAnulacion()">
+        <h2>
+          @if (anulandoRecibo()) {
+            {{ 'tesoreria.anular.recibo_titulo' | translate }}
+          } @else {
+            {{ 'tesoreria.anular.cobro_titulo' | translate }}
+          }
+        </h2>
+        <p class="secundario">
+          @if (anulandoRecibo()) {
+            {{ 'tesoreria.anular.recibo_ayuda' | translate }}
+          } @else {
+            {{ 'tesoreria.anular.cobro_ayuda' | translate }}
+          }
+        </p>
+        <mat-form-field>
+          <mat-label>{{ 'tesoreria.anular.motivo' | translate }}</mat-label>
+          <input matInput formControlName="texto" maxlength="300" autocomplete="off" />
+        </mat-form-field>
+        <div class="acciones">
+          <button
+            mat-flat-button
+            class="peligro"
+            type="submit"
+            [disabled]="ocupado() || motivo.invalid"
+          >
+            {{ 'tesoreria.anular.confirmar' | translate }}
+          </button>
+          <button mat-button type="button" (click)="abrir(null)">
+            {{ 'plataforma.entidades.cancelar' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+
+    <h2>{{ 'tesoreria.detalle.cobros' | translate }}</h2>
+    @if (d.cobros.length) {
+      <ul class="recibos">
+        @for (c of d.cobros; track c.id) {
+          <li [class.tachado]="c.anulado">
+            <span>
+              {{ fechaCorta(c.fecha) }} · {{ 'tesoreria.medio.' + c.medio | translate }}
+              @if (c.nota) {
+                · {{ c.nota }}
+              }
+            </span>
+            <span class="importe">{{ euros(c.importe) }}</span>
+            <span>
+              @if (c.anulado) {
+                {{ 'tesoreria.detalle.cobro_anulado' | translate: { motivo: c.motivoAnulacion } }}
+              } @else if (puedeEditar()) {
+                <button mat-button type="button" (click)="abrir({ cobro: c })">
+                  {{ 'tesoreria.anular.cobro' | translate }}
+                </button>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="secundario">{{ 'tesoreria.detalle.sin_cobros' | translate }}</p>
+    }
+  }
+</mn-estado-contenido>
