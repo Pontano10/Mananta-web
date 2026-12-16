@@ -56,6 +56,7 @@ function detalle(cambios: Partial<ConvocatoriaDetalle> = {}): ConvocatoriaDetall
     canceladaEn: null,
     creado: '2026-12-16T10:00:00Z',
     actualizado: '2026-12-16T10:00:00Z',
+    actaId: null,
     ...cambios,
   };
 }

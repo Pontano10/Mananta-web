@@ -1,0 +1,286 @@
+<p>
+  <a routerLink="/gestion/secretaria/actas">{{ 'secretaria.acta.volver' | translate }}</a>
+</p>
+<h1>
+  @if (acta(); as a) {
+    @if (a.numero) {
+      {{ 'secretaria.actas.numero' | translate: { numero: numeroActa(a) } }} ·
+    }
+    {{ a.titulo }}
+  } @else {
+    {{ 'secretaria.acta.titulo' | translate }}
+  }
+</h1>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <div class="error" role="alert">
+        <p>{{ clave | translate }}</p>
+      </div>
+    }
+    <p class="ok" role="status">
+      @if (aviso(); as clave) {
+        {{ clave | translate }}
+      }
+    </p>
+  </div>
+
+  @if (acta(); as a) {
+    <p>
+      <span class="etiqueta" [attr.data-estado]="a.estado">{{
+        'secretaria.actas.estados.' + a.estado | translate
+      }}</span>
+      @if (a.fechaAprobacion) {
+        ·
+        {{
+          'secretaria.acta.aprobada_el'
+            | translate: { fecha: fechaLarga(a.fechaAprobacion), en: a.aprobadaEn ?? '' }
+        }}
+      }
+    </p>
+    <ul class="enlaces">
+      <li>
+        <a [routerLink]="['/gestion/secretaria/convocatorias', a.convocatoriaId]">{{
+          'secretaria.acta.ver_convocatoria' | translate
+        }}</a>
+      </li>
+    </ul>
+
+    <section aria-labelledby="titulo-reunion">
+      <h2 id="titulo-reunion">{{ 'secretaria.acta.reunion' | translate }}</h2>
+      @if (a.estado === 'BORRADOR') {
+        <p class="ayuda">{{ 'secretaria.acta.ayuda_reunion' | translate }}</p>
+      }
+      <dl class="datos-reunion">
+        @if (a.reunion.tipoActo) {
+          <dt>{{ 'secretaria.campo.tipo' | translate }}</dt>
+          <dd>{{ a.reunion.tipoActo }}</dd>
+        }
+        <dt>{{ 'secretaria.campo.fecha' | translate }}</dt>
+        <dd class="primera-mayuscula">{{ fechaLarga(a.reunion.fecha) }}</dd>
+        <dt>{{ 'secretaria.campo.hora' | translate }}</dt>
+        <dd>
+          {{ hora(a.reunion.horaPrimera) }}
+          @if (a.reunion.horaSegunda) {
+            ({{
+              'secretaria.acta.segunda_a_las' | translate: { hora: hora(a.reunion.horaSegunda) }
+            }})
+          }
+        </dd>
+        @if (a.reunion.lugar) {
+          <dt>{{ 'secretaria.campo.lugar_corto' | translate }}</dt>
+          <dd>{{ a.reunion.lugar }}</dd>
+        }
+        <dt>{{ 'secretaria.acta.asistencia' | translate }}</dt>
+        <dd>
+          {{
+            'secretaria.acta.totales'
+              | translate
+                : {
+                    presentes: a.reunion.presentes,
+                    convocados: a.reunion.convocados,
+                    excusados: a.reunion.excusados,
+                  }
+          }}
+          @if (a.reunion.quorum) {
+            · {{ 'secretaria.quorum.' + a.reunion.quorum | translate }}
+          }
+        </dd>
+      </dl>
+      <h3>{{ 'secretaria.campo.orden_del_dia' | translate }}</h3>
+      <ol>
+        @for (p of a.reunion.puntos; track $index) {
+          <li>{{ p }}</li>
+        }
+      </ol>
+      @if (a.reunion.asistentes.length) {
+        <h3>{{ 'secretaria.acta.asistentes' | translate }}</h3>
+        <p>{{ a.reunion.asistentes.join(', ') }}</p>
+      }
+      @if (a.reunion.excusadosNombres.length) {
+        <h3>{{ 'secretaria.acta.excusados' | translate }}</h3>
+        <p>{{ a.reunion.excusadosNombres.join(', ') }}</p>
+      }
+    </section>
+
+    @if (editable()) {
+      <section aria-labelledby="titulo-redaccion">
+        <h2 id="titulo-redaccion">{{ 'secretaria.acta.redaccion' | translate }}</h2>
+        <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+          <mat-form-field>
+            <mat-label>{{ 'secretaria.acta.campo_titulo' | translate }}</mat-label>
+            <input matInput formControlName="titulo" maxlength="200" required />
+            @if (formulario.controls.titulo.touched && formulario.controls.titulo.invalid) {
+              <mat-error>{{ 'secretaria.acta.error_titulo' | translate }}</mat-error>
+            } @else if (errorServidor('titulo'); as e) {
+              <mat-error>{{ e }}</mat-error>
+            }
+          </mat-form-field>
+          <div>
+            <mn-editor-texto
+              idArea="cuerpo-acta"
+              etiqueta="secretaria.acta.campo_cuerpo"
+              formControlName="cuerpo"
+              describidoPor="ayuda-cuerpo error-cuerpo"
+              [invalido]="!!errorServidor('cuerpo')"
+            />
+            <p class="ayuda" id="ayuda-cuerpo">{{ 'secretaria.acta.ayuda_cuerpo' | translate }}</p>
+            <p class="error" id="error-cuerpo">
+              @if (errorServidor('cuerpo'); as e) {
+                {{ e }}
+              }
+            </p>
+          </div>
+          <mat-checkbox formControlName="incluirAsistentes">{{
+            'secretaria.acta.incluir_asistentes' | translate
+          }}</mat-checkbox>
+          @if (hayCambios()) {
+            <p class="ayuda" role="status">
+              {{ 'secretaria.acta.cambios_sin_guardar' | translate }}
+            </p>
+          }
+          <div class="acciones">
+            <button mat-flat-button type="submit" [disabled]="ocupado()">
+              {{ 'secretaria.acta.guardar' | translate }}
+            </button>
+            <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="descargar()">
+              {{ 'secretaria.acta.descargar_borrador' | translate }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section aria-labelledby="titulo-aprobar">
+        <h2 id="titulo-aprobar">{{ 'secretaria.acta.aprobacion' | translate }}</h2>
+        @switch (confirmar()) {
+          @case ('aprobar') {
+            <form
+              class="confirmacion"
+              [formGroup]="aprobacion"
+              (ngSubmit)="aprobar()"
+              novalidate
+              aria-labelledby="pregunta-aprobar"
+            >
+              <p id="pregunta-aprobar">{{ 'secretaria.acta.confirmar_aprobar' | translate }}</p>
+              <mat-form-field>
+                <mat-label>{{ 'secretaria.acta.fecha_aprobacion' | translate }}</mat-label>
+                <input matInput type="date" formControlName="fecha" required />
+                @if (aprobacion.controls.fecha.touched && aprobacion.controls.fecha.invalid) {
+                  <mat-error>{{ 'secretaria.acta.error_fecha' | translate }}</mat-error>
+                } @else if (errorServidor('fecha'); as e) {
+                  <mat-error>{{ e }}</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>{{ 'secretaria.acta.aprobada_en' | translate }}</mat-label>
+                <input matInput formControlName="aprobadaEn" maxlength="200" />
+                <mat-hint>{{ 'secretaria.acta.ayuda_aprobada_en' | translate }}</mat-hint>
+              </mat-form-field>
+              <div class="acciones">
+                <button mat-flat-button type="submit" [disabled]="ocupado()">
+                  {{ 'secretaria.acta.si_aprobar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                  {{ 'secretaria.convocatoria.no' | translate }}
+                </button>
+              </div>
+            </form>
+          }
+          @case ('borrar') {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-borrar">
+              <p id="pregunta-borrar">{{ 'secretaria.acta.confirmar_borrar' | translate }}</p>
+              <div class="acciones">
+                <button mat-flat-button type="button" [disabled]="ocupado()" (click)="borrar()">
+                  {{ 'secretaria.acta.si_borrar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="confirmar.set(null)">
+                  {{ 'secretaria.convocatoria.no' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+          @default {
+            <p class="ayuda">{{ 'secretaria.acta.ayuda_aprobar' | translate }}</p>
+            <div class="acciones">
+              <button mat-flat-button type="button" [disabled]="ocupado()" (click)="pedirAprobar()">
+                {{ 'secretaria.acta.aprobar' | translate }}
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="ocupado()"
+                (click)="confirmar.set('borrar')"
+              >
+                {{ 'secretaria.acta.borrar' | translate }}
+              </button>
+            </div>
+          }
+        }
+      </section>
+    } @else {
+      <section aria-labelledby="titulo-texto">
+        <h2 id="titulo-texto">{{ 'secretaria.acta.desarrollo' | translate }}</h2>
+        <mn-texto-formato class="acta-cuerpo" [html]="a.cuerpo" />
+        <div class="acciones">
+          <button mat-flat-button type="button" [disabled]="ocupado()" (click)="descargar()">
+            {{
+              (a.estado === 'APROBADA'
+                ? 'secretaria.acta.descargar'
+                : 'secretaria.acta.descargar_borrador'
+              ) | translate
+            }}
+          </button>
+        </div>
+        @if (a.pdfHuella) {
+          <p class="ayuda">
+            {{ 'secretaria.acta.huella' | translate }} <span class="huella">{{ a.pdfHuella }}</span>
+          </p>
+        }
+      </section>
+
+      @if (a.estado === 'APROBADA') {
+        <section aria-labelledby="titulo-diligencias">
+          <h2 id="titulo-diligencias">{{ 'secretaria.acta.diligencias' | translate }}</h2>
+          <p class="ayuda">{{ 'secretaria.acta.ayuda_diligencias' | translate }}</p>
+          @if (a.diligencias.length) {
+            <ul class="lista">
+              @for (d of a.diligencias; track d.id) {
+                <li>
+                  <span class="detalle">{{ fechaHora(d.creado) }}</span>
+                  <p>{{ d.texto }}</p>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>{{ 'secretaria.acta.sin_diligencias' | translate }}</p>
+          }
+          @if (puedeEditar()) {
+            <form [formGroup]="diligencia" (ngSubmit)="anadirDiligencia()" novalidate>
+              <mat-form-field>
+                <mat-label>{{ 'secretaria.acta.nueva_diligencia' | translate }}</mat-label>
+                <textarea
+                  matInput
+                  formControlName="texto"
+                  rows="3"
+                  maxlength="1000"
+                  required
+                ></textarea>
+                @if (diligencia.controls.texto.touched && diligencia.controls.texto.invalid) {
+                  <mat-error>{{ 'secretaria.acta.error_diligencia' | translate }}</mat-error>
+                } @else if (errorServidor('texto'); as e) {
+                  <mat-error>{{ e }}</mat-error>
+                }
+              </mat-form-field>
+              <div class="acciones">
+                <button mat-stroked-button type="submit" [disabled]="ocupado()">
+                  {{ 'secretaria.acta.anadir_diligencia' | translate }}
+                </button>
+              </div>
+            </form>
+          }
+        </section>
+      }
+    }
+  }
+</mn-estado-contenido>

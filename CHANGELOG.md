@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- S25: actas. Migración `V21` (`acta`, `acta_diligencia` y triggers de inmutabilidad). API en
+  `/api/secretaria/actas` (`SECRETARIA:VER` para libro, pendientes, detalle, PDF y libro del año;
+  `SECRETARIA:EDITAR` para redactar desde `POST /api/secretaria/convocatorias/{id}/acta`, guardar con
+  control de versión, aprobar, añadir diligencias y borrar borradores). Un acta aprobada no cambia ni
+  por API (`409 acta_aprobada`) ni por SQL (trigger); la convocatoria con acta no se reabre
+  (`409 con_acta`). PDF con membrete, datos de la reunión, orden del día, texto con formato,
+  asistentes y firmas según el tipo; el borrador lleva la marca «BORRADOR». Libro del año con índice.
+  Límites: 20 PDF y 5 libros por minuto (`429`). En la SPA, «Secretaría → Actas» (libro y reuniones
+  pendientes), editor con aviso de cambios sin guardar, aprobación con fecha, diligencias y descargas;
+  enlace «Redactar el acta» / «Ver el acta» en la convocatoria celebrada.
 - S24: convocatorias. Migración `V20` (`convocatoria`, `convocatoria_punto`, `convocatoria_destinatario`,
   `convocatoria_convocado`, `convocatoria_envio` y `evento.origen`/`origen_id`). Gestión en
   `/api/secretaria/convocatorias` (`SECRETARIA:VER` para ver lista, detalle, convocados y alcance;

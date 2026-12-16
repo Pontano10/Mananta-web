@@ -87,8 +87,11 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 
 - **Convocatorias** de reuniones y asambleas: orden del día, destinatarios, envío por correo, registro
   de asistentes y quórum.
-- **Actas** redactadas en la aplicación (editor de texto enriquecido), enlazadas a su convocatoria;
-  estados `BORRADOR` → `APROBADA` (inmutable tras aprobar) y exportación a PDF.
+- **Actas** redactadas en la aplicación (editor de texto enriquecido), una por convocatoria celebrada;
+  estados `BORRADOR` → `APROBADA` (inmutable tras aprobar, también en la base de datos) y exportación a
+  PDF con el nombre y el logotipo de la entidad. Al aprobarla se numera (`n/año`, correlativo por año de
+  la reunión) y se guarda el PDF definitivo con su huella. Los errores posteriores se corrigen con
+  **diligencias** (notas al final, tampoco editables). Libro de actas del año en un PDF con índice (S25).
 - **Documentos** de la entidad en carpetas (hasta 3 niveles), con versiones (hasta 20; la más reciente
   es la vigente) y visibilidad por documento: solo en Gestión (por defecto), solo cargos, todos o una
   selección. PDF, Word, Excel o imagen de hasta 20 MB (S23).

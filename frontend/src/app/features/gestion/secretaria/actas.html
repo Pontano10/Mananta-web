@@ -1,0 +1,109 @@
+<h1>{{ 'secretaria.actas.titulo' | translate }}</h1>
+<p class="secundario">{{ 'secretaria.actas.ayuda' | translate }}</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <div class="error" role="alert">
+      <p>{{ clave | translate }}</p>
+    </div>
+  }
+</div>
+
+@if (pendientes().length) {
+  <section class="pendientes" aria-labelledby="titulo-pendientes">
+    <h2 id="titulo-pendientes">{{ 'secretaria.actas.pendientes' | translate }}</h2>
+    <ul class="lista">
+      @for (p of pendientes(); track p.convocatoriaId) {
+        <li class="fila-accion">
+          <span>
+            <span class="nombre">{{ p.titulo }}</span>
+            <span class="detalle">
+              <span class="primera-mayuscula">{{ fechaLarga(p.fecha) }}</span>
+              @if (p.tipoActo) {
+                · {{ p.tipoActo }}
+              }
+            </span>
+          </span>
+          @if (puedeEditar()) {
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="ocupado()"
+              [attr.aria-label]="'secretaria.actas.redactar_de' | translate: { titulo: p.titulo }"
+              (click)="redactar(p)"
+            >
+              {{ 'secretaria.actas.redactar' | translate }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<h2>{{ 'secretaria.actas.libro' | translate }}</h2>
+<div class="cabecera">
+  <mat-form-field class="filtro">
+    <mat-label>{{ 'secretaria.actas.filtro_anio' | translate }}</mat-label>
+    <mat-select [value]="filtroAnio()" (selectionChange)="cambiarAnio($event.value)">
+      <mat-option [value]="0">{{ 'secretaria.actas.todos_los_anios' | translate }}</mat-option>
+      @for (a of anios; track a) {
+        <mat-option [value]="a">{{ a }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field class="filtro">
+    <mat-label>{{ 'secretaria.actas.filtro_estado' | translate }}</mat-label>
+    <mat-select [value]="filtroEstado()" (selectionChange)="cambiarEstado($event.value)">
+      <mat-option value="TODAS">{{ 'secretaria.actas.todas' | translate }}</mat-option>
+      @for (e of estados; track e) {
+        <mat-option [value]="e">{{ 'secretaria.actas.estados.' + e | translate }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  @if (filtroAnio()) {
+    <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="descargarLibro()">
+      {{ 'secretaria.actas.descargar_libro' | translate: { anio: filtroAnio() } }}
+    </button>
+  }
+</div>
+
+<mn-estado-contenido [estado]="estado()" mensaje="secretaria.actas.vacio" (reintentar)="cargar()">
+  <p role="status">{{ 'secretaria.actas.total' | translate: { total: total() } }}</p>
+  <ul class="lista">
+    @for (a of actas(); track a.id) {
+      <li>
+        <a [routerLink]="['/gestion/secretaria/actas', a.id]">
+          <span class="nombre">
+            @if (a.numero) {
+              {{ 'secretaria.actas.numero' | translate: { numero: numeroActa(a) } }} ·
+            }
+            {{ a.titulo }}
+          </span>
+          <span class="detalle">
+            <span class="etiqueta" [attr.data-estado]="a.estado">{{
+              'secretaria.actas.estados.' + a.estado | translate
+            }}</span>
+            @if (a.fechaReunion) {
+              · <span class="primera-mayuscula">{{ fechaLarga(a.fechaReunion) }}</span>
+            }
+            @if (a.tipoActo) {
+              · {{ a.tipoActo }}
+            }
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+  @if (hayAnterior() || haySiguiente()) {
+    <nav class="paginacion" [attr.aria-label]="'secretaria.actas.paginacion' | translate">
+      <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+        {{ 'censo.anterior' | translate }}
+      </button>
+      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+        {{ 'censo.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>

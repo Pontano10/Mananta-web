@@ -1,6 +1,6 @@
 # S25 · Actas
 
-**Épica:** E5 · **Depende de:** S24 (y S10, S21, S19, S23) · **Estado:** pendiente
+**Épica:** E5 · **Depende de:** S24 (y S10, S21, S19, S23) · **Estado:** hecho
 
 ## Objetivo
 Que Secretaría redacte en la aplicación el **acta** de cada junta o asamblea celebrada, partiendo de
@@ -46,7 +46,7 @@ ESPECIFICACION §6 (Secretaría) · ARQUITECTURA §5 (permisos) · fichas S24 (`
     reabrir (`409 con_acta`) ni cancelar.
   - **Errores tras aprobar:** no se corrigen en el acta: se recogen en el acta siguiente (práctica
     habitual). Se puede añadir una **diligencia** al acta aprobada: nota breve (≤ 1.000 caracteres,
-    texto sin formato) con fecha y autor, que se añade al final del PDF; las diligencias tampoco se
+    texto sin formato) con su fecha, que se añade al final del PDF; las diligencias tampoco se
     editan ni se borran. Al añadir una se regenera el PDF guardado (nueva huella; la anterior queda en
     la auditoría).
   - **PDF** (PDFBox, Helvetica, A4): cabecera con logotipo (PNG o JPEG; si es WebP, solo el nombre) y
@@ -76,8 +76,8 @@ ESPECIFICACION §6 (Secretaría) · ARQUITECTURA §5 (permisos) · fichas S24 (`
   - `acta` (`id`, `entidad_id`, `convocatoria_id` **único** → `convocatoria (entidad_id, id)`,
     `titulo` ≤ 200, `cuerpo` `text` (HTML saneado), `incluir_asistentes` bool, `estado`
     `BORRADOR | APROBADA`, `anio` `integer` (año de la reunión en Madrid), `numero` `integer` nulo,
-    `aprobada_en` `date` nula, `aprobada_en_texto` ≤ 200, `datos_reunion` `jsonb` nulo (la foto
-    congelada), `pdf_fichero` `varchar` nulo (clave en el almacén), `pdf_huella` `char(64)` nulo,
+    `fecha_aprobacion` `date` nula, `aprobada_en` ≤ 200, `datos_reunion` `text` nulo (la foto
+    congelada en JSON), `pdf_fichero_id` nulo (fichero del módulo `actas`), `pdf_huella` nulo,
     auditoría de autor, `creado`, `actualizado`, `version`). Únicos `(entidad_id, anio, numero)` y
     `(entidad_id, convocatoria_id)`. Checks: aprobada ⇔ número, fecha, foto y PDF presentes. Índice
     `(entidad_id, anio DESC, numero DESC)`.
