@@ -7,7 +7,9 @@ Que Tesorería genere, con unos pocos clics, el **fichero de adeudos SEPA (pain.
 domiciliados pendientes, listo para subirlo a la banca electrónica: **un cargo por pagador y mandato**,
 secuencia **FRST/RCUR** correcta, fecha de cobro válida, XML **validado contra el XSD oficial** y con el
 total que cuadra al céntimo con los recibos. Después marca la remesa como cargada (los recibos pasan a
-cobrados) o la anula si el banco la rechazó.
+cobrados) o la anula si el banco la rechazó. Si la entidad prefiere no usar el fichero, puede elegir el
+**envío manual**: la misma remesa, pero en lugar del XML se obtiene una relación de cargos para
+teclearlos uno a uno en la banca electrónica.
 
 ## Leer antes
 ESPECIFICACION §7 (remesas, pagador) y §8 (mandato) · ARQUITECTURA §9 (remesa SEPA) · ficha S17
@@ -34,7 +36,20 @@ ESPECIFICACION §7 (remesas, pagador) y §8 (mandato) · ARQUITECTURA §9 (remes
        Debajo, **recibos que no entran y por qué** (pagador sin IBAN, sin mandato vigente, mandato
        caducado por 36 meses sin cobros, cuenta cambiada desde la firma del mandato). Se pueden
        desmarcar pagadores enteros (no recibos sueltos: un adeudo = todos los recibos del pagador).
-    3. **Generar:** crea la remesa, guarda el XML y descarga el fichero.
+    3. **Generar:** crea la remesa y descarga el resultado según la **forma de envío** elegida.
+  - **Forma de envío** (se elige en el paso 1; por defecto, la de la configuración de Tesorería de la
+    entidad, que a su vez empieza en «Fichero SEPA»):
+    - **Fichero SEPA:** se genera el XML pain.008 descrito abajo para subirlo a la banca electrónica.
+    - **Envío manual al banco:** no se genera XML. Se obtiene una **relación de cargos** en Excel y en
+      PDF (A4), una fila por adeudo: titular (pagador), IBAN completo, importe, referencia y fecha de
+      firma del mandato, secuencia FRST/RCUR, concepto y recibos incluidos, con el total al pie. Sirve
+      para dar de alta los cargos a mano en la web del banco o entregarla en la oficina. Los mismos
+      requisitos de mandato e IBAN, los mismos estados (generada → cargada / anulada) y la misma
+      agrupación por pagador.
+    - En ambos casos la remesa guarda la forma de envío; el resultado se guarda cifrado (lleva IBAN
+      completos) y se puede volver a descargar idéntico.
+  - **Configuración:** en Configuración → Tesorería, «Forma de envío de remesas por defecto»
+    (`FICHERO_SEPA` / `MANUAL`). Solo cambia lo que se propone; cada remesa puede elegir.
   - **Agrupación:** un adeudo (`DrctDbtTxInf`) por pagador y mandato, con la suma de sus recibos
     (los del pagador y los de sus dependientes). Concepto (`Ustrd`, ≤ 140): «Cuotas <entidad>» + los
     números de recibo que quepan («2026/000123, 2026/000124 y 3 más»).
@@ -96,7 +111,7 @@ ESPECIFICACION §7 (remesas, pagador) y §8 (mandato) · ARQUITECTURA §9 (remes
 **Migración `V26__remesas_sepa.sql`:**
 - `remesa (id, entidad_id, anio, numero, referencia, fecha_cobro DATE, hasta DATE, estado
   GENERADA/CARGADA/ANULADA, adeudos INTEGER, recibos INTEGER, total NUMERIC(12,2), msg_id VARCHAR(35),
-  xml_cifrado BYTEA, xml_huella VARCHAR(64), motivo_anulacion, creado/creado_por, cargada/cargada_por,
+  forma_envio FICHERO_SEPA/MANUAL, xml_cifrado BYTEA, xml_huella VARCHAR(64) (nulos en manual), motivo_anulacion, creado/creado_por, cargada/cargada_por,
   anulada/anulada_por, version)`; únicos `(entidad_id, anio, numero)` y `(entidad_id, msg_id)`;
   índice `(entidad_id, creado DESC)`.
 - `remesa_adeudo (id, entidad_id, remesa_id, pagador_id, mandato_id, secuencia FRST/RCUR,
@@ -105,6 +120,7 @@ ESPECIFICACION §7 (remesas, pagador) y §8 (mandato) · ARQUITECTURA §9 (remes
   `ck_recibo_estado` añade `REMESADO`; índice parcial por `remesa_id`. Cobro: medio `DOMICILIACION`
   añadido al `CHECK` del medio.
 - Contador `remesa_contador (entidad_id, anio, ultimo)`.
+- Configuración de la entidad: `forma_envio_remesa VARCHAR(15) NOT NULL DEFAULT 'FICHERO_SEPA'`.
 
 **Backend** (`tesoreria`, paquete `remesas`; usa `MandatosService` y `HermanosService` por su API,
 nunca sus tablas):
@@ -120,9 +136,11 @@ nunca sus tablas):
 | Método y ruta | Permiso | Errores |
 |---|---|---|
 | `POST /api/tesoreria/remesas/vista-previa` `{fechaCobro, hasta}` | EDITAR | 422 `fecha_cobro_invalida`, `datos_acreedor_incompletos`, `sin_recibos_remesables` |
-| `POST /api/tesoreria/remesas` `{fechaCobro, hasta, pagadoresExcluidos[], totalEsperado}` | EDITAR | 409 `recibos_cambiados`; 422 los anteriores y `remesa_demasiado_grande` |
+| `POST /api/tesoreria/remesas` `{fechaCobro, hasta, formaEnvio, pagadoresExcluidos[], totalEsperado}` | EDITAR | 409 `recibos_cambiados`; 422 los anteriores y `remesa_demasiado_grande` |
 | `GET /api/tesoreria/remesas?pagina` · `GET …/{id}` | VER | 404 |
-| `GET /api/tesoreria/remesas/{id}/xml` | **EDITAR** (lleva IBAN completos) | 404, 429 |
+| `GET /api/tesoreria/remesas/{id}/xml` | **EDITAR** (lleva IBAN completos) | 404, 409 `remesa_manual`, 429 |
+| `GET /api/tesoreria/remesas/{id}/relacion?formato=xlsx\|pdf` | **EDITAR** (lleva IBAN completos) | 404, 429 |
+| `PUT /api/configuracion/tesoreria` `{formaEnvioRemesa}` | CONFIGURACION:EDITAR | 422 |
 | `POST …/{id}/cargar` | EDITAR | 409 `remesa_no_generada`, 422 `antes_de_fecha_cobro` |
 | `POST …/{id}/anular` `{motivo}` | EDITAR | 409 `remesa_no_generada`, 422 |
 
@@ -147,6 +165,8 @@ etiqueta «En remesa» con enlace a la remesa.
 - **Fechas:** días hábiles TARGET (Viernes Santo y Lunes de Pascua de varios años); fecha mínima.
 - **Estados:** cobrar o anular un recibo remesado → 409; cargar crea cobros `DOMICILIACION` y deja
   `COBRADO`; anular devuelve a `PENDIENTE`; dos generaciones simultáneas → una remesa y un 409.
+- **Envío manual:** no genera XML (`409 remesa_manual`); la relación (Excel y PDF) tiene una fila por
+  adeudo y el mismo total; la forma por defecto sale de la configuración y se puede cambiar por remesa.
 - **Descarga:** mismo fichero byte a byte; en BD no aparece ningún IBAN en claro.
 - **Autorización:** VER no genera, no carga, no anula ni descarga el XML; sin TESORERIA → 403
   (matriz automática de S14).
@@ -175,6 +195,7 @@ etiqueta «En remesa» con enlace a la remesa.
 
 ## Hecho cuando
 - El XML valida contra el XSD oficial `pain.008.001.08` y su total cuadra al céntimo con los recibos.
+- En envío manual, la relación de cargos (Excel y PDF) cuadra con los recibos y sigue el mismo ciclo.
 - Un pagador con varios dependientes recibe un único cargo; FRST/RCUR sale del historial del mandato.
 - Un recibo remesado no se puede cobrar a mano ni meter en otra remesa; cargar y anular dejan los
   estados correctos.
