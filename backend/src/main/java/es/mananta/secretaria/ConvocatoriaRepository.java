@@ -43,4 +43,12 @@ interface ConvocatoriaRepository extends JpaRepository<Convocatoria, UUID> {
     List<Convocatoria> deLaPersona(@Param("hermano") UUID hermano, @Param("usuario") UUID usuario);
 
     List<Convocatoria> findByIdIn(Collection<UUID> ids);
+
+    /** Convocatorias celebradas que aún no tienen acta (S25), de la más reciente a la más antigua. */
+    @Query("""
+            select c from Convocatoria c where c.estado = es.mananta.secretaria.api.EstadoConvocatoria.CELEBRADA
+               and not exists (select a.id from Acta a where a.convocatoriaId = c.id)
+             order by c.primera desc, c.id
+            """)
+    List<Convocatoria> celebradasSinActa();
 }

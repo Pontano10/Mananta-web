@@ -349,6 +349,15 @@ membresia_perfil (membresia_id, perfil_id)
   tipo de acto usado por una convocatoria da `409 en_uso`. Quórum calculado en `CalculoQuorum`
   (`null` = mitad más uno; segunda sin mínimo = al menos 1 presente). Portal en
   `/api/portal/convocatorias` con `@SoloSesion` (solo las mías; lo demás, `404`).
+- **Actas (S25, `secretaria`):** `acta` (una por convocatoria celebrada) y `acta_diligencia` (V21). Al
+  aprobar: número correlativo por entidad y año de la reunión (cerrojo `pg_advisory_xact_lock` por
+  entidad y año más único `(entidad_id, anio, numero)`), foto JSON de los datos de la reunión y de la
+  entidad (`datos_reunion`) y PDF definitivo guardado como fichero del módulo `actas` con su SHA-256.
+  **Inmutable en dos capas:** el servicio responde `409 acta_aprobada` y los triggers `acta_inmutable`
+  y `acta_diligencia_inmutable` rechazan cualquier `UPDATE`/`DELETE` por SQL (solo se admite cambiar el
+  PDF guardado al añadir una diligencia). El PDF lo maqueta `comun.pdf.DocumentoPdf` (membrete, bloques
+  y el subconjunto de HTML de `SaneadorHtml` interpretado por `HtmlPdf`, nunca HTML libre); el libro del
+  año, `LibroPdf` (portada con índice + `PDFMergerUtility`). Textos en `i18n/actas.properties`.
 - **Enlaces de envío:** token aleatorio de 256 bits, solo se guarda su hash, caducidad configurable,
   registro de cada acceso.
 - **Correo (S07, `comun.correo`):** `ServicioCorreo.encolar(CorreoNuevo)` renderiza la plantilla

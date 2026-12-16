@@ -216,7 +216,7 @@ Convocatorias de reuniones y asambleas: tipo, fecha, lugar, orden del día, dest
 correo, aparición en el calendario, asistencia y quórum.
 **Hecho cuando:** reenviar una convocatoria no duplica el correo a quien ya la recibió.
 
-### S25 · Actas — `pendiente`
+### S25 · Actas — `hecho` — ficha ✔
 Depende de: S24
 Acta enlazada a su convocatoria, editor de texto enriquecido, estados `BORRADOR` → `APROBADA`
 (inmutable), exportación a PDF con los datos y el logotipo de la entidad, libro de actas.

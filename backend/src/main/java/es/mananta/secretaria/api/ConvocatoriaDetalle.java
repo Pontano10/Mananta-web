@@ -12,7 +12,7 @@ import es.mananta.censo.api.HermanoReferencia;
 
 /**
  * Una convocatoria en Gestión (S24), con su orden del día, destinatarios elegidos, quórum y lo que se puede
- * hacer con ella ahora. Los convocados van aparte ({@code /convocados}).
+ * hacer con ella ahora. {@code actaId}, si ya tiene acta (S25). Los convocados van aparte ({@code /convocados}).
  */
 public record ConvocatoriaDetalle(
         UUID id,
@@ -38,5 +38,6 @@ public record ConvocatoriaDetalle(
         Instant celebradaEn,
         Instant canceladaEn,
         Instant creado,
-        Instant actualizado) {
+        Instant actualizado,
+        UUID actaId) {
 }

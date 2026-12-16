@@ -27,7 +27,8 @@
     "tablon": "Tablón",
     "calendario": "Calendario",
     "documentos": "Documentos",
-    "convocatorias": "Convocatorias"
+    "convocatorias": "Convocatorias",
+    "actas": "Actas"
   },
   "inicio": {
     "titulo": "Inicio",
@@ -373,7 +374,10 @@
     "carpeta_no_vacia": "La carpeta tiene documentos o subcarpetas. Muévelos o bórralos antes.",
     "max_versiones": "El documento ya tiene el máximo de 20 versiones. Borra alguna antigua antes de subir otra.",
     "version_vigente": "No se puede borrar la versión vigente ni la única del documento.",
-    "gestionado_por_convocatoria": "Este evento es de una convocatoria: cámbialo o cancélalo desde Secretaría."
+    "gestionado_por_convocatoria": "Este evento es de una convocatoria: cámbialo o cancélalo desde Secretaría.",
+    "acta_aprobada": "El acta ya está aprobada y no se puede modificar ni borrar. Puedes añadirle una diligencia.",
+    "ya_tiene_acta": "Esta convocatoria ya tiene acta.",
+    "con_acta": "La convocatoria ya tiene acta y su asistencia no se puede reabrir."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1410,7 +1414,9 @@
       "ayuda_anadir": "Para convocar a alguien más (por ejemplo, un alta reciente). Después pulsa «Reenviar» para enviarle el correo.",
       "nuevos": "Hermanos que se añadirán",
       "si_anadir": "Añadir a la convocatoria ({{n}})",
-      "anadidos": "Convocados añadidos: {{n}}. Pulsa «Reenviar» para enviarles el correo."
+      "anadidos": "Convocados añadidos: {{n}}. Pulsa «Reenviar» para enviarles el correo.",
+      "ver_acta": "Ver el acta",
+      "redactar_acta": "Redactar el acta"
     },
     "asistencia": {
       "titulo": "Asistencia y quórum",
@@ -1448,6 +1454,74 @@
       "reabrir": "Reabrir para corregir",
       "reabierta": "Asistencia reabierta.",
       "ayuda_cierre": "Se podrá cerrar a partir del día de la reunión."
+    },
+    "actas": {
+      "titulo": "Actas",
+      "ayuda": "Redacta el acta de cada reunión celebrada, apruébala y descarga el libro de actas del año. Un acta aprobada ya no se puede cambiar.",
+      "pendientes": "Reuniones celebradas sin acta",
+      "redactar": "Redactar acta",
+      "redactar_de": "Redactar acta: {{titulo}}",
+      "libro": "Libro de actas",
+      "filtro_anio": "Año de la reunión",
+      "filtro_estado": "Estado",
+      "todas": "Todas",
+      "todos_los_anios": "Todos los años",
+      "descargar_libro": "Descargar el libro de {{anio}} (PDF)",
+      "vacio": "No hay actas con estos filtros.",
+      "total": "Actas: {{total}}",
+      "numero": "Acta n.º {{numero}}",
+      "paginacion": "Páginas de actas",
+      "estados": {
+        "BORRADOR": "Borrador",
+        "APROBADA": "Aprobada"
+      }
+    },
+    "acta": {
+      "titulo": "Acta",
+      "volver": "Volver a las actas",
+      "ver_convocatoria": "Ver la convocatoria",
+      "aprobada_el": "aprobada el {{fecha}} {{en}}",
+      "reunion": "Datos de la reunión",
+      "ayuda_reunion": "Salen de la convocatoria y de su asistencia. Quedan fijos al aprobar el acta.",
+      "segunda_a_las": "segunda convocatoria a las {{hora}}",
+      "asistencia": "Asistencia",
+      "totales": "{{presentes}} presentes de {{convocados}} convocados; {{excusados}} excusados",
+      "asistentes": "Asistentes",
+      "excusados": "Excusan su asistencia",
+      "redaccion": "Redacción",
+      "campo_titulo": "Título del acta",
+      "error_titulo": "Escribe el título del acta.",
+      "campo_cuerpo": "Desarrollo de la sesión",
+      "ayuda_cuerpo": "Ya tienes un apartado por cada punto del orden del día. Escribe debajo lo que se trató y los acuerdos.",
+      "incluir_asistentes": "Incluir en el acta la lista de asistentes y excusados",
+      "cambios_sin_guardar": "Hay cambios sin guardar.",
+      "salir_sin_guardar": "Hay cambios sin guardar en el acta. ¿Salir de todos modos?",
+      "guardar": "Guardar",
+      "guardada": "Acta guardada.",
+      "descargar_borrador": "Descargar borrador (PDF)",
+      "descargar": "Descargar acta (PDF)",
+      "aprobacion": "Aprobación",
+      "ayuda_aprobar": "Cuando el acta esté aprobada en la reunión que corresponda, apruébala aquí. Se le dará número y ya no se podrá cambiar ni borrar.",
+      "aprobar": "Aprobar acta",
+      "confirmar_aprobar": "Una vez aprobada no se podrá modificar ni borrar. Los errores que aparezcan después se corrigen con una diligencia.",
+      "fecha_aprobacion": "Fecha de aprobación",
+      "error_fecha": "Indica la fecha de aprobación.",
+      "aprobada_en": "Aprobada en (opcional)",
+      "ayuda_aprobada_en": "Por ejemplo: «Junta ordinaria de enero».",
+      "si_aprobar": "Sí, aprobar el acta",
+      "aprobada": "Acta aprobada. Ya no se puede modificar.",
+      "borrar": "Borrar borrador",
+      "confirmar_borrar": "¿Borrar este borrador de acta? Podrás redactarla de nuevo desde la convocatoria.",
+      "si_borrar": "Sí, borrar",
+      "desarrollo": "Desarrollo de la sesión",
+      "huella": "Huella del PDF definitivo (SHA-256):",
+      "diligencias": "Diligencias",
+      "ayuda_diligencias": "Una diligencia es una nota que se añade al final del acta aprobada, por ejemplo para corregir un error. No se puede cambiar ni borrar.",
+      "sin_diligencias": "No tiene diligencias.",
+      "nueva_diligencia": "Nueva diligencia",
+      "error_diligencia": "Escribe el texto de la diligencia (como mucho 1.000 caracteres).",
+      "anadir_diligencia": "Añadir diligencia",
+      "diligencia_anadida": "Diligencia añadida. El PDF del acta se ha actualizado."
     }
   }
 }

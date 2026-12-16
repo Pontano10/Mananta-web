@@ -24,6 +24,7 @@ import { TipoActo } from '../../../shared/calendario/calendario';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { fechaHora } from '../../portal/portal.service';
 import { HermanoDestinatario, PerfilDestinatario, nombreHermano } from '../tablon/tablon.service';
+import { ActasService } from './actas.service';
 import {
   AlcanceConvocatoria,
   ConvocatoriaDetalle,
@@ -67,6 +68,7 @@ export const MAX_PUNTOS = 30;
 })
 export class ConvocatoriaPagina implements OnInit {
   private readonly servicio = inject(ConvocatoriasService);
+  private readonly actas = inject(ActasService);
   private readonly sesion = inject(SesionService);
   private readonly terminologia = inject(TerminologiaService);
   private readonly router = inject(Router);
@@ -346,6 +348,22 @@ export class ConvocatoriaPagina implements OnInit {
       (id) => this.servicio.cancelar(id, this.avisarCancelacion()),
       'secretaria.convocatoria.cancelada',
     );
+  }
+
+  /** Crea el acta de la convocatoria celebrada y abre su editor (S25). */
+  protected async redactarActa(): Promise<void> {
+    const id = this.id();
+    if (!id || this.ocupado()) return;
+    this.ocupado.set(true);
+    this.limpiarMensajes();
+    try {
+      const acta = await this.actas.crear(id);
+      await this.router.navigate(['/gestion/secretaria/actas', acta.id]);
+    } catch (e) {
+      this.mostrarError(e);
+    } finally {
+      this.ocupado.set(false);
+    }
   }
 
   protected async borrar(): Promise<void> {

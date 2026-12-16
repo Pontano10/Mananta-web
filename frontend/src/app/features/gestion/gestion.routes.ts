@@ -180,6 +180,23 @@ export const RUTAS_GESTION: Routes = [
     ],
   },
   {
+    path: 'secretaria/actas',
+    canActivate: [permisoGuard('SECRETARIA:VER')],
+    children: [
+      {
+        path: '',
+        title: 'secretaria.actas.titulo',
+        loadComponent: () => import('./secretaria/actas').then((m) => m.ActasPagina),
+      },
+      {
+        path: ':id',
+        title: 'secretaria.acta.titulo',
+        canDeactivate: [(c: { puedeSalir?: () => boolean }) => c.puedeSalir?.() ?? true],
+        loadComponent: () => import('./secretaria/acta').then((m) => m.ActaPagina),
+      },
+    ],
+  },
+  {
     path: 'cargos-actos',
     title: 'catalogos.titulo',
     canActivate: [permisoGuard('CONFIGURACION:VER')],

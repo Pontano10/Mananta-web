@@ -49,18 +49,23 @@ public final class SaneadorHtml {
         }
         String texto = BLOQUE.matcher(html).replaceAll("\n");
         texto = ETIQUETA.matcher(texto).replaceAll("");
-        texto = NUMERICA.matcher(texto).replaceAll(m -> {
+        texto = decodificar(texto);
+        texto = ESPACIOS.matcher(texto).replaceAll(" ");
+        texto = LINEAS.matcher(texto).replaceAll("\n\n");
+        return texto.lines().map(String::strip).reduce((a, b) -> a + "\n" + b).orElse("").strip();
+    }
+
+    /** Cambia las entidades HTML que deja el saneador ({@code &amp;}, {@code &#64;}…) por su carácter. */
+    public static String decodificar(String texto) {
+        String resultado = NUMERICA.matcher(texto).replaceAll(m -> {
             int codigo = m.group(1) != null ? Integer.parseInt(m.group(1), 16) : Integer.parseInt(m.group(2));
             if (!Character.isValidCodePoint(codigo)) {
                 return "";
             }
             return Matcher.quoteReplacement(codigo == 160 ? " " : Character.toString(codigo));
         });
-        texto = texto.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+        return resultado.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
                 .replace("&apos;", "'").replace("&amp;", "&");
-        texto = ESPACIOS.matcher(texto).replaceAll(" ");
-        texto = LINEAS.matcher(texto).replaceAll("\n\n");
-        return texto.lines().map(String::strip).reduce((a, b) -> a + "\n" + b).orElse("").strip();
     }
 
     /** Texto sin formato recortado a {@code maximo} caracteres, con «…» si se ha cortado. */

@@ -76,6 +76,8 @@ export interface ConvocatoriaDetalle {
   canceladaEn: string | null;
   creado: string;
   actualizado: string;
+  /** Acta de la convocatoria, si ya la tiene (S25). */
+  actaId: string | null;
 }
 
 /** Un convocado: nunca lleva su dirección de correo. */

@@ -91,6 +91,10 @@ public enum CodigoError {
             "No se puede borrar la versión vigente ni la única del documento."),
     GESTIONADO_POR_CONVOCATORIA("gestionado_por_convocatoria", HttpStatus.CONFLICT,
             "Este evento es de una convocatoria: cámbialo o cancélalo desde Secretaría."),
+    ACTA_APROBADA("acta_aprobada", HttpStatus.CONFLICT,
+            "El acta ya está aprobada y no se puede modificar ni borrar. Puedes añadirle una diligencia."),
+    YA_TIENE_ACTA("ya_tiene_acta", HttpStatus.CONFLICT, "Esta convocatoria ya tiene acta."),
+    CON_ACTA("con_acta", HttpStatus.CONFLICT, "La convocatoria ya tiene acta y su asistencia no se puede reabrir."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

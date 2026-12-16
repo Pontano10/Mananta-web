@@ -52,6 +52,24 @@
             'secretaria.convocatoria.ver_asistencia' | translate
           }}</a>
         </li>
+        @if (c.actaId) {
+          <li>
+            <a [routerLink]="['/gestion/secretaria/actas', c.actaId]">{{
+              'secretaria.convocatoria.ver_acta' | translate
+            }}</a>
+          </li>
+        } @else if (c.estado === 'CELEBRADA' && puedeEditar()) {
+          <li>
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="ocupado()"
+              (click)="redactarActa()"
+            >
+              {{ 'secretaria.convocatoria.redactar_acta' | translate }}
+            </button>
+          </li>
+        }
         @if (c.eventoId) {
           <li>
             <a [routerLink]="['/gestion/calendario', c.eventoId]">{{
