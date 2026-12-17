@@ -1,6 +1,6 @@
 # S32 · Portal: mis recibos
 
-**Épica:** E6 · **Depende de:** S20, S29 (y S30–S31 para los estados) · **Estado:** pendiente
+**Épica:** E6 · **Depende de:** S20, S29 (y S30–S31 para los estados) · **Estado:** hecho
 
 ## Objetivo
 Que cada hermano vea en su portal **sus recibos y los que paga por otros** (sus dependientes), con su

@@ -109,6 +109,7 @@ describe('Portal del hermano', () => {
       eventos: unknown[] = [],
       documentos: unknown[] = [],
       convocatorias: object = { proximas: [], pasadas: [] },
+      recibos: object | 'error' = { pendientes: 0, importePendiente: 0 },
     ): Promise<ComponentFixture<PortalInicioPagina>> {
       const f = TestBed.createComponent(PortalInicioPagina);
       f.detectChanges();
@@ -122,9 +123,48 @@ describe('Portal del hermano', () => {
       backend.expectOne('/api/portal/calendario/proximos').flush(eventos);
       backend.expectOne('/api/portal/documentos/recientes').flush(documentos);
       backend.expectOne('/api/portal/convocatorias').flush(convocatorias);
+      const resumen = backend.expectOne('/api/portal/recibos/resumen');
+      if (recibos === 'error') {
+        resumen.flush({ error: 'sin_ficha' }, { status: 404, statusText: 'Not Found' });
+      } else {
+        resumen.flush(recibos);
+      }
       await esperar(f);
       return f;
     }
+
+    it('muestra lo pendiente de mis recibos y enlaza a ellos', async () => {
+      const f = await abrir(
+        { ficha: YO, pagador: null, dependientes: [], solicitud: null },
+        [],
+        [],
+        [],
+        { proximas: [], pasadas: [] },
+        { pendientes: 2, importePendiente: 35.5 },
+      );
+      const texto = f.nativeElement.textContent as string;
+      expect(texto).toContain('portal.recibos.titulo');
+      expect(texto).toContain('portal.recibos.resumen');
+      const enlaces = Array.from(f.nativeElement.querySelectorAll('a')).map((a) =>
+        (a as HTMLAnchorElement).getAttribute('href'),
+      );
+      expect(enlaces).toContain('/portal/recibos');
+    });
+
+    it('al día dice que no hay nada pendiente y sin resumen no muestra la tarjeta', async () => {
+      const f = await abrir({ ficha: YO, pagador: null, dependientes: [], solicitud: null });
+      expect(f.nativeElement.textContent).toContain('portal.recibos.al_dia');
+      f.destroy();
+      const g = await abrir(
+        { ficha: YO, pagador: null, dependientes: [], solicitud: null },
+        [],
+        [],
+        [],
+        { proximas: [], pasadas: [] },
+        'error',
+      );
+      expect(g.nativeElement.textContent).not.toContain('portal.recibos.titulo');
+    });
 
     it('muestra los próximos eventos y enlaza al calendario', async () => {
       const f = await abrir(

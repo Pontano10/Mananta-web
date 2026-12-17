@@ -1,0 +1,85 @@
+<p>
+  <a routerLink="/portal/recibos">{{ 'portal.recibos.volver' | translate }}</a>
+</p>
+
+<mn-estado-contenido [estado]="estado()" [mensaje]="mensaje()" (reintentar)="cargar()">
+  @if (detalle(); as d) {
+    <h1>{{ d.recibo.concepto }}</h1>
+
+    <dl class="datos">
+      <dt>{{ 'portal.recibos.campo.numero' | translate }}</dt>
+      <dd>{{ d.recibo.numero }}</dd>
+      <dt>{{ 'portal.recibos.campo.hermano' | translate }}</dt>
+      <dd>{{ d.recibo.hermanoNombre }}</dd>
+      @if (d.recibo.pagadorNombre && d.recibo.pagadorNombre !== d.recibo.hermanoNombre) {
+        <dt>{{ 'portal.recibos.campo.pagador' | translate }}</dt>
+        <dd>{{ d.recibo.pagadorNombre }}</dd>
+      }
+      @if (d.recibo.tipo === 'ORDINARIA' && d.recibo.fechaFin) {
+        <dt>{{ 'portal.recibos.campo.periodo' | translate }}</dt>
+        <dd>
+          {{
+            'portal.recibos.periodo'
+              | translate
+                : { desde: fechaCorta(d.recibo.fechaInicio), hasta: fechaCorta(d.recibo.fechaFin) }
+          }}
+        </dd>
+      } @else {
+        <dt>{{ 'portal.recibos.campo.fecha' | translate }}</dt>
+        <dd>{{ fechaCorta(d.recibo.fechaInicio) }}</dd>
+      }
+      <dt>{{ 'portal.recibos.campo.importe' | translate }}</dt>
+      <dd>{{ euros(d.recibo.importe) }}</dd>
+      <dt>{{ 'portal.recibos.campo.pagado' | translate }}</dt>
+      <dd>{{ euros(d.recibo.importeCobrado) }}</dd>
+      <dt>{{ 'portal.recibos.campo.pendiente' | translate }}</dt>
+      <dd>{{ euros(d.recibo.pendiente) }}</dd>
+      <dt>{{ 'portal.recibos.campo.forma_pago' | translate }}</dt>
+      <dd>{{ 'portal.recibos.forma.' + d.recibo.formaPago | translate }}</dd>
+      <dt>{{ 'portal.recibos.campo.estado' | translate }}</dt>
+      <dd>
+        <strong class="etiqueta-estado" [class.atencion]="d.recibo.estado === 'DEVUELTO'">{{
+          claveEstado(d.recibo) | translate
+        }}</strong>
+      </dd>
+      @if (d.recibo.estado === 'DEVUELTO' && d.recibo.motivoDevolucion; as codigo) {
+        <dt>{{ 'portal.recibos.campo.motivo' | translate }}</dt>
+        <dd>{{ 'tesoreria.devoluciones.motivos.' + codigo | translate }}</dd>
+      }
+    </dl>
+
+    @if (d.recibo.estado === 'DEVUELTO') {
+      <p class="aviso">{{ 'portal.recibos.ayuda_devuelto' | translate }}</p>
+    }
+
+    <h2>{{ 'portal.recibos.pagos' | translate }}</h2>
+    @if (d.pagos.length) {
+      <ul class="pagos">
+        @for (p of d.pagos; track $index) {
+          <li>
+            {{
+              'portal.recibos.pago'
+                | translate
+                  : {
+                      fecha: fechaCorta(p.fecha),
+                      importe: euros(p.importe),
+                      medio: ('tesoreria.medio.' + p.medio | translate),
+                    }
+            }}
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>{{ 'portal.recibos.sin_pagos' | translate }}</p>
+    }
+
+    @if (error(); as clave) {
+      <p class="error" role="alert">{{ clave | translate }}</p>
+    }
+    <div class="acciones">
+      <button mat-flat-button type="button" [disabled]="descargando()" (click)="descargar()">
+        {{ 'portal.recibos.descargar_pdf' | translate }}
+      </button>
+    </div>
+  }
+</mn-estado-contenido>

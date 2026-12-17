@@ -53,6 +53,16 @@ export const RUTAS_PORTAL: Routes = [
     loadComponent: () => import('./convocatoria').then((m) => m.ConvocatoriaPortalPagina),
   },
   {
+    path: 'recibos',
+    title: 'portal.recibos.titulo',
+    loadComponent: () => import('./recibos').then((m) => m.RecibosPortalPagina),
+  },
+  {
+    path: 'recibos/:id',
+    title: 'portal.recibos.recibo',
+    loadComponent: () => import('./recibo').then((m) => m.ReciboPortalPagina),
+  },
+  {
     path: 'solicitud',
     title: 'portal.solicitud.titulo',
     loadComponent: () => import('./solicitud-cambio').then((m) => m.SolicitudCambioPagina),

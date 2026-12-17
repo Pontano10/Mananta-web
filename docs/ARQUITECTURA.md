@@ -482,6 +482,11 @@ cambia.
   pasa a `DEVUELTO` (sin `remesa_id`). Cada fichero se recuerda por su huella SHA-256 por entidad
   (`devolucion_importacion`, sin guardar el fichero). Los gastos son un recibo `GASTOS_DEVOLUCION` al pagador.
   Un pagador con recibos `DEVUELTO` queda fuera de la remesa (`RECIBOS_DEVUELTOS`) hasta «volver a remesar».
+- **Mis recibos (S32):** `/api/portal/recibos` con `@SoloSesion` (`RecibosPortalController`). La ficha sale de
+  `MembresiaService.hermanoDeLaSesion()` y la regla va en la consulta (`RecibosPortalService.VISIBLES`):
+  `entidad_id` activa, no `ANULADO` y `hermano_id = yo OR pagador_id = yo`, con el pagador fijado en el recibo al
+  generarlo. Cualquier otro id da el mismo `404 no_encontrado`. Vistas propias sin versión, notas de cobro ni
+  cobros anulados; el PDF (`ReciboPdfService.delPortal`) tampoco las lleva y comparte el límite de 30/min.
 - **Libro:** `movimiento (entidad_id, fecha, tipo, categoria, importe, cuenta, origen)`. Los cobros de
   recibos, las facturas de proveedores y las reservas con coste generan movimientos. Para pasar a
   partida doble más adelante, cada movimiento podrá descomponerse en apuntes sin cambiar su origen.

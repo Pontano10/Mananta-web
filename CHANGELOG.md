@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- S32: portal «mis recibos». Sin migración. API `@SoloSesion` en `/api/portal/recibos` (listado por año con
+  «solo pendientes», `/resumen`, `/{id}` y `/{id}/pdf`): cada hermano ve sus recibos y aquellos de los que es
+  pagador según el recibo, sin anulados ni notas internas; otro id da `404`. PDF con el límite de 30/min y
+  auditoría `recibo.pdf_portal`. En la SPA: «Mis recibos» con detalle y tarjeta de lo pendiente en el inicio.
 - S31: devoluciones de adeudos SEPA. Migración `V27` (`devolucion_importacion` por huella; `remesa_adeudo` con la
   devolución y el recibo de gastos; `remesa.devueltos`/`importe_devuelto`; `recibo` admite el estado `DEVUELTO`
   y el tipo `GASTOS_DEVOLUCION`; `cuota_configuracion.gastos_devolucion`). API: `POST

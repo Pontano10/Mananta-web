@@ -46,10 +46,12 @@ public class ReciboPdfService {
     private final ServicioFicheros ficheros;
     private final LimitadorPeticiones limitador;
     private final Auditor auditor;
+    private final RecibosPortalService portal;
 
     ReciboPdfService(RecibosService recibos, EntidadService entidades, ServicioFicheros ficheros,
-            LimitadorPeticiones limitador, Auditor auditor) {
+            LimitadorPeticiones limitador, Auditor auditor, RecibosPortalService portal) {
         this.recibos = recibos;
+        this.portal = portal;
         this.entidades = entidades;
         this.ficheros = ficheros;
         this.limitador = limitador;
@@ -63,6 +65,25 @@ public class ReciboPdfService {
         EntidadDetalle entidad = entidad();
         byte[] pdf = generar(entidad, logo(entidad), d);
         auditor.registrar("recibo.pdf", "recibo", id, Map.of("recibos", 1));
+        return new Pdf(pdf, TextosTesoreria.texto("recibo.nombre", d.recibo().numero().replace('/', '-')));
+    }
+
+    /**
+     * PDF de un recibo desde el portal (S32): solo uno propio o que pago y no anulado; {@code 404} igual para
+     * cualquier otro. Sin notas internas ni cobros anulados. Comparte el límite de descargas con Tesorería.
+     */
+    @Transactional
+    public Pdf delPortal(UUID id) {
+        UUID yo = portal.miFicha();
+        portal.comprobarVisible(id, yo);
+        limitar();
+        DetalleRecibo d = recibos.detalle(id);
+        List<CobroVista> vigentes = d.cobros().stream().filter(c -> c.anulado() == null)
+                .map(c -> new CobroVista(c.id(), c.fecha(), c.importe(), c.medio(), null, c.creado(), null, null))
+                .toList();
+        EntidadDetalle entidad = entidad();
+        byte[] pdf = generar(entidad, logo(entidad), new DetalleRecibo(d.recibo(), vigentes, null));
+        auditor.registrar("recibo.pdf_portal", "recibo", id, Map.of("recibos", 1));
         return new Pdf(pdf, TextosTesoreria.texto("recibo.nombre", d.recibo().numero().replace('/', '-')));
     }
 
