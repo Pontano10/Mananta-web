@@ -91,6 +91,43 @@ class LectorPain002Test {
     }
 
     @Test
+    void unImporteConExponenteSeRechazaSinCalcularlo() {
+        // Regresión (estabilización E6): «1E+600000000» costaba minutos de CPU y cientos de MB antes de fallar.
+        for (String importe : new String[] { "1E+600000000", "1E-600000000", "1e3", "-5.00", "12.345", "12345678901" }) {
+            long inicio = System.nanoTime();
+            assertThat(codigo(() -> LectorPain002.leer(Pain002.fichero(Pain002.V03, "M", null,
+                    new Tx("E1", "RJCT", "AM04", importe))))).as(importe).isEqualTo(CodigoError.FICHERO_NO_VALIDO);
+            assertThat(System.nanoTime() - inicio).as(importe).isLessThan(2_000_000_000L);
+        }
+    }
+
+    @Test
+    void laFechaDelInformeEsElDiaEnMadrid() {
+        assertThat(LectorPain002.fecha("2026-03-14T23:30:00Z")).isEqualTo(LocalDate.of(2026, 3, 15));
+        assertThat(LectorPain002.fecha("2026-07-14T22:30:00+00:00")).isEqualTo(LocalDate.of(2026, 7, 15));
+        assertThat(LectorPain002.fecha("2026-03-14T23:30:00")).isEqualTo(LocalDate.of(2026, 3, 14));
+        assertThat(LectorPain002.fecha("2026-03-14")).isEqualTo(LocalDate.of(2026, 3, 14));
+        assertThat(LectorPain002.fecha("ayer")).isNull();
+    }
+
+    @Test
+    void elMotivoDelBloqueSoloSeHeredaSiElBloqueSeRechazo() {
+        String plantilla = """
+                <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.002.001.03"><CstmrPmtStsRpt>
+                  <GrpHdr><MsgId>B</MsgId><CreDtTm>2026-01-20T09:15:00</CreDtTm></GrpHdr>
+                  <OrgnlGrpInfAndSts><OrgnlMsgId>M</OrgnlMsgId><GrpSts>PART</GrpSts></OrgnlGrpInfAndSts>
+                  <OrgnlPmtInfAndSts><OrgnlPmtInfId>B1</OrgnlPmtInfId><PmtInfSts>%s</PmtInfSts>
+                    <StsRsnInf><Rsn><Cd>AM04</Cd></Rsn></StsRsnInf>
+                    <TxInfAndSts><OrgnlEndToEndId>E1</OrgnlEndToEndId></TxInfAndSts>
+                  </OrgnlPmtInfAndSts></CstmrPmtStsRpt></Document>""";
+        LectorPain002.Informe parcial = LectorPain002.leer(plantilla.formatted("PART").getBytes(StandardCharsets.UTF_8));
+        assertThat(parcial.rechazadas()).isEmpty();
+        assertThat(parcial.otras()).isEqualTo(1);
+        LectorPain002.Informe rechazado = LectorPain002.leer(plantilla.formatted("RJCT").getBytes(StandardCharsets.UTF_8));
+        assertThat(rechazado.rechazadas()).extracting(LectorPain002.Transaccion::motivo).containsExactly("AM04");
+    }
+
+    @Test
     void motivos() {
         assertThat(MotivosDevolucion.conocido("AM04")).isTrue();
         assertThat(MotivosDevolucion.conocido("ZZ99")).isFalse();

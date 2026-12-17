@@ -87,6 +87,14 @@ class DevolucionesController {
         return devoluciones.marcar(id, adeudoId, datos);
     }
 
+    @PostMapping("/api/tesoreria/remesas/{id}/rechazo")
+    @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "El banco rechazó la remesa entera: todos sus cargos quedan devueltos",
+            description = "Para una remesa cargada. 404; 409 remesa_no_cargada o remesa_con_devoluciones; 422.")
+    public DetalleRemesa rechazar(@PathVariable UUID id, @Valid @RequestBody DatosDevolucionManual datos) {
+        return devoluciones.rechazar(id, datos);
+    }
+
     @PostMapping("/api/tesoreria/recibos/volver-a-remesar")
     @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Volver a remesar recibos devueltos",

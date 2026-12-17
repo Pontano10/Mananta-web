@@ -129,6 +129,8 @@ public class RecibosPortalService {
         BigDecimal pendiente = r.pendiente() == null ? BigDecimal.ZERO : r.pendiente();
         return new ReciboPortal(r.id(), r.ejercicio(), r.numero(), r.hermanoId(), r.hermanoNombre(),
                 yo.equals(r.hermanoId()), r.pagadorNombre(), r.concepto(), r.tipo(), r.fechaInicio(), r.fechaFin(),
-                r.importe(), r.importeCobrado(), pendiente, r.formaPago(), r.estado(), r.motivoDevolucion());
+                r.importe(), r.importeCobrado(), pendiente, r.formaPago(), r.estado(),
+                // El motivo bancario es de la cuenta del pagador: solo lo ve él.
+                yo.equals(r.pagadorId()) ? r.motivoDevolucion() : null);
     }
 }

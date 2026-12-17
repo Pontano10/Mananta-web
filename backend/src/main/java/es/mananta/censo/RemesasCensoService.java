@@ -36,9 +36,18 @@ public class RemesasCensoService {
         this.huellas = huellas;
     }
 
-    /** Datos de cobro de los pagadores pedidos que sean de la entidad activa. */
+    /** Datos de cobro de los pagadores pedidos que sean de la entidad activa, con la caducidad a día de hoy. */
     @Transactional(readOnly = true)
     public Map<UUID, PagadorRemesa> pagadores(Collection<UUID> ids) {
+        return pagadores(ids, LocalDate.now(MADRID));
+    }
+
+    /**
+     * Igual, con la caducidad del mandato evaluada en la fecha de cobro: un mandato que caduca antes de esa fecha no
+     * sirve para el cargo.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, PagadorRemesa> pagadores(Collection<UUID> ids, LocalDate fechaCobro) {
         ContextoEntidad.entidadActivaObligatoria();
         Map<UUID, PagadorRemesa> resultado = new HashMap<>();
         if (ids.isEmpty()) {
@@ -48,7 +57,7 @@ public class RemesasCensoService {
         Map<UUID, MandatoSepa> vigentes = new HashMap<>();
         mandatos.findByHermanoIdInAndEstado(fichas.stream().map(Hermano::getId).toList(), EstadoMandato.VIGENTE)
                 .forEach(m -> vigentes.put(m.getHermanoId(), m));
-        LocalDate hoy = LocalDate.now(MADRID);
+        LocalDate hoy = fechaCobro;
         for (Hermano h : fichas) {
             MandatoSepa m = vigentes.get(h.getId());
             PagadorRemesa.MandatoRemesa mandato = m == null ? null

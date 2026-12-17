@@ -366,7 +366,9 @@ public class CuotasExtraordinariasService {
         boolean movimientos = jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM recibo WHERE entidad_id = :e AND cuota_extraordinaria_id = :id
                                 AND (estado <> 'PENDIENTE' OR importe_cobrado > 0
-                                     OR EXISTS (SELECT 1 FROM cobro c WHERE c.entidad_id = recibo.entidad_id AND c.recibo_id = recibo.id))
+                                     OR EXISTS (SELECT 1 FROM cobro c WHERE c.entidad_id = recibo.entidad_id AND c.recibo_id = recibo.id)
+                                     OR EXISTS (SELECT 1 FROM remesa_recibo rr
+                                                 WHERE rr.entidad_id = recibo.entidad_id AND rr.recibo_id = recibo.id))
                                 AND (CAST(:h AS uuid) IS NULL OR hermano_id = CAST(:h AS uuid)))""")
                 .param("e", entidad).param("id", cuota).param("h", hermano).query(Boolean.class).single();
         if (movimientos) {
@@ -418,7 +420,12 @@ public class CuotasExtraordinariasService {
                 || importe.stripTrailingZeros().scale() > 2) {
             throw ExcepcionNegocio.campoInvalido("importe", "El importe debe estar entre 0,01 y 9.999,99 euros.");
         }
-        comprobarEjercicios(datos.fechaCargo(), plazos(datos));
+        int plazos = plazos(datos);
+        if (importe.compareTo(new BigDecimal("0.01").multiply(BigDecimal.valueOf(plazos))) < 0) {
+            throw ExcepcionNegocio.campoInvalido("importe",
+                    "Con " + plazos + " plazos el importe debe ser de al menos " + plazos + " céntimos.");
+        }
+        comprobarEjercicios(datos.fechaCargo(), plazos);
         if (datos.alcance() == AlcanceCuotaExtra.CATEGORIAS && (datos.categorias() == null || datos.categorias().isEmpty())) {
             throw ExcepcionNegocio.campoInvalido("categorias", "Elige al menos una categoría.");
         }

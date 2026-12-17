@@ -48,6 +48,7 @@ public class DescargasRemesaService {
     public RemesasService.Descarga xml(UUID id) {
         limitar();
         RemesasService.Descarga d = remesas.xml(id);
+        remesas.anotarDescarga(id);
         auditor.registrar("remesa.descargar", "remesa", id, Map.of("referencia", d.referencia(), "formato", "XML"));
         return d;
     }
@@ -56,6 +57,7 @@ public class DescargasRemesaService {
     public RemesasService.Descarga relacion(UUID id, Formato formato) {
         limitar();
         RemesasService.Relacion r = remesas.relacion(id);
+        remesas.anotarDescarga(id);
         byte[] contenido = formato == Formato.PDF ? pdf(r) : excel(r);
         auditor.registrar("remesa.descargar", "remesa", id, Map.of("referencia", r.referencia(), "formato",
                 formato.name()));

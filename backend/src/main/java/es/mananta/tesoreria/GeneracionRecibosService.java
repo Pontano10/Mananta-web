@@ -143,7 +143,9 @@ public class GeneracionRecibosService {
         boolean movimientos = jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM recibo WHERE entidad_id = :e AND generacion_id = :g
                                 AND (estado <> 'PENDIENTE' OR importe_cobrado > 0
-                                     OR EXISTS (SELECT 1 FROM cobro c WHERE c.entidad_id = recibo.entidad_id AND c.recibo_id = recibo.id)))""")
+                                     OR EXISTS (SELECT 1 FROM cobro c WHERE c.entidad_id = recibo.entidad_id AND c.recibo_id = recibo.id)
+                                     OR EXISTS (SELECT 1 FROM remesa_recibo rr
+                                                 WHERE rr.entidad_id = recibo.entidad_id AND rr.recibo_id = recibo.id)))""")
                 .param("e", entidad).param("g", id).query(Boolean.class).single();
         if (movimientos) {
             throw new ExcepcionNegocio(CodigoError.RECIBOS_CON_MOVIMIENTOS);

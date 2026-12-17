@@ -107,9 +107,10 @@ class RemesasController {
     @PostMapping("/{id}/anulacion")
     @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Anular una remesa generada: sus recibos vuelven a pendientes",
-            description = "409 remesa_no_generada.")
+            description = "409 remesa_no_generada; 409 remesa_descargada si ya se descargó o llegó su fecha de cobro "
+                    + "y no viene confirmado.")
     public DetalleRemesa anular(@PathVariable UUID id, @Valid @RequestBody DatosAnulacion datos) {
-        return remesas.anular(id, datos.motivo());
+        return remesas.anular(id, datos.motivo(), Boolean.TRUE.equals(datos.confirmado()));
     }
 
     @GetMapping("/{id}/xml")
