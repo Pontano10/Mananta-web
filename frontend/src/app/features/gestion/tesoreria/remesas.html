@@ -1,0 +1,96 @@
+<h1>{{ 'tesoreria.remesas.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.remesas.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/recibos">{{ 'tesoreria.extra.ir_a_recibos' | translate }}</a>
+</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+@if (configuracion(); as c) {
+  @if (!c.acreedorCompleto) {
+    <p class="error" role="alert">
+      {{ 'tesoreria.remesas.acreedor_incompleto' | translate }}
+      <a routerLink="/gestion/configuracion">{{
+        'tesoreria.remesas.ir_a_configuracion' | translate
+      }}</a>
+    </p>
+  }
+  @if (puedeEditar()) {
+    <div class="acciones">
+      <a mat-flat-button routerLink="nueva">{{ 'tesoreria.remesas.nueva' | translate }}</a>
+    </div>
+    <section class="bloque" aria-labelledby="titulo-forma">
+      <h2 id="titulo-forma">{{ 'tesoreria.remesas.config_titulo' | translate }}</h2>
+      <p class="secundario">{{ 'tesoreria.remesas.config_ayuda' | translate }}</p>
+      <fieldset class="opciones-fracc">
+        <legend class="visualmente-oculto">
+          {{ 'tesoreria.remesas.config_titulo' | translate }}
+        </legend>
+        @for (f of formas; track f) {
+          <label>
+            <input
+              type="radio"
+              name="forma-defecto"
+              [value]="f"
+              [checked]="forma() === f"
+              (change)="forma.set(f)"
+            />
+            {{ 'tesoreria.remesas.forma.' + f | translate }}
+          </label>
+        }
+      </fieldset>
+      <div class="acciones">
+        <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="guardarForma()">
+          {{ 'tesoreria.remesas.guardar' | translate }}
+        </button>
+      </div>
+    </section>
+  }
+}
+
+<mn-estado-contenido [estado]="estado()" mensaje="tesoreria.remesas.vacio" (reintentar)="cargar()">
+  @if (pagina(); as p) {
+    <ul class="recibos">
+      @for (r of p.elementos; track r.id) {
+        <li>
+          <span>
+            <a [routerLink]="[r.id]"
+              ><strong>{{ r.referencia }}</strong></a
+            >
+            · {{ 'tesoreria.remesas.estado.' + r.estado | translate }}
+          </span>
+          <span>
+            {{ 'tesoreria.remesas.forma.' + r.formaEnvio | translate }} ·
+            {{ 'tesoreria.remesas.cobro_el' | translate: { fecha: fecha(r.fechaCobro) } }}
+          </span>
+          <span class="importe">
+            {{
+              'tesoreria.remesas.resumen'
+                | translate: { adeudos: r.adeudos, recibos: r.recibos, total: euros(r.total) }
+            }}
+          </span>
+        </li>
+      }
+    </ul>
+    @if (hayAnterior() || haySiguiente()) {
+      <nav class="paginacion" [attr.aria-label]="'tesoreria.remesas.paginacion' | translate">
+        <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+          {{ 'censo.anterior' | translate }}
+        </button>
+        <span>{{ 'censo.pagina' | translate: { pagina: numeroPagina() + 1 } }}</span>
+        <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+          {{ 'censo.siguiente' | translate }}
+        </button>
+      </nav>
+    }
+  }
+</mn-estado-contenido>

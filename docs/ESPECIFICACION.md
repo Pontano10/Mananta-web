@@ -114,8 +114,10 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   puede añadir o quitar hermanos o retirar la emisión mientras los recibos sigan pendientes.
 - **Pagador**: un hermano puede tener a otro como pagador. Se genera **un recibo por hermano**,
   agrupados en **un único cargo bancario por pagador**.
-- **Remesas SEPA (pain.008)** con mandatos, secuencia FRST/RCUR y fecha de cobro; **importación de
-  devoluciones** que marca los recibos y permite volver a cobrarlos.
+- **Remesas SEPA (pain.008)** con mandatos, secuencia FRST/RCUR y fecha de cobro (S30): un cargo por pagador,
+  vista previa con lo que se queda fuera y por qué, y envío por **fichero SEPA** o **manual** (relación de
+  cargos en Excel o PDF para darlos de alta en el banco). Se marca como cargada (recibos cobrados) o se anula
+  (vuelven a pendientes). **Importación de devoluciones** que marca los recibos y permite volver a cobrarlos.
 - **Cobros manuales** (S29): efectivo y transferencia, también parciales y sin sobrepago. Estados del recibo:
   pendiente, cobrado en parte, cobrado y anulado (S30 añadirá remesado y S31 devuelto). Se pueden cobrar a la
   vez los recibos de un mismo pagador. Los cobros no se borran: se anulan con motivo, igual que un recibo (que
@@ -177,3 +179,4 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 | D-1 | Lista de **actos propios** de cada tipo de entidad (por ejemplo, Semana Santa, Cuaresma, cultos…), para el calendario y las convocatorias. | S11 (se puede empezar con una lista vacía editable) |
 | D-2 | Formato del fichero de **devoluciones** que da el banco (pain.002, camt.054 o Norma 19 de devoluciones). | S31 |
 | D-3 | **Dominio** de producción. | S45 |
+| D-4 | **Caracteres** que admite el banco en la referencia del mandato y en los textos de la remesa, versión del mensaje (`pain.008.001.08` o `.02`) y antelación para subir el fichero. Mientras tanto, juego conservador SEPA (S30). | Primer uso real de S30 |

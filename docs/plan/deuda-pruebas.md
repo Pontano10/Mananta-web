@@ -38,3 +38,6 @@ quedar aquí antes de un despliegue con datos reales.
 | 2026-12-16 | S26 | El flujo de gestión (nuevo envío, revocar, reenviar) no tiene e2e de Playwright | Baja | Lo cubren las pruebas unitarias de componentes y las de integración del backend; el e2e solo cubre la página pública `/enlace`. |
 | 2026-12-16 | S29 | Compilación y pruebas de S29 con JDK 25 | Alta | Probado aquí con JDK 21 (`-Djava.version=21`); lo cubre el job `verificar` de la CI. |
 | 2026-12-16 | S29 | El PDF del recibo con logotipo real no tiene prueba automática | Baja | Se prueba con y sin entidad sin logotipo; la composición del membrete con imagen la cubren las pruebas del acta (S25). |
+| 2026-12-16 | S30 | Compilación y pruebas de S30 con JDK 25 | Alta | Probado aquí con JDK 21 (`-Djava.version=21`); lo cubre el job `verificar` de la CI. |
+| 2026-12-16 | S30 | Fichero pain.008 aceptado por el banco real de la entidad (caracteres, versión y antelación, D-4) | Alta | Valida contra el XSD oficial ISO 20022; falta subir una remesa de prueba a la banca electrónica antes del primer cobro real. |
+| 2026-12-16 | S30 | Relación de cargos en Excel abierta con Excel o LibreOffice reales | Baja | Las pruebas comprueban que se genera un `.xlsx` y un PDF; no se abren con programas reales. |

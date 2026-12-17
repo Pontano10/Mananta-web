@@ -143,6 +143,13 @@ class MandatoSepa extends EntidadScoped {
         }
     }
 
+    /** Anota un adeudo cobrado (S30): desde entonces el mandato ya no se puede corregir y los 36 meses empiezan de nuevo. */
+    void anotarCobro(LocalDate fecha) {
+        if (fechaUltimoCobro == null || fecha.isAfter(fechaUltimoCobro)) {
+            this.fechaUltimoCobro = fecha;
+        }
+    }
+
     /** Fecha desde la que cuentan los 36 meses sin adeudos: el último cobro o, si no hay, la firma. */
     LocalDate inicioCaducidad() {
         return fechaUltimoCobro != null ? fechaUltimoCobro : fechaFirma;

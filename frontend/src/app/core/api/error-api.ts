@@ -94,6 +94,15 @@ const CODIGOS_CONOCIDOS = new Set([
   'fecha_no_valida',
   'pagadores_distintos',
   'recibo_no_encontrado',
+  'recibo_en_remesa',
+  'fecha_cobro_invalida',
+  'datos_acreedor_incompletos',
+  'sin_recibos_remesables',
+  'recibos_cambiados',
+  'remesa_demasiado_grande',
+  'remesa_no_generada',
+  'antes_de_fecha_cobro',
+  'remesa_manual',
   'error_interno',
 ]);
 

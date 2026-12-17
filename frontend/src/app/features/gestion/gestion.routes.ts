@@ -244,6 +244,22 @@ export const RUTAS_GESTION: Routes = [
         loadComponent: () => import('./tesoreria/morosidad').then((m) => m.MorosidadPagina),
       },
       {
+        path: 'remesas',
+        title: 'tesoreria.remesas.titulo',
+        loadComponent: () => import('./tesoreria/remesas').then((m) => m.RemesasPagina),
+      },
+      {
+        path: 'remesas/nueva',
+        title: 'tesoreria.remesas.nueva',
+        canActivate: [permisoGuard('TESORERIA:EDITAR')],
+        loadComponent: () => import('./tesoreria/remesa-nueva').then((m) => m.RemesaNuevaPagina),
+      },
+      {
+        path: 'remesas/:id',
+        title: 'tesoreria.remesas.titulo',
+        loadComponent: () => import('./tesoreria/remesa').then((m) => m.RemesaPagina),
+      },
+      {
         path: 'extraordinarias',
         title: 'tesoreria.extra.titulo',
         loadComponent: () =>

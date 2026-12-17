@@ -134,6 +134,25 @@ public enum CodigoError {
             "Para cobrar a la vez, todos los recibos deben ser del mismo pagador."),
     RECIBO_NO_ENCONTRADO("recibo_no_encontrado", HttpStatus.UNPROCESSABLE_CONTENT,
             "Algún recibo no existe o no es de esta entidad."),
+    RECIBO_EN_REMESA("recibo_en_remesa", HttpStatus.CONFLICT,
+            "Este recibo está en una remesa enviada al banco: márcala como cargada o anúlala antes de tocarlo."),
+    FECHA_COBRO_INVALIDA("fecha_cobro_invalida", HttpStatus.UNPROCESSABLE_CONTENT,
+            "La fecha de cobro debe ser un día hábil, con al menos dos días hábiles de antelación y antes de un año."),
+    DATOS_ACREEDOR_INCOMPLETOS("datos_acreedor_incompletos", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Faltan datos de la entidad para cobrar por banco: nombre, IBAN e identificador de acreedor SEPA. "
+                    + "Complétalos en Configuración."),
+    SIN_RECIBOS_REMESABLES("sin_recibos_remesables", HttpStatus.UNPROCESSABLE_CONTENT,
+            "No hay recibos domiciliados pendientes que se puedan cobrar en esas fechas."),
+    RECIBOS_CAMBIADOS("recibos_cambiados", HttpStatus.CONFLICT,
+            "Los recibos han cambiado desde la vista previa. Revísala de nuevo antes de generar la remesa."),
+    REMESA_DEMASIADO_GRANDE("remesa_demasiado_grande", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Una remesa admite como máximo 5.000 cargos. Usa una fecha «hasta» anterior."),
+    REMESA_NO_GENERADA("remesa_no_generada", HttpStatus.CONFLICT,
+            "Esta remesa ya está cargada o anulada."),
+    ANTES_DE_FECHA_COBRO("antes_de_fecha_cobro", HttpStatus.UNPROCESSABLE_CONTENT,
+            "La remesa solo se puede marcar como cargada a partir de su fecha de cobro."),
+    REMESA_MANUAL("remesa_manual", HttpStatus.CONFLICT,
+            "Esta remesa es de envío manual: no tiene fichero SEPA. Descarga la relación de cargos."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;
