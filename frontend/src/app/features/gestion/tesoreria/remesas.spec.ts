@@ -290,8 +290,38 @@ describe('Remesas SEPA (S30)', () => {
     await esperar(f);
     (f.nativeElement as HTMLElement).querySelector('form')!.dispatchEvent(new Event('submit'));
     const a = backend.expectOne(`${API}/rem-1/anulacion`);
-    expect(a.request.body).toEqual({ motivo: 'El banco lo rechazó' });
+    expect(a.request.body).toEqual({ motivo: 'El banco lo rechazó', confirmado: false });
     a.flush(detalle({ estado: 'ANULADA', anulada: '2030-03-02T10:00:00Z', motivoAnulacion: 'x' }));
+    await esperar(f);
+    expect(texto(f)).toContain('tesoreria.remesas.anulada_ok');
+  });
+
+  // Estabilización E6: si ya se descargó, anular pide confirmar que el banco no la cobró.
+  it('detalle: anular una remesa descargada pide confirmación y la reenvía confirmada', async () => {
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const f = TestBed.createComponent(RemesaPagina);
+    f.detectChanges();
+    backend.expectOne(`${API}/rem-1`).flush(detalle({ cargable: false, formaEnvio: 'MANUAL' }));
+    await esperar(f);
+    boton(f, 'tesoreria.remesas.anular')!.click();
+    await esperar(f);
+    const motivo = (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'input[formcontrolname="motivo"]',
+    )!;
+    motivo.value = 'No se envió';
+    motivo.dispatchEvent(new Event('input'));
+    await esperar(f);
+    (f.nativeElement as HTMLElement).querySelector('form')!.dispatchEvent(new Event('submit'));
+    backend
+      .expectOne(`${API}/rem-1/anulacion`)
+      .flush({ error: 'remesa_descargada' }, { status: 409, statusText: 'Conflict' });
+    await esperar(f);
+    expect(confirmar).toHaveBeenCalledWith('tesoreria.remesas.confirmar_anular_descargada');
+    const segunda = backend.expectOne(`${API}/rem-1/anulacion`);
+    expect(segunda.request.body).toEqual({ motivo: 'No se envió', confirmado: true });
+    segunda.flush(
+      detalle({ estado: 'ANULADA', anulada: '2030-03-02T10:00:00Z', motivoAnulacion: 'x' }),
+    );
     await esperar(f);
     expect(texto(f)).toContain('tesoreria.remesas.anulada_ok');
   });

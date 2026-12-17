@@ -2,7 +2,7 @@
   @case ('cargando') {
     <div class="estado" role="status">
       <mat-progress-spinner mode="indeterminate" diameter="40" aria-hidden="true" />
-      <p>{{ mensaje() ?? 'estado.cargando' | translate }}</p>
+      <p>{{ 'estado.cargando' | translate }}</p>
     </div>
   }
   @case ('vacio') {
@@ -12,7 +12,7 @@
   }
   @case ('error') {
     <div class="estado" role="alert">
-      <p>{{ mensaje() ?? 'estado.error' | translate }}</p>
+      <p>{{ 'estado.error' | translate }}</p>
       <button mat-flat-button type="button" (click)="reintentar.emit()">
         {{ 'estado.reintentar' | translate }}
       </button>

@@ -77,18 +77,22 @@ export class ReciboPagina implements OnInit {
     await this.cargar();
   }
 
-  protected async cargar(): Promise<void> {
+  /**
+   * `refrescar`: tras cobrar o anular se actualizan los datos sin pasar por «cargando», para no perder el
+   * foco ni el aviso de lo hecho.
+   */
+  protected async cargar(refrescar = false): Promise<void> {
     const id = this.ruta.snapshot.paramMap.get('id');
     if (!id) {
       this.estado.set('error');
       return;
     }
-    this.estado.set('cargando');
+    if (!refrescar) this.estado.set('cargando');
     try {
       this.detalle.set(await this.servicio.detalleRecibo(id));
       this.estado.set('listo');
-    } catch {
-      this.estado.set('error');
+    } catch (e) {
+      this.estado.set(esErrorApi(e) && e.estado === 404 ? 'vacio' : 'error');
     }
   }
 
@@ -97,6 +101,10 @@ export class ReciboPagina implements OnInit {
     this.error.set(null);
     this.aviso.set(null);
     this.motivo.reset();
+    if (accion === 'anular_recibo' || (accion !== null && typeof accion === 'object')) {
+      // El formulario aparece lejos del botón: se lleva el foco a su título para que se vea qué se anula.
+      setTimeout(() => document.getElementById('titulo-anular')?.focus());
+    }
   }
 
   protected async cobrado(importe: number): Promise<void> {
@@ -104,7 +112,7 @@ export class ReciboPagina implements OnInit {
     this.aviso.set(
       this.traductor.instant('tesoreria.cobro.registrado', { importe: euros(importe) }),
     );
-    await this.cargar();
+    await this.cargar(true);
   }
 
   protected async confirmarAnulacion(): Promise<void> {
@@ -124,7 +132,7 @@ export class ReciboPagina implements OnInit {
         this.aviso.set(this.traductor.instant('tesoreria.anular.cobro_anulado'));
       }
       this.accion.set(null);
-      await this.cargar();
+      await this.cargar(true);
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
     } finally {

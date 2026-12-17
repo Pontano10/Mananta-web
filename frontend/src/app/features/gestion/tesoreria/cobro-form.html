@@ -24,7 +24,7 @@
   }
   <mat-form-field>
     <mat-label>{{ 'tesoreria.cobro.fecha' | translate }}</mat-label>
-    <input matInput type="date" formControlName="fecha" [max]="formulario.controls.fecha.value" />
+    <input matInput type="date" formControlName="fecha" [max]="hoy" />
   </mat-form-field>
   <fieldset class="filtros">
     <legend>{{ 'tesoreria.cobro.medio' | translate }}</legend>

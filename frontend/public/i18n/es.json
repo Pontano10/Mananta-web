@@ -467,7 +467,11 @@
     "remesa_no_cargada": "Solo se pueden marcar devoluciones de una remesa cargada.",
     "adeudo_ya_devuelto": "Este cargo ya está marcado como devuelto.",
     "recibo_no_devuelto": "Algún recibo ya no está devuelto. Recarga la página e inténtalo de nuevo.",
-    "confirmacion_requerida": "El banco indicó que la cuenta o el mandato no sirven. Confirma que los has revisado."
+    "confirmacion_requerida": "El banco indicó que la cuenta o el mandato no sirven. Confirma que los has revisado.",
+    "cobro_domiciliado": "Este cobro viene de una remesa del banco y no se anula a mano. Si el banco lo devolvió, márcalo como devuelto en la remesa.",
+    "remesa_descargada": "Esta remesa ya se descargó o ha llegado su fecha de cobro. Anúlala solo si estás seguro de que el banco no la ha cobrado.",
+    "sin_devoluciones": "El fichero no tiene devoluciones que aplicar: no se ha cambiado nada.",
+    "remesa_con_devoluciones": "No quedan cargos sin devolver en esta remesa."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1746,6 +1750,7 @@
       "guardar_importes": "Guardar cuotas",
       "importes_guardados": "Cuotas guardadas.",
       "copiar": "Copiar las del ejercicio anterior",
+      "confirmar_copiar": "Los importes de este ejercicio se sustituirán por los del anterior, y se perderá lo que hayas escrito sin guardar. ¿Seguimos?",
       "copiado": "Cuotas copiadas del ejercicio anterior."
     },
     "recibos": {
@@ -1862,6 +1867,7 @@
     },
     "hermano": {
       "titulo": "Cuota y recibos",
+      "motivo_baja": "Baja del hermano",
       "categoria": "Categoría",
       "cuota_anual": "Cuota anual {{ejercicio}}",
       "sin_cuota": "Sin cuota puesta",
@@ -1900,6 +1906,9 @@
       "recibo_ayuda": "El recibo dejará de contar como pendiente y conserva su número. No se puede deshacer.",
       "cobro": "Anular cobro",
       "cobro_titulo": "Anular este cobro",
+      "cobro_de": "Anular el cobro de {{importe}} del {{fecha}}",
+      "cobro_aria": "Anular cobro de {{importe}} del {{fecha}}",
+      "cobro_domiciliado": "Cargo del banco: si lo devolvió, márcalo en la remesa",
       "cobro_ayuda": "El cobro queda tachado con su motivo y el recibo vuelve a tener ese importe pendiente.",
       "motivo": "Motivo (obligatorio)",
       "confirmar": "Confirmar anulación",
@@ -1986,7 +1995,9 @@
         "SIN_MANDATO": "No tiene mandato SEPA vigente",
         "MANDATO_CADUCADO": "El mandato caducó (36 meses sin cargos)",
         "CUENTA_CAMBIADA": "La cuenta cambió después de firmar el mandato",
-        "RECIBOS_DEVUELTOS": "Tiene recibos devueltos sin resolver (vuélvelos a remesar desde Recibos)"
+        "RECIBOS_DEVUELTOS": "Tiene recibos devueltos sin resolver (vuélvelos a remesar desde Recibos)",
+        "IBAN_INVALIDO": "La cuenta bancaria de la ficha no es válida",
+        "NOMBRE_INVALIDO": "El nombre no tiene letras que admita el banco (revisa la ficha)"
       },
       "excluido_detalle": "{{recibos}} recibos por {{importe}}",
       "sin_cargos": "No hay ningún cargo seleccionado.",
@@ -2018,6 +2029,7 @@
       "anular_motivo": "Motivo",
       "anular_confirmar": "Anular",
       "anulada_ok": "La remesa está anulada y sus recibos vuelven a estar pendientes.",
+      "confirmar_anular_descargada": "Esta remesa ya se descargó para el banco o ha llegado su fecha de cobro. Si el banco la ha cobrado, anularla haría que los mismos recibos se cobren otra vez en la próxima remesa. ¿Confirmas que el banco NO la ha cobrado?",
       "cancelar": "Cancelar",
       "cargos": "Cargos",
       "recibo_de": "{{numero}} · {{nombre}}",
@@ -2079,6 +2091,12 @@
       "confirmar_volver": "Los recibos volverán a estar pendientes y entrarán en la próxima remesa. ¿Seguimos?",
       "confirmar_volver_cuenta": "El banco dijo que la cuenta o el mandato no sirven. ¿Has revisado la ficha del pagador? Si sigues, los recibos entrarán en la próxima remesa.",
       "vuelven_ok": "Los recibos vuelven a estar pendientes y entrarán en la próxima remesa.",
+      "rechazo": "El banco rechazó toda la remesa",
+      "rechazo_titulo": "El banco rechazó toda la remesa",
+      "rechazo_ayuda": "Todos los cargos que aún no están devueltos se marcarán como devueltos con este motivo, y sus recibos dejarán de estar cobrados.",
+      "rechazo_confirmar": "Marcar toda la remesa como devuelta",
+      "confirmar_rechazo": "Se marcarán como devueltos {{n}} cargos. ¿Seguimos?",
+      "rechazo_ok": "Todos los cargos de la remesa están marcados como devueltos.",
       "vuelven_n": "{{recibos}} recibos vuelven a estar pendientes por {{importe}}.",
       "motivos": {
         "AC01": "Número de cuenta incorrecto",

@@ -13,14 +13,19 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
-import { MEDIOS_COBRO, MedioCobro, Recibo, TesoreriaService, euros } from './tesoreria.service';
+import {
+  MEDIOS_COBRO,
+  MedioCobro,
+  Recibo,
+  TesoreriaService,
+  euros,
+  textoAImporte,
+} from './tesoreria.service';
 
-/** Número desde un texto con coma o punto decimal; `null` si no es un importe válido. */
+/** Número desde un texto con coma o punto decimal (como `textoAImporte`); `null` si no es un importe válido. */
 export function importeDeTexto(texto: string): number | null {
-  const limpio = texto.trim().replace(/\s/g, '').replace(',', '.');
-  if (!/^\d{1,8}(\.\d{1,2})?$/.test(limpio)) return null;
-  const n = Number(limpio);
-  return n > 0 ? n : null;
+  const n = textoAImporte(texto);
+  return n !== null && n > 0 && n < 100_000_000 ? n : null;
 }
 
 /** Hoy en la zona de Madrid como AAAA-MM-DD. */
@@ -42,7 +47,7 @@ export function hoyMadrid(): string {
     TranslatePipe,
   ],
   templateUrl: './cobro-form.html',
-  styleUrl: './tesoreria.scss',
+  styleUrls: ['../tablon/tablon.scss', './tesoreria.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CobroForm {
@@ -54,6 +59,7 @@ export class CobroForm {
 
   protected readonly euros = euros;
   protected readonly medios = MEDIOS_COBRO;
+  protected readonly hoy = hoyMadrid();
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly unico = computed(() => this.recibos().length === 1);

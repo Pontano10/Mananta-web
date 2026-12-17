@@ -136,6 +136,7 @@ export class DevolucionesPagina implements OnInit {
       this.resultado.set(await this.servicio.aplicarDevoluciones(f, a.huella, a.total, gastos));
       this.analisis.set(null);
       this.fichero.set(null);
+      this.vaciarSelector();
       this.numeroPagina.set(0);
       await this.cargar();
     } catch (e) {
@@ -149,6 +150,13 @@ export class DevolucionesPagina implements OnInit {
     this.analisis.set(null);
     this.fichero.set(null);
     this.error.set(null);
+    this.vaciarSelector();
+  }
+
+  /** Sin vaciarlo, volver a elegir el mismo fichero no avisa del cambio y no pasa nada. */
+  private vaciarSelector(): void {
+    const entrada = document.getElementById('fichero-devoluciones') as HTMLInputElement | null;
+    if (entrada) entrada.value = '';
   }
 
   protected fechaHora(instante: string): string {

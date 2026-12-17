@@ -110,6 +110,10 @@ const CODIGOS_CONOCIDOS = new Set([
   'adeudo_ya_devuelto',
   'recibo_no_devuelto',
   'confirmacion_requerida',
+  'cobro_domiciliado',
+  'remesa_descargada',
+  'sin_devoluciones',
+  'remesa_con_devoluciones',
   'error_interno',
 ]);
 

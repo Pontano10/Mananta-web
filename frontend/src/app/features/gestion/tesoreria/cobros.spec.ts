@@ -63,6 +63,8 @@ describe('importeDeTexto (S29)', () => {
     expect(importeDeTexto('1,234')).toBeNull();
     expect(importeDeTexto('abc')).toBeNull();
     expect(importeDeTexto('-3')).toBeNull();
+    expect(importeDeTexto('1.234,50')).toBe(1234.5);
+    expect(importeDeTexto('1.234')).toBe(1234);
   });
 });
 
@@ -213,6 +215,32 @@ describe('Cobros y morosidad (S29)', () => {
     expect(boton(f, 'tesoreria.anular.recibo')).toBeUndefined();
     expect(boton(f, 'tesoreria.anular.cobro')).toBeTruthy();
     expect((f.nativeElement as HTMLElement).querySelectorAll('li.tachado').length).toBe(1);
+  });
+
+  // Estabilización E6: anular a mano un cargo del banco hacía que la remesa siguiente lo cobrase otra vez.
+  it('un cobro por domiciliación no ofrece anularlo a mano', async () => {
+    const f = TestBed.createComponent(ReciboPagina);
+    f.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    backend.expectOne(`${API}/recibos/r-1`).flush({
+      recibo: recibo({ estado: 'COBRADO', importeCobrado: 100, pendiente: 0 }),
+      cobros: [
+        {
+          id: 'c-1',
+          fecha: '2030-02-01',
+          importe: 100,
+          medio: 'DOMICILIACION',
+          nota: null,
+          creado: '2030-02-01T10:00:00Z',
+          anulado: null,
+          motivoAnulacion: null,
+        },
+      ],
+      anulacionMotivo: null,
+    });
+    await esperar(f);
+    expect(boton(f, 'tesoreria.anular.cobro')).toBeUndefined();
+    expect(texto(f)).toContain('tesoreria.anular.cobro_domiciliado');
   });
 
   it('con solo VER el detalle no muestra acciones de cobro ni anulación', async () => {

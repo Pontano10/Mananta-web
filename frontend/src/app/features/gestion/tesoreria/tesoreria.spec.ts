@@ -91,6 +91,14 @@ describe('Funciones de cuotas (S27)', () => {
     expect(leerImporte('12,345')).toBeNull();
     expect(leerImporte('10000')).toBeNull();
     expect(leerImporte('abc')).toBeNull();
+    // Regresión (estabilización E6): «12.50» se leía como 1.250 €.
+    expect(leerImporte('12.50')).toBe(12.5);
+    expect(leerImporte('12.5')).toBe(12.5);
+    expect(leerImporte('1.234')).toBe(1234);
+    expect(leerImporte('1.234,5')).toBe(1234.5);
+    expect(leerImporte('1.2.3')).toBeNull();
+    expect(leerImporte('12,50.')).toBeNull();
+    expect(leerImporte('1,234.50')).toBeNull();
   });
 
   it('reparte la cuota con los céntimos sobrantes en el último plazo', () => {
@@ -206,6 +214,7 @@ describe('Pantallas de tesorería (S27)', () => {
     });
 
     it('un error del servidor se muestra con su mensaje', async () => {
+      const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
       const f = TestBed.createComponent(CuotasPagina);
       f.detectChanges();
       backend.expectOne(`${API}/cuotas`).flush(vista());
@@ -214,6 +223,8 @@ describe('Pantallas de tesorería (S27)', () => {
         (f.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
       ).find((b) => b.textContent?.includes('tesoreria.cuotas.copiar'))!;
       copiar.click();
+      // Ya hay importes: copiar los sustituye y se pide confirmación.
+      expect(confirmar).toHaveBeenCalledWith('tesoreria.cuotas.confirmar_copiar');
       backend
         .expectOne(`${API}/cuotas/2030/importes/copiar-anterior`)
         .flush({ error: 'sin_importes_anteriores' }, { status: 422, statusText: 'x' });
@@ -359,7 +370,7 @@ describe('Pantallas de tesorería (S27)', () => {
       botonPorTexto(f, 'tesoreria.anular.confirmar')!.click();
       await new Promise((r) => setTimeout(r));
       const p = backend.expectOne(`${API}/hermanos/h-1/recibos-pendientes/anulacion`);
-      expect(p.request.body).toEqual({ motivo: 'Baja del hermano' });
+      expect(p.request.body).toEqual({ motivo: 'tesoreria.hermano.motivo_baja' });
       p.flush({ recibos: 1, importe: 120 });
       await new Promise((r) => setTimeout(r));
       backend.expectOne(`${API}/hermanos/h-1/cuota`).flush(cuota({ deBaja: true, recibos: [] }));

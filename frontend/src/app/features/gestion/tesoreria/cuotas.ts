@@ -134,6 +134,14 @@ export class CuotasPagina implements OnInit {
   protected async copiar(): Promise<void> {
     const v = this.vista();
     if (!v) return;
+    // Sobrescribe los importes del ejercicio y lo escrito sin guardar: se pide confirmación si hay algo.
+    const hayImportes = Object.values(this.escritos()).some((t) => t.trim() !== '');
+    if (
+      hayImportes &&
+      !window.confirm(this.traductor.instant('tesoreria.cuotas.confirmar_copiar'))
+    ) {
+      return;
+    }
     await this.accion(
       () => this.servicio.copiarDelAnterior(v.ejercicio),
       'tesoreria.cuotas.copiado',

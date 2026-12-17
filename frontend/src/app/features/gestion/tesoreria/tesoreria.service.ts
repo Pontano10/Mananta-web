@@ -451,12 +451,33 @@ export function importeEditable(valor: number): string {
   return valor.toFixed(2).replace('.', ',');
 }
 
-/** Convierte lo escrito («12,5», «1.234,50») en número, o `null` si no es un importe válido de 0 a 9.999,99. */
+/**
+ * Lee un importe escrito a mano, con coma o punto decimal (muchos teclados de móvil solo tienen el punto):
+ * «12,50» y «12.50» son 12,50 €; «1.234,50» y «1.234» (miles con punto) son 1.234,50 € y 1.234 €.
+ * Lo que no se puede leer sin dudas («1,234», «1.2.3», «-3») da `null`: nunca se adivina.
+ */
+export function textoAImporte(texto: string): number | null {
+  const limpio = texto.trim().replace(/\s/g, '');
+  let numero: string;
+  if (/^\d+$/.test(limpio)) {
+    numero = limpio;
+  } else if (/^\d+[.,]\d{1,2}$/.test(limpio)) {
+    // Un solo separador con una o dos cifras detrás: decimal, sea coma o punto.
+    numero = limpio.replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(limpio)) {
+    // Miles con punto y, si acaso, decimales con coma.
+    numero = limpio.replace(/\./g, '').replace(',', '.');
+  } else {
+    return null;
+  }
+  const valor = Number(numero);
+  return Number.isFinite(valor) ? valor : null;
+}
+
+/** Convierte lo escrito («12,5», «12.50», «1.234,50») en número, o `null` si no es un importe válido de 0 a 9.999,99. */
 export function leerImporte(texto: string): number | null {
-  const limpio = texto.trim().replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
-  if (!/^\d{1,4}(\.\d{1,2})?$/.test(limpio)) return null;
-  const valor = Number(limpio);
-  return valor >= 0 && valor <= 9999.99 ? valor : null;
+  const valor = textoAImporte(texto);
+  return valor !== null && valor >= 0 && valor <= 9999.99 ? valor : null;
 }
 
 /** Importe de cada plazo como se reparte en el servidor: céntimos sobrantes en el último. */
@@ -791,11 +812,20 @@ export class TesoreriaService {
     );
   }
 
-  anularRemesa(id: string, motivo: string): Promise<DetalleRemesa> {
+  /** `confirmado`: el banco no la cobró (se pide si ya se descargó o llegó su fecha de cobro). */
+  anularRemesa(id: string, motivo: string, confirmado = false): Promise<DetalleRemesa> {
     return firstValueFrom(
       this.http.post<DetalleRemesa>(`${API}/remesas/${encodeURIComponent(id)}/anulacion`, {
         motivo,
+        confirmado,
       }),
+    );
+  }
+
+  /** El banco rechazó la remesa cargada entera: todos sus cargos pendientes quedan devueltos. */
+  rechazarRemesa(id: string, datos: DatosDevolucionManual): Promise<DetalleRemesa> {
+    return firstValueFrom(
+      this.http.post<DetalleRemesa>(`${API}/remesas/${encodeURIComponent(id)}/rechazo`, datos),
     );
   }
 
