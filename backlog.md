@@ -259,7 +259,7 @@ Importación del fichero de devoluciones del banco, marcado de recibos devueltos
 devolución opcionales y nuevo intento de cobro.
 **Hecho cuando:** importar dos veces el mismo fichero no cambia nada.
 
-### S32 · Portal: mis recibos — `pendiente`
+### S32 · Portal: mis recibos — `hecho` — ficha ✔
 Depende de: S20, S29
 El hermano ve sus recibos y los de los hermanos de los que es pagador, con su estado, y descarga el
 PDF.

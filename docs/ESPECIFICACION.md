@@ -64,13 +64,16 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 ## 5. Portal del hermano
 
 - **Inicio** (S20): mis datos, mi familia (hermanos de los que soy pagador) y el estado de mi solicitud
-  de cambio; anuncios, eventos y recibos se añaden con sus *slices*.
+  de cambio; anuncios, eventos, documentos, convocatorias y lo pendiente de pago (S21–S32).
 - **Mis datos** (S20): consulta de la propia ficha, con DNI y cuenta enmascarados. El pagador ve de sus
   dependientes activos solo número, nombre, alta, antigüedad, categoría y fecha de nacimiento.
 - **Solicitud de cambio de datos** (S20): el hermano propone cambios de correo, teléfono y dirección, y
   un comentario libre para lo demás (nombre, cuenta, datos de un familiar). Una pendiente a la vez;
   Secretaría la aplica o la rechaza con motivo y el hermano recibe un correo.
-- **Mis recibos**: recibos propios y de los hermanos de los que es pagador; estado y descarga en PDF.
+- **Mis recibos** (S32): los recibos propios y aquellos de los que es pagador (el pagador apuntado en el
+  recibo al generarlo, aunque luego cambie), por año y con «solo pendientes»; estado en lenguaje llano,
+  lo que queda por pagar, los pagos registrados (fecha, importe y medio, sin notas internas) y descarga en
+  PDF. Los anulados no se muestran. En el inicio, el total pendiente.
 - **Tablón de anuncios**: anuncios dirigidos a todos o a una selección (perfiles o cargos y hermanos
   concretos), con caducidad opcional, texto con formato básico y hasta 5 adjuntos (S21).
 - **Documentos**: los publicados por Secretaría que le corresponden (para todos, solo cargos o una

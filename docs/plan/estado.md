@@ -2,14 +2,14 @@
 
 **Actualizado:** 2026-12-17
 
-**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S31);
-**S01–S30** y la estabilización previa a S10, todo en `main` (#8–#33). Épicas E3, E4 y E5 completas.
-**S27–S29** cuotas ordinarias (`V23`), extraordinarias (`V24`) y cobros manuales con estados (`V25`).
-**S30** remesas SEPA (`V26`): pain.008 validado contra el XSD, o envío manual; GENERADA → CARGADA o ANULADA.
-**S31** devoluciones (`V27`, PR pendiente de revisión): pain.002 `.001.03`/`.001.10` o marcado a mano, recibo
-`DEVUELTO`, gastos como recibo aparte, «volver a remesar»; el mismo fichero no se aplica dos veces.
+**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S32);
+**S01–S31** y la estabilización previa a S10, todo en `main` (#8–#34). Épicas E3, E4 y E5 completas.
+**S27–S31** cuotas, extraordinarias, cobros, remesas SEPA (`V26`) y devoluciones (`V27`).
+**S32** portal «mis recibos» (sin migración, PR pendiente de revisión): cada hermano ve sus recibos y los que
+paga según el pagador fijado en el recibo, sin anulados ni notas internas, con detalle y PDF. **Cierra E6.**
 
-**Siguiente:** S32 portal «mis recibos» (E6 se cierra con él).
+**Siguiente:** E7 (S33 ingresos y gastos) o, si se prefiere asegurar antes lo hecho, un `/estabilizar` de la
+tesorería (E6) antes del primer cobro real.
 
 **Pendiente del responsable:** D-1 (lista definitiva de actos), D-2 (pedir al banco un fichero de devoluciones
 de ejemplo y confirmar que es pain.002), D-3, **D-4** (caracteres, versión del

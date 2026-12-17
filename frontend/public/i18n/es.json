@@ -141,6 +141,57 @@
       "confirmado_SI": "Has confirmado que asistirás.",
       "confirmado_NO": "Has indicado que no asistirás.",
       "ya_no_se_confirma": "La reunión ya ha empezado o se ha celebrado: ya no se puede confirmar la asistencia."
+    },
+    "recibos": {
+      "titulo": "Mis recibos",
+      "recibo": "Recibo",
+      "ayuda": "Aquí ves tus recibos y los de los hermanos de los que eres pagador.",
+      "resumen": "Recibos pendientes: {{n}} · Total por pagar: {{importe}}",
+      "al_dia": "Estás al día: no tienes nada pendiente de pago.",
+      "ver": "Ver mis recibos",
+      "volver": "Volver a mis recibos",
+      "ejercicio": "Año",
+      "solo_pendientes": "Ver solo lo pendiente de pago",
+      "vacio": "No tienes recibos en este año.",
+      "vacio_pendientes": "No tienes nada pendiente de pago en este año.",
+      "no_encontrado": "Este recibo no existe o no es tuyo.",
+      "numero": "Recibo {{numero}}",
+      "de": "de {{nombre}}",
+      "queda": "Queda por pagar {{importe}}",
+      "descargar": "Descargar el recibo {{numero}} en PDF",
+      "descargar_pdf": "Descargar en PDF",
+      "paginacion": "Páginas de recibos",
+      "periodo": "Del {{desde}} al {{hasta}}",
+      "pagos": "Pagos registrados",
+      "pago": "{{fecha}}: {{importe}} ({{medio}})",
+      "sin_pagos": "Todavía no hay ningún pago registrado.",
+      "ayuda_devuelto": "El banco ha devuelto el cargo de este recibo. Ponte en contacto con tesorería para pagarlo.",
+      "campo": {
+        "numero": "Número",
+        "hermano": "Hermano",
+        "pagador": "Lo paga",
+        "periodo": "Periodo",
+        "fecha": "Fecha de cargo",
+        "importe": "Importe",
+        "pagado": "Pagado",
+        "pendiente": "Pendiente",
+        "forma_pago": "Forma de pago",
+        "estado": "Estado",
+        "motivo": "Motivo del banco"
+      },
+      "forma": {
+        "DOMICILIACION": "Domiciliado en tu cuenta",
+        "VENTANILLA": "En ventanilla o por transferencia"
+      },
+      "estado": {
+        "PENDIENTE": "Pendiente de pago",
+        "PENDIENTE_DOMICILIADO": "Pendiente: se cargará en tu cuenta",
+        "PARCIAL": "Pagado en parte",
+        "COBRADO": "Pagado",
+        "ANULADO": "Anulado",
+        "REMESADO": "Enviado al banco para su cargo",
+        "DEVUELTO": "Devuelto por el banco"
+      }
     }
   },
   "gestion": {

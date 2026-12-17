@@ -9,6 +9,22 @@
         <ng-container *ngTemplateOutlet="tarjetaConvocatorias" />
         <ng-container *ngTemplateOutlet="tarjetaEventos" />
         <ng-container *ngTemplateOutlet="tarjetaDocumentos" />
+        @if (recibos(); as r) {
+          <section class="tarjeta" aria-labelledby="tarjeta-recibos">
+            <h2 id="tarjeta-recibos">{{ 'portal.recibos.titulo' | translate }}</h2>
+            <p>
+              @if (r.pendientes) {
+                {{
+                  'portal.recibos.resumen'
+                    | translate: { n: r.pendientes, importe: euros(r.importePendiente) }
+                }}
+              } @else {
+                {{ 'portal.recibos.al_dia' | translate }}
+              }
+            </p>
+            <a routerLink="/portal/recibos">{{ 'portal.recibos.ver' | translate }}</a>
+          </section>
+        }
         <section class="tarjeta" aria-labelledby="tarjeta-mis-datos">
           <h2 id="tarjeta-mis-datos">{{ 'portal.mis_datos.titulo' | translate }}</h2>
           <p>{{ 'portal.inicio.numero' | translate: { numero: yo.numero } }}</p>

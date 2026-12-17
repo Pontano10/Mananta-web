@@ -1,0 +1,91 @@
+<p>
+  <a routerLink="/portal">{{ 'portal.volver' | translate }}</a>
+</p>
+<h1>{{ 'portal.recibos.titulo' | translate }}</h1>
+<p class="secundario">{{ 'portal.recibos.ayuda' | translate }}</p>
+
+@if (resumen(); as r) {
+  <p class="aviso" role="status">
+    @if (r.pendientes) {
+      {{
+        'portal.recibos.resumen'
+          | translate: { n: r.pendientes, importe: euros(r.importePendiente) }
+      }}
+    } @else {
+      {{ 'portal.recibos.al_dia' | translate }}
+    }
+  </p>
+}
+
+@if (!sinFicha()) {
+  <div class="filtros-recibos">
+    <label for="ejercicio-recibos">{{ 'portal.recibos.ejercicio' | translate }}</label>
+    <select
+      id="ejercicio-recibos"
+      [value]="ejercicio() ?? ''"
+      (change)="cambiarEjercicio($any($event.target).value)"
+    >
+      @for (e of opcionesEjercicio(); track e) {
+        <option [value]="e" [selected]="e === ejercicio()">{{ e }}</option>
+      }
+    </select>
+    <mat-checkbox [checked]="soloPendientes()" (change)="cambiarPendientes($event.checked)">
+      {{ 'portal.recibos.solo_pendientes' | translate }}
+    </mat-checkbox>
+  </div>
+}
+
+@if (error(); as clave) {
+  <div class="error" role="alert">
+    <p>{{ clave | translate }}</p>
+  </div>
+}
+
+<mn-estado-contenido [estado]="estado()" [mensaje]="mensaje()" (reintentar)="cargar()">
+  <ul class="recibos-portal">
+    @for (r of recibos(); track r.id) {
+      <li>
+        <article [attr.aria-labelledby]="'recibo-' + r.id">
+          <h2 [id]="'recibo-' + r.id">
+            <a [routerLink]="['/portal/recibos', r.id]">{{ r.concepto }}</a>
+          </h2>
+          <p class="fecha">
+            {{ 'portal.recibos.numero' | translate: { numero: r.numero } }} ·
+            {{ fechaCorta(r.fechaInicio) }}
+            @if (!r.propio && r.hermanoNombre) {
+              · {{ 'portal.recibos.de' | translate: { nombre: r.hermanoNombre } }}
+            }
+          </p>
+          <p class="cifras">
+            <strong>{{ euros(r.importe) }}</strong>
+            <span class="etiqueta-estado" [class.atencion]="r.estado === 'DEVUELTO'">{{
+              claveEstado(r) | translate
+            }}</span>
+            @if (r.pendiente > 0 && r.pendiente !== r.importe) {
+              <span>{{ 'portal.recibos.queda' | translate: { importe: euros(r.pendiente) } }}</span>
+            }
+          </p>
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="descargando() === r.id"
+            (click)="descargar(r)"
+          >
+            {{ 'portal.recibos.descargar' | translate: { numero: r.numero } }}
+          </button>
+        </article>
+      </li>
+    }
+  </ul>
+  @if (hayAnterior() || haySiguiente()) {
+    <nav class="paginacion" [attr.aria-label]="'portal.recibos.paginacion' | translate">
+      <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+        {{ 'censo.anterior' | translate }}
+      </button>
+      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+        {{ 'censo.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>
