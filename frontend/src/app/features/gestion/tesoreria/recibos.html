@@ -123,12 +123,11 @@
       <span>{{ 'tesoreria.recibos.filtro_tipo' | translate }}</span>
       <select #tipoFiltro>
         <option value="">{{ 'tesoreria.recibos.todos_los_tipos' | translate }}</option>
-        <option value="ORDINARIA" [selected]="tipo() === 'ORDINARIA'">
-          {{ 'tesoreria.recibos.tipo.ORDINARIA' | translate }}
-        </option>
-        <option value="EXTRAORDINARIA" [selected]="tipo() === 'EXTRAORDINARIA'">
-          {{ 'tesoreria.recibos.tipo.EXTRAORDINARIA' | translate }}
-        </option>
+        @for (t of tipos; track t) {
+          <option [value]="t" [selected]="tipo() === t">
+            {{ 'tesoreria.recibos.tipo.' + t | translate }}
+          </option>
+        }
       </select>
     </label>
     <label>
@@ -178,6 +177,16 @@
           >
             {{ 'tesoreria.recibos.cobrar_seleccion' | translate }}
           </button>
+          @if (puedeVolverARemesar()) {
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="ocupado()"
+              (click)="volverARemesar()"
+            >
+              {{ 'tesoreria.devoluciones.volver_a_remesar' | translate }}
+            </button>
+          }
         }
       </div>
       @if (puedeEditar() && !puedeCobrarSeleccion()) {
@@ -216,6 +225,17 @@
             <span class="importe">{{ euros(r.importe) }}</span>
             · {{ formaPago(r) | translate }} ·
             <strong>{{ 'tesoreria.estado.' + r.estado | translate }}</strong>
+            @if (r.estado === 'DEVUELTO' && r.motivoDevolucion) {
+              ·
+              {{
+                'tesoreria.devoluciones.motivo_corto'
+                  | translate
+                    : {
+                        codigo: r.motivoDevolucion,
+                        texto: 'tesoreria.devoluciones.motivos.' + r.motivoDevolucion | translate,
+                      }
+              }}
+            }
             @if (r.estado === 'PARCIAL') {
               · {{ 'tesoreria.recibos.queda' | translate: { importe: euros(r.pendiente) } }}
             }

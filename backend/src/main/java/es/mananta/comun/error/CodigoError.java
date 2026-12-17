@@ -153,6 +153,20 @@ public enum CodigoError {
             "La remesa solo se puede marcar como cargada a partir de su fecha de cobro."),
     REMESA_MANUAL("remesa_manual", HttpStatus.CONFLICT,
             "Esta remesa es de envío manual: no tiene fichero SEPA. Descarga la relación de cargos."),
+    FORMATO_NO_ADMITIDO("formato_no_admitido", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Este fichero no es un fichero de devoluciones SEPA admitido (pain.002.001.03 o pain.002.001.10)."),
+    FICHERO_YA_IMPORTADO("fichero_ya_importado", HttpStatus.CONFLICT,
+            "Este fichero de devoluciones ya se importó: no se ha cambiado nada."),
+    DEVOLUCIONES_CAMBIADAS("devoluciones_cambiadas", HttpStatus.CONFLICT,
+            "Las devoluciones han cambiado desde la vista previa. Vuelve a subir el fichero y revísala."),
+    REMESA_NO_CARGADA("remesa_no_cargada", HttpStatus.CONFLICT,
+            "Solo se pueden marcar devoluciones de una remesa cargada."),
+    ADEUDO_YA_DEVUELTO("adeudo_ya_devuelto", HttpStatus.CONFLICT, "Este cargo ya está marcado como devuelto."),
+    RECIBO_NO_DEVUELTO("recibo_no_devuelto", HttpStatus.CONFLICT,
+            "Algún recibo ya no está devuelto. Recarga la página y vuelve a intentarlo."),
+    CONFIRMACION_REQUERIDA("confirmacion_requerida", HttpStatus.UNPROCESSABLE_CONTENT,
+            "El banco indicó que la cuenta o el mandato no sirven. Confirma que los has revisado antes de volver a "
+                    + "remesar."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

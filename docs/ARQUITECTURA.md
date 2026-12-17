@@ -476,6 +476,12 @@ cambia.
   remesas no anuladas o `fecha_ultimo_cobro`). Envío por fichero o manual (relación de cargos). Estados
   `GENERADA` → `CARGADA` (cobros `DOMICILIACION`) o `ANULADA` (recibos a pendientes). El generador y
   `comun.sepa` (juego de caracteres, días TARGET) no acceden a datos, para reutilizarlos en S39.
+- **Devoluciones (S31):** `LectorPain002` (puro, parser XML sin DTD) lee `pain.002.001.03` y `.001.10`; el cruce
+  es por `remesa.msg_id` + `remesa_adeudo.end_to_end_id` dentro de la entidad activa. Un adeudo se devuelve una
+  sola vez (`remesa_adeudo.devuelto`): el cobro `DOMICILIACION` de cada recibo se anula con motivo y el recibo
+  pasa a `DEVUELTO` (sin `remesa_id`). Cada fichero se recuerda por su huella SHA-256 por entidad
+  (`devolucion_importacion`, sin guardar el fichero). Los gastos son un recibo `GASTOS_DEVOLUCION` al pagador.
+  Un pagador con recibos `DEVUELTO` queda fuera de la remesa (`RECIBOS_DEVUELTOS`) hasta «volver a remesar».
 - **Libro:** `movimiento (entidad_id, fecha, tipo, categoria, importe, cuenta, origen)`. Los cobros de
   recibos, las facturas de proveedores y las reservas con coste generan movimientos. Para pasar a
   partida doble más adelante, cada movimiento podrá descomponerse en apuntes sin cambiar su origen.

@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- S31: devoluciones de adeudos SEPA. Migración `V27` (`devolucion_importacion` por huella; `remesa_adeudo` con la
+  devolución y el recibo de gastos; `remesa.devueltos`/`importe_devuelto`; `recibo` admite el estado `DEVUELTO`
+  y el tipo `GASTOS_DEVOLUCION`; `cuota_configuracion.gastos_devolucion`). API: `POST
+  /api/tesoreria/devoluciones/analisis` y `POST /api/tesoreria/devoluciones` (fichero pain.002 `.001.03` o
+  `.001.10`, `TESORERIA:EDITAR`), `GET /api/tesoreria/devoluciones` (historial, `VER`), `POST
+  …/remesas/{id}/adeudos/{adeudoId}/devolucion` (marcado manual) y `POST /api/tesoreria/recibos/volver-a-remesar`.
+  Un cargo se devuelve una sola vez y el mismo fichero no se aplica dos veces (`409 fichero_ya_importado`).
+  Los recibos devueltos no vuelven solos a la remesa; se cobran en ventanilla, se anulan o se vuelven a
+  remesar (con confirmación si el banco dijo que la cuenta o el mandato no sirven). En la SPA: «Tesorería →
+  Devoluciones», marcado en el detalle de la remesa y «Volver a remesar» en Recibos.
 - S30: remesas SEPA. Migración `V26` (`remesa`, `remesa_adeudo`, `remesa_recibo`, `remesa_contador`; `recibo`
   gana `remesa_id` y el estado `REMESADO`; `cobro` admite el medio `DOMICILIACION` ligado a una remesa;
   `cuota_configuracion.forma_envio_remesa`). API en `/api/tesoreria/remesas` (`TESORERIA:VER` para listar y ver;

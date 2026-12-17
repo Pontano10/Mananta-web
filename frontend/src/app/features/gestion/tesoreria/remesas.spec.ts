@@ -24,6 +24,7 @@ const CONFIG: ConfiguracionRemesas = {
   fechaCobroMinima: '2030-03-05',
   fechaCobroSugerida: '2030-03-08',
   acreedorCompleto: true,
+  gastosDevolucion: 0,
 };
 
 function adeudo(id: string, importe: number, cambios: Partial<AdeudoRemesa> = {}): AdeudoRemesa {
@@ -81,6 +82,8 @@ function detalle(cambios: Partial<DetalleRemesa> = {}): DetalleRemesa {
     motivoAnulacion: null,
     cargable: true,
     lista: [adeudo('p1', 30.1)],
+    devueltos: 0,
+    importeDevuelto: 0,
     ...cambios,
   };
 }
@@ -161,7 +164,7 @@ describe('Remesas SEPA (S30)', () => {
     boton(f, 'tesoreria.remesas.guardar')!.click();
     const put = backend.expectOne(`${API}/configuracion`);
     expect(put.request.method).toBe('PUT');
-    expect(put.request.body).toEqual({ formaEnvio: 'MANUAL' });
+    expect(put.request.body).toEqual({ formaEnvio: 'MANUAL', gastosDevolucion: 0 });
     put.flush({ ...CONFIG, formaEnvio: 'MANUAL' });
     await esperar(f);
     expect(texto(f)).toContain('tesoreria.remesas.config_guardada');

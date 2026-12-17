@@ -103,6 +103,13 @@ const CODIGOS_CONOCIDOS = new Set([
   'remesa_no_generada',
   'antes_de_fecha_cobro',
   'remesa_manual',
+  'formato_no_admitido',
+  'fichero_ya_importado',
+  'devoluciones_cambiadas',
+  'remesa_no_cargada',
+  'adeudo_ya_devuelto',
+  'recibo_no_devuelto',
+  'confirmacion_requerida',
   'error_interno',
 ]);
 

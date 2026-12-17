@@ -244,6 +244,11 @@ export const RUTAS_GESTION: Routes = [
         loadComponent: () => import('./tesoreria/morosidad').then((m) => m.MorosidadPagina),
       },
       {
+        path: 'devoluciones',
+        title: 'tesoreria.devoluciones.titulo',
+        loadComponent: () => import('./tesoreria/devoluciones').then((m) => m.DevolucionesPagina),
+      },
+      {
         path: 'remesas',
         title: 'tesoreria.remesas.titulo',
         loadComponent: () => import('./tesoreria/remesas').then((m) => m.RemesasPagina),

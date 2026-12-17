@@ -17,7 +17,10 @@ import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado
 import { CobroForm } from './cobro-form';
 import {
   CuotasVista,
+  ESTADOS_COBRABLES,
   ESTADOS_RECIBO,
+  MOTIVOS_CUENTA_INVALIDA,
+  TIPOS_RECIBO,
   PaginaRecibos,
   Recibo,
   ResumenGeneracion,
@@ -99,7 +102,7 @@ export class RecibosPagina implements OnInit {
     () => this.pagina()?.elementos.filter((r) => this.seleccion().has(r.id)) ?? [],
   );
   protected readonly cobrables = computed(() =>
-    this.seleccionados().filter((r) => r.estado === 'PENDIENTE' || r.estado === 'PARCIAL'),
+    this.seleccionados().filter((r) => ESTADOS_COBRABLES.includes(r.estado)),
   );
   /** Se puede cobrar a la vez si todos los marcados son cobrables y de un mismo pagador. */
   protected readonly puedeCobrarSeleccion = computed(() => {
@@ -110,6 +113,12 @@ export class RecibosPagina implements OnInit {
       c.every((r) => r.pagadorId === c[0].pagadorId)
     );
   });
+  /** Todos los marcados están devueltos: se pueden volver a remesar (S31). */
+  protected readonly puedeVolverARemesar = computed(() => {
+    const s = this.seleccionados();
+    return s.length > 0 && s.every((r) => r.estado === 'DEVUELTO');
+  });
+  protected readonly tipos = TIPOS_RECIBO;
   protected readonly hayAnterior = computed(() => this.numeroPagina() > 0);
   protected readonly haySiguiente = computed(() => {
     const p = this.pagina();
@@ -125,7 +134,7 @@ export class RecibosPagina implements OnInit {
     this.mes.set(mes >= 1 && mes <= 12 ? mes : undefined);
     this.texto.set(params.get('texto') ?? '');
     const tipo = params.get('tipo');
-    this.tipo.set(tipo === 'ORDINARIA' || tipo === 'EXTRAORDINARIA' ? tipo : '');
+    this.tipo.set(TIPOS_RECIBO.includes(tipo as never) ? (tipo as string) : '');
     this.extraordinaria.set(params.get('extraordinaria') ?? undefined);
     const e = params.get('estado');
     this.filtroEstado.set(ESTADOS_RECIBO.includes(e as never) ? (e as string) : '');
@@ -290,6 +299,38 @@ export class RecibosPagina implements OnInit {
     } catch (e) {
       this.previa.set(null);
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+    }
+  }
+
+  /** Devueltos → pendientes: la próxima remesa los propone otra vez (S31). */
+  protected async volverARemesar(): Promise<void> {
+    const marcados = this.seleccionados();
+    if (!this.puedeVolverARemesar() || this.ocupado()) return;
+    const invalida = marcados.some((r) =>
+      MOTIVOS_CUENTA_INVALIDA.includes(r.motivoDevolucion ?? ''),
+    );
+    const clave = invalida
+      ? 'tesoreria.devoluciones.confirmar_volver_cuenta'
+      : 'tesoreria.devoluciones.confirmar_volver';
+    if (!window.confirm(this.traductor.instant(clave))) return;
+    this.ocupado.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+    try {
+      const r = await this.servicio.volverARemesar(
+        marcados.map((m) => m.id),
+        invalida,
+      );
+      this.aviso.set({
+        clave: 'tesoreria.devoluciones.vuelven_n',
+        recibos: r.recibos,
+        importe: euros(r.importe),
+      });
+      await this.cargar();
+    } catch (e) {
+      this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+    } finally {
+      this.ocupado.set(false);
     }
   }
 }

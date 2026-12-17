@@ -45,6 +45,15 @@
         <dt>{{ 'tesoreria.remesas.datos_motivo' | translate }}</dt>
         <dd>{{ r.motivoAnulacion }}</dd>
       }
+      @if (r.devueltos) {
+        <dt>{{ 'tesoreria.devoluciones.datos_devueltos' | translate }}</dt>
+        <dd>
+          {{
+            'tesoreria.devoluciones.devueltos_resumen'
+              | translate: { n: r.devueltos, importe: euros(r.importeDevuelto) }
+          }}
+        </dd>
+      }
     </dl>
 
     @if (puedeEditar()) {
@@ -61,6 +70,15 @@
           {{ 'tesoreria.remesas.descargar_pdf' | translate }}
         </button>
       </div>
+
+      @if (r.estado === 'CARGADA') {
+        <p class="secundario">
+          {{ 'tesoreria.devoluciones.ayuda_remesa' | translate }}
+          <a routerLink="/gestion/tesoreria/devoluciones">{{
+            'tesoreria.devoluciones.importar' | translate
+          }}</a>
+        </p>
+      }
 
       @if (r.estado === 'GENERADA') {
         <section class="bloque" aria-labelledby="titulo-cargar">
@@ -122,7 +140,7 @@
       <h2 id="titulo-cargos">{{ 'tesoreria.remesas.cargos' | translate }}</h2>
       <ul class="recibos">
         @for (a of r.lista; track a.pagadorId) {
-          <li>
+          <li [class.devuelto]="!!a.devolucion">
             <span
               ><strong>{{ a.pagadorNumero }} {{ a.titular }}</strong></span
             >
@@ -141,6 +159,93 @@
               }
             </span>
             <span class="importe">{{ euros(a.importe) }}</span>
+            @if (a.devolucion; as d) {
+              <span>
+                <strong>{{
+                  'tesoreria.devoluciones.devuelto_el' | translate: { fecha: fecha(d.fecha) }
+                }}</strong>
+                · {{ d.motivo }} · {{ 'tesoreria.devoluciones.motivos.' + d.motivo | translate }}
+                @if (d.revisarCuenta) {
+                  ·
+                  <a [routerLink]="['/gestion/censo', a.pagadorId]">{{
+                    'tesoreria.devoluciones.revisar_cuenta' | translate
+                  }}</a>
+                }
+                @if (d.reciboGastosId) {
+                  ·
+                  <a [routerLink]="['/gestion/tesoreria/recibos', d.reciboGastosId]">{{
+                    'tesoreria.devoluciones.recibo_gastos' | translate
+                  }}</a>
+                }
+              </span>
+              @if (puedeEditar()) {
+                <span class="acciones">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="ocupado()"
+                    (click)="volverARemesar(a)"
+                  >
+                    {{ 'tesoreria.devoluciones.volver_a_remesar' | translate }}
+                  </button>
+                </span>
+              }
+            } @else if (puedeEditar() && r.estado === 'CARGADA' && a.id) {
+              @if (devolviendo() === a.id) {
+                <form class="bloque" [formGroup]="devolucion" (ngSubmit)="marcarDevuelto()">
+                  <h3>
+                    {{ 'tesoreria.devoluciones.marcar_titulo' | translate: { nombre: a.titular } }}
+                  </h3>
+                  <label class="filtros">
+                    <span>{{ 'tesoreria.devoluciones.motivo' | translate }}</span>
+                    <select formControlName="motivo">
+                      @for (m of motivos; track m) {
+                        <option [value]="m">
+                          {{ m }} · {{ 'tesoreria.devoluciones.motivos.' + m | translate }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                  <label class="filtros">
+                    <span>{{ 'tesoreria.devoluciones.fecha' | translate }}</span>
+                    <input type="date" formControlName="fecha" [min]="r.fechaCobro" />
+                  </label>
+                  <label class="filtros">
+                    <span>{{ 'tesoreria.devoluciones.gastos_importe' | translate }}</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      maxlength="7"
+                      formControlName="gastos"
+                    />
+                  </label>
+                  <p class="secundario">{{ 'tesoreria.devoluciones.marcar_ayuda' | translate }}</p>
+                  <div class="acciones">
+                    <button mat-flat-button class="peligro" type="submit" [disabled]="ocupado()">
+                      {{ 'tesoreria.devoluciones.marcar_confirmar' | translate }}
+                    </button>
+                    <button mat-button type="button" (click)="devolviendo.set(null)">
+                      {{ 'tesoreria.remesas.cancelar' | translate }}
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <span class="acciones">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="ocupado()"
+                    [attr.aria-label]="
+                      'tesoreria.devoluciones.marcar_de' | translate: { nombre: a.titular }
+                    "
+                    (click)="abrirDevolucion(a)"
+                  >
+                    {{ 'tesoreria.devoluciones.marcar' | translate }}
+                  </button>
+                </span>
+              }
+            }
           </li>
         }
       </ul>

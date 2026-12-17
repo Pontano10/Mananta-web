@@ -117,9 +117,12 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 - **Remesas SEPA (pain.008)** con mandatos, secuencia FRST/RCUR y fecha de cobro (S30): un cargo por pagador,
   vista previa con lo que se queda fuera y por qué, y envío por **fichero SEPA** o **manual** (relación de
   cargos en Excel o PDF para darlos de alta en el banco). Se marca como cargada (recibos cobrados) o se anula
-  (vuelven a pendientes). **Importación de devoluciones** que marca los recibos y permite volver a cobrarlos.
+  (vuelven a pendientes). **Devoluciones** (S31): importación del fichero del banco (pain.002) o marcado a
+  mano por cargo, con el motivo del banco; los recibos quedan «devueltos», con gastos opcionales en un recibo
+  aparte, y se vuelven a remesar a mano, se cobran en ventanilla o se anulan. El mismo fichero no se aplica dos
+  veces.
 - **Cobros manuales** (S29): efectivo y transferencia, también parciales y sin sobrepago. Estados del recibo:
-  pendiente, cobrado en parte, cobrado y anulado (S30 añadirá remesado y S31 devuelto). Se pueden cobrar a la
+  pendiente, cobrado en parte, cobrado y anulado, más remesado (S30) y devuelto (S31). Se pueden cobrar a la
   vez los recibos de un mismo pagador. Los cobros no se borran: se anulan con motivo, igual que un recibo (que
   solo se anula si no tiene cobros vigentes). Un recibo cobrado, cobrado en parte o anulado no entra en una
   remesa. Recibo en PDF y pantalla de **morosidad** por pagador (vencidos a una fecha) con exportación a Excel.
@@ -177,6 +180,6 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 | Id | Pregunta | Bloquea |
 |---|---|---|
 | D-1 | Lista de **actos propios** de cada tipo de entidad (por ejemplo, Semana Santa, Cuaresma, cultos…), para el calendario y las convocatorias. | S11 (se puede empezar con una lista vacía editable) |
-| D-2 | Formato del fichero de **devoluciones** que da el banco (pain.002, camt.054 o Norma 19 de devoluciones). | S31 |
+| D-2 | Formato del fichero de **devoluciones** que da el banco (pain.002, camt.054 o Norma 19 de devoluciones). Mientras tanto, S31 lee pain.002 `.001.03` y `.001.10`, y se pueden marcar a mano. Pedir al banco un fichero de ejemplo. | Primer uso real de S31 |
 | D-3 | **Dominio** de producción. | S45 |
 | D-4 | **Caracteres** que admite el banco en la referencia del mandato y en los textos de la remesa, versión del mensaje (`pain.008.001.08` o `.02`) y antelación para subir el fichero. Mientras tanto, juego conservador SEPA (S30). | Primer uso real de S30 |

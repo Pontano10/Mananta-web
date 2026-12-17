@@ -40,7 +40,7 @@ public class MorosidadService {
     static final int MAX_EXCEL = 5000;
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
     private static final String VENCIDOS = """
-            entidad_id = :e AND estado IN ('PENDIENTE', 'PARCIAL') AND fecha_inicio <= :h
+            entidad_id = :e AND estado IN ('PENDIENTE', 'PARCIAL', 'DEVUELTO') AND fecha_inicio <= :h
             AND (CAST(:j AS integer) IS NULL OR ejercicio = CAST(:j AS integer))""";
 
     private final JdbcClient jdbc;

@@ -27,6 +27,9 @@
   @if (puedeEditar()) {
     <div class="acciones">
       <a mat-flat-button routerLink="nueva">{{ 'tesoreria.remesas.nueva' | translate }}</a>
+      <a mat-stroked-button routerLink="/gestion/tesoreria/devoluciones">{{
+        'tesoreria.devoluciones.titulo' | translate
+      }}</a>
     </div>
     <section class="bloque" aria-labelledby="titulo-forma">
       <h2 id="titulo-forma">{{ 'tesoreria.remesas.config_titulo' | translate }}</h2>
@@ -48,6 +51,22 @@
           </label>
         }
       </fieldset>
+      <label class="filtros">
+        <span>{{ 'tesoreria.devoluciones.gastos_defecto' | translate }}</span>
+        <input
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          maxlength="7"
+          aria-describedby="gastos-defecto-ayuda"
+          [attr.aria-invalid]="gastos() === null"
+          [value]="gastosTexto()"
+          (input)="gastosTexto.set($any($event.target).value)"
+        />
+      </label>
+      <p id="gastos-defecto-ayuda" class="secundario">
+        {{ 'tesoreria.devoluciones.gastos_defecto_ayuda' | translate }}
+      </p>
       <div class="acciones">
         <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="guardarForma()">
           {{ 'tesoreria.remesas.guardar' | translate }}
@@ -71,6 +90,13 @@
           <span>
             {{ 'tesoreria.remesas.forma.' + r.formaEnvio | translate }} ·
             {{ 'tesoreria.remesas.cobro_el' | translate: { fecha: fecha(r.fechaCobro) } }}
+            @if (r.devueltos) {
+              ·
+              {{
+                'tesoreria.devoluciones.devueltos_resumen'
+                  | translate: { n: r.devueltos, importe: euros(r.importeDevuelto) }
+              }}
+            }
           </span>
           <span class="importe">
             {{

@@ -20,6 +20,8 @@ import {
   TesoreriaService,
   euros,
   fechaCorta,
+  importeEditable,
+  leerImporte,
 } from './tesoreria.service';
 
 /** Remesas de la entidad y forma de envío por defecto (S30). */
@@ -42,6 +44,14 @@ export class RemesasPagina implements OnInit {
   protected readonly numeroPagina = signal(0);
   protected readonly configuracion = signal<ConfiguracionRemesas | null>(null);
   protected readonly forma = signal<FormaEnvioRemesa>('FICHERO_SEPA');
+  /** Gastos de devolución por defecto, como se escriben (S31). */
+  protected readonly gastosTexto = signal('');
+  protected readonly gastos = computed(() => {
+    const t = this.gastosTexto().trim();
+    if (!t) return 0;
+    const v = leerImporte(t);
+    return v !== null && v <= 100 ? v : null;
+  });
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
@@ -70,6 +80,9 @@ export class RemesasPagina implements OnInit {
       this.pagina.set(pagina);
       this.configuracion.set(configuracion);
       this.forma.set(configuracion.formaEnvio);
+      this.gastosTexto.set(
+        configuracion.gastosDevolucion > 0 ? importeEditable(configuracion.gastosDevolucion) : '',
+      );
       this.estado.set(pagina.total ? 'listo' : 'vacio');
     } catch {
       this.estado.set('error');
@@ -82,12 +95,17 @@ export class RemesasPagina implements OnInit {
   }
 
   protected async guardarForma(): Promise<void> {
+    const gastos = this.gastos();
     if (this.ocupado()) return;
+    if (gastos === null) {
+      this.error.set('tesoreria.devoluciones.gastos_error');
+      return;
+    }
     this.ocupado.set(true);
     this.error.set(null);
     this.aviso.set(null);
     try {
-      this.configuracion.set(await this.servicio.configurarRemesas(this.forma()));
+      this.configuracion.set(await this.servicio.configurarRemesas(this.forma(), gastos));
       this.aviso.set('tesoreria.remesas.config_guardada');
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');

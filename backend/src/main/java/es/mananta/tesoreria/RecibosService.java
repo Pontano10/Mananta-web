@@ -64,7 +64,7 @@ public class RecibosService {
             parametros.put("m", mes);
         }
         if (tipo != null && !tipo.isBlank()) {
-            if (!tipo.equals("ORDINARIA") && !tipo.equals("EXTRAORDINARIA")) {
+            if (!tipo.equals("ORDINARIA") && !tipo.equals("EXTRAORDINARIA") && !tipo.equals("GASTOS_DEVOLUCION")) {
                 throw new ExcepcionNegocio(CodigoError.PETICION_INVALIDA);
             }
             donde.append(" AND tipo = :tipo");
@@ -193,6 +193,8 @@ public class RecibosService {
         });
         Map<UUID, HermanoReferencia> porId = new HashMap<>();
         referencias.referencias(ids).forEach(r -> porId.put(r.id(), r));
+        Map<UUID, String> motivos = motivosDevolucion(filas.stream()
+                .filter(f -> f.estado() == EstadoRecibo.DEVUELTO).map(Fila::id).toList());
         List<ReciboVista> vistas = new ArrayList<>();
         for (Fila f : filas) {
             HermanoReferencia h = porId.get(f.hermano());
@@ -202,9 +204,26 @@ public class RecibosService {
                     p == null ? null : nombre(p), f.concepto(), f.importe(), f.prorrateado(), f.formaPago(),
                     f.estado(), f.inicio(), f.fin(), f.tipo(), f.cobrado(),
                     f.estado() == EstadoRecibo.ANULADO ? BigDecimal.ZERO : f.importe().subtract(f.cobrado()),
-                    f.version()));
+                    f.version(), motivos.get(f.id())));
         }
         return vistas;
+    }
+
+    /** Motivo del banco de la última devolución de cada recibo devuelto (S31). */
+    private Map<UUID, String> motivosDevolucion(List<UUID> recibos) {
+        Map<UUID, String> porRecibo = new HashMap<>();
+        if (recibos.isEmpty()) {
+            return porRecibo;
+        }
+        jdbc.sql("""
+                SELECT DISTINCT ON (rr.recibo_id) rr.recibo_id, a.motivo_devolucion
+                  FROM remesa_recibo rr JOIN remesa_adeudo a ON a.entidad_id = rr.entidad_id AND a.id = rr.adeudo_id
+                 WHERE rr.entidad_id = :e AND rr.recibo_id IN (:ids) AND a.devuelto IS NOT NULL
+                 ORDER BY rr.recibo_id, a.devuelto DESC""")
+                .param("e", ContextoEntidad.entidadActivaObligatoria()).param("ids", recibos)
+                .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getString(2)))
+                .list().forEach(e -> porRecibo.put(e.getKey(), e.getValue()));
+        return porRecibo;
     }
 
     private static String nombre(HermanoReferencia r) {

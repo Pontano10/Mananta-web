@@ -62,20 +62,33 @@ export interface Recibo {
   estado: EstadoRecibo;
   fechaInicio: string;
   fechaFin: string;
-  tipo: 'ORDINARIA' | 'EXTRAORDINARIA';
+  tipo: TipoRecibo;
   importeCobrado: number;
   pendiente: number;
   version: number;
+  /** Código del banco de la última devolución, si el recibo está devuelto (S31). */
+  motivoDevolucion?: string | null;
 }
 
-export type EstadoRecibo = 'PENDIENTE' | 'PARCIAL' | 'COBRADO' | 'ANULADO' | 'REMESADO';
+export type TipoRecibo = 'ORDINARIA' | 'EXTRAORDINARIA' | 'GASTOS_DEVOLUCION';
+export const TIPOS_RECIBO: readonly TipoRecibo[] = [
+  'ORDINARIA',
+  'EXTRAORDINARIA',
+  'GASTOS_DEVOLUCION',
+];
+
+export type EstadoRecibo =
+  'PENDIENTE' | 'PARCIAL' | 'COBRADO' | 'ANULADO' | 'REMESADO' | 'DEVUELTO';
 export const ESTADOS_RECIBO: readonly EstadoRecibo[] = [
   'PENDIENTE',
   'PARCIAL',
   'REMESADO',
+  'DEVUELTO',
   'COBRADO',
   'ANULADO',
 ];
+/** Estados en los que un recibo se puede cobrar a mano. */
+export const ESTADOS_COBRABLES: readonly EstadoRecibo[] = ['PENDIENTE', 'PARCIAL', 'DEVUELTO'];
 /** Medios con los que se cobra a mano; DOMICILIACION solo llega desde una remesa. */
 export type MedioCobro = 'EFECTIVO' | 'TRANSFERENCIA' | 'DOMICILIACION';
 export const MEDIOS_COBRO: readonly MedioCobro[] = ['EFECTIVO', 'TRANSFERENCIA'];
@@ -84,13 +97,137 @@ export type FormaEnvioRemesa = 'FICHERO_SEPA' | 'MANUAL';
 export const FORMAS_ENVIO: readonly FormaEnvioRemesa[] = ['FICHERO_SEPA', 'MANUAL'];
 export type EstadoRemesa = 'GENERADA' | 'CARGADA' | 'ANULADA';
 export type SecuenciaAdeudo = 'FRST' | 'RCUR';
-export type MotivoExclusion = 'SIN_IBAN' | 'SIN_MANDATO' | 'MANDATO_CADUCADO' | 'CUENTA_CAMBIADA';
+export type MotivoExclusion =
+  'SIN_IBAN' | 'SIN_MANDATO' | 'MANDATO_CADUCADO' | 'CUENTA_CAMBIADA' | 'RECIBOS_DEVUELTOS';
 
 export interface ConfiguracionRemesas {
   formaEnvio: FormaEnvioRemesa;
   fechaCobroMinima: string;
   fechaCobroSugerida: string;
   acreedorCompleto: boolean;
+  gastosDevolucion: number;
+}
+
+/** Códigos de motivo de devolución SEPA que se pueden elegir al marcar a mano (S31). */
+export const MOTIVOS_DEVOLUCION: readonly string[] = [
+  'MS02',
+  'AM04',
+  'MD06',
+  'AC01',
+  'AC04',
+  'AC06',
+  'AG01',
+  'AG02',
+  'AM05',
+  'BE05',
+  'CNOR',
+  'DNOR',
+  'FF01',
+  'MD01',
+  'MD02',
+  'MD07',
+  'MS03',
+  'RC01',
+  'RR01',
+  'RR02',
+  'RR03',
+  'RR04',
+  'SL01',
+];
+/** Motivos que indican que la cuenta o el mandato del pagador no sirven. */
+export const MOTIVOS_CUENTA_INVALIDA: readonly string[] = [
+  'AC01',
+  'AC04',
+  'AC06',
+  'AG01',
+  'MD01',
+  'MD02',
+  'MD07',
+];
+
+export type OrigenDevolucion = 'IMPORTACION' | 'MANUAL';
+
+export interface DevolucionAdeudo {
+  fecha: string;
+  motivo: string;
+  origen: OrigenDevolucion;
+  revisarCuenta: boolean;
+  reciboGastosId: string | null;
+}
+
+export type TipoIncidenciaDevolucion =
+  | 'NO_ENCONTRADO'
+  | 'REMESA_NO_CARGADA'
+  | 'REMESA_ANULADA'
+  | 'YA_DEVUELTO'
+  | 'IMPORTE_DISTINTO'
+  | 'REPETIDA'
+  | 'REMESA_RECHAZADA';
+
+export interface DevolucionPrevista {
+  remesaId: string;
+  remesaReferencia: string;
+  adeudoId: string;
+  endToEndId: string;
+  pagadorId: string;
+  pagadorNumero: number | null;
+  titular: string;
+  recibos: number;
+  importe: number;
+  motivo: string;
+  revisarCuenta: boolean;
+  fecha: string;
+}
+
+export interface IncidenciaDevolucion {
+  tipo: TipoIncidenciaDevolucion;
+  referencia: string;
+  motivo: string | null;
+  importe: number | null;
+}
+
+export interface AnalisisDevoluciones {
+  formato: string;
+  huella: string;
+  importadoEl: string | null;
+  devoluciones: DevolucionPrevista[];
+  incidencias: IncidenciaDevolucion[];
+  otras: number;
+  total: number;
+  gastosPorDefecto: number;
+}
+
+export interface ResultadoDevoluciones {
+  importacionId: string;
+  devoluciones: number;
+  recibos: number;
+  importe: number;
+  recibosGastos: number;
+  gastos: number;
+}
+
+export interface ImportacionDevoluciones {
+  id: string;
+  creado: string;
+  formato: string;
+  nombreFichero: string | null;
+  devoluciones: number;
+  incidencias: number;
+  importe: number;
+  gastos: number;
+}
+
+export interface PaginaImportacionesDevolucion {
+  elementos: ImportacionDevoluciones[];
+  pagina: number;
+  tamano: number;
+  total: number;
+}
+
+export interface DatosDevolucionManual {
+  motivo: string;
+  fecha: string | null;
+  gastos: number | null;
 }
 
 export interface ReciboAdeudo {
@@ -112,6 +249,9 @@ export interface AdeudoRemesa {
   concepto: string;
   importe: number;
   recibos: ReciboAdeudo[];
+  /** Solo en una remesa ya generada (S31). */
+  id?: string | null;
+  devolucion?: DevolucionAdeudo | null;
 }
 
 export interface ExclusionRemesa {
@@ -150,6 +290,8 @@ export interface RemesaResumen {
   recibos: number;
   total: number;
   creado: string;
+  devueltos: number;
+  importeDevuelto: number;
 }
 
 export interface PaginaRemesas {
@@ -302,6 +444,11 @@ const FORMATO_EUROS = new Intl.NumberFormat('es-ES', { style: 'currency', curren
 /** Un importe en euros con formato español: 1.234,50 €. */
 export function euros(valor: number | null | undefined): string {
   return valor === null || valor === undefined ? '—' : FORMATO_EUROS.format(valor);
+}
+
+/** «2.5» → «2,50», para un campo de importe. */
+export function importeEditable(valor: number): string {
+  return valor.toFixed(2).replace('.', ',');
 }
 
 /** Convierte lo escrito («12,5», «1.234,50») en número, o `null` si no es un importe válido de 0 a 9.999,99. */
@@ -607,9 +754,15 @@ export class TesoreriaService {
     return firstValueFrom(this.http.get<ConfiguracionRemesas>(`${API}/remesas/configuracion`));
   }
 
-  configurarRemesas(formaEnvio: FormaEnvioRemesa): Promise<ConfiguracionRemesas> {
+  configurarRemesas(
+    formaEnvio: FormaEnvioRemesa,
+    gastosDevolucion?: number,
+  ): Promise<ConfiguracionRemesas> {
     return firstValueFrom(
-      this.http.put<ConfiguracionRemesas>(`${API}/remesas/configuracion`, { formaEnvio }),
+      this.http.put<ConfiguracionRemesas>(`${API}/remesas/configuracion`, {
+        formaEnvio,
+        ...(gastosDevolucion === undefined ? {} : { gastosDevolucion }),
+      }),
     );
   }
 
@@ -667,5 +820,55 @@ export class TesoreriaService {
     );
     const defecto = formato === 'PDF' ? 'remesa.pdf' : 'remesa.xlsx';
     guardarFichero(r.body ?? new Blob(), nombreDeDescarga(r, defecto));
+  }
+
+  // --- Devoluciones (S31) -----------------------------------------------------------------------
+
+  analizarDevoluciones(fichero: File): Promise<AnalisisDevoluciones> {
+    const datos = new FormData();
+    datos.append('fichero', fichero);
+    return firstValueFrom(
+      this.http.post<AnalisisDevoluciones>(`${API}/devoluciones/analisis`, datos),
+    );
+  }
+
+  aplicarDevoluciones(
+    fichero: File,
+    huella: string,
+    totalEsperado: number,
+    gastos: number,
+  ): Promise<ResultadoDevoluciones> {
+    const datos = new FormData();
+    datos.append('fichero', fichero);
+    datos.append('huella', huella);
+    datos.append('totalEsperado', String(totalEsperado));
+    datos.append('gastos', String(gastos));
+    return firstValueFrom(this.http.post<ResultadoDevoluciones>(`${API}/devoluciones`, datos));
+  }
+
+  historialDevoluciones(pagina: number): Promise<PaginaImportacionesDevolucion> {
+    const params = new HttpParams().set('pagina', pagina);
+    return firstValueFrom(
+      this.http.get<PaginaImportacionesDevolucion>(`${API}/devoluciones`, { params }),
+    );
+  }
+
+  marcarDevolucion(
+    remesa: string,
+    adeudo: string,
+    datos: DatosDevolucionManual,
+  ): Promise<DetalleRemesa> {
+    return firstValueFrom(
+      this.http.post<DetalleRemesa>(
+        `${API}/remesas/${encodeURIComponent(remesa)}/adeudos/${encodeURIComponent(adeudo)}/devolucion`,
+        datos,
+      ),
+    );
+  }
+
+  volverARemesar(recibos: string[], confirmado: boolean): Promise<ResultadoCobro> {
+    return firstValueFrom(
+      this.http.post<ResultadoCobro>(`${API}/recibos/volver-a-remesar`, { recibos, confirmado }),
+    );
   }
 }

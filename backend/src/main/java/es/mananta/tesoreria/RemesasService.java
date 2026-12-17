@@ -46,6 +46,8 @@ import es.mananta.tesoreria.api.ConfiguracionRemesas;
 import es.mananta.tesoreria.api.DatosRemesa;
 import es.mananta.tesoreria.api.DatosVistaPreviaRemesa;
 import es.mananta.tesoreria.api.DetalleRemesa;
+import es.mananta.tesoreria.api.DevolucionAdeudo;
+import es.mananta.tesoreria.api.OrigenDevolucion;
 import es.mananta.tesoreria.api.EstadoRemesa;
 import es.mananta.tesoreria.api.ExclusionRemesa;
 import es.mananta.tesoreria.api.FormaEnvioRemesa;
@@ -98,19 +100,26 @@ public class RemesasService {
     public ConfiguracionRemesas configuracion() {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         LocalDate hoy = hoy();
+        BigDecimal gastos = jdbc.sql("SELECT gastos_devolucion FROM cuota_configuracion WHERE entidad_id = :e")
+                .param("e", entidad).query(BigDecimal.class).optional().orElse(BigDecimal.ZERO.setScale(2));
         return new ConfiguracionRemesas(formaPorDefecto(entidad), fechaMinima(hoy),
-                CalendarioTarget.habilDesde(hoy.plusDays(DIAS_SUGERIDOS)), acreedor(entidad) != null);
+                CalendarioTarget.habilDesde(hoy.plusDays(DIAS_SUGERIDOS)), acreedor(entidad) != null, gastos);
     }
 
+    /** Cambia la forma de envío por defecto y, si vienen, los gastos de devolución por defecto (S31). */
     @Transactional
-    public ConfiguracionRemesas configurar(FormaEnvioRemesa forma) {
+    public ConfiguracionRemesas configurar(FormaEnvioRemesa forma, BigDecimal gastos) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         jdbc.sql("""
-                INSERT INTO cuota_configuracion (entidad_id, forma_envio_remesa, actualizado_por) VALUES (:e, :f, :u)
+                INSERT INTO cuota_configuracion (entidad_id, forma_envio_remesa, gastos_devolucion, actualizado_por)
+                VALUES (:e, :f, coalesce(CAST(:g AS NUMERIC), 0), :u)
                 ON CONFLICT (entidad_id) DO UPDATE SET forma_envio_remesa = EXCLUDED.forma_envio_remesa,
+                       gastos_devolucion = coalesce(CAST(:g AS NUMERIC), cuota_configuracion.gastos_devolucion),
                        actualizado = now(), actualizado_por = EXCLUDED.actualizado_por""")
-                .param("e", entidad).param("f", forma.name()).param("u", usuario()).update();
-        auditor.registrar("remesa.configurar", "cuota_configuracion", entidad, Map.of("formaEnvio", forma.name()));
+                .param("e", entidad).param("f", forma.name()).param("g", gastos).param("u", usuario()).update();
+        auditor.registrar("remesa.configurar", "cuota_configuracion", entidad, gastos == null
+                ? Map.of("formaEnvio", forma.name())
+                : Map.of("formaEnvio", forma.name(), "gastosDevolucion", gastos.toPlainString()));
         return configuracion();
     }
 
@@ -298,14 +307,16 @@ public class RemesasService {
         long total = jdbc.sql("SELECT count(*) FROM remesa WHERE entidad_id = :e").param("e", entidad)
                 .query(Long.class).single();
         List<RemesaResumen> elementos = jdbc.sql("""
-                SELECT id, referencia, forma_envio, fecha_cobro, estado, adeudos, recibos, total, creado FROM remesa
+                SELECT id, referencia, forma_envio, fecha_cobro, estado, adeudos, recibos, total, creado, devueltos,
+                       importe_devuelto FROM remesa
                  WHERE entidad_id = :e ORDER BY creado DESC, numero DESC LIMIT :l OFFSET :o""")
                 .param("e", entidad).param("l", TAMANO_PAGINA).param("o", (long) pagina * TAMANO_PAGINA)
                 .query((rs, n) -> new RemesaResumen(rs.getObject("id", UUID.class), rs.getString("referencia"),
                         FormaEnvioRemesa.valueOf(rs.getString("forma_envio")),
                         rs.getObject("fecha_cobro", LocalDate.class), EstadoRemesa.valueOf(rs.getString("estado")),
                         rs.getInt("adeudos"), rs.getInt("recibos"), rs.getBigDecimal("total"),
-                        rs.getTimestamp("creado").toInstant()))
+                        rs.getTimestamp("creado").toInstant(), rs.getInt("devueltos"),
+                        rs.getBigDecimal("importe_devuelto")))
                 .list();
         return new PaginaRemesas(elementos, pagina, TAMANO_PAGINA, total);
     }
@@ -315,15 +326,20 @@ public class RemesasService {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         Cabecera c = cabecera(entidad, id, false);
         record FilaAdeudo(UUID id, UUID pagador, String titular, String ibanFinal, String mandato, LocalDate firma,
-                SecuenciaAdeudo secuencia, String concepto, BigDecimal importe) {
+                SecuenciaAdeudo secuencia, String concepto, BigDecimal importe, DevolucionAdeudo devolucion) {
         }
         List<FilaAdeudo> filas = jdbc.sql("""
                 SELECT id, pagador_id, titular, iban_final, mandato_referencia, mandato_fecha_firma, secuencia,
-                       concepto, importe FROM remesa_adeudo WHERE entidad_id = :e AND remesa_id = :r ORDER BY orden""")
+                       concepto, importe, fecha_devolucion, motivo_devolucion, origen_devolucion, recibo_gastos_id
+                  FROM remesa_adeudo WHERE entidad_id = :e AND remesa_id = :r ORDER BY orden""")
                 .param("e", entidad).param("r", id)
                 .query((rs, n) -> new FilaAdeudo(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
                         rs.getString(3), rs.getString(4), rs.getString(5), rs.getObject(6, LocalDate.class),
-                        SecuenciaAdeudo.valueOf(rs.getString(7)), rs.getString(8), rs.getBigDecimal(9)))
+                        SecuenciaAdeudo.valueOf(rs.getString(7)), rs.getString(8), rs.getBigDecimal(9),
+                        rs.getString(11) == null ? null : new DevolucionAdeudo(rs.getObject(10, LocalDate.class),
+                                rs.getString(11), OrigenDevolucion.valueOf(rs.getString(12)),
+                                MotivosDevolucion.cuentaOMandatoInvalido(rs.getString(11)),
+                                rs.getObject(13, UUID.class))))
                 .list();
         record FilaRecibo(UUID adeudo, UUID id, int ejercicio, int numero, UUID hermano, String concepto,
                 BigDecimal importe) {
@@ -348,11 +364,13 @@ public class RemesasService {
         List<AdeudoRemesa> lista = filas.stream().map(f -> {
             HermanoReferencia p = porId.get(f.pagador());
             return new AdeudoRemesa(f.pagador(), p == null ? null : p.numero(), f.titular(), f.ibanFinal(), f.mandato(),
-                    f.firma(), f.secuencia(), f.concepto(), f.importe(), porAdeudo.getOrDefault(f.id(), List.of()));
+                    f.firma(), f.secuencia(), f.concepto(), f.importe(), porAdeudo.getOrDefault(f.id(), List.of()),
+                    f.id(), f.devolucion());
         }).toList();
         boolean cargable = c.estado() == EstadoRemesa.GENERADA && !hoy().isBefore(c.fechaCobro());
         return new DetalleRemesa(id, c.referencia(), c.forma(), c.fechaCobro(), c.hasta(), c.estado(), c.adeudos(),
-                c.recibos(), c.total(), c.creado(), c.cargada(), c.anulada(), c.motivoAnulacion(), cargable, lista);
+                c.recibos(), c.total(), c.creado(), c.cargada(), c.anulada(), c.motivoAnulacion(), cargable, lista,
+                c.devueltos(), c.importeDevuelto());
     }
 
     /** El fichero pain.008 tal y como se generó (mismo contenido byte a byte). */
@@ -436,7 +454,7 @@ public class RemesasService {
                     iban.substring(iban.length() - 4), pagador.mandato().referencia(), pagador.mandato().fechaFirma(),
                     secuencia, CaracteresSepa.texto(concepto, 140), importe,
                     recibos.stream().map(r -> new ReciboAdeudo(r.id(), numeroRecibo(r.ejercicio(), r.numero()),
-                            nombre(nombres.get(r.hermano())), r.concepto(), r.importe())).toList());
+                            nombre(nombres.get(r.hermano())), r.concepto(), r.importe())).toList(), null, null);
         }
     }
 
@@ -460,6 +478,7 @@ public class RemesasService {
         Set<UUID> personas = new HashSet<>(porPagador.keySet());
         recibos.forEach(r -> personas.add(r.hermano()));
         Map<UUID, HermanoReferencia> nombres = referencias(personas);
+        Set<UUID> conDevueltos = pagadoresConDevueltos(entidad, porPagador.keySet());
         Set<UUID> usados = mandatosConAdeudos(entidad, pagadores.values().stream()
                 .filter(p -> p.mandato() != null).map(p -> p.mandato().id()).toList());
 
@@ -468,6 +487,9 @@ public class RemesasService {
         for (Map.Entry<UUID, List<ReciboRemesable>> e : porPagador.entrySet()) {
             PagadorRemesa p = pagadores.get(e.getKey());
             MotivoExclusion motivo = motivo(p);
+            if (motivo == null && conDevueltos.contains(e.getKey())) {
+                motivo = MotivoExclusion.RECIBOS_DEVUELTOS;
+            }
             if (motivo != null) {
                 HermanoReferencia ref = nombres.get(e.getKey());
                 excluidos.add(new ExclusionRemesa(e.getKey(), ref == null ? null : ref.numero(),
@@ -504,6 +526,17 @@ public class RemesasService {
             return MotivoExclusion.CUENTA_CAMBIADA;
         }
         return null;
+    }
+
+    /** Pagadores con recibos devueltos sin resolver (S31): no se les vuelve a cargar hasta que se decida. */
+    private Set<UUID> pagadoresConDevueltos(UUID entidad, Set<UUID> pagadores) {
+        if (pagadores.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(jdbc.sql("""
+                SELECT DISTINCT pagador_id FROM recibo
+                 WHERE entidad_id = :e AND estado = 'DEVUELTO' AND pagador_id IN (:p)""")
+                .param("e", entidad).param("p", pagadores).query(UUID.class).list());
     }
 
     /** Mandatos que ya tienen algún adeudo en una remesa no anulada: su siguiente adeudo es RCUR. */
@@ -561,20 +594,21 @@ public class RemesasService {
 
     private record Cabecera(String referencia, FormaEnvioRemesa forma, LocalDate fechaCobro, LocalDate hasta,
             EstadoRemesa estado, int adeudos, int recibos, BigDecimal total, Instant creado, Instant cargada,
-            Instant anulada, String motivoAnulacion) {
+            Instant anulada, String motivoAnulacion, int devueltos, BigDecimal importeDevuelto) {
     }
 
     private Cabecera cabecera(UUID entidad, UUID id, boolean bloquear) {
         return jdbc.sql("""
                 SELECT referencia, forma_envio, fecha_cobro, hasta, estado, adeudos, recibos, total, creado, cargada,
-                       anulada, motivo_anulacion FROM remesa WHERE entidad_id = :e AND id = :id"""
+                       anulada, motivo_anulacion, devueltos, importe_devuelto FROM remesa
+                 WHERE entidad_id = :e AND id = :id"""
                 + (bloquear ? " FOR UPDATE" : ""))
                 .param("e", entidad).param("id", id)
                 .query((rs, n) -> new Cabecera(rs.getString(1), FormaEnvioRemesa.valueOf(rs.getString(2)),
                         rs.getObject(3, LocalDate.class), rs.getObject(4, LocalDate.class),
                         EstadoRemesa.valueOf(rs.getString(5)), rs.getInt(6), rs.getInt(7), rs.getBigDecimal(8),
                         instante(rs.getTimestamp(9)), instante(rs.getTimestamp(10)), instante(rs.getTimestamp(11)),
-                        rs.getString(12)))
+                        rs.getString(12), rs.getInt(13), rs.getBigDecimal(14)))
                 .optional().orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
     }
 

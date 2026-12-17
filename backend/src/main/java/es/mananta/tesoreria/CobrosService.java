@@ -111,7 +111,8 @@ public class CobrosService {
         if (r.estado() == EstadoRecibo.REMESADO) {
             throw new ExcepcionNegocio(CodigoError.RECIBO_EN_REMESA);
         }
-        if (r.estado() != EstadoRecibo.PENDIENTE && r.estado() != EstadoRecibo.PARCIAL) {
+        if (r.estado() != EstadoRecibo.PENDIENTE && r.estado() != EstadoRecibo.PARCIAL
+                && r.estado() != EstadoRecibo.DEVUELTO) {
             throw new ExcepcionNegocio(CodigoError.RECIBO_NO_COBRABLE);
         }
         if (medio == MedioCobro.DOMICILIACION) {
@@ -186,12 +187,13 @@ public class CobrosService {
             throw new ExcepcionNegocio(CodigoError.HERMANO_NO_DE_BAJA);
         }
         List<UUID> ids = jdbc.sql("""
-                SELECT id FROM recibo WHERE entidad_id = :e AND hermano_id = :h AND estado = 'PENDIENTE'
+                SELECT id FROM recibo WHERE entidad_id = :e AND hermano_id = :h AND estado IN ('PENDIENTE', 'DEVUELTO')
                  ORDER BY id""").param("e", entidad).param("h", hermanoId).query(UUID.class).list();
         BigDecimal total = BigDecimal.ZERO;
         int n = 0;
         for (Fila r : bloquear(entidad, ids).values()) {
-            if (r.estado() == EstadoRecibo.PENDIENTE && r.cobrado().signum() == 0) {
+            if ((r.estado() == EstadoRecibo.PENDIENTE || r.estado() == EstadoRecibo.DEVUELTO)
+                    && r.cobrado().signum() == 0) {
                 anular(entidad, r, datos.motivo().strip());
                 total = total.add(r.importe());
                 n++;
