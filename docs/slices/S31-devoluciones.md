@@ -1,6 +1,6 @@
 # S31 · Devoluciones de adeudos SEPA
 
-**Épica:** E6 · **Depende de:** S30 (remesas), S29 (cobros y estados), D-2 · **Estado:** pendiente
+**Épica:** E6 · **Depende de:** S30 (remesas), S29 (cobros y estados), D-2 · **Estado:** hecho
 
 ## Objetivo
 Que Tesorería registre en pocos clics los **recibos que el banco devuelve** de una remesa ya cargada,
@@ -38,7 +38,7 @@ cambiar una clase y sus pruebas.
 
 ## Alcance
 - Incluye:
-  - **Importar fichero de devoluciones** (`/gestion/tesoreria/devoluciones/importar`), en dos pasos:
+  - **Importar fichero de devoluciones** (en la pantalla `/gestion/tesoreria/devoluciones`, junto al historial), en dos pasos:
     1. **Subir** el XML (≤ 5 MB). Se analiza sin aplicar nada.
     2. **Vista previa:** por cada devolución reconocida, remesa, pagador, recibos, importe, código y
        motivo en español y fecha; aparte, **incidencias** que no se aplicarán y por qué (remesa o adeudo
@@ -61,12 +61,14 @@ cambiar una clase y sus pruebas.
       sin `remesa_id` vivo; conserva el enlace al adeudo devuelto para el historial).
     - La remesa sigue `CARGADA`; su detalle y el listado muestran adeudos devueltos e importe devuelto.
     - El mandato no se cancela solo. Con motivos que indican cuenta o mandato inválidos (AC01, AC04,
-      AC06, AG01, MD01, MD07, BE05) el detalle muestra un aviso «Revise el mandato o la cuenta del
+      AC06, AG01, MD01, MD02, MD07) el detalle muestra un aviso «Revise el mandato o la cuenta del
       pagador» con enlace a la ficha.
   - **Gastos de devolución (opcionales):** importe por defecto en la configuración de Tesorería
     (`0` = no se proponen), editable en cada importación o marcado. Si se cargan, se crea **un recibo
     nuevo de tipo `GASTOS_DEVOLUCION`** por adeudo devuelto, a nombre del pagador, pendiente, con
-    concepto «Gastos de devolución del recibo …» y numeración normal de recibos. Así el recibo original
+    concepto «Gastos de devolución del cargo …» y numeración normal de recibos. Los gastos se crean
+    domiciliados, pero esperan con el resto: un pagador con recibos devueltos sin resolver queda fuera de la
+    vista previa de la remesa (motivo `RECIBOS_DEVUELTOS`). Así el recibo original
     no cambia de importe y los gastos se cobran o anulan por separado.
   - **Nuevo intento de cobro:** un recibo `DEVUELTO` **no entra solo** en la siguiente remesa (evita
     repetir cargos que volverán a fallar). Desde el listado de recibos o el detalle de la remesa:
@@ -83,7 +85,7 @@ cambiar una clase y sus pruebas.
     - Además, un adeudo ya devuelto nunca se devuelve dos veces (otro fichero que lo repita lo muestra
       como incidencia «ya devuelto»), y aplicar exige que la vista previa siga igual
       (`409 devoluciones_cambiadas` si algo cambió entre medias).
-  - **Historial de importaciones** (`/gestion/tesoreria/devoluciones`): fecha, quién, formato,
+  - **Historial de importaciones** (`/gestion/tesoreria/devoluciones`): fecha, fichero, formato,
     devoluciones aplicadas, incidencias e importe; paginado.
   - **Configuración:** «Gastos de devolución por defecto» junto a «Forma de envío por defecto» de S30.
   - **Listado de recibos:** filtro y etiqueta «Devuelto» con el motivo; morosidad de S29 cuenta los
@@ -110,8 +112,9 @@ cambiar una clase y sus pruebas.
   `devolucion_importacion_id UUID` (FK compuesta con `entidad_id`), `recibo_gastos_id UUID`; `CHECK` de
   coherencia (todo nulo o todo informado, código `^[A-Z0-9]{4}$`).
 - `remesa`: `devueltos INTEGER NOT NULL DEFAULT 0`, `importe_devuelto NUMERIC(12,2) NOT NULL DEFAULT 0`.
-- `recibo`: `ck_recibo_estado` añade `DEVUELTO` (`importe_cobrado = 0`); `ck_recibo_tipo` añade
-  `GASTOS_DEVOLUCION`; `remesa_adeudo_devuelto_id` para el historial.
+- `recibo`: `ck_recibo_estado` añade `DEVUELTO` (`importe_cobrado = 0`, sin `remesa_id`); `tipo` pasa a
+  `VARCHAR(20)` y `ck_recibo_tipo` añade `GASTOS_DEVOLUCION`. El motivo de un recibo devuelto sale de
+  `remesa_recibo` + `remesa_adeudo` (sin columna nueva).
 - `cuota_configuracion.gastos_devolucion NUMERIC(12,2) NOT NULL DEFAULT 0` (`CHECK` 0–100).
 
 **Backend** (`tesoreria`, paquete de remesas):
@@ -127,8 +130,8 @@ cambiar una clase y sus pruebas.
 
 | Método y ruta | Permiso | Errores |
 |---|---|---|
-| `POST /api/tesoreria/devoluciones/analisis` (multipart) | EDITAR | 413/422 `fichero_demasiado_grande`, 422 `formato_no_admitido`, `fichero_invalido`, 429 |
-| `POST /api/tesoreria/devoluciones` (multipart + `{gastos, huellaEsperada, totalEsperado}`) | EDITAR | 409 `fichero_ya_importado`, `devoluciones_cambiadas`; 422 los anteriores |
+| `POST /api/tesoreria/devoluciones/analisis` (multipart) | EDITAR | 413 `fichero_demasiado_grande`, 422 `formato_no_admitido`, `demasiadas_filas`, 400 `fichero_no_valido`, 429 |
+| `POST /api/tesoreria/devoluciones` (multipart + `huella`, `totalEsperado`, `gastos`) | EDITAR | 409 `fichero_ya_importado`, `devoluciones_cambiadas`, `fichero_distinto`; los anteriores |
 | `GET /api/tesoreria/devoluciones?pagina` | VER | — |
 | `POST /api/tesoreria/remesas/{id}/adeudos/{adeudoId}/devolucion` `{motivo, fecha, gastos}` | EDITAR | 404, 409 `remesa_no_cargada`, `adeudo_ya_devuelto`; 422 `motivo_invalido`, `fecha_invalida` |
 | `POST /api/tesoreria/recibos/volver-a-remesar` `{recibos[], confirmado}` (≤ 500) | EDITAR | 409 `recibo_no_devuelto`; 422 `confirmacion_requerida` |

@@ -70,7 +70,8 @@ export class RemesaPagina implements OnInit {
   protected readonly motivos = MOTIVOS_DEVOLUCION;
   /** Cargo que se está marcando como devuelto. */
   protected readonly devolviendo = signal<string | null>(null);
-  protected readonly gastosDefecto = signal(0);
+  /** Gastos por defecto de la configuración; se piden al abrir la primera devolución. */
+  protected readonly gastosDefecto = signal<number | null>(null);
   protected readonly devolucion = new FormGroup({
     motivo: new FormControl('MS02', { nonNullable: true, validators: [Validators.required] }),
     fecha: new FormControl('', { nonNullable: true }),
@@ -96,12 +97,6 @@ export class RemesaPagina implements OnInit {
     try {
       this.remesa.set(await this.servicio.remesa(id));
       this.estado.set('listo');
-      if (this.puedeEditar()) {
-        void this.servicio
-          .configuracionRemesas()
-          .then((c) => this.gastosDefecto.set(c.gastosDevolucion))
-          .catch(() => undefined);
-      }
     } catch {
       this.estado.set('error');
     }
@@ -156,9 +151,16 @@ export class RemesaPagina implements OnInit {
     });
   }
 
-  protected abrirDevolucion(a: AdeudoRemesa): void {
+  protected async abrirDevolucion(a: AdeudoRemesa): Promise<void> {
     if (!a.id) return;
-    const g = this.gastosDefecto();
+    if (this.gastosDefecto() === null) {
+      try {
+        this.gastosDefecto.set((await this.servicio.configuracionRemesas()).gastosDevolucion);
+      } catch {
+        this.gastosDefecto.set(0);
+      }
+    }
+    const g = this.gastosDefecto() ?? 0;
     this.devolucion.reset({ motivo: 'MS02', fecha: '', gastos: g > 0 ? importeEditable(g) : '' });
     this.error.set(null);
     this.devolviendo.set(a.id);
