@@ -253,7 +253,7 @@ Selección de recibos domiciliados, agrupación por pagador y mandato, secuencia
 cobro, generación del XML validado contra el XSD y descarga.
 **Hecho cuando:** el XML valida contra el XSD oficial; el importe total cuadra con los recibos.
 
-### S31 · Devoluciones — `pendiente`
+### S31 · Devoluciones — `ficha`
 Depende de: S30, D-2
 Importación del fichero de devoluciones del banco, marcado de recibos devueltos con motivo, gastos de
 devolución opcionales y nuevo intento de cobro.
