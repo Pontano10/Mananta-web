@@ -265,6 +265,12 @@ El hermano ve sus recibos y los de los hermanos de los que es pagador, con su es
 PDF.
 **Hecho cuando:** un pagador ve los recibos de sus dependientes y nadie más.
 
+### Estabilización de E6 — `en revisión` — ficha ✔ (`docs/slices/E6-estabilizacion.md`)
+Antes del primer cobro real: sin cobros dobles (cobro domiciliado, remesa descargada), rechazos del banco,
+lectura segura del pain.002, errores 500 a 409/422, importes con punto en el móvil y estados de carga y
+error. Migración `V28`.
+**Hecho cuando:** suite completa verde y revisores sin hallazgos graves abiertos.
+
 ## E7 · Tesorería II: contabilidad y proveedores
 
 ### S33 · Ingresos y gastos — `pendiente`

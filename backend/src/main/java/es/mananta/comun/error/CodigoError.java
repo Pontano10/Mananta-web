@@ -167,6 +167,16 @@ public enum CodigoError {
     CONFIRMACION_REQUERIDA("confirmacion_requerida", HttpStatus.UNPROCESSABLE_CONTENT,
             "El banco indicó que la cuenta o el mandato no sirven. Confirma que los has revisado antes de volver a "
                     + "remesar."),
+    COBRO_DOMICILIADO("cobro_domiciliado", HttpStatus.CONFLICT,
+            "Este cobro viene de una remesa del banco: no se anula a mano. Si el banco lo devolvió, márcalo como "
+                    + "devuelto en la remesa."),
+    REMESA_DESCARGADA("remesa_descargada", HttpStatus.CONFLICT,
+            "Esta remesa ya se descargó para el banco o ha llegado su fecha de cobro. Anúlala solo si estás seguro "
+                    + "de que el banco no la ha cobrado."),
+    SIN_DEVOLUCIONES("sin_devoluciones", HttpStatus.UNPROCESSABLE_CONTENT,
+            "El fichero no tiene devoluciones que aplicar: no se ha cambiado nada."),
+    REMESA_CON_DEVOLUCIONES("remesa_con_devoluciones", HttpStatus.CONFLICT,
+            "No quedan cargos sin devolver en esta remesa."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

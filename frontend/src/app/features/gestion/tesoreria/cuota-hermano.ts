@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import {
@@ -28,7 +28,7 @@ import {
   selector: 'mn-cuota-hermano',
   imports: [MatButtonModule, TranslatePipe],
   templateUrl: './cuota-hermano.html',
-  styleUrl: './tesoreria.scss',
+  styleUrls: ['../tablon/tablon.scss', './tesoreria.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CuotaHermanoSeccion {
@@ -67,7 +67,10 @@ export class CuotaHermanoSeccion {
     return { n: sin.length, importe: sin.reduce((suma, r) => suma + r.importe, 0) };
   });
   protected readonly anulando = signal(false);
-  protected readonly motivo = signal('Baja del hermano');
+  private readonly traductor = inject(TranslateService);
+  protected readonly motivo = signal(
+    this.traductor.instant('tesoreria.hermano.motivo_baja') as string,
+  );
 
   protected async anularPendientes(): Promise<void> {
     const motivo = this.motivo().trim();

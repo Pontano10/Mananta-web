@@ -70,6 +70,9 @@ export class RemesaPagina implements OnInit {
   protected readonly motivos = MOTIVOS_DEVOLUCION;
   /** Cargo que se está marcando como devuelto. */
   protected readonly devolviendo = signal<string | null>(null);
+  protected readonly rechazando = signal(false);
+  /** Cargos cuyos recibos ya se han vuelto a remesar en esta visita (el botón desaparece). */
+  protected readonly vueltos = signal<Set<string>>(new Set());
   /** Gastos por defecto de la configuración; se piden al abrir la primera devolución. */
   protected readonly gastosDefecto = signal<number | null>(null);
   protected readonly devolucion = new FormGroup({
@@ -144,10 +147,59 @@ export class RemesaPagina implements OnInit {
       this.formulario.markAllAsTouched();
       return;
     }
+    const motivo = this.formulario.getRawValue().motivo;
     await this.hacer(async () => {
-      this.remesa.set(await this.servicio.anularRemesa(r.id, this.formulario.getRawValue().motivo));
+      try {
+        this.remesa.set(await this.servicio.anularRemesa(r.id, motivo));
+      } catch (e) {
+        // Ya descargada o con la fecha de cobro alcanzada: si el banco la cobró, anularla haría cobrar dos veces.
+        if (!esErrorApi(e) || e.codigo !== 'remesa_descargada') throw e;
+        if (
+          !window.confirm(this.traductor.instant('tesoreria.remesas.confirmar_anular_descargada'))
+        )
+          return;
+        this.remesa.set(await this.servicio.anularRemesa(r.id, motivo, true));
+      }
       this.anulando.set(false);
       this.aviso.set('tesoreria.remesas.anulada_ok');
+    });
+  }
+
+  protected abrirRechazo(): void {
+    this.devolucion.reset({ motivo: 'MS03', fecha: '', gastos: '' });
+    this.error.set(null);
+    this.devolviendo.set(null);
+    this.rechazando.set(true);
+  }
+
+  /** El banco rechazó toda la remesa ya cargada. */
+  protected async rechazar(): Promise<void> {
+    const r = this.remesa();
+    if (!r || this.ocupado()) return;
+    const v = this.devolucion.getRawValue();
+    const gastos = v.gastos.trim() ? leerImporte(v.gastos) : 0;
+    if (gastos === null || gastos > 100) {
+      this.error.set('tesoreria.devoluciones.gastos_error');
+      return;
+    }
+    const pendientes = r.lista.filter((a) => !a.devolucion).length;
+    if (
+      !window.confirm(
+        this.traductor.instant('tesoreria.devoluciones.confirmar_rechazo', { n: pendientes }),
+      )
+    ) {
+      return;
+    }
+    await this.hacer(async () => {
+      this.remesa.set(
+        await this.servicio.rechazarRemesa(r.id, {
+          motivo: v.motivo,
+          fecha: v.fecha || null,
+          gastos,
+        }),
+      );
+      this.rechazando.set(false);
+      this.aviso.set('tesoreria.devoluciones.rechazo_ok');
     });
   }
 
@@ -201,6 +253,7 @@ export class RemesaPagina implements OnInit {
         a.recibos.map((rc) => rc.id),
         invalida,
       );
+      this.vueltos.update((v) => new Set([...v, a.id ?? '']));
       this.aviso.set('tesoreria.devoluciones.vuelven_ok');
     });
   }

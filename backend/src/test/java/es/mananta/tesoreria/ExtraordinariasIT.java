@@ -247,6 +247,11 @@ class ExtraordinariasIT extends PruebaAccesoCruzado {
                 .isEqualTo(422);
         assertThat(estado(crearCuota(tesoreroA, "Sin hermanos", "5.00", 1, "HERMANOS", "", "", FECHA))).isEqualTo(422);
         assertThat(estado(crearCuota(tesoreroA, "Plazos", "5.00", 13, "TODOS", "", "", FECHA))).isEqualTo(422);
+        // Regresión (estabilización E6): 0,05 € en 12 plazos dejaba plazos de 0,00 € y un error 500.
+        MvcResult pocos = crearCuota(tesoreroA, "Pocos céntimos", "0.05", 12, "TODOS", "", "", FECHA);
+        assertThat(estado(pocos)).isEqualTo(422);
+        assertThat(error(pocos)).isEqualTo("validacion");
+        assertThat(estado(crearCuota(tesoreroA, "Justo", "0.12", 12, "TODOS", "", "", FECHA))).isEqualTo(201);
         MvcResult lejos = crearCuota(tesoreroA, "Lejos", "5.00", 1, "TODOS", "", "", (EJERCICIO + 5) + "-01-01");
         assertThat(estado(lejos)).isEqualTo(400);
         assertThat(error(lejos)).isEqualTo("periodo_no_valido");

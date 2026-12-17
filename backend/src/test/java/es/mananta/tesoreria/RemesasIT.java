@@ -2,6 +2,7 @@ package es.mananta.tesoreria;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -233,6 +234,63 @@ class RemesasIT extends PruebaAccesoCruzado {
         // El detalle conserva qué recibos llevaba.
         assertThat((Integer) JsonPath.read(cuerpo(tesorero.hacer(get(BASE + "/" + id))), "$.lista[0].recibos.length()"))
                 .isEqualTo(1);
+    }
+
+    // --- Estabilización E6 ------------------------------------------------------------------------
+
+    @Test
+    void anularUnaRemesaYaDescargadaExigeConfirmarQueElBancoNoLaCobro() throws Exception {
+        String uno = crear("Uno", IBAN_PADRE, null);
+        mandato(uno, "UNO-D");
+        emitir("Cena", "20.00", uno);
+        String id = JsonPath.read(cuerpo(generar(tesorero, fechaCobro, "FICHERO_SEPA", "20.00", List.of())), "$.id");
+        assertThat(estado(tesorero.hacer(get(BASE + "/" + id + "/xml")))).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT descargada IS NOT NULL FROM remesa WHERE id = ?", Boolean.class,
+                UUID.fromString(id))).isTrue();
+
+        MvcResult sinConfirmar = anular(tesorero, id);
+        assertThat(estado(sinConfirmar)).isEqualTo(409);
+        assertThat(error(sinConfirmar)).isEqualTo("remesa_descargada");
+        assertThat(fila(reciboDe(uno), "estado")).isEqualTo("REMESADO");
+
+        MvcResult confirmada = tesorero.hacerConCsrf(json(post(BASE + "/" + id + "/anulacion"),
+                "{\"motivo\": \"El banco no la procesó\", \"confirmado\": true}"));
+        assertThat(estado(confirmada)).as(cuerpo(confirmada)).isEqualTo(200);
+        assertThat(fila(reciboDe(uno), "estado")).isEqualTo("PENDIENTE");
+        // El recibo pasó por una remesa: retirar la cuota ya no lo borra (antes daba un error 500).
+        String cuota = jdbc.queryForObject("SELECT cuota_extraordinaria_id::text FROM recibo WHERE id = ?", String.class,
+                UUID.fromString(reciboDe(uno)));
+        MvcResult retirar = tesorero.hacerConCsrf(delete("/api/tesoreria/extraordinarias/" + cuota + "/emision"));
+        assertThat(estado(retirar)).as(cuerpo(retirar)).isEqualTo(409);
+        assertThat(error(retirar)).isEqualTo("recibos_con_movimientos");
+    }
+
+    @Test
+    void anularUnaRemesaConLaFechaDeCobroAlcanzadaTambienPideConfirmacion() throws Exception {
+        String uno = crear("Uno", IBAN_PADRE, null);
+        mandato(uno, "UNO-F");
+        emitir("Cena", "20.00", uno);
+        String id = JsonPath.read(cuerpo(generar(tesorero, fechaCobro, "MANUAL", "20.00", List.of())), "$.id");
+        jdbc.update("UPDATE remesa SET fecha_cobro = ? WHERE id = ?", LocalDate.now(MADRID), UUID.fromString(id));
+        assertThat(error(anular(tesorero, id))).isEqualTo("remesa_descargada");
+    }
+
+    @Test
+    void unMandatoQueCaducaAntesDelCobroYUnNombreSinCaracteresSepaQuedanFuera() throws Exception {
+        String caduca = crear("Caduca", IBAN_PADRE, null);
+        String mandatoId = mandato(caduca, "CADUCA-1");
+        jdbc.update("UPDATE mandato_sepa SET fecha_firma = ? WHERE id = ?",
+                LocalDate.parse(fechaCobro).minusMonths(36), UUID.fromString(mandatoId));
+        String raro = crear("Raro", IBAN_OTRO, null);
+        mandato(raro, "RARO-1");
+        jdbc.update("UPDATE hermano SET nombre = 'Ж', apellido1 = 'Ж', apellido2 = NULL WHERE id = ?",
+                UUID.fromString(raro));
+        emitir("Cena", "20.00", caduca, raro);
+        MvcResult vista = vistaPrevia(tesorero, fechaCobro);
+        assertThat(estado(vista)).as(cuerpo(vista)).isEqualTo(200);
+        assertThat((List<String>) JsonPath.read(cuerpo(vista), "$.excluidos[*].motivo"))
+                .containsExactlyInAnyOrder("MANDATO_CADUCADO", "NOMBRE_INVALIDO");
+        assertThat((List<Object>) JsonPath.read(cuerpo(vista), "$.adeudos")).isEmpty();
     }
 
     // --- Envío manual y configuración -------------------------------------------------------------

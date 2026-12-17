@@ -141,10 +141,16 @@ public class CobrosService {
     @Transactional
     public ResultadoCobro anularCobro(UUID cobroId, DatosAnulacion datos) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
-        var cobro = jdbc.sql("SELECT recibo_id, importe, anulado FROM cobro WHERE entidad_id = :e AND id = :id")
+        var cobro = jdbc.sql("SELECT recibo_id, importe, anulado, medio FROM cobro WHERE entidad_id = :e AND id = :id")
                 .param("e", entidad).param("id", cobroId)
-                .query((rs, n) -> new Object[] { rs.getObject(1, UUID.class), rs.getBigDecimal(2), rs.getObject(3) })
+                .query((rs, n) -> new Object[] { rs.getObject(1, UUID.class), rs.getBigDecimal(2), rs.getObject(3),
+                        rs.getString(4) })
                 .optional().orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
+        if (MedioCobro.DOMICILIACION.name().equals(cobro[3])) {
+            // Anularlo a mano dejaría el recibo pendiente y la remesa siguiente lo volvería a cargar: se usa la
+            // devolución, que deja el cargo y el recibo marcados.
+            throw new ExcepcionNegocio(CodigoError.COBRO_DOMICILIADO);
+        }
         UUID reciboId = (UUID) cobro[0];
         Fila r = bloquear(entidad, List.of(reciboId)).get(reciboId);
         int cambiados = jdbc.sql("""
@@ -219,17 +225,19 @@ public class CobrosService {
         }
         jdbc.sql("""
                 UPDATE recibo SET estado = 'ANULADO', anulado = now(), anulado_por = :u, motivo_anulacion = :m,
-                       version = version + 1 WHERE entidad_id = :e AND id = :id""")
+                       devuelto_desde = NULL, version = version + 1 WHERE entidad_id = :e AND id = :id""")
                 .param("u", usuario()).param("m", motivo).param("e", entidad).param("id", r.id()).update();
     }
 
     // --- Auxiliares -------------------------------------------------------------------------------
 
+    /** Sin nada cobrado, un recibo con una devolución sin resolver vuelve a DEVUELTO, no a PENDIENTE. */
     private void recalcular(UUID entidad, UUID reciboId, BigDecimal importe, BigDecimal cobrado) {
-        EstadoRecibo estado = cobrado.signum() == 0 ? EstadoRecibo.PENDIENTE
-                : cobrado.compareTo(importe) >= 0 ? EstadoRecibo.COBRADO : EstadoRecibo.PARCIAL;
+        EstadoRecibo estado = cobrado.compareTo(importe) >= 0 ? EstadoRecibo.COBRADO : EstadoRecibo.PARCIAL;
         jdbc.sql("""
-                UPDATE recibo SET importe_cobrado = :c, estado = :s, version = version + 1
+                UPDATE recibo SET importe_cobrado = :c, version = version + 1,
+                       estado = CASE WHEN CAST(:c AS NUMERIC) = 0 THEN CASE WHEN devuelto_desde IS NULL THEN 'PENDIENTE' ELSE 'DEVUELTO' END
+                                     ELSE :s END
                  WHERE entidad_id = :e AND id = :id""")
                 .param("c", cobrado).param("s", estado.name()).param("e", entidad).param("id", reciboId).update();
     }

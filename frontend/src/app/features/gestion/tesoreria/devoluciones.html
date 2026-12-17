@@ -8,7 +8,7 @@
   }}</a>
 </p>
 
-<div class="mensajes" aria-live="polite">
+<div class="mensajes">
   @if (error(); as e) {
     <p class="error" role="alert">
       @if (e.detalle) {
@@ -90,7 +90,7 @@
                 }}</a>
               </span>
               <span>
-                {{ d.motivo }} · {{ 'tesoreria.devoluciones.motivos.' + d.motivo | translate }}
+                {{ 'tesoreria.devoluciones.motivos.' + d.motivo | translate }} ({{ d.motivo }})
                 @if (d.revisarCuenta) {
                   · <strong>{{ 'tesoreria.devoluciones.revisar_cuenta' | translate }}</strong>
                 }

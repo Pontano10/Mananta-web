@@ -39,6 +39,7 @@ import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.comun.sepa.CalendarioTarget;
 import es.mananta.comun.sepa.CaracteresSepa;
+import es.mananta.comun.validacion.Identificadores;
 import es.mananta.entidad.EntidadService;
 import es.mananta.entidad.api.DatosEntidad;
 import es.mananta.tesoreria.api.AdeudoRemesa;
@@ -137,7 +138,7 @@ public class RemesasService {
         LocalDate fecha = fechaCobroValida(datos.fechaCobro());
         LocalDate hasta = hasta(fecha, datos.hasta());
         Acreedor acreedor = acreedorObligatorio(entidad);
-        Plan plan = planificar(entidad, hasta, false, Set.of(), acreedor.nombre());
+        Plan plan = planificar(entidad, fecha, hasta, false, Set.of(), acreedor.nombre());
         if (plan.adeudos().isEmpty() && plan.excluidos().isEmpty()) {
             throw new ExcepcionNegocio(CodigoError.SIN_RECIBOS_REMESABLES);
         }
@@ -153,7 +154,7 @@ public class RemesasService {
         Acreedor acreedor = acreedorObligatorio(entidad);
         numerador.bloquear(entidad);
         Set<UUID> excluidos = datos.pagadoresExcluidos() == null ? Set.of() : new HashSet<>(datos.pagadoresExcluidos());
-        Plan plan = planificar(entidad, hasta, true, excluidos, acreedor.nombre());
+        Plan plan = planificar(entidad, fecha, hasta, true, excluidos, acreedor.nombre());
         if (plan.adeudos().isEmpty()) {
             if (plan.total().compareTo(datos.totalEsperado()) != 0) {
                 throw new ExcepcionNegocio(CodigoError.RECIBOS_CAMBIADOS);
@@ -223,7 +224,7 @@ public class RemesasService {
                     .param("p", a.pagador.id()).param("m", a.pagador.mandato().id())
                     .param("mr", a.pagador.mandato().referencia()).param("mf", a.pagador.mandato().fechaFirma())
                     .param("s", a.secuencia.name()).param("t", CaracteresSepa.texto(a.pagador.titular(), 70))
-                    .param("i", cifrador.cifrar(iban)).param("if", iban.substring(iban.length() - 4))
+                    .param("i", cifrador.cifrar(iban)).param("if", finalIban(iban))
                     .param("ee", a.endToEndId).param("c", CaracteresSepa.texto(a.concepto, 140))
                     .param("imp", a.importe).update();
             for (ReciboRemesable r : a.recibos) {
@@ -279,11 +280,18 @@ public class RemesasService {
         return detalle(id);
     }
 
-    /** Anula una remesa generada (el banco la rechazó o no se llegó a enviar): sus recibos vuelven a pendientes. */
+    /**
+     * Anula una remesa generada (el banco la rechazó o no se llegó a enviar): sus recibos vuelven a pendientes. Si ya
+     * se descargó para el banco o ha llegado su fecha de cobro, hay que confirmar que el banco no la cobró: si la
+     * cobró, la remesa siguiente cargaría otra vez los mismos recibos.
+     */
     @Transactional
-    public DetalleRemesa anular(UUID id, String motivo) {
+    public DetalleRemesa anular(UUID id, String motivo, boolean confirmado) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         Cabecera r = bloquearGenerada(entidad, id);
+        if (!confirmado && (r.descargada() != null || !hoy().isBefore(r.fechaCobro()))) {
+            throw new ExcepcionNegocio(CodigoError.REMESA_DESCARGADA);
+        }
         int recibos = jdbc.sql("""
                 UPDATE recibo SET estado = 'PENDIENTE', remesa_id = NULL, version = version + 1
                  WHERE entidad_id = :e AND remesa_id = :r AND estado = 'REMESADO'""")
@@ -292,7 +300,8 @@ public class RemesasService {
                 UPDATE remesa SET estado = 'ANULADA', anulada = now(), anulada_por = :u, motivo_anulacion = :m,
                        version = version + 1 WHERE entidad_id = :e AND id = :id""")
                 .param("u", usuario()).param("m", motivo.strip()).param("e", entidad).param("id", id).update();
-        auditor.registrar("remesa.anular", "remesa", id, Map.of("referencia", r.referencia(), "recibos", recibos));
+        auditor.registrar("remesa.anular", "remesa", id, Map.of("referencia", r.referencia(), "recibos", recibos,
+                "descargada", r.descargada() != null, "confirmado", confirmado));
         return detalle(id);
     }
 
@@ -387,6 +396,14 @@ public class RemesasService {
         return new Descarga(contenido, TextosTesoreria.texto("remesa.xml.nombre", c.referencia()), c.referencia());
     }
 
+    /** Anota la primera descarga del fichero o de la relación (para avisar antes de anular la remesa). */
+    @Transactional
+    public void anotarDescarga(UUID id) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        jdbc.sql("UPDATE remesa SET descargada = now() WHERE entidad_id = :e AND id = :id AND descargada IS NULL")
+                .param("e", entidad).param("id", id).update();
+    }
+
     /** Fichero descargado y su nombre. */
     public record Descarga(byte[] contenido, String nombre, String referencia) {
     }
@@ -451,7 +468,7 @@ public class RemesasService {
         AdeudoRemesa vista() {
             String iban = normalizarIban(pagador.iban());
             return new AdeudoRemesa(pagador.id(), pagador.numero(), pagador.titular(),
-                    iban.substring(iban.length() - 4), pagador.mandato().referencia(), pagador.mandato().fechaFirma(),
+                    finalIban(iban), pagador.mandato().referencia(), pagador.mandato().fechaFirma(),
                     secuencia, CaracteresSepa.texto(concepto, 140), importe,
                     recibos.stream().map(r -> new ReciboAdeudo(r.id(), numeroRecibo(r.ejercicio(), r.numero()),
                             nombre(nombres.get(r.hermano())), r.concepto(), r.importe())).toList(), null, null);
@@ -461,7 +478,7 @@ public class RemesasService {
     private record Plan(List<Adeudo> adeudos, List<ExclusionRemesa> excluidos, int recibos, BigDecimal total) {
     }
 
-    private Plan planificar(UUID entidad, LocalDate hasta, boolean bloquear, Set<UUID> pagadoresExcluidos,
+    private Plan planificar(UUID entidad, LocalDate fechaCobro, LocalDate hasta, boolean bloquear, Set<UUID> pagadoresExcluidos,
             String entidadNombre) {
         List<ReciboRemesable> recibos = jdbc.sql("""
                 SELECT id, ejercicio, numero, hermano_id, pagador_id, concepto, importe FROM recibo
@@ -474,7 +491,7 @@ public class RemesasService {
                 .list();
         Map<UUID, List<ReciboRemesable>> porPagador = new LinkedHashMap<>();
         recibos.forEach(r -> porPagador.computeIfAbsent(r.pagador(), k -> new ArrayList<>()).add(r));
-        Map<UUID, PagadorRemesa> pagadores = censo.pagadores(porPagador.keySet());
+        Map<UUID, PagadorRemesa> pagadores = censo.pagadores(porPagador.keySet(), fechaCobro);
         Set<UUID> personas = new HashSet<>(porPagador.keySet());
         recibos.forEach(r -> personas.add(r.hermano()));
         Map<UUID, HermanoReferencia> nombres = referencias(personas);
@@ -524,6 +541,12 @@ public class RemesasService {
         }
         if (p.cuentaCambiada()) {
             return MotivoExclusion.CUENTA_CAMBIADA;
+        }
+        if (!Identificadores.esIbanValido(p.iban())) {
+            return MotivoExclusion.IBAN_INVALIDO;
+        }
+        if (CaracteresSepa.texto(p.titular(), 70).isBlank()) {
+            return MotivoExclusion.NOMBRE_INVALIDO;
         }
         return null;
     }
@@ -594,13 +617,13 @@ public class RemesasService {
 
     private record Cabecera(String referencia, FormaEnvioRemesa forma, LocalDate fechaCobro, LocalDate hasta,
             EstadoRemesa estado, int adeudos, int recibos, BigDecimal total, Instant creado, Instant cargada,
-            Instant anulada, String motivoAnulacion, int devueltos, BigDecimal importeDevuelto) {
+            Instant anulada, String motivoAnulacion, int devueltos, BigDecimal importeDevuelto, Instant descargada) {
     }
 
     private Cabecera cabecera(UUID entidad, UUID id, boolean bloquear) {
         return jdbc.sql("""
                 SELECT referencia, forma_envio, fecha_cobro, hasta, estado, adeudos, recibos, total, creado, cargada,
-                       anulada, motivo_anulacion, devueltos, importe_devuelto FROM remesa
+                       anulada, motivo_anulacion, devueltos, importe_devuelto, descargada FROM remesa
                  WHERE entidad_id = :e AND id = :id"""
                 + (bloquear ? " FOR UPDATE" : ""))
                 .param("e", entidad).param("id", id)
@@ -608,7 +631,7 @@ public class RemesasService {
                         rs.getObject(3, LocalDate.class), rs.getObject(4, LocalDate.class),
                         EstadoRemesa.valueOf(rs.getString(5)), rs.getInt(6), rs.getInt(7), rs.getBigDecimal(8),
                         instante(rs.getTimestamp(9)), instante(rs.getTimestamp(10)), instante(rs.getTimestamp(11)),
-                        rs.getString(12), rs.getInt(13), rs.getBigDecimal(14)))
+                        rs.getString(12), rs.getInt(13), rs.getBigDecimal(14), instante(rs.getTimestamp(15))))
                 .optional().orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
     }
 
@@ -658,6 +681,11 @@ public class RemesasService {
     private static String nombre(HermanoReferencia h) {
         return h == null ? null : (h.nombre() + " " + h.apellido1()
                 + (h.apellido2() == null || h.apellido2().isBlank() ? "" : " " + h.apellido2())).trim();
+    }
+
+    /** Los cuatro últimos caracteres del IBAN (o los que haya). */
+    static String finalIban(String iban) {
+        return iban.substring(Math.max(0, iban.length() - 4));
     }
 
     static String normalizarIban(String iban) {

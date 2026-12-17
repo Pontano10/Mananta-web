@@ -65,11 +65,14 @@
 
     @if (anulandoRecibo() || cobroAAnular()) {
       <form class="bloque" [formGroup]="motivo" (ngSubmit)="confirmarAnulacion()">
-        <h2>
+        <h2 id="titulo-anular" tabindex="-1">
           @if (anulandoRecibo()) {
             {{ 'tesoreria.anular.recibo_titulo' | translate }}
-          } @else {
-            {{ 'tesoreria.anular.cobro_titulo' | translate }}
+          } @else if (cobroAAnular(); as c) {
+            {{
+              'tesoreria.anular.cobro_de'
+                | translate: { fecha: fechaCorta(c.fecha), importe: euros(c.importe) }
+            }}
           }
         </h2>
         <p class="secundario">
@@ -114,8 +117,21 @@
             <span>
               @if (c.anulado) {
                 {{ 'tesoreria.detalle.cobro_anulado' | translate: { motivo: c.motivoAnulacion } }}
+              } @else if (c.medio === 'DOMICILIACION') {
+                <!-- Un cargo del banco no se anula a mano: se marca como devuelto en su remesa. -->
+                <span class="secundario">{{
+                  'tesoreria.anular.cobro_domiciliado' | translate
+                }}</span>
               } @else if (puedeEditar()) {
-                <button mat-button type="button" (click)="abrir({ cobro: c })">
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="
+                    'tesoreria.anular.cobro_aria'
+                      | translate: { fecha: fechaCorta(c.fecha), importe: euros(c.importe) }
+                  "
+                  (click)="abrir({ cobro: c })"
+                >
                   {{ 'tesoreria.anular.cobro' | translate }}
                 </button>
               }

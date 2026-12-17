@@ -113,8 +113,13 @@ final class GeneradorPain008 {
             v.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             v.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
             v.validate(new StreamSource(new ByteArrayInputStream(xml)));
+        } catch (org.xml.sax.SAXParseException e) {
+            // Sin el mensaje ni la causa: el validador copia en ellos el valor que falla (puede ser un IBAN).
+            throw new IllegalStateException("El fichero SEPA no valida contra el XSD (línea " + e.getLineNumber()
+                    + ", columna " + e.getColumnNumber() + ")");
         } catch (SAXException | IOException e) {
-            throw new IllegalStateException("El fichero SEPA no valida contra el XSD: " + e.getMessage(), e);
+            throw new IllegalStateException("El fichero SEPA no valida contra el XSD ("
+                    + e.getClass().getSimpleName() + ")");
         }
     }
 

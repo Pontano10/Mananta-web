@@ -145,12 +145,19 @@ class DevolucionesIT extends PruebaAccesoCruzado {
     @Test
     void incidenciasDeImporteRemesaNoCargadaYRechazoTotal() throws Exception {
         Escenario e = remesaGenerada("FICHERO_SEPA");
+        // Un rechazo antes del cargo (remesa aún generada) se puede aplicar: ya no es una incidencia.
         String noCargada = cuerpo(analizar(tesorero, Pain002.fichero(Pain002.V03, e.msgId, null,
                 new Tx(e.e2ePadre, "RJCT", "AC04", "30.00"))));
-        assertThat((List<String>) JsonPath.read(noCargada, "$.incidencias[*].tipo")).containsExactly("REMESA_NO_CARGADA");
+        assertThat((List<Object>) JsonPath.read(noCargada, "$.incidencias")).isEmpty();
+        assertThat((List<String>) JsonPath.read(noCargada, "$.devoluciones[*].endToEndId")).containsExactly(e.e2ePadre);
+        // Rechazo del fichero entero: todos los cargos con el motivo del grupo.
         String total = cuerpo(analizar(tesorero, Pain002.fichero(Pain002.V03, e.msgId, "RJCT")));
-        assertThat((List<String>) JsonPath.read(total, "$.incidencias[*].tipo")).containsExactly("REMESA_RECHAZADA");
-        assertThat((List<String>) JsonPath.read(total, "$.incidencias[*].referencia")).containsExactly("REM-" + EJERCICIO + "-0001");
+        assertThat((List<Object>) JsonPath.read(total, "$.incidencias")).isEmpty();
+        assertThat((List<String>) JsonPath.read(total, "$.devoluciones[*].endToEndId"))
+                .containsExactlyInAnyOrder(e.e2ePadre, e.e2eOtro);
+        // De una remesa que no es nuestra, sigue siendo una incidencia.
+        String ajena = cuerpo(analizar(tesorero, Pain002.fichero(Pain002.V03, "OTRA-REMESA", "RJCT")));
+        assertThat((List<String>) JsonPath.read(ajena, "$.incidencias[*].tipo")).containsExactly("REMESA_RECHAZADA");
 
         cargar(e.remesa);
         String importe = cuerpo(analizar(tesorero, Pain002.fichero(Pain002.V03, e.msgId, null,
@@ -246,15 +253,126 @@ class DevolucionesIT extends PruebaAccesoCruzado {
         assertThat(fila(hijo, "estado")).isEqualTo("ANULADO");
     }
 
+    // --- Estabilización E6: no cobrar dos veces ----------------------------------------------------
+
+    @Test
+    void unCobroDomiciliadoNoSeAnulaAManoYUnDevueltoCobradoEnVentanillaVuelveADevuelto() throws Exception {
+        Escenario e = remesaCargada("FICHERO_SEPA");
+        String hija = reciboDe(e.hija);
+        String domiciliado = jdbc.queryForObject("SELECT id::text FROM cobro WHERE recibo_id = ?", String.class,
+                UUID.fromString(hija));
+        MvcResult aMano = tesorero.hacerConCsrf(json(post("/api/tesoreria/cobros/" + domiciliado + "/anulacion"),
+                "{\"motivo\": \"El banco lo devolvió\"}"));
+        assertThat(estado(aMano)).isEqualTo(409);
+        assertThat(error(aMano)).isEqualTo("cobro_domiciliado");
+        assertThat(fila(hija, "estado")).isEqualTo("COBRADO");
+
+        marcar(e.remesa, adeudo(e.remesa, e.padre), "{\"motivo\": \"AM04\"}");
+        assertThat(fila(hija, "estado")).isEqualTo("DEVUELTO");
+        MvcResult cobro = tesorero.hacerConCsrf(json(post("/api/tesoreria/recibos/" + hija + "/cobros"),
+                "{\"medio\": \"EFECTIVO\", \"version\": " + fila(hija, "version") + "}"));
+        assertThat(estado(cobro)).as(cuerpo(cobro)).isEqualTo(200);
+        assertThat(fila(hija, "estado")).isEqualTo("COBRADO");
+        String ventanilla = jdbc.queryForObject(
+                "SELECT id::text FROM cobro WHERE recibo_id = ? AND medio = 'EFECTIVO'", String.class, UUID.fromString(hija));
+        MvcResult anulado = tesorero.hacerConCsrf(json(post("/api/tesoreria/cobros/" + ventanilla + "/anulacion"),
+                "{\"motivo\": \"Error\"}"));
+        assertThat(estado(anulado)).as(cuerpo(anulado)).isEqualTo(200);
+        // Vuelve a devuelto (no a pendiente): la remesa siguiente no lo carga sola.
+        assertThat(fila(hija, "estado")).isEqualTo("DEVUELTO");
+        // Al volver a remesarlo se resuelve la devolución.
+        assertThat(estado(volver(tesorero, List.of(hija), false))).isEqualTo(200);
+        assertThat(fila(hija, "estado")).isEqualTo("PENDIENTE");
+        assertThat(fila(hija, "devuelto_desde")).isNull();
+    }
+
+    @Test
+    void unRechazoAntesDelCargoNoCreaCobrosYElRechazoTotalDevuelveLoQueQueda() throws Exception {
+        Escenario e = remesaGenerada("FICHERO_SEPA");
+        byte[] fichero = Pain002.fichero(Pain002.V10, e.msgId, "PART", new Tx(e.e2ePadre, "RJCT", "AC04", "30.00"));
+        String huella = JsonPath.read(cuerpo(analizar(tesorero, fichero)), "$.huella");
+        MvcResult aplicado = aplicar(tesorero, fichero, huella, "30.00", "2.00");
+        assertThat(estado(aplicado)).as(cuerpo(aplicado)).isEqualTo(201);
+        String hija = reciboDe(e.hija);
+        assertThat(fila(hija, "estado")).isEqualTo("DEVUELTO");
+        assertThat(fila(hija, "remesa_id")).isNull();
+        cargar(e.remesa);
+        // Solo se cobra lo que no rechazó el banco.
+        assertThat(fila(reciboDe(e.otro), "estado")).isEqualTo("COBRADO");
+        assertThat(fila(hija, "estado")).isEqualTo("DEVUELTO");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM cobro WHERE recibo_id = ?", Long.class,
+                UUID.fromString(hija))).isZero();
+
+        MvcResult rechazo = tesorero.hacerConCsrf(json(post(REMESAS + "/" + e.remesa + "/rechazo"),
+                "{\"motivo\": \"MS03\"}"));
+        assertThat(estado(rechazo)).as(cuerpo(rechazo)).isEqualTo(200);
+        assertThat((Integer) JsonPath.read(cuerpo(rechazo), "$.devueltos")).isEqualTo(2);
+        assertThat(fila(reciboDe(e.otro), "estado")).isEqualTo("DEVUELTO");
+        assertThat(error(tesorero.hacerConCsrf(json(post(REMESAS + "/" + e.remesa + "/rechazo"),
+                "{\"motivo\": \"MS03\"}")))).isEqualTo("remesa_con_devoluciones");
+        assertThat(contar("SELECT count(*) FROM auditoria WHERE entidad_id = ? AND accion = 'remesa.rechazar'"))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void sinDevolucionesNoSeAplicaNadaYLaFechaNoQuedaAntesDelCobro() throws Exception {
+        Escenario e = remesaCargada("FICHERO_SEPA");
+        byte[] aceptado = Pain002.fichero(Pain002.V03, e.msgId, "ACCP", new Tx(e.e2eOtro, "ACCP", null, "10.00"));
+        String huella = JsonPath.read(cuerpo(analizar(tesorero, aceptado)), "$.huella");
+        MvcResult nada = aplicar(tesorero, aceptado, huella, "0.00", null);
+        assertThat(estado(nada)).isEqualTo(422);
+        assertThat(error(nada)).isEqualTo("sin_devoluciones");
+        assertThat(contar("SELECT count(*) FROM devolucion_importacion WHERE entidad_id = ?")).isZero();
+
+        // El informe de prueba es de enero de 2026: la devolución nunca queda antes de la fecha de cobro.
+        byte[] f = Pain002.fichero(Pain002.V03, e.msgId, null, new Tx(e.e2eOtro, "RJCT", "AM04", "10.00"));
+        String h = JsonPath.read(cuerpo(analizar(tesorero, f)), "$.huella");
+        assertThat(estado(aplicar(tesorero, f, h, "10.00", "1.00"))).isEqualTo(201);
+        LocalDate fechaCobro = jdbc.queryForObject("SELECT fecha_cobro FROM remesa WHERE id = ?", LocalDate.class,
+                UUID.fromString(e.remesa));
+        assertThat(jdbc.queryForObject("SELECT fecha_devolucion FROM remesa_adeudo WHERE id = ?", LocalDate.class,
+                UUID.fromString(adeudo(e.remesa, e.otro)))).isEqualTo(fechaCobro);
+        // El recibo de gastos va en el ejercicio de la entidad (aquí empieza el 1 de enero).
+        assertThat(jdbc.queryForObject("SELECT ejercicio FROM recibo WHERE entidad_id = ? AND tipo = 'GASTOS_DEVOLUCION'"
+                + " AND hermano_id = ?", Integer.class, entidadA, UUID.fromString(e.otro))).isEqualTo(fechaCobro.getYear());
+    }
+
+    @Test
+    void losGastosDeDevolucionVanAlEjercicioDeLaEntidad() throws Exception {
+        // Ejercicio de septiembre a agosto: una devolución de marzo es del ejercicio que empezó en septiembre.
+        Escenario e = remesaCargada("FICHERO_SEPA");
+        LocalDate hoy = LocalDate.now(MADRID);
+        int esperado = CalendarioCuotas.ejercicioDe(hoy, new es.mananta.entidad.api.InicioEjercicio(9, 1));
+        jdbc.update("UPDATE entidad SET inicio_ejercicio_mes = 9, inicio_ejercicio_dia = 1 WHERE id = ?", entidadA);
+        try {
+            assertThat(estado(marcar(e.remesa, adeudo(e.remesa, e.otro),
+                    "{\"motivo\": \"AM04\", \"gastos\": 1.5}"))).isEqualTo(200);
+        } finally {
+            jdbc.update("UPDATE entidad SET inicio_ejercicio_mes = 1, inicio_ejercicio_dia = 1 WHERE id = ?", entidadA);
+        }
+        assertThat(jdbc.queryForObject("SELECT ejercicio FROM recibo WHERE entidad_id = ? AND tipo = 'GASTOS_DEVOLUCION'"
+                + " AND hermano_id = ?", Integer.class, entidadA, UUID.fromString(e.otro))).isEqualTo(esperado);
+    }
+
+    @Test
+    void enElPortalElMotivoBancarioSoloLoVeElPagador() throws Exception {
+        Escenario e = remesaCargada("FICHERO_SEPA");
+        marcar(e.remesa, adeudo(e.remesa, e.padre), "{\"motivo\": \"AM04\"}");
+        String hija = reciboDe(e.hija);
+        Navegador laHija = hermanoCon(e.hija);
+        String vistaHija = cuerpo(laHija.hacer(get("/api/portal/recibos/" + hija)));
+        assertThat((String) JsonPath.read(vistaHija, "$.recibo.estado")).isEqualTo("DEVUELTO");
+        assertThat((Object) JsonPath.read(vistaHija, "$.recibo.motivoDevolucion")).isNull();
+        String vistaPadre = cuerpo(hermanoCon(e.padre).hacer(get("/api/portal/recibos/" + hija)));
+        assertThat((String) JsonPath.read(vistaPadre, "$.recibo.motivoDevolucion")).isEqualTo("AM04");
+    }
+
     // --- Marcado manual ---------------------------------------------------------------------------
 
     @Test
     void marcarAManoEnRemesaManualConValidaciones() throws Exception {
         Escenario e = remesaGenerada("MANUAL");
         String adeudo = adeudo(e.remesa, e.otro);
-        MvcResult noCargada = marcar(e.remesa, adeudo, "{\"motivo\": \"MS02\"}");
-        assertThat(estado(noCargada)).isEqualTo(409);
-        assertThat(error(noCargada)).isEqualTo("remesa_no_cargada");
         cargar(e.remesa);
 
         assertThat(estado(marcar(e.remesa, adeudo, "{\"motivo\": \"ZZ99\"}"))).isEqualTo(422);
@@ -313,8 +431,8 @@ class DevolucionesIT extends PruebaAccesoCruzado {
         assertThat((List<Object>) JsonPath.read(b, "$.devoluciones")).isEmpty();
         assertThat((List<String>) JsonPath.read(b, "$.incidencias[*].tipo")).containsExactly("NO_ENCONTRADO");
         MvcResult aplicadoB = aplicar(tesoreroB, fichero, JsonPath.read(b, "$.huella"), "0", "5");
-        assertThat(estado(aplicadoB)).isEqualTo(201);
-        assertThat((Integer) JsonPath.read(cuerpo(aplicadoB), "$.devoluciones")).isZero();
+        assertThat(estado(aplicadoB)).isEqualTo(422);
+        assertThat(error(aplicadoB)).isEqualTo("sin_devoluciones");
         assertThat(fila(reciboDe(e.padre), "estado")).isEqualTo("COBRADO");
         // La huella es por entidad: A puede importar el mismo fichero.
         String a = cuerpo(analizar(tesorero, fichero));
@@ -328,7 +446,10 @@ class DevolucionesIT extends PruebaAccesoCruzado {
         assertThat(estado(robo)).isEqualTo(422);
         assertThat(error(robo)).isEqualTo("recibo_no_encontrado");
         assertThat(fila(reciboDe(e.padre), "estado")).isEqualTo("DEVUELTO");
-        assertThat((Integer) JsonPath.read(cuerpo(tesoreroB.hacer(get(DEVOLUCIONES))), "$.total")).isEqualTo(1);
+        assertThat((Integer) JsonPath.read(cuerpo(tesoreroB.hacer(get(DEVOLUCIONES))), "$.total")).isZero();
+        assertThat(estado(tesoreroB.hacerConCsrf(json(post(REMESAS + "/" + e.remesa + "/rechazo"),
+                "{\"motivo\": \"MS03\"}")))).isEqualTo(404);
+        assertThat(fila(reciboDe(e.otro), "estado")).isEqualTo("COBRADO");
     }
 
     @Test
@@ -415,6 +536,16 @@ class DevolucionesIT extends PruebaAccesoCruzado {
             p.param("gastos", gastos);
         }
         return n.hacerConCsrf(p);
+    }
+
+    /** Persona con perfil Hermano vinculada a la ficha (portal). */
+    private Navegador hermanoCon(String hermanoId) throws Exception {
+        Persona persona = Persona.nueva("Hermano " + hermanoId.substring(0, 8), "hermano");
+        UUID usuario = datos.usuarioEn(persona, entidadA);
+        datos.perfil(usuario, entidadA, "HERMANO");
+        jdbc.update("UPDATE membresia SET hermano_id = ? WHERE usuario_id = ? AND entidad_id = ?",
+                UUID.fromString(hermanoId), usuario, entidadA);
+        return entrar(persona, entidadA);
     }
 
     private MvcResult marcar(String remesa, String adeudo, String cuerpo) throws Exception {

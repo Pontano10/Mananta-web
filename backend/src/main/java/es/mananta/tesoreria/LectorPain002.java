@@ -40,6 +40,7 @@ final class LectorPain002 {
     private static final String PREFIJO = "urn:iso:std:iso:20022:tech:xsd:";
     private static final Set<String> VERSIONES = Set.of("pain.002.001.03", "pain.002.001.10");
     private static final Pattern CODIGO = Pattern.compile("^[A-Z0-9]{4}$");
+    private static final Pattern IMPORTE = Pattern.compile("^\\d{1,10}(\\.\\d{1,2})?$");
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
 
     private LectorPain002() {
@@ -97,7 +98,8 @@ final class LectorPain002 {
                     estado = "RJCT";
                 }
                 String motivo = motivo(tx);
-                if (motivo == null) {
+                if (motivo == null && ("RJCT".equals(estadoBloque) || "RJCT".equals(estadoGrupo))) {
+                    // El motivo del bloque solo vale para sus operaciones si el bloque (o el grupo) se rechazó entero.
                     motivo = motivo(bloque);
                 }
                 boolean rechazada = "RJCT".equals(estado) || (estado == null && motivo != null);
@@ -167,22 +169,28 @@ final class LectorPain002 {
         if (valor == null) {
             return null;
         }
+        String limpio = valor.strip();
+        // Solo «123» o «123.45»: sin exponentes (un «1E+600000000» costaría minutos de CPU y cientos de MB).
+        if (!IMPORTE.matcher(limpio).matches()) {
+            throw new ExcepcionNegocio(CodigoError.FICHERO_NO_VALIDO, "Hay un importe que no se puede leer.");
+        }
         try {
-            return new BigDecimal(valor.strip()).setScale(2);
+            return new BigDecimal(limpio).setScale(2);
         } catch (NumberFormatException | ArithmeticException e) {
             throw new ExcepcionNegocio(CodigoError.FICHERO_NO_VALIDO, "Hay un importe que no se puede leer.");
         }
     }
 
-    private static LocalDate fecha(String valor) {
+    /** Día en Madrid de {@code CreDtTm}: con zona se convierte; sin zona se toma la fecha tal cual. */
+    static LocalDate fecha(String valor) {
         if (valor == null) {
             return null;
         }
         try {
-            return LocalDate.parse(valor.substring(0, Math.min(10, valor.length())));
+            return OffsetDateTime.parse(valor).atZoneSameInstant(MADRID).toLocalDate();
         } catch (DateTimeParseException e) {
             try {
-                return OffsetDateTime.parse(valor).atZoneSameInstant(MADRID).toLocalDate();
+                return LocalDate.parse(valor.substring(0, Math.min(10, valor.length())));
             } catch (DateTimeParseException e2) {
                 return null;
             }

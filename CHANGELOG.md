@@ -2,6 +2,20 @@
 
 ## Sin publicar
 
+- Estabilización de la tesorería (E6). Migración `V28` (`remesa.descargada`, `recibo.devuelto_desde`, claves
+  ajenas de `remesa_adeudo` a hermano y mandato, índice `recibo (entidad_id, hermano_id)`, `ck_remesa_devueltos`
+  sin exigir remesa cargada). Un cobro por domiciliación ya no se anula a mano (`409 cobro_domiciliado`); un
+  recibo devuelto cobrado en ventanilla vuelve a `DEVUELTO` si se anula ese cobro. Anular una remesa
+  descargada o con la fecha de cobro alcanzada exige `confirmado` (`409 remesa_descargada`). Nuevo `POST
+  /api/tesoreria/remesas/{id}/rechazo` (el banco rechazó la remesa cargada entera); los rechazos de un pain.002
+  se aplican también a remesas aún generadas y el rechazo total del fichero devuelve todos los cargos; aplicar
+  sin devoluciones da `422 sin_devoluciones`. pain.002: importes sin exponente, fecha en Madrid y nunca antes
+  del cobro, motivo del bloque solo si se rechazó. Gastos de devolución en el ejercicio de la entidad. Remesas:
+  IBAN (mod-97) y nombre SEPA comprobados al planificar (`IBAN_INVALIDO`, `NOMBRE_INVALIDO`), caducidad del
+  mandato a la fecha de cobro, sin valores del XSD en los logs. `409 recibos_con_movimientos` en lugar de 500
+  al borrar recibos que pasaron por una remesa; extraordinarias con al menos un céntimo por plazo. Portal: el
+  motivo bancario solo lo ve el pagador. SPA: «12.50» se lee como 12,50 € (antes 1.250 €), estados de carga y
+  error con su propio texto en toda la aplicación, confirmaciones y errores junto a la acción.
 - S32: portal «mis recibos». Sin migración. API `@SoloSesion` en `/api/portal/recibos` (listado por año con
   «solo pendientes», `/resumen`, `/{id}` y `/{id}/pdf`): cada hermano ve sus recibos y aquellos de los que es
   pagador según el recibo, sin anulados ni notas internas; otro id da `404`. PDF con el límite de 30/min y

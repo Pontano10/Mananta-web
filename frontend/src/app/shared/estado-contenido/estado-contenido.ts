@@ -18,7 +18,10 @@ export type Estado = 'cargando' | 'vacio' | 'error' | 'listo';
 })
 export class EstadoContenido {
   readonly estado = input.required<Estado>();
-  /** Clave de traducción del mensaje (vacío o error); hay una por defecto para cada estado. */
+  /**
+   * Clave de traducción del mensaje del estado vacío. Cargando y error llevan siempre su texto por defecto:
+   * un fallo de red nunca debe leerse como «no hay recibos» o «no hay morosos».
+   */
   readonly mensaje = input<string | null>(null);
   readonly reintentar = output<void>();
 }
