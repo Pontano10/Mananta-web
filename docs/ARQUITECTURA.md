@@ -482,6 +482,12 @@ cambia.
   pasa a `DEVUELTO` (sin `remesa_id`). Cada fichero se recuerda por su huella SHA-256 por entidad
   (`devolucion_importacion`, sin guardar el fichero). Los gastos son un recibo `GASTOS_DEVOLUCION` al pagador.
   Un pagador con recibos `DEVUELTO` queda fuera de la remesa (`RECIBOS_DEVUELTOS`) hasta «volver a remesar».
+- **Sin cobros dobles (estabilización E6, `V28`):** el cobro `DOMICILIACION` solo se deshace con la devolución
+  (nunca con «anular cobro»). `recibo.devuelto_desde` marca una devolución sin resolver: si un cobro de ventanilla
+  posterior se anula, el recibo vuelve a `DEVUELTO`; se limpia al volver a remesar o anular. `remesa.descargada`
+  guarda la primera descarga: anular una remesa descargada o con la fecha de cobro alcanzada exige `confirmado`.
+  Los rechazos sobre una remesa `GENERADA` sacan sus recibos como `DEVUELTO` sin cobro; el rechazo total
+  (`GrpSts=RJCT` o `POST …/remesas/{id}/rechazo`) devuelve todos los cargos pendientes.
 - **Mis recibos (S32):** `/api/portal/recibos` con `@SoloSesion` (`RecibosPortalController`). La ficha sale de
   `MembresiaService.hermanoDeLaSesion()` y la regla va en la consulta (`RecibosPortalService.VISIBLES`):
   `entidad_id` activa, no `ANULADO` y `hermano_id = yo OR pagador_id = yo`, con el pagador fijado en el recibo al

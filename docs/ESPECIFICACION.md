@@ -123,7 +123,9 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   (vuelven a pendientes). **Devoluciones** (S31): importación del fichero del banco (pain.002) o marcado a
   mano por cargo, con el motivo del banco; los recibos quedan «devueltos», con gastos opcionales en un recibo
   aparte, y se vuelven a remesar a mano, se cobran en ventanilla o se anulan. El mismo fichero no se aplica dos
-  veces.
+  veces. Para no cobrar dos veces: un cargo del banco no se anula a mano (se marca devuelto), anular una remesa
+  ya descargada pide confirmar que el banco no la cobró, y si el banco rechaza la remesa entera (antes o después
+  de cargarla) todos sus cargos quedan devueltos.
 - **Cobros manuales** (S29): efectivo y transferencia, también parciales y sin sobrepago. Estados del recibo:
   pendiente, cobrado en parte, cobrado y anulado, más remesado (S30) y devuelto (S31). Se pueden cobrar a la
   vez los recibos de un mismo pagador. Los cobros no se borran: se anulan con motivo, igual que un recibo (que

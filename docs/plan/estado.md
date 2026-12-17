@@ -3,20 +3,21 @@
 **Actualizado:** 2026-12-17
 
 **Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S32);
-**S01–S31** y la estabilización previa a S10, todo en `main` (#8–#34). Épicas E3, E4 y E5 completas.
-**S27–S31** cuotas, extraordinarias, cobros, remesas SEPA (`V26`) y devoluciones (`V27`).
-**S32** portal «mis recibos» (sin migración, PR pendiente de revisión): cada hermano ve sus recibos y los que
-paga según el pagador fijado en el recibo, sin anulados ni notas internas, con detalle y PDF. **Cierra E6.**
+**S01–S32** y la estabilización previa a S10, todo en `main` (#8–#35). Épicas E3, E4, E5 y E6 completas.
 
-**Siguiente:** E7 (S33 ingresos y gastos) o, si se prefiere asegurar antes lo hecho, un `/estabilizar` de la
-tesorería (E6) antes del primer cobro real.
+**En curso:** estabilización de la tesorería (E6) antes del primer cobro real, ficha
+`docs/slices/E6-estabilizacion.md` (pendiente de confirmar), migración `V28`, PR pendiente de revisión. Sin
+cobros dobles (cobro domiciliado, remesa descargada), rechazos del banco, lectura segura del pain.002, errores
+500 → 409/422, importes con punto en el móvil y estados de carga/error. Suite completa verde antes de los
+cambios (backend 665 pruebas, 95,5 % de líneas; frontend 391).
 
-**Pendiente del responsable:** D-1 (lista definitiva de actos), D-2 (pedir al banco un fichero de devoluciones
-de ejemplo y confirmar que es pain.002), D-3, **D-4** (caracteres, versión del
-mensaje y antelación que admite el banco; confirmar antes del primer cobro real con una remesa de prueba) y
-las decisiones de S09 en `decisiones-por-defecto.md` (cliente de máquina propio, bloqueo por usuario).
+**Siguiente:** E7 (S33 ingresos y gastos).
 
-**Riesgos:** en la nube auth-server no compila dentro de Docker por el proxy (ver `deuda-pruebas.md`,
-S03). El presupuesto del bundle inicial del frontend (600 kB) ya se superaba antes de S20 (643 kB ahora):
-es un aviso, no rompe la build. `MANANTA_URL_PUBLICA` es obligatoria para enviar enlaces (`422
-url_publica_no_configurada` si falta).
+**Pendiente del responsable:** D-1, **D-2** (fichero de devoluciones de ejemplo), D-3, **D-4** (caracteres,
+versión pain.008, antelación, BIC del acreedor —hoy `NOTPROVIDED`— y RCUR tras un FRST devuelto; probar con
+una remesa de prueba antes del primer cobro real), probar la restauración de una copia de seguridad antes de
+cobrar con datos reales, y las decisiones de S09 en `decisiones-por-defecto.md`.
+
+**Riesgos:** en la nube auth-server no compila dentro de Docker por el proxy (ver `deuda-pruebas.md`, S03).
+El bundle inicial del frontend supera el presupuesto (643 kB > 600 kB): aviso, no rompe la build.
+`MANANTA_URL_PUBLICA` es obligatoria para enviar enlaces.
