@@ -64,7 +64,7 @@ export class ReciboPagina implements OnInit {
   });
   protected readonly cobrable = computed(() => {
     const e = this.detalle()?.recibo.estado;
-    return e === 'PENDIENTE' || e === 'PARCIAL';
+    return e === 'PENDIENTE' || e === 'PARCIAL' || e === 'DEVUELTO';
   });
   protected readonly cobrando = computed(() => this.accion() === 'cobrar');
   protected readonly anulandoRecibo = computed(() => this.accion() === 'anular_recibo');

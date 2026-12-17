@@ -1,0 +1,212 @@
+<h1>{{ 'tesoreria.devoluciones.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.devoluciones.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/remesas">{{ 'tesoreria.remesas.titulo' | translate }}</a>
+  ·
+  <a routerLink="/gestion/tesoreria/recibos" [queryParams]="{ estado: 'DEVUELTO' }">{{
+    'tesoreria.devoluciones.ver_devueltos' | translate
+  }}</a>
+</p>
+
+<div class="mensajes" aria-live="polite">
+  @if (error(); as e) {
+    <p class="error" role="alert">
+      @if (e.detalle) {
+        {{ e.detalle }}
+      } @else {
+        {{ e.clave | translate }}
+      }
+    </p>
+  }
+  <p class="ok" role="status">
+    @if (resultado(); as r) {
+      {{
+        'tesoreria.devoluciones.aplicadas'
+          | translate
+            : {
+                devoluciones: r.devoluciones,
+                recibos: r.recibos,
+                importe: euros(r.importe),
+              }
+      }}
+      @if (r.recibosGastos) {
+        {{
+          'tesoreria.devoluciones.gastos_creados'
+            | translate: { recibos: r.recibosGastos, importe: euros(r.gastos) }
+        }}
+      }
+    }
+  </p>
+</div>
+
+@if (puedeEditar()) {
+  <section class="bloque" aria-labelledby="titulo-importar">
+    <h2 id="titulo-importar">{{ 'tesoreria.devoluciones.importar' | translate }}</h2>
+    <p class="secundario" id="fichero-ayuda">{{ 'tesoreria.devoluciones.formatos' | translate }}</p>
+    <label class="selector" for="fichero-devoluciones">{{
+      'tesoreria.devoluciones.elegir' | translate
+    }}</label>
+    <input
+      id="fichero-devoluciones"
+      type="file"
+      accept=".xml,application/xml,text/xml"
+      aria-describedby="fichero-ayuda"
+      [disabled]="ocupado() !== null"
+      (change)="elegir($event)"
+    />
+    @if (ocupado() === 'analizando') {
+      <p role="status">{{ 'tesoreria.devoluciones.analizando' | translate }}</p>
+    }
+
+    @if (analisis(); as a) {
+      <h3>{{ 'tesoreria.devoluciones.revisa' | translate }}</h3>
+      @if (a.importadoEl) {
+        <p class="error" role="alert">
+          {{
+            'tesoreria.devoluciones.ya_importado' | translate: { fecha: fechaHora(a.importadoEl) }
+          }}
+        </p>
+      }
+      <p role="status">
+        {{
+          'tesoreria.devoluciones.previa_resumen'
+            | translate
+              : {
+                  devoluciones: a.devoluciones.length,
+                  total: euros(a.total),
+                  incidencias: a.incidencias.length,
+                  otras: a.otras,
+                }
+        }}
+      </p>
+      @if (a.devoluciones.length) {
+        <ul class="recibos">
+          @for (d of a.devoluciones; track d.adeudoId) {
+            <li>
+              <span>
+                <strong>{{ d.pagadorNumero }} {{ d.titular }}</strong> ·
+                <a [routerLink]="['/gestion/tesoreria/remesas', d.remesaId]">{{
+                  d.remesaReferencia
+                }}</a>
+              </span>
+              <span>
+                {{ d.motivo }} · {{ 'tesoreria.devoluciones.motivos.' + d.motivo | translate }}
+                @if (d.revisarCuenta) {
+                  · <strong>{{ 'tesoreria.devoluciones.revisar_cuenta' | translate }}</strong>
+                }
+              </span>
+              <span>
+                {{ 'tesoreria.devoluciones.recibos_n' | translate: { n: d.recibos } }} ·
+                <span class="importe">{{ euros(d.importe) }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+      @if (a.incidencias.length) {
+        <h3>{{ 'tesoreria.devoluciones.incidencias' | translate }}</h3>
+        <ul class="recibos">
+          @for (i of a.incidencias; track $index) {
+            <li>
+              <span
+                ><strong>{{ i.referencia }}</strong></span
+              >
+              <span>{{ 'tesoreria.devoluciones.incidencia.' + i.tipo | translate }}</span>
+              @if (i.importe !== null) {
+                <span class="importe">{{ euros(i.importe) }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (!a.importadoEl && a.devoluciones.length) {
+        <fieldset class="opciones-fracc">
+          <legend>{{ 'tesoreria.devoluciones.gastos_titulo' | translate }}</legend>
+          <label>
+            <input
+              type="checkbox"
+              [checked]="cargarGastos()"
+              (change)="cargarGastos.set($any($event.target).checked)"
+            />
+            {{ 'tesoreria.devoluciones.gastos_cargar' | translate }}
+          </label>
+          @if (cargarGastos()) {
+            <label class="filtros">
+              <span>{{ 'tesoreria.devoluciones.gastos_importe' | translate }}</span>
+              <input
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                maxlength="7"
+                aria-describedby="gastos-ayuda"
+                [attr.aria-invalid]="!gastosValidos()"
+                [value]="gastosTexto()"
+                (input)="gastosTexto.set($any($event.target).value)"
+              />
+            </label>
+            <p id="gastos-ayuda" class="secundario">
+              {{ 'tesoreria.devoluciones.gastos_ayuda' | translate }}
+            </p>
+            @if (!gastosValidos()) {
+              <p class="error" role="alert">
+                {{ 'tesoreria.devoluciones.gastos_error' | translate }}
+              </p>
+            }
+          }
+        </fieldset>
+      }
+      <div class="acciones">
+        <button mat-flat-button type="button" [disabled]="!puedeAplicar()" (click)="aplicar()">
+          {{
+            (ocupado() === 'aplicando'
+              ? 'tesoreria.devoluciones.aplicando'
+              : 'tesoreria.devoluciones.aplicar'
+            ) | translate
+          }}
+        </button>
+        <button mat-button type="button" [disabled]="ocupado() !== null" (click)="descartar()">
+          {{ 'tesoreria.remesas.cancelar' | translate }}
+        </button>
+      </div>
+    }
+  </section>
+}
+
+<section class="bloque" aria-labelledby="titulo-historial">
+  <h2 id="titulo-historial">{{ 'tesoreria.devoluciones.historial' | translate }}</h2>
+  <mn-estado-contenido
+    [estado]="estado()"
+    mensaje="tesoreria.devoluciones.vacio"
+    (reintentar)="cargar()"
+  >
+    @if (historial(); as p) {
+      <ul class="recibos">
+        @for (i of p.elementos; track i.id) {
+          <li>
+            <span
+              ><strong>{{ fechaHora(i.creado) }}</strong> · {{ i.nombreFichero ?? i.formato }}</span
+            >
+            <span>
+              {{
+                'tesoreria.devoluciones.historial_detalle'
+                  | translate: { devoluciones: i.devoluciones, incidencias: i.incidencias }
+              }}
+            </span>
+            <span class="importe">{{ euros(i.importe) }}</span>
+          </li>
+        }
+      </ul>
+      @if (hayAnterior() || haySiguiente()) {
+        <nav class="paginacion" [attr.aria-label]="'tesoreria.devoluciones.paginacion' | translate">
+          <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+            {{ 'censo.anterior' | translate }}
+          </button>
+          <span>{{ 'censo.pagina' | translate: { pagina: numeroPagina() + 1 } }}</span>
+          <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+            {{ 'censo.siguiente' | translate }}
+          </button>
+        </nav>
+      }
+    }
+  </mn-estado-contenido>
+</section>

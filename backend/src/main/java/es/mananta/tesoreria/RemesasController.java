@@ -62,7 +62,7 @@ class RemesasController {
     @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Cambiar la forma de envío que se propone en cada remesa")
     public ConfiguracionRemesas configurar(@Valid @RequestBody DatosConfiguracionRemesas datos) {
-        return remesas.configurar(datos.formaEnvio());
+        return remesas.configurar(datos.formaEnvio(), datos.gastosDevolucion());
     }
 
     @PostMapping("/vista-previa")

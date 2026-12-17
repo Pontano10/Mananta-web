@@ -15,9 +15,22 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
-import { DetalleRemesa, TesoreriaService, euros, fechaCorta } from './tesoreria.service';
+import {
+  AdeudoRemesa,
+  DetalleRemesa,
+  MOTIVOS_CUENTA_INVALIDA,
+  MOTIVOS_DEVOLUCION,
+  TesoreriaService,
+  euros,
+  fechaCorta,
+  importeEditable,
+  leerImporte,
+} from './tesoreria.service';
 
-/** Detalle de una remesa: cargos, descargas, marcar como cargada y anular (S30). */
+/**
+ * Detalle de una remesa: cargos, descargas, marcar como cargada y anular (S30); marcar un cargo como devuelto y
+ * volver a remesar sus recibos (S31).
+ */
 @Component({
   selector: 'mn-remesa',
   imports: [
@@ -54,6 +67,16 @@ export class RemesaPagina implements OnInit {
     }),
   });
 
+  protected readonly motivos = MOTIVOS_DEVOLUCION;
+  /** Cargo que se está marcando como devuelto. */
+  protected readonly devolviendo = signal<string | null>(null);
+  protected readonly gastosDefecto = signal(0);
+  protected readonly devolucion = new FormGroup({
+    motivo: new FormControl('MS02', { nonNullable: true, validators: [Validators.required] }),
+    fecha: new FormControl('', { nonNullable: true }),
+    gastos: new FormControl('', { nonNullable: true }),
+  });
+
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
     return this.sesion.tienePermiso('TESORERIA:EDITAR');
@@ -73,6 +96,12 @@ export class RemesaPagina implements OnInit {
     try {
       this.remesa.set(await this.servicio.remesa(id));
       this.estado.set('listo');
+      if (this.puedeEditar()) {
+        void this.servicio
+          .configuracionRemesas()
+          .then((c) => this.gastosDefecto.set(c.gastosDevolucion))
+          .catch(() => undefined);
+      }
     } catch {
       this.estado.set('error');
     }
@@ -124,6 +153,53 @@ export class RemesaPagina implements OnInit {
       this.remesa.set(await this.servicio.anularRemesa(r.id, this.formulario.getRawValue().motivo));
       this.anulando.set(false);
       this.aviso.set('tesoreria.remesas.anulada_ok');
+    });
+  }
+
+  protected abrirDevolucion(a: AdeudoRemesa): void {
+    if (!a.id) return;
+    const g = this.gastosDefecto();
+    this.devolucion.reset({ motivo: 'MS02', fecha: '', gastos: g > 0 ? importeEditable(g) : '' });
+    this.error.set(null);
+    this.devolviendo.set(a.id);
+  }
+
+  protected async marcarDevuelto(): Promise<void> {
+    const r = this.remesa();
+    const adeudo = this.devolviendo();
+    if (!r || !adeudo || this.ocupado()) return;
+    const v = this.devolucion.getRawValue();
+    const gastos = v.gastos.trim() ? leerImporte(v.gastos) : 0;
+    if (gastos === null || gastos > 100) {
+      this.error.set('tesoreria.devoluciones.gastos_error');
+      return;
+    }
+    await this.hacer(async () => {
+      this.remesa.set(
+        await this.servicio.marcarDevolucion(r.id, adeudo, {
+          motivo: v.motivo,
+          fecha: v.fecha || null,
+          gastos,
+        }),
+      );
+      this.devolviendo.set(null);
+      this.aviso.set('tesoreria.devoluciones.marcado_ok');
+    });
+  }
+
+  protected async volverARemesar(a: AdeudoRemesa): Promise<void> {
+    if (this.ocupado() || !a.devolucion) return;
+    const invalida = MOTIVOS_CUENTA_INVALIDA.includes(a.devolucion.motivo);
+    const clave = invalida
+      ? 'tesoreria.devoluciones.confirmar_volver_cuenta'
+      : 'tesoreria.devoluciones.confirmar_volver';
+    if (!window.confirm(this.traductor.instant(clave))) return;
+    await this.hacer(async () => {
+      await this.servicio.volverARemesar(
+        a.recibos.map((rc) => rc.id),
+        invalida,
+      );
+      this.aviso.set('tesoreria.devoluciones.vuelven_ok');
     });
   }
 
