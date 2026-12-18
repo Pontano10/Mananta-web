@@ -66,4 +66,12 @@ interface MembresiaRepository extends JpaRepository<Membresia, UUID> {
             WHERE m.entidad_id = :entidadId AND m.estado = 'ACTIVA' AND mp.perfil_id IN (:perfiles)
             """)
     List<Object[]> personasConPerfiles(@Param("entidadId") UUID entidadId, @Param("perfiles") List<UUID> perfiles);
+
+    /** Personas con membresía activa en la entidad (S34): usuario, ficha vinculada, nombre y correo de su cuenta. */
+    @Query(nativeQuery = true, value = """
+            SELECT m.usuario_id, m.hermano_id, u.nombre, u.email FROM membresia m
+            JOIN usuario u ON u.id = m.usuario_id
+            WHERE m.entidad_id = :entidadId AND m.estado = 'ACTIVA'
+            """)
+    List<Object[]> personasActivas(@Param("entidadId") UUID entidadId);
 }

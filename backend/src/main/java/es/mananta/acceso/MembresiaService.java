@@ -98,6 +98,22 @@ public class MembresiaService {
     }
 
     /**
+     * Personas con membresía activa en la entidad activa cuyo permiso efectivo en el módulo es exactamente el nivel
+     * pedido o superior (S34: aviso de vencimientos a quien puede pagar). Se calcula en el momento.
+     */
+    @Transactional(readOnly = true)
+    public List<PersonaConPerfil> personasConPermiso(Modulo modulo, NivelPermiso nivel) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        return membresias.personasActivas(entidad).stream()
+                .map(fila -> new PersonaConPerfil((UUID) fila[0], (UUID) fila[1], (String) fila[2], (String) fila[3]))
+                .filter(persona -> permisosEfectivos(persona.usuarioId(), entidad).stream()
+                        .filter(p -> p.startsWith(modulo.name() + ":"))
+                        .map(p -> NivelPermiso.valueOf(p.substring(modulo.name().length() + 1)))
+                        .anyMatch(n -> n.compareTo(nivel) >= 0))
+                .toList();
+    }
+
+    /**
      * Permisos efectivos ({@code MODULO:NIVEL}) de la persona en la entidad (ADR-0004): los fijos de sus
      * perfiles más, en cada módulo, el nivel más alto que le dé la matriz entre todos ellos. Se calcula en
      * cada petición, así que un cambio de la matriz o de los perfiles se aplica en la siguiente.
