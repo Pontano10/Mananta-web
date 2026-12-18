@@ -488,6 +488,7 @@
     "factura_no_pendiente": "La factura ya está pagada o anulada: no se puede cambiar, pagar ni anular.",
     "factura_no_pagada": "La factura no tiene ningún pago que deshacer.",
     "factura_anulada": "La factura está anulada.",
+    "factura_pagada_con_fichero": "La factura está pagada: su fichero es el justificante del gasto. Deshaz antes el pago para sustituirlo.",
     "ejercicio_no_encontrado": "Ese ejercicio no tiene datos en la tesorería.",
     "demasiados_ejercicios": "La comparativa admite como mucho 5 ejercicios seguidos."
   },

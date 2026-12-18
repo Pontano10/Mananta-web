@@ -113,6 +113,11 @@ public class MorosidadService {
         Integer j = ejercicio == null ? null : cuotas.ejercicioValido(ejercicio);
         LocalDate fecha = hasta == null ? LocalDate.now(MADRID) : hasta;
         PaginaMorosidad cifras = listar(j, fecha, 0);
+        if (cifras.total() > MAX_EXCEL) {
+            // Sin cortar el detalle: la fila de total tiene que cuadrar con lo que se descarga.
+            throw new ExcepcionNegocio(CodigoError.DEMASIADAS_FILAS,
+                    "Hay demasiados pagadores con deuda para un solo informe (máximo " + MAX_EXCEL + ").");
+        }
         List<FilaMorosidad> filas = filas(entidad, j, fecha, MAX_EXCEL, 0);
         List<ExportadorInformes.Fila> datos = new ArrayList<>();
         for (FilaMorosidad f : filas) {

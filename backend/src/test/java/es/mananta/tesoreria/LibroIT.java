@@ -363,6 +363,92 @@ class LibroIT extends PruebaAccesoCruzado {
         assertThat(error(nueva)).isEqualTo("ejercicio_cerrado");
     }
 
+    // --- Estabilización E7 ------------------------------------------------------------------------
+
+    @Test
+    void unCobroAnteriorALaAperturaDeLaCuentaEntraEnLosSaldosYEnElCierre() throws Exception {
+        // Caja y Banco nacen este ejercicio; un cobro en efectivo del 30 de diciembre anterior (típico en enero).
+        assertThat(cuenta("Caja")).isNotNull();
+        String recibo = reciboDe("Enero", "30.00");
+        MvcResult cobro = cobrar(recibo, "{\"fecha\": \"" + ANTERIOR + "-12-30\", \"medio\": \"EFECTIVO\"}");
+        assertThat(estado(cobro)).as(cuerpo(cobro)).isIn(200, 201);
+        assertThat(jdbc.queryForObject("SELECT ejercicio_apertura FROM cuenta_tesoreria WHERE entidad_id = ? AND tipo = 'CAJA'",
+                Integer.class, entidadA)).isEqualTo(ANTERIOR);
+
+        String anterior = cuerpo(tesorero.hacer(get(BASE + "/ejercicios/" + ANTERIOR)));
+        assertThat(importe(anterior, "$.ingresos")).isEqualByComparingTo("30.00");
+        assertThat(importe(anterior, "$.saldos[?(@.nombre == 'Caja')].saldoFinal")).isEqualByComparingTo("30.00");
+        MvcResult cierre = cerrar(ANTERIOR, "CERRAR " + ANTERIOR);
+        assertThat(estado(cierre)).as(cuerpo(cierre)).isEqualTo(200);
+        assertThat(importe(cuerpo(cierre), "$.saldos[?(@.nombre == 'Caja')].saldoFinal")).isEqualByComparingTo("30.00");
+        // El informe de estado y el ejercicio siguiente parten de ese saldo: libro, cierre e informes cuadran.
+        String actual = cuerpo(tesorero.hacer(get(BASE + "/ejercicios/" + EJERCICIO)));
+        assertThat(importe(actual, "$.saldos[?(@.nombre == 'Caja')].inicial")).isEqualByComparingTo("30.00");
+        String estadoAnterior = cuerpo(tesorero.hacer(get(BASE + "/informes/estado?ejercicio=" + ANTERIOR)));
+        assertThat(importe(estadoAnterior, "$.cuentas[?(@.nombre == 'Caja')].saldoFinal")).isEqualByComparingTo("30.00");
+    }
+
+    @Test
+    void unaRemesaYSuDevolucionConElEjercicioYaCerradoSeApuntanHoy() throws Exception {
+        jdbc.update("UPDATE entidad SET acreedor_sepa_id = ?, iban_cifrado = ? WHERE id = ?", "ES23000G12345678",
+                cifrador.cifrar(IBAN_ENTIDAD), entidadA);
+        String padre = crearHermano("Padre", IBAN_PADRE, null);
+        MvcResult m = tesorero.hacerConCsrf(json(post(HERMANOS + "/" + padre + "/mandatos"),
+                "{\"referencia\": \"PADRE-1\", \"fechaFirma\": \"2024-01-10\"}"));
+        assertThat(estado(m)).as(cuerpo(m)).isEqualTo(201);
+        emitir("Cena", "20.00", padre);
+        MvcResult remesa = tesorero.hacerConCsrf(json(post(BASE + "/remesas"), """
+                {"fechaCobro": "%s", "formaEnvio": "MANUAL", "totalEsperado": 20.00, "pagadoresExcluidos": []}"""
+                .formatted(CalendarioTarget.sumarHabiles(HOY, 3))));
+        assertThat(estado(remesa)).as(cuerpo(remesa)).isIn(200, 201);
+        String id = JsonPath.read(cuerpo(remesa), "$.id");
+        LocalDate diciembre = LocalDate.of(ANTERIOR, 12, 20);
+        jdbc.update("UPDATE remesa SET fecha_cobro = ? WHERE id = ?", diciembre, UUID.fromString(id));
+        // El ejercicio anterior ya está cerrado cuando se carga la remesa y cuando llega la devolución.
+        String caja = cuenta("Caja");
+        cambiarApertura(caja, "0.00", ANTERIOR);
+        crearMovimiento("INGRESO", ANTERIOR + "-06-01", caja, null, categoria("Donativos"), "1.00", "Donativo");
+        assertThat(estado(cerrar(ANTERIOR, "CERRAR " + ANTERIOR))).isEqualTo(200);
+
+        MvcResult carga = tesorero.hacerConCsrf(post(BASE + "/remesas/" + id + "/carga"));
+        assertThat(estado(carga)).as(cuerpo(carga)).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT fecha || ':' || ejercicio || ':' || importe FROM movimiento"
+                + " WHERE entidad_id = ? AND origen = 'REMESA'", String.class, entidadA))
+                .isEqualTo(HOY + ":" + EJERCICIO + ":20.00");
+        assertThat(jdbc.queryForObject("SELECT concepto FROM movimiento WHERE entidad_id = ? AND origen = 'REMESA'",
+                String.class, entidadA)).startsWith("Del 20/12/" + ANTERIOR);
+
+        String adeudo = jdbc.queryForObject("SELECT id::text FROM remesa_adeudo WHERE remesa_id = ?", String.class,
+                UUID.fromString(id));
+        MvcResult devolucion = tesorero.hacerConCsrf(json(post(BASE + "/remesas/" + id + "/adeudos/" + adeudo + "/devolucion"),
+                "{\"motivo\": \"AM04\"}"));
+        assertThat(estado(devolucion)).as(cuerpo(devolucion)).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT fecha || ':' || ejercicio || ':' || importe FROM movimiento"
+                + " WHERE entidad_id = ? AND origen = 'RECTIFICACION'", String.class, entidadA))
+                .isEqualTo(HOY + ":" + EJERCICIO + ":-20.00");
+        String actual = cuerpo(tesorero.hacer(get(BASE + "/ejercicios/" + EJERCICIO)));
+        assertThat(importe(actual, "$.saldos[?(@.nombre == 'Banco')].saldoFinal")).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void elInicioDelEjercicioNoCambiaUnaVezUsado() throws Exception {
+        Navegador admin = personaCon(entidadA, "CONFIGURACION:EDITAR", "TESORERIA:EDITAR");
+        String cuerpo = """
+                {"localidad": "Puente Genil", "codigoPostal": "14500", "emailRespuesta": "secretaria@ejemplo.org",
+                 "colorPrimario": "#1d3b6b", "inicioEjercicioMes": %d, "inicioEjercicioDia": 1}""";
+        // Sin usar todavía, se puede cambiar (y volver).
+        MvcResult libre = admin.hacerConCsrf(json(put("/api/entidad/configuracion"), cuerpo.formatted(9)));
+        assertThat(estado(libre)).as(cuerpo(libre)).isEqualTo(200);
+        assertThat(estado(admin.hacerConCsrf(json(put("/api/entidad/configuracion"), cuerpo.formatted(1))))).isEqualTo(200);
+
+        crearMovimiento("INGRESO", hoy(), cuenta("Caja"), null, categoria("Donativos"), "1.00", "Primer apunte");
+        MvcResult usado = admin.hacerConCsrf(json(put("/api/entidad/configuracion"), cuerpo.formatted(9)));
+        assertThat(estado(usado)).as(cuerpo(usado)).isEqualTo(422);
+        assertThat(cuerpo(usado)).contains("inicioEjercicioDia");
+        assertThat(jdbc.queryForObject("SELECT inicio_ejercicio_mes FROM entidad WHERE id = ?", Integer.class, entidadA))
+                .isEqualTo(1);
+    }
+
     // --- Permisos y entidades ---------------------------------------------------------------------
 
     @Test
@@ -381,6 +467,11 @@ class LibroIT extends PruebaAccesoCruzado {
                 "{\"confirmacion\": \"CERRAR " + ANTERIOR + "\"}")))).isEqualTo(403);
         assertThat(estado(ajeno.hacer(get(BASE + "/movimientos")))).isEqualTo(403);
         assertThat(estado(ajeno.hacer(get(BASE + "/cuentas")))).isEqualTo(403);
+        // Consultar no crea ejercicios (el de hoy se muestra vacío): nacen con el primer apunte.
+        assertThat(estado(lector.hacer(get(BASE + "/informes/resultados")))).isEqualTo(200);
+        assertThat(estado(lector.hacer(get(BASE + "/ejercicios/" + EJERCICIO)))).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ejercicio_contable WHERE entidad_id = ?", Long.class,
+                entidadA)).isZero();
     }
 
     @Test

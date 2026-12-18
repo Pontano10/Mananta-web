@@ -211,6 +211,11 @@ class InformesIT extends PruebaAccesoCruzado {
                 .isEqualTo(422);
         assertThat(error(tesorero.hacer(get(INFORMES + "/comparativa?desde=" + (EJERCICIO - 4) + "&hasta=" + (EJERCICIO - 3)))))
                 .isEqualTo("ejercicio_no_encontrado");
+        // Años extremos: se rechazan sin recorrerlos (antes, un bucle sin fin que colgaba el servidor).
+        assertThat(estado(tesorero.hacer(get(INFORMES + "/comparativa?desde=-2147483648&hasta=2147483647"))))
+                .isEqualTo(422);
+        assertThat(estado(tesorero.hacer(get(INFORMES + "/comparativa?desde=-2147483648&hasta=" + EJERCICIO))))
+                .isEqualTo(422);
     }
 
     // --- Morosidad --------------------------------------------------------------------------------

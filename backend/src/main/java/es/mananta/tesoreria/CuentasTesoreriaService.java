@@ -73,7 +73,7 @@ public class CuentasTesoreriaService {
         if (alguna) {
             return;
         }
-        int apertura = ejercicios.actual(entidad);
+        int apertura = ejercicios.actualSinCrear(entidad);
         String iban = entidades.detalle(entidad).map(d -> d.datos().iban()).filter(i -> i != null && !i.isBlank())
                 .map(RemesasService::normalizarIban).orElse(null);
         insertar(entidad, UUID.randomUUID(), TipoCuentaTesoreria.CAJA, TextosTesoreria.texto("libro.cuenta.caja"), null,
@@ -93,6 +93,19 @@ public class CuentasTesoreriaService {
                 .param("if", iban == null ? null : RemesasService.finalIban(iban))
                 .param("u", uso == null ? null : uso.name()).param("p", pgc).param("s", saldo).param("a", apertura)
                 .param("o", orden).update();
+    }
+
+    /**
+     * Un apunte automático (cobro, remesa) puede llevar fecha de un ejercicio anterior a la apertura de su cuenta: por
+     * ejemplo, un cobro de diciembre registrado en enero, con Caja y Banco creadas ese mes. Para que el saldo lo
+     * recoja, la apertura de la cuenta se adelanta a ese ejercicio. Es seguro: quien llama ya ha comprobado que ese
+     * ejercicio está abierto, y entonces ninguno posterior puede estar cerrado.
+     */
+    void cubrirEjercicio(UUID entidad, UUID cuenta, int ejercicio) {
+        jdbc.sql("""
+                UPDATE cuenta_tesoreria SET ejercicio_apertura = :j, version = version + 1
+                 WHERE entidad_id = :e AND id = :c AND ejercicio_apertura > :j""")
+                .param("j", ejercicio).param("e", entidad).param("c", cuenta).update();
     }
 
     /** La cuenta que recibe los cobros de ese uso (creando las iniciales si hace falta). */
@@ -115,7 +128,7 @@ public class CuentasTesoreriaService {
     public List<CuentaTesoreriaVista> listar() {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         asegurarIniciales(entidad);
-        int actual = ejercicios.actual(entidad);
+        int actual = ejercicios.actualSinCrear(entidad);
         Map<UUID, BigDecimal> saldos = new HashMap<>();
         for (SaldoCuenta s : ejercicios.saldos(entidad, actual)) {
             saldos.put(s.cuentaId(), s.saldoFinal());
@@ -271,7 +284,7 @@ public class CuentasTesoreriaService {
 
     private CuentaTesoreriaVista vistaDe(UUID entidad, UUID id) {
         Cuenta c = buscar(entidad, id).orElseThrow();
-        int actual = ejercicios.actual(entidad);
+        int actual = ejercicios.actualSinCrear(entidad);
         BigDecimal saldo = ejercicios.saldos(entidad, actual).stream().filter(s -> s.cuentaId().equals(id))
                 .map(SaldoCuenta::saldoFinal).findFirst().orElse(c.saldoApertura());
         return vista(entidad, c, saldo);
