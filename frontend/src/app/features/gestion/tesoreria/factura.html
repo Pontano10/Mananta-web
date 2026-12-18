@@ -1,0 +1,192 @@
+<p>
+  <a routerLink="/gestion/tesoreria/facturas">{{ 'tesoreria.facturas.volver' | translate }}</a>
+</p>
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (detalle(); as d) {
+    <h1>{{ d.factura.proveedor }} · {{ d.factura.numero }}</h1>
+    <p>
+      <strong>{{ 'tesoreria.facturas.estados.' + d.factura.estado | translate }}</strong>
+      @if (d.factura.vencida) {
+        · <strong class="negativo">{{ 'tesoreria.facturas.chip.vencida' | translate }}</strong>
+      } @else if (d.factura.vencePronto) {
+        · <strong>{{ 'tesoreria.facturas.chip.pronto' | translate }}</strong>
+      }
+    </p>
+
+    <div class="mensajes">
+      @if (error(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+      <p class="ok" role="status">
+        @if (aviso(); as clave) {
+          {{ clave | translate }}
+        }
+      </p>
+    </div>
+
+    <dl>
+      <dt>{{ 'tesoreria.facturas.importe' | translate }}</dt>
+      <dd>{{ euros(d.factura.importe) }}</dd>
+      <dt>{{ 'tesoreria.facturas.fecha_emision' | translate }}</dt>
+      <dd>{{ fechaCorta(d.factura.fechaEmision) }}</dd>
+      <dt>{{ 'tesoreria.facturas.vencimiento' | translate }}</dt>
+      <dd>{{ fechaCorta(d.factura.fechaVencimiento) }}</dd>
+      <dt>{{ 'tesoreria.facturas.concepto' | translate }}</dt>
+      <dd>{{ d.factura.concepto }}</dd>
+      <dt>{{ 'tesoreria.libro.categoria' | translate }}</dt>
+      <dd>{{ d.factura.categoria }}</dd>
+      @if (d.nota) {
+        <dt>{{ 'tesoreria.libro.nota' | translate }}</dt>
+        <dd>{{ d.nota }}</dd>
+      }
+      @if (d.motivoAnulacion) {
+        <dt>{{ 'tesoreria.facturas.motivo_anulacion' | translate }}</dt>
+        <dd>{{ d.motivoAnulacion }}</dd>
+      }
+      <dt>{{ 'tesoreria.facturas.fichero' | translate }}</dt>
+      <dd>
+        @if (d.factura.conFichero) {
+          <button mat-stroked-button type="button" (click)="descargar()">
+            {{ 'tesoreria.facturas.descargar' | translate: { nombre: d.ficheroNombre } }}
+          </button>
+        } @else {
+          {{ 'tesoreria.facturas.sin_fichero' | translate }}
+        }
+      </dd>
+    </dl>
+
+    @if (puedeEditar()) {
+      <div class="acciones">
+        <button mat-stroked-button type="button" (click)="abrir('editar')">
+          {{ 'tesoreria.facturas.editar' | translate }}
+        </button>
+        @if (d.factura.estado === 'PENDIENTE') {
+          <button mat-flat-button type="button" (click)="abrir('pagar')">
+            {{ 'tesoreria.facturas.pagar' | translate }}
+          </button>
+          <button mat-stroked-button type="button" (click)="abrir('anular')">
+            {{ 'tesoreria.facturas.anular' | translate }}
+          </button>
+        }
+        @if (d.factura.estado === 'PAGADA') {
+          <button mat-stroked-button type="button" (click)="abrir('deshacer')">
+            {{ 'tesoreria.facturas.deshacer' | translate }}
+          </button>
+        }
+      </div>
+      @if (d.factura.estado !== 'ANULADA') {
+        <div class="campo">
+          <label for="fac-sustituir">{{
+            (d.factura.conFichero ? 'tesoreria.facturas.sustituir' : 'tesoreria.facturas.subir')
+              | translate
+          }}</label>
+          <input
+            #sustituir
+            id="fac-sustituir"
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+            [disabled]="ocupado()"
+            (change)="subirFichero(sustituir)"
+          />
+        </div>
+      }
+    }
+
+    @switch (accion()) {
+      @case ('editar') {
+        <mn-factura-form
+          [factura]="d"
+          [proveedores]="proveedores()"
+          [categorias]="categorias()"
+          (hecho)="editada($event)"
+          (cancelado)="accion.set(null)"
+        />
+      }
+      @case ('pagar') {
+        <form class="bloque" [formGroup]="pago" (ngSubmit)="pagar()" aria-labelledby="titulo-pago">
+          <h2 id="titulo-pago">
+            {{
+              'tesoreria.facturas.pagar_titulo' | translate: { importe: euros(d.factura.importe) }
+            }}
+          </h2>
+          <p class="secundario">{{ 'tesoreria.facturas.pagar_ayuda' | translate }}</p>
+          <mat-form-field>
+            <mat-label>{{ 'tesoreria.facturas.fecha_pago' | translate }}</mat-label>
+            <input matInput type="date" formControlName="fecha" [max]="hoy" />
+          </mat-form-field>
+          <div class="campo">
+            <label for="pago-cuenta">{{ 'tesoreria.libro.cuenta' | translate }}</label>
+            <select id="pago-cuenta" formControlName="cuentaId">
+              @for (c of cuentasActivas(); track c.id) {
+                <option [value]="c.id">{{ c.nombre }}</option>
+              }
+            </select>
+          </div>
+          <mat-form-field>
+            <mat-label>{{ 'tesoreria.libro.nota' | translate }}</mat-label>
+            <textarea matInput formControlName="nota" maxlength="500" rows="2"></textarea>
+          </mat-form-field>
+          <div class="acciones">
+            <button mat-flat-button type="submit" [disabled]="ocupado() || pago.invalid">
+              {{ 'tesoreria.facturas.confirmar_pago' | translate }}
+            </button>
+            <button mat-button type="button" (click)="accion.set(null)">
+              {{ 'plataforma.entidades.cancelar' | translate }}
+            </button>
+          </div>
+        </form>
+      }
+    }
+
+    @if (accion() === 'anular' || accion() === 'deshacer') {
+      <form
+        class="bloque confirmacion"
+        [formGroup]="motivo"
+        (ngSubmit)="conMotivo()"
+        aria-labelledby="titulo-motivo"
+      >
+        <h2 id="titulo-motivo">{{ 'tesoreria.facturas.pregunta.' + accion() | translate }}</h2>
+        <mat-form-field>
+          <mat-label>{{ 'tesoreria.facturas.motivo' | translate }}</mat-label>
+          <input matInput formControlName="texto" maxlength="300" autocomplete="off" />
+        </mat-form-field>
+        <div class="acciones">
+          <button mat-flat-button type="submit" [disabled]="ocupado() || motivo.invalid">
+            {{ 'tesoreria.facturas.si.' + accion() | translate }}
+          </button>
+          <button mat-stroked-button type="button" (click)="accion.set(null)">
+            {{ 'tesoreria.libro.no' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+
+    <section class="bloque" aria-labelledby="titulo-pagos">
+      <h2 id="titulo-pagos">{{ 'tesoreria.facturas.pagos' | translate }}</h2>
+      @if (d.pagos.length) {
+        <ul class="recibos">
+          @for (p of d.pagos; track p.id) {
+            <li>
+              <span>
+                <strong>{{ fechaCorta(p.fecha) }}</strong> · {{ p.cuenta }} · {{ euros(p.importe) }}
+              </span>
+              <span class="secundario">
+                @if (p.vigente) {
+                  {{ 'tesoreria.facturas.pago_vigente' | translate }}
+                } @else {
+                  {{ 'tesoreria.facturas.pago_deshecho_motivo' | translate: { motivo: p.motivo } }}
+                }
+                @if (p.nota) {
+                  · {{ p.nota }}
+                }
+              </span>
+            </li>
+          }
+        </ul>
+        <p class="secundario">{{ 'tesoreria.facturas.pagos_libro' | translate }}</p>
+      } @else {
+        <p>{{ 'tesoreria.facturas.sin_pagos' | translate }}</p>
+      }
+    </section>
+  }
+</mn-estado-contenido>

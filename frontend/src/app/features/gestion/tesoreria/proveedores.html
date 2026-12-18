@@ -1,0 +1,215 @@
+<h1>{{ 'tesoreria.proveedores.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.proveedores.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/facturas">{{ 'tesoreria.facturas.titulo' | translate }}</a>
+</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+<ng-template #formProveedor>
+  <form
+    class="bloque"
+    [formGroup]="formulario"
+    (ngSubmit)="guardar()"
+    aria-labelledby="titulo-proveedor"
+  >
+    <h2 id="titulo-proveedor">
+      {{
+        (editando() === 'nuevo' ? 'tesoreria.proveedores.nuevo' : 'tesoreria.proveedores.editar')
+          | translate
+      }}
+    </h2>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.proveedores.nombre' | translate }}</mat-label>
+      <input matInput formControlName="nombre" maxlength="120" autocomplete="off" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.proveedores.nif' | translate }}</mat-label>
+      <input matInput formControlName="nif" maxlength="20" autocomplete="off" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.proveedores.correo' | translate }}</mat-label>
+      <input matInput type="email" formControlName="correo" maxlength="254" autocomplete="off" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.proveedores.telefono' | translate }}</mat-label>
+      <input matInput type="tel" formControlName="telefono" maxlength="30" autocomplete="off" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.proveedores.iban' | translate }}</mat-label>
+      <input matInput formControlName="iban" maxlength="42" autocomplete="off" />
+      @if (editando() !== 'nuevo') {
+        <mat-hint>{{ 'tesoreria.proveedores.iban_ayuda' | translate }}</mat-hint>
+      }
+    </mat-form-field>
+    @if (editando() !== 'nuevo') {
+      <label class="casilla">
+        <input type="checkbox" formControlName="quitarIban" />
+        {{ 'tesoreria.proveedores.quitar_iban' | translate }}
+      </label>
+    }
+    <div class="campo">
+      <label for="prov-categoria">{{ 'tesoreria.proveedores.categoria' | translate }}</label>
+      <select id="prov-categoria" formControlName="categoriaId">
+        <option value="">{{ 'tesoreria.proveedores.sin_categoria' | translate }}</option>
+        @for (c of categoriasGasto(); track c.id) {
+          <option [value]="c.id">{{ c.nombre }}</option>
+        }
+      </select>
+    </div>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.libro.nota' | translate }}</mat-label>
+      <textarea matInput formControlName="nota" maxlength="500" rows="2"></textarea>
+    </mat-form-field>
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="ocupado() || formulario.invalid">
+        {{ 'tesoreria.libro.guardar' | translate }}
+      </button>
+      <button mat-button type="button" (click)="editando.set(null)">
+        {{ 'plataforma.entidades.cancelar' | translate }}
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+@if (puedeEditar()) {
+  @if (editando() === 'nuevo') {
+    <ng-container [ngTemplateOutlet]="formProveedor" />
+  } @else {
+    <div class="acciones">
+      <button mat-flat-button type="button" (click)="abrir('nuevo')">
+        {{ 'tesoreria.proveedores.nuevo' | translate }}
+      </button>
+    </div>
+  }
+}
+
+<div class="filtros">
+  <div class="campo">
+    <label for="prov-buscar">{{ 'tesoreria.libro.buscar' | translate }}</label>
+    <input
+      id="prov-buscar"
+      #q
+      type="search"
+      maxlength="100"
+      autocomplete="off"
+      (keyup.enter)="buscar(q.value)"
+      (change)="buscar(q.value)"
+    />
+  </div>
+  <label class="casilla">
+    <input #ar type="checkbox" [checked]="archivados()" (change)="verArchivados(ar.checked)" />
+    {{ 'tesoreria.proveedores.ver_archivados' | translate }}
+  </label>
+</div>
+
+<mn-estado-contenido
+  [estado]="estado()"
+  mensaje="tesoreria.proveedores.vacio"
+  (reintentar)="cargar()"
+>
+  @if (pagina(); as p) {
+    <ul class="recibos">
+      @for (pr of p.elementos; track pr.id) {
+        <li>
+          <span>
+            <strong>{{ pr.nombre }}</strong>
+            @if (pr.archivado) {
+              · {{ 'tesoreria.proveedores.archivado_etiqueta' | translate }}
+            }
+          </span>
+          <span class="secundario">
+            @if (pr.nif) {
+              {{ pr.nif }} ·
+            }
+            @if (pr.categoria) {
+              {{ pr.categoria }} ·
+            }
+            {{
+              'tesoreria.proveedores.pendientes'
+                | translate: { n: pr.pendientes, importe: euros(pr.importePendiente) }
+            }}
+          </span>
+          <a routerLink="/gestion/tesoreria/facturas" [queryParams]="{ proveedor: pr.id }">
+            {{ 'tesoreria.proveedores.ver_facturas' | translate: { nombre: pr.nombre } }}
+          </a>
+          @if (puedeEditar()) {
+            <div class="acciones">
+              <button
+                mat-stroked-button
+                type="button"
+                [attr.aria-label]="
+                  'tesoreria.proveedores.editar_de' | translate: { nombre: pr.nombre }
+                "
+                (click)="abrir(pr)"
+              >
+                {{ 'tesoreria.libro.editar_boton' | translate }}
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                [attr.aria-label]="
+                  (pr.archivado
+                    ? 'tesoreria.proveedores.recuperar_de'
+                    : 'tesoreria.proveedores.archivar_de'
+                  ) | translate: { nombre: pr.nombre }
+                "
+                (click)="archivando.set(pr)"
+              >
+                {{
+                  (pr.archivado
+                    ? 'tesoreria.proveedores.recuperar'
+                    : 'tesoreria.proveedores.archivar'
+                  ) | translate
+                }}
+              </button>
+            </div>
+          }
+          @if (editando() !== 'nuevo' && $any(editando())?.id === pr.id) {
+            <ng-container [ngTemplateOutlet]="formProveedor" />
+          }
+          @if (archivando()?.id === pr.id) {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-archivar">
+              <p id="pregunta-archivar">
+                {{
+                  (pr.archivado
+                    ? 'tesoreria.proveedores.confirmar_recuperar'
+                    : 'tesoreria.proveedores.confirmar_archivar'
+                  ) | translate
+                }}
+              </p>
+              <div class="acciones">
+                <button mat-flat-button type="button" [disabled]="ocupado()" (click)="archivar()">
+                  {{ 'tesoreria.proveedores.si' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="archivando.set(null)">
+                  {{ 'tesoreria.libro.no' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+    @if (hayAnterior() || haySiguiente()) {
+      <nav class="paginacion" [attr.aria-label]="'tesoreria.proveedores.paginacion' | translate">
+        <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+          {{ 'censo.anterior' | translate }}
+        </button>
+        <span>{{ 'censo.pagina' | translate: { pagina: numeroPagina() + 1 } }}</span>
+        <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+          {{ 'censo.siguiente' | translate }}
+        </button>
+      </nav>
+    }
+  }
+</mn-estado-contenido>

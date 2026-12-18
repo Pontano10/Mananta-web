@@ -124,6 +124,12 @@ const CODIGOS_CONOCIDOS = new Set([
   'categoria_sistema',
   'cuenta_no_valida',
   'categoria_no_valida',
+  'nif_repetido',
+  'proveedor_no_valido',
+  'factura_repetida',
+  'factura_no_pendiente',
+  'factura_no_pagada',
+  'factura_anulada',
   'error_interno',
 ]);
 

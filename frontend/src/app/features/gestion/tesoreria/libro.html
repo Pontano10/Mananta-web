@@ -7,6 +7,8 @@
   ·
   <a routerLink="/gestion/tesoreria/ejercicios">{{ 'tesoreria.ejercicios.titulo' | translate }}</a>
   ·
+  <a routerLink="/gestion/tesoreria/facturas">{{ 'tesoreria.facturas.titulo' | translate }}</a>
+  ·
   <a routerLink="/gestion/tesoreria/recibos">{{ 'tesoreria.extra.ir_a_recibos' | translate }}</a>
 </p>
 
@@ -157,6 +159,10 @@
           @if (m.reciboId) {
             <a [routerLink]="['/gestion/tesoreria/recibos', m.reciboId]">
               {{ 'tesoreria.libro.ver_recibo' | translate }}
+            </a>
+          } @else if (m.facturaId) {
+            <a [routerLink]="['/gestion/tesoreria/facturas', m.facturaId]">
+              {{ 'tesoreria.libro.ver_factura' | translate }}
             </a>
           } @else if (m.remesaId) {
             <a [routerLink]="['/gestion/tesoreria/remesas', m.remesaId]">

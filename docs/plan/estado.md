@@ -1,15 +1,12 @@
 # Estado — punto de reanudación
 
-**Actualizado:** 2026-12-18
+**Actualizado:** 2026-12-18 (S34)
 
-**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S33);
-**S01–S32** y las estabilizaciones (antes de S10 y de E6), todo en `main` (#8–#36). Épicas E3–E6 completas.
+**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S34);
+**S01–S33** y las estabilizaciones (antes de S10 y de E6), todo en `main` (#8–#37). Épicas E3–E6 completas.
 
-**En curso:** S33 ingresos y gastos (primera de E7), ficha `docs/slices/S33-ingresos-y-gastos.md` confirmada,
-migración `V29`, PR pendiente de revisión. Libro con cuentas, categorías, apuntes automáticos de cobros, saldos
-y cierre de ejercicio inmutable (servicio y *triggers*).
-
-**Siguiente:** S34 proveedores y facturas recibidas o S35 informes de tesorería.
+**En curso:** S34 proveedores y facturas (ficha confirmada, `V30`), PR pendiente de revisión. **Siguiente:** S35
+informes de tesorería (cierra E7).
 
 **Pendiente del responsable:** D-1, **D-2** (fichero de devoluciones de ejemplo), D-3, **D-4** (caracteres,
 versión pain.008, antelación, BIC del acreedor —hoy `NOTPROVIDED`— y RCUR tras un FRST devuelto; probar con
@@ -18,5 +15,4 @@ cobrar con datos reales, revisar las categorías y códigos PGC de S33 con quien
 decisiones de S09 en `decisiones-por-defecto.md`.
 
 **Riesgos:** en la nube auth-server no compila dentro de Docker por el proxy (ver `deuda-pruebas.md`, S03).
-El bundle inicial del frontend supera el presupuesto (644 kB > 600 kB): aviso, no rompe la build.
-`MANANTA_URL_PUBLICA` es obligatoria para enviar enlaces.
+El bundle inicial supera el presupuesto (644 kB > 600 kB): aviso. `MANANTA_URL_PUBLICA` es obligatoria para enlaces.

@@ -115,6 +115,7 @@ function movimiento(cambios: Partial<Movimiento> = {}): Movimiento {
     origen: 'MANUAL',
     reciboId: null,
     remesaId: null,
+    facturaId: null,
     editable: true,
     version: 0,
     ...cambios,

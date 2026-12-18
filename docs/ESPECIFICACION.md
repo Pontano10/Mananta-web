@@ -136,7 +136,12 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   irreversible (después nada con fecha en él cambia). Los cobros de recibos se apuntan solos: uno por cobro en
   ventanilla, uno por remesa y categoría al cargarla, y una rectificación negativa al anular o devolver un cobro.
   Diseño preparado para ampliarse a partida doble.
-- **Facturas de proveedores**: registro con PDF, fecha de vencimiento y estado de pago.
+- **Facturas de proveedores** (S34): proveedores (NIF, teléfono e IBAN cifrados; se archivan, no se borran) y
+  facturas recibidas con su fichero (PDF, JPEG o PNG hasta 10 MB, opcional y sustituible), vencimiento e importe
+  total (sin desglose de IVA). Estados pendiente, pagada y anulada. Pagar es por el total y de una vez, y apunta
+  un único gasto en el libro; deshacer un pago deja un apunte negativo y la factura vuelve a pendiente. Aviso de
+  vencimientos en Tesorería y por correo diario a quien puede editar la tesorería: una vez al entrar en el plazo
+  (7 días por defecto, configurable; 0 lo apaga) y otra al vencer.
 - **Donativos** (activable por entidad): registro con NIF del donante, certificado anual en PDF y
   fichero del **modelo 182**.
 - **Facturas emitidas a terceros** (activable por entidad, fase posterior): con **VeriFactu**.

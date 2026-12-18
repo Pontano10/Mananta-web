@@ -1,0 +1,119 @@
+<form
+  class="bloque"
+  [formGroup]="formulario"
+  (ngSubmit)="enviar()"
+  aria-labelledby="titulo-factura"
+>
+  <h2 id="titulo-factura">
+    {{ (factura() ? 'tesoreria.facturas.editar' : 'tesoreria.facturas.nueva') | translate }}
+  </h2>
+  @if (soloNota()) {
+    <p class="secundario">{{ 'tesoreria.facturas.solo_nota' | translate }}</p>
+  }
+  <div class="campo">
+    <label for="fac-proveedor">{{ 'tesoreria.facturas.proveedor' | translate }}</label>
+    <select
+      #prov
+      id="fac-proveedor"
+      formControlName="proveedorId"
+      (change)="elegirProveedor(prov.value)"
+    >
+      <option value="">{{ 'tesoreria.libro.elige' | translate }}</option>
+      @for (p of opcionesProveedor(); track p.id) {
+        <option [value]="p.id">{{ p.nombre }}</option>
+      }
+    </select>
+  </div>
+  @if (!factura()) {
+    @if (altaProveedor()) {
+      <div class="bloque" role="group" aria-labelledby="titulo-alta-proveedor">
+        <p id="titulo-alta-proveedor">{{ 'tesoreria.facturas.alta_proveedor' | translate }}</p>
+        <mat-form-field>
+          <mat-label>{{ 'tesoreria.proveedores.nombre' | translate }}</mat-label>
+          <input matInput [formControl]="nombreProveedor" maxlength="120" autocomplete="off" />
+        </mat-form-field>
+        <div class="acciones">
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="ocupado() || !nombreProveedor.value.trim()"
+            (click)="crearProveedor()"
+          >
+            {{ 'tesoreria.facturas.anadir_proveedor' | translate }}
+          </button>
+          <button mat-button type="button" (click)="altaProveedor.set(false)">
+            {{ 'plataforma.entidades.cancelar' | translate }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <p>
+        <button mat-button type="button" (click)="altaProveedor.set(true)">
+          {{ 'tesoreria.facturas.otro_proveedor' | translate }}
+        </button>
+      </p>
+    }
+  }
+  <mat-form-field>
+    <mat-label>{{ 'tesoreria.facturas.numero' | translate }}</mat-label>
+    <input matInput formControlName="numero" maxlength="40" autocomplete="off" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'tesoreria.facturas.fecha_emision' | translate }}</mat-label>
+    <input matInput type="date" formControlName="fechaEmision" [max]="hoy" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'tesoreria.facturas.vencimiento' | translate }}</mat-label>
+    <input matInput type="date" formControlName="fechaVencimiento" />
+    <mat-hint>{{ 'tesoreria.facturas.vencimiento_ayuda' | translate }}</mat-hint>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'tesoreria.facturas.concepto' | translate }}</mat-label>
+    <input matInput formControlName="concepto" maxlength="200" autocomplete="off" />
+  </mat-form-field>
+  <div class="campo">
+    <label for="fac-categoria">{{ 'tesoreria.libro.categoria' | translate }}</label>
+    <select id="fac-categoria" formControlName="categoriaId">
+      <option value="">{{ 'tesoreria.libro.elige' | translate }}</option>
+      @for (c of categoriasGasto(); track c.id) {
+        <option [value]="c.id">{{ c.nombre }}</option>
+      }
+    </select>
+  </div>
+  <mat-form-field>
+    <mat-label>{{ 'tesoreria.facturas.importe' | translate }}</mat-label>
+    <input matInput formControlName="importe" inputmode="decimal" autocomplete="off" />
+    <mat-hint>{{ 'tesoreria.cobro.importe_ayuda' | translate }}</mat-hint>
+  </mat-form-field>
+  @if (!factura()) {
+    <div class="campo">
+      <label for="fac-fichero">{{ 'tesoreria.facturas.fichero' | translate }}</label>
+      <input
+        #entrada
+        id="fac-fichero"
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+        aria-describedby="fac-fichero-ayuda"
+        (change)="elegirFichero(entrada)"
+      />
+      <p id="fac-fichero-ayuda" class="secundario">
+        {{ 'tesoreria.facturas.fichero_ayuda' | translate }}
+      </p>
+    </div>
+  }
+  <mat-form-field>
+    <mat-label>{{ 'tesoreria.libro.nota' | translate }}</mat-label>
+    <textarea matInput formControlName="nota" maxlength="500" rows="2"></textarea>
+  </mat-form-field>
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <div class="acciones">
+    <button mat-flat-button type="submit" [disabled]="ocupado() || formulario.invalid">
+      {{ 'tesoreria.libro.guardar' | translate }}
+    </button>
+    <button mat-button type="button" (click)="cancelado.emit()">
+      {{ 'plataforma.entidades.cancelar' | translate }}
+    </button>
+  </div>
+</form>

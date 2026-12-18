@@ -181,6 +181,7 @@ async function simularApi(page: Page, s: Estado) {
         origen: 'MANUAL',
         reciboId: null,
         remesaId: null,
+        facturaId: null,
         editable: true,
         version: 0,
       };

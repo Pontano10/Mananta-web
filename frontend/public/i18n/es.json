@@ -481,7 +481,13 @@
     "cuenta_en_uso": "Esta cuenta recibe los cobros. Asigna antes ese uso a otra cuenta.",
     "categoria_sistema": "Esta categoría la usan los apuntes automáticos de los cobros y no se puede archivar.",
     "cuenta_no_valida": "La cuenta no existe o está archivada.",
-    "categoria_no_valida": "La categoría no existe, está archivada o no es del tipo del movimiento."
+    "categoria_no_valida": "La categoría no existe, está archivada o no es del tipo del movimiento.",
+    "nif_repetido": "Ya hay otro proveedor con ese NIF.",
+    "proveedor_no_valido": "El proveedor no existe o está archivado.",
+    "factura_repetida": "Ya está registrada una factura de este proveedor con ese número.",
+    "factura_no_pendiente": "La factura ya está pagada o anulada: no se puede cambiar, pagar ni anular.",
+    "factura_no_pagada": "La factura no tiene ningún pago que deshacer.",
+    "factura_anulada": "La factura está anulada."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -2185,7 +2191,8 @@
         "AUTOMATICO": "Automático",
         "COBRO": "Cobro de recibo",
         "REMESA": "Remesa",
-        "RECTIFICACION": "Anulación de cobro"
+        "RECTIFICACION": "Anulación de un cobro o un pago",
+        "FACTURA": "Pago de factura"
       },
       "nuevo": {
         "INGRESO": "Nuevo ingreso",
@@ -2196,7 +2203,8 @@
         "INGRESO": "Cambiar ingreso",
         "GASTO": "Cambiar gasto",
         "TRASPASO": "Cambiar traspaso"
-      }
+      },
+      "ver_factura": "Ver la factura"
     },
     "cuentas": {
       "titulo": "Cuentas de caja y bancos",
@@ -2279,6 +2287,128 @@
       "cerrado_ok": "Ejercicio cerrado. Sus saldos pasan al siguiente.",
       "no_cerrable": "Se podrá cerrar cuando termine y estén cerrados los anteriores.",
       "vacio": "Aún no hay ejercicios."
+    },
+    "facturas": {
+      "titulo": "Facturas de proveedores",
+      "detalle": "Factura de proveedor",
+      "ayuda": "Las facturas que recibe la entidad: cuándo vencen y si están pagadas. Al pagar una, el gasto se apunta solo en el libro.",
+      "volver": "Volver a las facturas",
+      "nueva": "Registrar factura",
+      "editar": "Cambiar la factura",
+      "creada": "Factura registrada.",
+      "guardada": "Factura guardada.",
+      "pagada": "Factura pagada. El gasto ya está apuntado en el libro.",
+      "anulada": "Factura anulada.",
+      "pago_deshecho": "Pago deshecho. La factura vuelve a estar pendiente y el libro lo compensa con un apunte negativo.",
+      "fichero_guardado": "Fichero de la factura guardado.",
+      "solo_nota": "La factura ya está pagada o anulada: solo se puede cambiar la nota.",
+      "proveedor": "Proveedor",
+      "otro_proveedor": "El proveedor no está en la lista",
+      "alta_proveedor": "Nuevo proveedor (podrás completar sus datos en Proveedores)",
+      "anadir_proveedor": "Añadir proveedor",
+      "numero": "Número de la factura",
+      "fecha_emision": "Fecha de la factura",
+      "vencimiento": "Vencimiento",
+      "vencimiento_ayuda": "Si lo dejas vacío, vence el mismo día de la factura.",
+      "vencimiento_anterior": "El vencimiento no puede ser anterior a la fecha de la factura.",
+      "concepto": "Concepto",
+      "importe": "Importe total",
+      "fichero": "Fichero de la factura",
+      "fichero_ayuda": "PDF, JPEG o PNG de hasta 10 MB. Si aún no la tienes, puedes subirla después.",
+      "fichero_grande": "El fichero pasa de 10 MB. Prueba a escanearlo con menos resolución.",
+      "sin_fichero": "Sin fichero",
+      "descargar": "Descargar {{nombre}}",
+      "sustituir": "Sustituir el fichero",
+      "subir": "Subir el fichero",
+      "motivo_anulacion": "Motivo de la anulación",
+      "estado_filtro": "Estado",
+      "estados": {
+        "PENDIENTE": "Pendiente",
+        "PAGADA": "Pagada",
+        "ANULADA": "Anulada"
+      },
+      "plazo": "Vencimiento",
+      "plazos": {
+        "todas": "Cualquiera",
+        "vencidas": "Vencidas",
+        "proximas": "Vencen pronto",
+        "ambas": "Vencidas o que vencen pronto"
+      },
+      "chip": {
+        "vencida": "Vencida",
+        "pronto": "Vence pronto"
+      },
+      "vence": "vence el",
+      "vacio": "No hay facturas con este filtro.",
+      "total": "{{n}} factura(s)",
+      "pendiente": "Pendiente de pagar",
+      "vencido": "Vencido",
+      "paginacion": "Páginas de facturas",
+      "pagar": "Pagar",
+      "pagar_titulo": "Pagar la factura ({{importe}})",
+      "pagar_ayuda": "Se paga el total de una vez. El gasto se apunta en el libro con la cuenta y la fecha que elijas.",
+      "fecha_pago": "Fecha del pago",
+      "confirmar_pago": "Marcar como pagada",
+      "anular": "Anular",
+      "deshacer": "Deshacer el pago",
+      "motivo": "Motivo",
+      "pregunta": {
+        "anular": "¿Anular esta factura? No se podrá pagar ni cambiar.",
+        "deshacer": "¿Deshacer el pago? La factura vuelve a quedar pendiente y el libro lo compensa con un apunte negativo."
+      },
+      "si": {
+        "anular": "Sí, anular",
+        "deshacer": "Sí, deshacer el pago"
+      },
+      "pagos": "Pagos",
+      "sin_pagos": "Todavía no tiene ningún pago.",
+      "pago_vigente": "Pagada",
+      "pago_deshecho_motivo": "Pago deshecho: {{motivo}}",
+      "pagos_libro": "Cada pago tiene su apunte en Ingresos y gastos.",
+      "aviso_titulo": "Aviso de vencimientos por correo",
+      "aviso_ayuda": "Cada mañana se envía un resumen a quien puede editar la tesorería: cuando a una factura le quedan estos días y cuando vence sin pagar. Con 0 no se envía correo.",
+      "dias": "Avisar con estos días de antelación (0 a 60)",
+      "guardar_dias": "Guardar aviso",
+      "dias_guardados": "Aviso de vencimientos guardado.",
+      "tarjeta": {
+        "titulo": "Facturas por pagar",
+        "vencidas": "{{n}} vencida(s) sin pagar: {{importe}}",
+        "proximas": "{{n}} vence(n) en los próximos {{dias}} días: {{importe}}",
+        "ver": "Ver las facturas"
+      }
+    },
+    "proveedores": {
+      "titulo": "Proveedores",
+      "ayuda": "Las empresas y personas que facturan a la entidad. Su NIF, teléfono e IBAN se guardan cifrados.",
+      "nuevo": "Nuevo proveedor",
+      "editar": "Cambiar el proveedor",
+      "creado": "Proveedor dado de alta.",
+      "guardado": "Proveedor guardado.",
+      "archivado": "Proveedor archivado. Sus facturas siguen disponibles.",
+      "recuperado": "Proveedor recuperado.",
+      "nombre": "Nombre o razón social",
+      "nif": "NIF o CIF",
+      "correo": "Correo electrónico",
+      "telefono": "Teléfono",
+      "iban": "IBAN",
+      "iban_ayuda": "Por seguridad no se muestra entero. Déjalo vacío para no cambiarlo.",
+      "quitar_iban": "Quitar el IBAN guardado",
+      "categoria": "Categoría de gasto habitual",
+      "sin_categoria": "Sin categoría habitual",
+      "ver_archivados": "Ver también los archivados",
+      "archivado_etiqueta": "Archivado",
+      "pendientes": "{{n}} factura(s) pendiente(s): {{importe}}",
+      "ver_facturas": "Facturas de {{nombre}}",
+      "editar_de": "Editar {{nombre}}",
+      "archivar": "Archivar",
+      "archivar_de": "Archivar {{nombre}}",
+      "recuperar": "Recuperar",
+      "recuperar_de": "Recuperar {{nombre}}",
+      "confirmar_archivar": "¿Archivar este proveedor? No aparecerá al registrar facturas, pero sus facturas se conservan.",
+      "confirmar_recuperar": "¿Recuperar este proveedor?",
+      "si": "Sí",
+      "vacio": "Todavía no hay proveedores.",
+      "paginacion": "Páginas de proveedores"
     }
   }
 }

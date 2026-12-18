@@ -1,0 +1,30 @@
+@if (resumen(); as r) {
+  @if (r.vencidas || r.proximas) {
+    <section class="bloque aviso-facturas" aria-labelledby="titulo-aviso-facturas">
+      <h2 id="titulo-aviso-facturas">{{ 'tesoreria.facturas.tarjeta.titulo' | translate }}</h2>
+      <ul>
+        @if (r.vencidas) {
+          <li>
+            <strong class="negativo">{{
+              'tesoreria.facturas.tarjeta.vencidas'
+                | translate: { n: r.vencidas, importe: euros(r.importeVencido) }
+            }}</strong>
+          </li>
+        }
+        @if (r.proximas) {
+          <li>
+            {{
+              'tesoreria.facturas.tarjeta.proximas'
+                | translate: { n: r.proximas, importe: euros(r.importeProximo), dias: r.dias }
+            }}
+          </li>
+        }
+      </ul>
+      @if (enlaces()) {
+        <a routerLink="/gestion/tesoreria/facturas" [queryParams]="{ plazo: 'ambas' }">
+          {{ 'tesoreria.facturas.tarjeta.ver' | translate }}
+        </a>
+      }
+    </section>
+  }
+}

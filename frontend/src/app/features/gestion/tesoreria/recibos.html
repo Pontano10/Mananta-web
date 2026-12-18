@@ -10,7 +10,10 @@
   <a routerLink="/gestion/tesoreria/remesas">{{ 'tesoreria.remesas.titulo' | translate }}</a>
   ·
   <a routerLink="/gestion/tesoreria/libro">{{ 'tesoreria.libro.titulo' | translate }}</a>
+  ·
+  <a routerLink="/gestion/tesoreria/facturas">{{ 'tesoreria.facturas.titulo' | translate }}</a>
 </p>
+<mn-aviso-facturas />
 @if (extraordinaria()) {
   <p role="status">
     {{ 'tesoreria.recibos.de_una_cuota' | translate }}

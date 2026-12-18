@@ -494,12 +494,20 @@ cambia.
   generarlo. Cualquier otro id da el mismo `404 no_encontrado`. Vistas propias sin versión, notas de cobro ni
   cobros anulados; el PDF (`ReciboPdfService.delPortal`) tampoco las lleva y comparte el límite de 30/min.
 - **Libro (S33, `V29`):** `movimiento (entidad_id, ejercicio, fecha, tipo INGRESO|GASTO|TRASPASO, cuenta_id,
-  cuenta_destino_id, categoria_id, importe, origen MANUAL|COBRO|REMESA|RECTIFICACION, cobro_id, remesa_id,
-  rectifica_id)`. `LibroService` apunta en la misma transacción que `CobrosService` (un apunte por cobro),
+  cuenta_destino_id, categoria_id, importe, origen MANUAL|COBRO|REMESA|RECTIFICACION|FACTURA, cobro_id, remesa_id,
+  rectifica_id, pago_factura_id)`. `LibroService` apunta en la misma transacción que `CobrosService` (un apunte por cobro),
   `RemesasService.cargar` (uno por remesa y categoría) y `DevolucionesService` / anular cobro (una rectificación
   negativa por cobro, con la fecha de la anulación); índices únicos parciales los hacen idempotentes. Saldos:
   `cuenta_tesoreria.saldo_apertura` en su `ejercicio_apertura` + movimientos (traspasos incluidos). Para pasar a
   partida doble, cada movimiento podrá descomponerse en apuntes con el `codigo_pgc` de cuenta y categoría.
+- **Proveedores y facturas recibidas (S34, `V30`):** `proveedor` (NIF, teléfono e IBAN cifrados; NIF único por
+  huella `nif-proveedor`), `factura_recibida` (`PENDIENTE|PAGADA|ANULADA`, número único por proveedor, fichero en el
+  módulo de ficheros `facturas` con clave ajena diferida porque JPA escribe el registro al confirmar) y
+  `pago_factura` (un único pago `VIGENTE` por factura, índice parcial). `FacturasRecibidasService.pagar` bloquea la
+  factura y en la misma transacción crea el pago y un gasto de origen `FACTURA`; deshacer deja una
+  `RECTIFICACION` de tipo `GASTO` con fecha de hoy. `AvisoVencimientosFacturas` (diario a las 8:00 de Madrid,
+  ShedLock) envía un resumen por entidad a quien tenga Tesorería EDITAR (`MembresiaService.personasConPermiso`) y
+  marca `aviso_plazo` / `aviso_vencida` en la misma transacción. Días de aviso en `cuota_configuracion`.
 - **Ejercicio (S33):** `ejercicio_contable` se crea al usarse con las fechas del inicio de ejercicio de ese
   momento. `EjerciciosContablesService.exigirAbierto` bloquea la fila en modo compartido y el cierre en
   exclusiva. Cerrado → `409 ejercicio_cerrado` en el servicio y *triggers* en `movimiento`, `saldo_ejercicio`,

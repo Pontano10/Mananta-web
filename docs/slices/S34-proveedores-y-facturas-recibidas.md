@@ -1,7 +1,7 @@
 # S34 · Proveedores y facturas recibidas
 
 **Épica:** E7 · **Depende de:** S33 (libro, cuentas, categorías, ejercicios), S07 (ficheros y correo) ·
-**Estado:** pendiente
+**Estado:** hecho
 
 ## Objetivo
 Que Tesorería registre los **proveedores** y las **facturas que recibe** (con su PDF), vea qué vence y qué
@@ -165,6 +165,19 @@ deshacer pago y descarga del fichero. Códigos nuevos en `CODIGOS_CONOCIDOS` de 
    defecto, configurable) y otra al vencer; además, la tarjeta en la aplicación.
 4. **Fichero opcional** al dar de alta (PDF, JPEG o PNG, ≤10 MB), sustituible; sin historial de versiones.
 5. **NIF, teléfono e IBAN del proveedor cifrados**; el NIF no se repite dentro de la entidad.
+
+## Cambios al implementar
+- Ficheros: se usan los códigos que ya tenía `ServicioFicheros`: `413 fichero_demasiado_grande` y
+  `422 tipo_fichero_no_permitido` (no `415`).
+- Proveedor archivado o de otra entidad al registrar una factura: `422 proveedor_no_valido` (como
+  `cuenta_no_valida`), en lugar de `409 proveedor_archivado`. Una factura ya registrada conserva su proveedor
+  aunque se archive.
+- La configuración del aviso va en `GET/PUT /api/tesoreria/facturas/configuracion` y se edita al pie de la lista
+  de facturas. Con 0 días no hay correo y la marca «vence pronto» usa 7.
+- El NIF se valida como NIF, NIE o CIF español; un proveedor extranjero se registra sin NIF (anotarlo en la nota).
+- Alta rápida desde la factura: solo el nombre; el resto se completa en «Proveedores».
+- La tarjeta de vencimientos está en la página de recibos (portada de Tesorería) y en la lista de facturas.
+- Cambiar el vencimiento de una factura pendiente borra sus marcas de aviso, para que se vuelva a avisar.
 
 ## Hecho cuando
 - Una factura pagada genera exactamente un movimiento, también con peticiones simultáneas; deshacer el
