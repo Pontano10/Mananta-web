@@ -493,8 +493,14 @@ cambia.
   `entidad_id` activa, no `ANULADO` y `hermano_id = yo OR pagador_id = yo`, con el pagador fijado en el recibo al
   generarlo. Cualquier otro id da el mismo `404 no_encontrado`. Vistas propias sin versión, notas de cobro ni
   cobros anulados; el PDF (`ReciboPdfService.delPortal`) tampoco las lleva y comparte el límite de 30/min.
-- **Libro:** `movimiento (entidad_id, fecha, tipo, categoria, importe, cuenta, origen)`. Los cobros de
-  recibos, las facturas de proveedores y las reservas con coste generan movimientos. Para pasar a
-  partida doble más adelante, cada movimiento podrá descomponerse en apuntes sin cambiar su origen.
-- **Ejercicio:** según la fecha de inicio configurada en la entidad; cerrado → movimientos
-  inmutables.
+- **Libro (S33, `V29`):** `movimiento (entidad_id, ejercicio, fecha, tipo INGRESO|GASTO|TRASPASO, cuenta_id,
+  cuenta_destino_id, categoria_id, importe, origen MANUAL|COBRO|REMESA|RECTIFICACION, cobro_id, remesa_id,
+  rectifica_id)`. `LibroService` apunta en la misma transacción que `CobrosService` (un apunte por cobro),
+  `RemesasService.cargar` (uno por remesa y categoría) y `DevolucionesService` / anular cobro (una rectificación
+  negativa por cobro, con la fecha de la anulación); índices únicos parciales los hacen idempotentes. Saldos:
+  `cuenta_tesoreria.saldo_apertura` en su `ejercicio_apertura` + movimientos (traspasos incluidos). Para pasar a
+  partida doble, cada movimiento podrá descomponerse en apuntes con el `codigo_pgc` de cuenta y categoría.
+- **Ejercicio (S33):** `ejercicio_contable` se crea al usarse con las fechas del inicio de ejercicio de ese
+  momento. `EjerciciosContablesService.exigirAbierto` bloquea la fila en modo compartido y el cierre en
+  exclusiva. Cerrado → `409 ejercicio_cerrado` en el servicio y *triggers* en `movimiento`, `saldo_ejercicio`,
+  `ejercicio_contable` (no se reabre) y `cuenta_tesoreria` (saldo de apertura).

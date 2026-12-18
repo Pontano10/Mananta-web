@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- S33: ingresos y gastos (libro de tesorería). Migración `V29` (`cuenta_tesoreria`, `categoria_movimiento`,
+  `ejercicio_contable`, `saldo_ejercicio`, `movimiento` con *triggers* que impiden cambiar un ejercicio cerrado).
+  Cuentas de caja y bancos («Caja» y «Banco» al empezar, IBAN cifrado y enmascarado, uso para los cobros, saldo
+  de apertura), categorías con código PGC orientativo (tres de sistema para los cobros), movimientos manuales y
+  traspasos editables mientras el ejercicio esté abierto, apuntes automáticos de cobros (uno por cobro), remesas
+  cargadas (uno por remesa y categoría) y anulaciones o devoluciones (rectificación negativa con su fecha),
+  saldos por cuenta y cierre de ejercicio en orden, con confirmación escrita y sin vuelta atrás. API bajo
+  `/api/tesoreria/{cuentas,categorias-movimiento,movimientos,ejercicios}`; pantallas «Ingresos y gastos»,
+  «Cuentas», «Categorías» y «Ejercicios». Registrar o anular cobros, cargar remesas y devoluciones con fecha en
+  un ejercicio cerrado da `409 ejercicio_cerrado`.
 - Estabilización de la tesorería (E6). Migración `V28` (`remesa.descargada`, `recibo.devuelto_desde`, claves
   ajenas de `remesa_adeudo` a hermano y mandato, índice `recibo (entidad_id, hermano_id)`, `ck_remesa_devueltos`
   sin exigir remesa cargada). Un cobro por domiciliación ya no se anula a mano (`409 cobro_domiciliado`); un

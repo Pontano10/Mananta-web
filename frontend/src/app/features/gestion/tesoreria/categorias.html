@@ -1,0 +1,135 @@
+<h1>{{ 'tesoreria.categorias.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.categorias.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/libro">{{ 'tesoreria.libro.volver' | translate }}</a>
+</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+<ng-template #formularioCategoria>
+  <form
+    class="bloque"
+    [formGroup]="formulario"
+    (ngSubmit)="guardar()"
+    aria-labelledby="titulo-categoria"
+  >
+    <h3 id="titulo-categoria">
+      {{ (editando() ? 'tesoreria.categorias.editar' : 'tesoreria.categorias.nueva') | translate }}
+    </h3>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.categorias.nombre' | translate }}</mat-label>
+      <input matInput formControlName="nombre" maxlength="80" autocomplete="off" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.cuentas.codigo_pgc' | translate }}</mat-label>
+      <input
+        matInput
+        formControlName="codigoPgc"
+        maxlength="10"
+        inputmode="numeric"
+        autocomplete="off"
+      />
+      <mat-hint>{{ 'tesoreria.categorias.pgc_ayuda' | translate }}</mat-hint>
+    </mat-form-field>
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="ocupado() || formulario.invalid">
+        {{ 'tesoreria.libro.guardar' | translate }}
+      </button>
+      <button mat-button type="button" (click)="cerrar()">
+        {{ 'plataforma.entidades.cancelar' | translate }}
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+<mn-estado-contenido
+  [estado]="estado()"
+  mensaje="tesoreria.categorias.vacio"
+  (reintentar)="cargar()"
+>
+  @for (tipo of tipos; track tipo) {
+    <section class="bloque" [attr.aria-labelledby]="'titulo-' + tipo">
+      <h2 [id]="'titulo-' + tipo">{{ 'tesoreria.categorias.de.' + tipo | translate }}</h2>
+      <ul class="recibos">
+        @for (c of deTipo(tipo); track c.id) {
+          <li>
+            <span>
+              <strong>{{ c.nombre }}</strong>
+              @if (c.codigoPgc) {
+                · {{ 'tesoreria.categorias.pgc' | translate: { codigo: c.codigoPgc } }}
+              }
+              @if (c.sistema) {
+                · {{ 'tesoreria.categorias.sistema' | translate }}
+              }
+              @if (c.archivada) {
+                · {{ 'tesoreria.cuentas.es_archivada' | translate }}
+              }
+            </span>
+            @if (puedeEditar()) {
+              <div class="acciones">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [attr.aria-label]="
+                    'tesoreria.categorias.editar_de' | translate: { nombre: c.nombre }
+                  "
+                  (click)="editar(c)"
+                >
+                  {{ 'tesoreria.libro.editar_boton' | translate }}
+                </button>
+                @if (c.archivada) {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="ocupado()"
+                    [attr.aria-label]="
+                      'tesoreria.cuentas.recuperar_de' | translate: { nombre: c.nombre }
+                    "
+                    (click)="archivar(c, false)"
+                  >
+                    {{ 'tesoreria.cuentas.recuperar' | translate }}
+                  </button>
+                } @else if (!c.sistema) {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="ocupado()"
+                    [attr.aria-label]="
+                      'tesoreria.cuentas.archivar_de' | translate: { nombre: c.nombre }
+                    "
+                    (click)="archivar(c, true)"
+                  >
+                    {{ 'tesoreria.cuentas.archivar' | translate }}
+                  </button>
+                }
+              </div>
+            }
+            @if (editando()?.id === c.id) {
+              <ng-container [ngTemplateOutlet]="formularioCategoria" />
+            }
+          </li>
+        }
+      </ul>
+      @if (puedeEditar()) {
+        @if (nueva() === tipo) {
+          <ng-container [ngTemplateOutlet]="formularioCategoria" />
+        } @else {
+          <div class="acciones">
+            <button mat-stroked-button type="button" (click)="abrirNueva(tipo)">
+              {{ 'tesoreria.categorias.anadir.' + tipo | translate }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+  }
+</mn-estado-contenido>

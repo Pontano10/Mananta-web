@@ -63,10 +63,13 @@ public class DevolucionesService {
     private final LimitadorPeticiones limitador;
     private final EntidadService entidades;
     private final Auditor auditor;
+    private final LibroService libro;
 
     DevolucionesService(JdbcClient jdbc, ContactosCensoService referencias, NumeradorRecibos numerador,
-            RemesasService remesas, LimitadorPeticiones limitador, EntidadService entidades, Auditor auditor) {
+            RemesasService remesas, LimitadorPeticiones limitador, EntidadService entidades, Auditor auditor,
+            LibroService libro) {
         this.jdbc = jdbc;
+        this.libro = libro;
         this.entidades = entidades;
         this.referencias = referencias;
         this.numerador = numerador;
@@ -351,14 +354,17 @@ public class DevolucionesService {
             }
             recibos = List.of();
         }
+        List<UUID> cobrosAnulados = new ArrayList<>();
         for (UUID recibo : recibos) {
-            BigDecimal anulado = jdbc.sql("""
+            List<Map.Entry<UUID, BigDecimal>> anulados = jdbc.sql("""
                     UPDATE cobro SET anulado = now(), anulado_por = :u, motivo_anulacion = :m
                      WHERE entidad_id = :e AND recibo_id = :r AND remesa_id = :rm AND medio = 'DOMICILIACION'
-                       AND anulado IS NULL RETURNING importe""")
+                       AND anulado IS NULL RETURNING id, importe""")
                     .param("u", usuario).param("m", motivoCobro).param("e", entidad).param("r", recibo)
-                    .param("rm", c.remesa()).query(BigDecimal.class).list().stream()
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    .param("rm", c.remesa())
+                    .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getBigDecimal(2))).list();
+            anulados.forEach(a -> cobrosAnulados.add(a.getKey()));
+            BigDecimal anulado = anulados.stream().map(Map.Entry::getValue).reduce(BigDecimal.ZERO, BigDecimal::add);
             if (anulado.signum() == 0) {
                 continue; // Ya se resolvió a mano (cobro anulado antes): no se toca.
             }
@@ -371,6 +377,8 @@ public class DevolucionesService {
                     .param("a", anulado).param("e", entidad).param("id", recibo).update();
             devueltos++;
         }
+        // El libro (S33) deja una rectificación negativa por cobro devuelto, con la fecha de la devolución.
+        libro.rectificarCobros(entidad, cobrosAnulados, fecha, motivoCobro);
         // Si ningún recibo cambió (su cobro ya se había resuelto antes), el cargo queda marcado pero no se cobran
         // gastos ni cuenta como devolución de la remesa.
         UUID reciboGastos = devueltos > 0 && gastos.signum() > 0 ? crearGastos(entidad, c.pagador(), c.referencia(),

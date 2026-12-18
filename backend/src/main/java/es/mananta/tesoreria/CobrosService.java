@@ -42,11 +42,13 @@ public class CobrosService {
     private final JdbcClient jdbc;
     private final CuotasCensoService censo;
     private final Auditor auditor;
+    private final LibroService libro;
 
-    CobrosService(JdbcClient jdbc, CuotasCensoService censo, Auditor auditor) {
+    CobrosService(JdbcClient jdbc, CuotasCensoService censo, Auditor auditor, LibroService libro) {
         this.jdbc = jdbc;
         this.censo = censo;
         this.auditor = auditor;
+        this.libro = libro;
     }
 
     private record Fila(UUID id, UUID pagador, BigDecimal importe, BigDecimal cobrado, EstadoRecibo estado,
@@ -126,12 +128,15 @@ public class CobrosService {
             throw new ExcepcionNegocio(CodigoError.IMPORTE_EXCEDE_PENDIENTE);
         }
         UUID usuario = usuario();
+        UUID cobroId = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO cobro (id, entidad_id, recibo_id, fecha, importe, medio, nota, lote_id, creado_por)
                 VALUES (:id, :e, :r, :f, :i, :m, :n, :l, :u)""")
-                .param("id", UUID.randomUUID()).param("e", entidad).param("r", r.id()).param("f", fecha)
+                .param("id", cobroId).param("e", entidad).param("r", r.id()).param("f", fecha)
                 .param("i", importe).param("m", medio.name()).param("n", limpia(nota)).param("l", lote)
                 .param("u", usuario).update();
+        // Apunte en el libro (S33); con la fecha en un ejercicio cerrado, 409 y no se registra nada.
+        libro.apuntarCobro(entidad, cobroId);
         recalcular(entidad, r.id(), r.importe(), r.cobrado().add(importe));
         return importe;
     }
@@ -163,6 +168,7 @@ public class CobrosService {
         }
         BigDecimal importe = (BigDecimal) cobro[1];
         recalcular(entidad, reciboId, r.importe(), r.cobrado().subtract(importe));
+        libro.rectificarCobros(entidad, List.of(cobroId), LocalDate.now(MADRID), datos.motivo().strip());
         auditor.registrar("recibo.cobro_anular", "cobro", cobroId, Map.of("importe", importe.toPlainString()));
         return new ResultadoCobro(1, importe);
     }
