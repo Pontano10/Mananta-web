@@ -285,7 +285,7 @@ Proveedores, facturas con PDF, vencimiento, estado de pago y movimiento de gasto
 vencimientos.
 **Hecho cuando:** una factura pagada genera exactamente un movimiento.
 
-### S35 · Informes de tesorería — `pendiente`
+### S35 · Informes de tesorería — `pendiente` — ficha ✔
 Depende de: S33
 Cuenta de ingresos y gastos, morosidad, comparativa entre ejercicios y exportación a Excel y PDF.
 
