@@ -23,11 +23,13 @@ import {
   TipoMovimiento,
 } from './libro.service';
 import { importeEditable } from './tesoreria.service';
+import { Enfocar } from '../../../shared/enfocar/enfocar';
 
 /** Alta o cambio de un ingreso, un gasto o un traspaso entre cuentas (S33). */
 @Component({
   selector: 'mn-movimiento-form',
   imports: [
+    Enfocar,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -99,7 +101,12 @@ export class MovimientoForm implements OnInit {
   }
 
   protected async enviar(): Promise<void> {
-    if (this.ocupado() || this.formulario.invalid) return;
+    if (this.ocupado()) return;
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      this.error.set('tesoreria.comun.revisa');
+      return;
+    }
     const v = this.formulario.getRawValue();
     this.error.set(null);
     const importe = importeDeTexto(v.importe);

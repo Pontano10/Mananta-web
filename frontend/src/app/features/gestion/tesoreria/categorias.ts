@@ -17,6 +17,7 @@ import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { CategoriaMovimiento, LibroService } from './libro.service';
+import { Enfocar } from '../../../shared/enfocar/enfocar';
 
 type TipoCategoria = 'INGRESO' | 'GASTO';
 
@@ -24,6 +25,7 @@ type TipoCategoria = 'INGRESO' | 'GASTO';
 @Component({
   selector: 'mn-categorias-movimiento',
   imports: [
+    Enfocar,
     EstadoContenido,
     MatButtonModule,
     NgTemplateOutlet,
@@ -106,7 +108,12 @@ export class CategoriasMovimientoPagina implements OnInit {
   }
 
   protected async guardar(): Promise<void> {
-    if (this.ocupado() || this.formulario.invalid) return;
+    if (this.ocupado()) return;
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      this.error.set('tesoreria.comun.revisa');
+      return;
+    }
     const v = this.formulario.getRawValue();
     const pgc = v.codigoPgc.trim() || null;
     this.ocupado.set(true);

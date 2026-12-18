@@ -28,6 +28,7 @@ import {
 } from './facturas.service';
 import { CategoriaMovimiento, LibroService } from './libro.service';
 import { euros, fechaCorta } from './tesoreria.service';
+import { Enfocar } from '../../../shared/enfocar/enfocar';
 
 const PLAZOS: readonly PlazoFactura[] = ['vencidas', 'proximas', 'ambas'];
 
@@ -52,6 +53,7 @@ export function filtroDeUrl(params: Record<string, string | undefined>): FiltroF
 @Component({
   selector: 'mn-facturas',
   imports: [
+    Enfocar,
     AvisoFacturas,
     EstadoContenido,
     FacturaForm,
@@ -117,14 +119,19 @@ export class FacturasPagina implements OnInit {
     await this.cargar();
   }
 
+  /** Número de la última carga pedida: una respuesta más antigua que llegue tarde se descarta. */
+  private cargaActual = 0;
+
   protected async cargar(): Promise<void> {
+    const carga = ++this.cargaActual;
     this.estado.set('cargando');
     try {
       const p = await this.servicio.facturas(this.filtro(), this.numeroPagina());
+      if (carga !== this.cargaActual) return;
       this.pagina.set(p);
       this.estado.set(p.total ? 'listo' : 'vacio');
     } catch {
-      this.estado.set('error');
+      if (carga === this.cargaActual) this.estado.set('error');
     }
   }
 
@@ -159,8 +166,12 @@ export class FacturasPagina implements OnInit {
   }
 
   protected async guardarDias(): Promise<void> {
-    if (this.dias.invalid) return;
     this.error.set(null);
+    if (this.dias.invalid) {
+      this.dias.markAsTouched();
+      this.error.set('tesoreria.facturas.dias_no_validos');
+      return;
+    }
     try {
       this.dias.setValue(await this.servicio.cambiarDiasAviso(this.dias.value));
       this.aviso.set('tesoreria.facturas.dias_guardados');

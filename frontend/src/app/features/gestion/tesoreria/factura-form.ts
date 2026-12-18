@@ -18,6 +18,7 @@ import { hoyMadrid, importeDeTexto } from './cobro-form';
 import { FacturaDetalle, FacturasService, Proveedor } from './facturas.service';
 import { CategoriaMovimiento } from './libro.service';
 import { importeEditable } from './tesoreria.service';
+import { Enfocar } from '../../../shared/enfocar/enfocar';
 
 /** Tamaño máximo del fichero de una factura (el backend lo vuelve a comprobar). */
 export const MAX_FICHERO_FACTURA = 10 * 1024 * 1024;
@@ -26,6 +27,7 @@ export const MAX_FICHERO_FACTURA = 10 * 1024 * 1024;
 @Component({
   selector: 'mn-factura-form',
   imports: [
+    Enfocar,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -170,7 +172,12 @@ export class FacturaForm implements OnInit {
   }
 
   protected async enviar(): Promise<void> {
-    if (this.ocupado() || this.formulario.invalid) return;
+    if (this.ocupado()) return;
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      this.error.set('tesoreria.comun.revisa');
+      return;
+    }
     const v = this.formulario.getRawValue();
     this.error.set(null);
     const importe = importeDeTexto(v.importe);

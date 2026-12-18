@@ -4,7 +4,7 @@
   (ngSubmit)="enviar()"
   aria-labelledby="titulo-factura"
 >
-  <h2 id="titulo-factura">
+  <h2 id="titulo-factura" tabindex="-1" mnEnfocar>
     {{ (factura() ? 'tesoreria.facturas.editar' : 'tesoreria.facturas.nueva') | translate }}
   </h2>
   @if (soloNota()) {
@@ -83,7 +83,7 @@
   <mat-form-field>
     <mat-label>{{ 'tesoreria.facturas.importe' | translate }}</mat-label>
     <input matInput formControlName="importe" inputmode="decimal" autocomplete="off" />
-    <mat-hint>{{ 'tesoreria.cobro.importe_ayuda' | translate }}</mat-hint>
+    <mat-hint>{{ 'tesoreria.comun.importe_ayuda' | translate }}</mat-hint>
   </mat-form-field>
   @if (!factura()) {
     <div class="campo">
@@ -106,10 +106,10 @@
     <textarea matInput formControlName="nota" maxlength="500" rows="2"></textarea>
   </mat-form-field>
   @if (error(); as clave) {
-    <p class="error" role="alert">{{ clave | translate }}</p>
+    <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
   }
   <div class="acciones">
-    <button mat-flat-button type="submit" [disabled]="ocupado() || formulario.invalid">
+    <button mat-flat-button type="submit" [disabled]="ocupado()">
       {{ 'tesoreria.libro.guardar' | translate }}
     </button>
     <button mat-button type="button" (click)="cancelado.emit()">

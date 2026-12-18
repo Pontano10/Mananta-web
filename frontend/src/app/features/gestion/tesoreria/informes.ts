@@ -24,6 +24,7 @@ import {
 import { CuentaTesoreria, Ejercicio, LibroService } from './libro.service';
 import { MorosidadPagina } from './morosidad';
 import { euros, fechaCorta } from './tesoreria.service';
+import { Enfocar } from '../../../shared/enfocar/enfocar';
 
 export type Pestana = 'resultados' | 'estado' | 'morosidad' | 'comparativa';
 export const PESTANAS: readonly Pestana[] = ['resultados', 'estado', 'morosidad', 'comparativa'];
@@ -59,7 +60,7 @@ export function opcionesDeUrl(params: Record<string, string | undefined>): {
  */
 @Component({
   selector: 'mn-informes',
-  imports: [EstadoContenido, MatButtonModule, MorosidadPagina, RouterLink, TranslatePipe],
+  imports: [Enfocar, EstadoContenido, MatButtonModule, MorosidadPagina, RouterLink, TranslatePipe],
   templateUrl: './informes.html',
   styleUrls: ['../tablon/tablon.scss', './tesoreria.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,6 +89,7 @@ export class InformesPagina implements OnInit {
   protected readonly tesoreria = signal<EstadoTesoreria | null>(null);
   protected readonly comparativa = signal<Comparativa | null>(null);
   protected readonly descargando = signal(false);
+  protected readonly descargado = signal(false);
   protected readonly error = signal<string | null>(null);
 
   /** Ejercicios para la comparativa, del más antiguo al más reciente. */
@@ -239,6 +241,7 @@ export class InformesPagina implements OnInit {
   protected async descargar(formato: FormatoInforme): Promise<void> {
     if (this.descargando()) return;
     this.descargando.set(true);
+    this.descargado.set(false);
     this.error.set(null);
     try {
       const p = this.pestana();
@@ -250,6 +253,7 @@ export class InformesPagina implements OnInit {
             ? { ejercicio: this.ejercicio(), cuenta: this.cuenta(), meses: this.meses() }
             : { ejercicio: this.ejercicio() };
       await this.servicio.descargar(p as InformeDescargable, formato, valores);
+      this.descargado.set(true);
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
     } finally {

@@ -37,47 +37,59 @@
   } @else {
     <div class="filtros">
       @if (pestana() === 'comparativa') {
-        <label for="informe-desde">{{ 'tesoreria.informes.comparativa.desde' | translate }}</label>
-        <select id="informe-desde" #d (change)="cambiarRango('desde', d.value)">
-          <option value="" [selected]="desde() === undefined">
-            {{ 'tesoreria.informes.comparativa.automatico' | translate }}
-          </option>
-          @for (a of anios(); track a) {
-            <option [value]="a" [selected]="desde() === a">{{ etiquetas().get(a) }}</option>
-          }
-        </select>
-        <label for="informe-hasta">{{ 'tesoreria.informes.comparativa.hasta' | translate }}</label>
-        <select id="informe-hasta" #h (change)="cambiarRango('hasta', h.value)">
-          <option value="" [selected]="hasta() === undefined">
-            {{ 'tesoreria.informes.actual' | translate }}
-          </option>
-          @for (a of anios(); track a) {
-            <option [value]="a" [selected]="hasta() === a">{{ etiquetas().get(a) }}</option>
-          }
-        </select>
-      } @else {
-        <label for="informe-ejercicio">{{ 'tesoreria.informes.ejercicio' | translate }}</label>
-        <select id="informe-ejercicio" #ej (change)="cambiarEjercicio(ej.value)">
-          <option value="" [selected]="ejercicio() === undefined">
-            {{ 'tesoreria.informes.actual' | translate }}
-          </option>
-          @for (e of ejercicios(); track e.ejercicio) {
-            <option [value]="e.ejercicio" [selected]="ejercicio() === e.ejercicio">
-              {{ e.etiqueta }}
+        <div class="campo">
+          <label for="informe-desde">{{
+            'tesoreria.informes.comparativa.desde' | translate
+          }}</label>
+          <select id="informe-desde" #d (change)="cambiarRango('desde', d.value)">
+            <option value="" [selected]="desde() === undefined">
+              {{ 'tesoreria.informes.comparativa.automatico' | translate }}
             </option>
-          }
-        </select>
+            @for (a of anios(); track a) {
+              <option [value]="a" [selected]="desde() === a">{{ etiquetas().get(a) }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="informe-hasta">{{
+            'tesoreria.informes.comparativa.hasta' | translate
+          }}</label>
+          <select id="informe-hasta" #h (change)="cambiarRango('hasta', h.value)">
+            <option value="" [selected]="hasta() === undefined">
+              {{ 'tesoreria.informes.actual' | translate }}
+            </option>
+            @for (a of anios(); track a) {
+              <option [value]="a" [selected]="hasta() === a">{{ etiquetas().get(a) }}</option>
+            }
+          </select>
+        </div>
+      } @else {
+        <div class="campo">
+          <label for="informe-ejercicio">{{ 'tesoreria.informes.ejercicio' | translate }}</label>
+          <select id="informe-ejercicio" #ej (change)="cambiarEjercicio(ej.value)">
+            <option value="" [selected]="ejercicio() === undefined">
+              {{ 'tesoreria.informes.actual' | translate }}
+            </option>
+            @for (e of ejercicios(); track e.ejercicio) {
+              <option [value]="e.ejercicio" [selected]="ejercicio() === e.ejercicio">
+                {{ e.etiqueta }}
+              </option>
+            }
+          </select>
+        </div>
       }
       @if (pestana() === 'resultados') {
-        <label for="informe-cuenta">{{ 'tesoreria.informes.cuenta' | translate }}</label>
-        <select id="informe-cuenta" #cu (change)="cambiarCuenta(cu.value)">
-          <option value="" [selected]="cuenta() === undefined">
-            {{ 'tesoreria.informes.todas_cuentas' | translate }}
-          </option>
-          @for (c of cuentas(); track c.id) {
-            <option [value]="c.id" [selected]="cuenta() === c.id">{{ c.nombre }}</option>
-          }
-        </select>
+        <div class="campo">
+          <label for="informe-cuenta">{{ 'tesoreria.informes.cuenta' | translate }}</label>
+          <select id="informe-cuenta" #cu (change)="cambiarCuenta(cu.value)">
+            <option value="" [selected]="cuenta() === undefined">
+              {{ 'tesoreria.informes.todas_cuentas' | translate }}
+            </option>
+            @for (c of cuentas(); track c.id) {
+              <option [value]="c.id" [selected]="cuenta() === c.id">{{ c.nombre }}</option>
+            }
+          </select>
+        </div>
         <label class="casilla">
           <input type="checkbox" #me [checked]="meses()" (change)="cambiarMeses(me.checked)" />
           {{ 'tesoreria.informes.por_meses' | translate }}
@@ -86,7 +98,8 @@
       <button
         mat-stroked-button
         type="button"
-        [disabled]="descargando() || estado() !== 'listo'"
+        [disabled]="estado() !== 'listo'"
+        [attr.aria-busy]="descargando()"
         (click)="descargar('excel')"
       >
         {{ 'tesoreria.informes.excel' | translate }}
@@ -94,16 +107,24 @@
       <button
         mat-stroked-button
         type="button"
-        [disabled]="descargando() || estado() !== 'listo'"
+        [disabled]="estado() !== 'listo'"
+        [attr.aria-busy]="descargando()"
         (click)="descargar('pdf')"
       >
         {{ 'tesoreria.informes.pdf' | translate }}
       </button>
+      <span class="secundario" role="status">
+        @if (descargando()) {
+          {{ 'tesoreria.comun.preparando' | translate }}
+        } @else if (descargado()) {
+          {{ 'tesoreria.comun.descargado' | translate }}
+        }
+      </span>
     </div>
 
     <div class="mensajes">
       @if (error(); as clave) {
-        <p class="error" role="alert">{{ clave | translate }}</p>
+        <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
       }
     </div>
     @if (provisional() && estado() === 'listo') {
@@ -151,7 +172,12 @@
               ];
               track bloque.clave
             ) {
-              <div class="desplazable">
+              <div
+                class="desplazable"
+                tabindex="0"
+                role="region"
+                [attr.aria-label]="'tesoreria.comun.tabla_desplazable' | translate"
+              >
                 <table class="saldos">
                   <caption>
                     <strong>{{ 'tesoreria.informes.' + bloque.clave | translate }}</strong>
@@ -217,7 +243,12 @@
               </div>
             }
             @if (meses()) {
-              <div class="desplazable">
+              <div
+                class="desplazable"
+                tabindex="0"
+                role="region"
+                [attr.aria-label]="'tesoreria.comun.tabla_desplazable' | translate"
+              >
                 <table class="saldos">
                   <caption>
                     <strong>{{ 'tesoreria.informes.meses' | translate }}</strong>
@@ -255,7 +286,12 @@
         }
         @case ('estado') {
           @if (tesoreria(); as s) {
-            <div class="desplazable">
+            <div
+              class="desplazable"
+              tabindex="0"
+              role="region"
+              [attr.aria-label]="'tesoreria.comun.tabla_desplazable' | translate"
+            >
               <table class="saldos">
                 <caption>
                   <strong>{{ 'tesoreria.informes.saldos' | translate }}</strong>
@@ -352,7 +388,12 @@
               ];
               track bloque.clave
             ) {
-              <div class="desplazable">
+              <div
+                class="desplazable"
+                tabindex="0"
+                role="region"
+                [attr.aria-label]="'tesoreria.comun.tabla_desplazable' | translate"
+              >
                 <table class="saldos">
                   <caption>
                     <strong>{{ 'tesoreria.informes.' + bloque.clave | translate }}</strong>
@@ -385,7 +426,12 @@
                 </table>
               </div>
             }
-            <div class="desplazable">
+            <div
+              class="desplazable"
+              tabindex="0"
+              role="region"
+              [attr.aria-label]="'tesoreria.comun.tabla_desplazable' | translate"
+            >
               <table class="saldos">
                 <caption>
                   <strong>{{ 'tesoreria.informes.resumen' | translate }}</strong>

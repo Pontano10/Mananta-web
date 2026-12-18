@@ -259,6 +259,20 @@ describe('Ingresos y gastos (S33)', () => {
     expect(texto(f)).toContain('tesoreria.libro.importe_no_valido');
   });
 
+  it('guardar sin los datos obligatorios explica qué falta y no envía nada', async () => {
+    const f = await abrirLibro([]);
+    boton(f, 'tesoreria.libro.nuevo.INGRESO')!.click();
+    await esperar(f);
+    expect(texto(f)).toContain('tesoreria.comun.importe_ayuda');
+    expect(texto(f)).not.toContain('tesoreria.cobro.importe_ayuda');
+    const guardar = boton(f, 'tesoreria.libro.guardar')!;
+    expect(guardar.disabled).toBe(false);
+    guardar.click();
+    await esperar(f);
+    backend.expectNone(`${API}/movimientos`);
+    expect(texto(f)).toContain('tesoreria.comun.revisa');
+  });
+
   it('borrar pide confirmación y manda la versión; los automáticos no se tocan', async () => {
     const auto = movimiento({
       id: 'm2',
@@ -308,6 +322,11 @@ describe('Ingresos y gastos (S33)', () => {
     ).filter((b) => b.textContent?.includes('tesoreria.cuentas.archivar'));
     expect(archivar).toHaveLength(1);
     archivar[0].click();
+    await esperar(f);
+    // Pide confirmación antes de archivar.
+    backend.expectNone(`${API}/cuentas/vieja/archivo`);
+    expect(texto(f)).toContain('tesoreria.cuentas.confirmar_archivar');
+    boton(f, 'tesoreria.cuentas.si_archivar')!.click();
     const post = backend.expectOne(`${API}/cuentas/vieja/archivo`);
     expect(post.request.body).toEqual({ archivada: true });
     post.flush(cuenta('vieja', 'Caja vieja', { archivada: true }));

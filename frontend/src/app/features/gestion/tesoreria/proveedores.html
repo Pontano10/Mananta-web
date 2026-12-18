@@ -5,8 +5,8 @@
 </p>
 
 <div class="mensajes">
-  @if (error(); as clave) {
-    <p class="error" role="alert">{{ clave | translate }}</p>
+  @if (editando() || archivando() ? null : error(); as clave) {
+    <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
   }
   <p class="ok" role="status">
     @if (aviso(); as clave) {
@@ -22,7 +22,7 @@
     (ngSubmit)="guardar()"
     aria-labelledby="titulo-proveedor"
   >
-    <h2 id="titulo-proveedor">
+    <h2 id="titulo-proveedor" tabindex="-1" mnEnfocar>
       {{
         (editando() === 'nuevo' ? 'tesoreria.proveedores.nuevo' : 'tesoreria.proveedores.editar')
           | translate
@@ -53,9 +53,16 @@
     </mat-form-field>
     @if (editando() !== 'nuevo') {
       <label class="casilla">
-        <input type="checkbox" formControlName="quitarIban" />
+        <input
+          type="checkbox"
+          formControlName="quitarIban"
+          aria-describedby="prov-quitar-iban-ayuda"
+        />
         {{ 'tesoreria.proveedores.quitar_iban' | translate }}
       </label>
+      <p id="prov-quitar-iban-ayuda" class="secundario">
+        {{ 'tesoreria.proveedores.quitar_iban_ayuda' | translate }}
+      </p>
     }
     <div class="campo">
       <label for="prov-categoria">{{ 'tesoreria.proveedores.categoria' | translate }}</label>
@@ -70,8 +77,11 @@
       <mat-label>{{ 'tesoreria.libro.nota' | translate }}</mat-label>
       <textarea matInput formControlName="nota" maxlength="500" rows="2"></textarea>
     </mat-form-field>
+    @if (error(); as clave) {
+      <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+    }
     <div class="acciones">
-      <button mat-flat-button type="submit" [disabled]="ocupado() || formulario.invalid">
+      <button mat-flat-button type="submit" [disabled]="ocupado()">
         {{ 'tesoreria.libro.guardar' | translate }}
       </button>
       <button mat-button type="button" (click)="editando.set(null)">
@@ -102,7 +112,6 @@
       type="search"
       maxlength="100"
       autocomplete="off"
-      (keyup.enter)="buscar(q.value)"
       (change)="buscar(q.value)"
     />
   </div>
@@ -179,7 +188,7 @@
           }
           @if (archivando()?.id === pr.id) {
             <div class="confirmacion" role="group" aria-labelledby="pregunta-archivar">
-              <p id="pregunta-archivar">
+              <p id="pregunta-archivar" tabindex="-1" mnEnfocar>
                 {{
                   (pr.archivado
                     ? 'tesoreria.proveedores.confirmar_recuperar'
@@ -187,6 +196,9 @@
                   ) | translate
                 }}
               </p>
+              @if (error(); as clave) {
+                <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+              }
               <div class="acciones">
                 <button mat-flat-button type="button" [disabled]="ocupado()" (click)="archivar()">
                   {{ 'tesoreria.proveedores.si' | translate }}

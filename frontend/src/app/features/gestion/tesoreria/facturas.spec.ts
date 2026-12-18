@@ -356,8 +356,11 @@ describe('Proveedores y facturas (S34)', () => {
     const f = await abrirFactura(detalle(factura({ estado: 'PAGADA', version: 1 })));
     boton(f, 'tesoreria.facturas.deshacer')!.click();
     await esperar(f);
-    const confirmar = boton(f, 'tesoreria.facturas.si.deshacer')!;
-    expect(confirmar.disabled).toBe(true);
+    // Sin motivo no se envía nada y se dice qué falta junto al botón.
+    boton(f, 'tesoreria.facturas.si.deshacer')!.click();
+    await esperar(f);
+    backend.expectNone(`${API}/facturas/f1/pago/deshacer`);
+    expect(texto(f)).toContain('tesoreria.facturas.falta_motivo');
     escribir(f, 'input[formcontrolname="texto"]', 'Se pagó por el banco');
     await esperar(f);
     boton(f, 'tesoreria.facturas.si.deshacer')!.click();
@@ -369,6 +372,30 @@ describe('Proveedores y facturas (S34)', () => {
     );
     await esperar(f);
     expect(texto(f)).toContain('errores.factura_no_pagada');
+  });
+
+  it('sustituir el fichero pide confirmación y no se ofrece si la factura está pagada', async () => {
+    const f = await abrirFactura(detalle());
+    const png = new File(['png'], 'nueva.png', { type: 'image/png' });
+    const entrada = (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '#fac-sustituir',
+    )!;
+    Object.defineProperty(entrada, 'files', { value: [png] });
+    entrada.dispatchEvent(new Event('change'));
+    await esperar(f);
+    backend.expectNone(`${API}/facturas/f1/fichero`);
+    expect(texto(f)).toContain('tesoreria.facturas.confirmar_sustituir');
+    boton(f, 'tesoreria.facturas.si_sustituir')!.click();
+    const put = backend.expectOne(`${API}/facturas/f1/fichero`);
+    expect(put.request.method).toBe('PUT');
+    expect(((put.request.body as FormData).get('fichero') as File).name).toBe('nueva.png');
+    put.flush(detalle());
+    await esperar(f);
+    expect(texto(f)).toContain('tesoreria.facturas.fichero_guardado');
+
+    const pagada = await abrirFactura(detalle(factura({ estado: 'PAGADA' })));
+    expect((pagada.nativeElement as HTMLElement).querySelector('#fac-sustituir')).toBeNull();
+    expect(texto(pagada)).toContain('tesoreria.facturas.fichero_pagada');
   });
 
   it('con solo VER no se ofrece pagar ni anular', async () => {
