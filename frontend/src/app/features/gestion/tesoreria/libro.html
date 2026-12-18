@@ -1,0 +1,228 @@
+<h1>{{ 'tesoreria.libro.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.libro.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/cuentas">{{ 'tesoreria.cuentas.titulo' | translate }}</a>
+  ·
+  <a routerLink="/gestion/tesoreria/categorias">{{ 'tesoreria.categorias.titulo' | translate }}</a>
+  ·
+  <a routerLink="/gestion/tesoreria/ejercicios">{{ 'tesoreria.ejercicios.titulo' | translate }}</a>
+  ·
+  <a routerLink="/gestion/tesoreria/recibos">{{ 'tesoreria.extra.ir_a_recibos' | translate }}</a>
+</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+@if (ejercicioVisto(); as e) {
+  <section class="bloque" aria-labelledby="titulo-saldos">
+    <h2 id="titulo-saldos">
+      {{ 'tesoreria.libro.saldos' | translate: { ejercicio: e.etiqueta } }}
+      @if (e.estado === 'CERRADO') {
+        · {{ 'tesoreria.ejercicios.estado.CERRADO' | translate }}
+      }
+    </h2>
+    <ul class="totales">
+      @for (s of e.saldos; track s.cuentaId) {
+        <li>
+          {{ s.nombre }}: <strong>{{ euros(s.saldoFinal) }}</strong>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (puedeEditar() && abierto()) {
+  <div class="acciones">
+    @for (t of tipos; track t) {
+      <button mat-flat-button type="button" (click)="abrir(t)">
+        {{ 'tesoreria.libro.nuevo.' + t | translate }}
+      </button>
+    }
+  </div>
+}
+@if (nuevo(); as t) {
+  <mn-movimiento-form
+    [tipo]="t"
+    [cuentas]="cuentas()"
+    [categorias]="categorias()"
+    (hecho)="guardado()"
+    (cancelado)="cerrarFormulario()"
+  />
+}
+
+<div class="filtros">
+  <div class="campo">
+    <label for="filtro-ej">{{ 'tesoreria.libro.ejercicio' | translate }}</label>
+    <select #ej id="filtro-ej" (change)="elegirEjercicio(ej.value)">
+      @for (e of ejercicios(); track e.ejercicio) {
+        <option [value]="e.ejercicio" [selected]="e.ejercicio === ejercicioVisto()?.ejercicio">
+          {{ e.etiqueta }}
+        </option>
+      }
+    </select>
+  </div>
+  <div class="campo">
+    <label for="filtro-cu">{{ 'tesoreria.libro.cuenta' | translate }}</label>
+    <select #cu id="filtro-cu" (change)="filtrar({ cuenta: cu.value || undefined })">
+      <option value="">{{ 'tesoreria.libro.todas' | translate }}</option>
+      @for (c of cuentas(); track c.id) {
+        <option [value]="c.id">{{ c.nombre }}</option>
+      }
+    </select>
+  </div>
+  <div class="campo">
+    <label for="filtro-ti">{{ 'tesoreria.libro.tipo' | translate }}</label>
+    <select #ti id="filtro-ti" (change)="filtrar({ tipo: $any(ti.value) || undefined })">
+      <option value="">{{ 'tesoreria.libro.todos' | translate }}</option>
+      @for (t of tipos; track t) {
+        <option [value]="t">{{ 'tesoreria.libro.tipos.' + t | translate }}</option>
+      }
+    </select>
+  </div>
+  <div class="campo">
+    <label for="filtro-ca">{{ 'tesoreria.libro.categoria' | translate }}</label>
+    <select #ca id="filtro-ca" (change)="filtrar({ categoria: ca.value || undefined })">
+      <option value="">{{ 'tesoreria.libro.todas' | translate }}</option>
+      @for (c of categorias(); track c.id) {
+        <option [value]="c.id">{{ c.nombre }}</option>
+      }
+    </select>
+  </div>
+  <div class="campo">
+    <label for="filtro-or">{{ 'tesoreria.libro.origen' | translate }}</label>
+    <select #or id="filtro-or" (change)="filtrar({ origen: $any(or.value) || undefined })">
+      <option value="">{{ 'tesoreria.libro.todos' | translate }}</option>
+      <option value="MANUAL">{{ 'tesoreria.libro.origenes.MANUAL' | translate }}</option>
+      <option value="AUTOMATICO">{{ 'tesoreria.libro.origenes.AUTOMATICO' | translate }}</option>
+    </select>
+  </div>
+  <div class="campo">
+    <label for="filtro-q">{{ 'tesoreria.libro.buscar' | translate }}</label>
+    <input
+      id="filtro-q"
+      #q
+      type="search"
+      maxlength="100"
+      autocomplete="off"
+      (keyup.enter)="filtrar({ q: q.value.trim() || undefined })"
+      (change)="filtrar({ q: q.value.trim() || undefined })"
+    />
+  </div>
+</div>
+
+<mn-estado-contenido [estado]="estado()" mensaje="tesoreria.libro.vacio" (reintentar)="cargar()">
+  @if (pagina(); as p) {
+    <div role="status">
+      <ul class="totales">
+        <li>
+          {{ 'tesoreria.libro.ingresos' | translate }}: <strong>{{ euros(p.ingresos) }}</strong>
+        </li>
+        <li>
+          {{ 'tesoreria.libro.gastos' | translate }}: <strong>{{ euros(p.gastos) }}</strong>
+        </li>
+        <li>
+          {{ 'tesoreria.libro.resultado' | translate }}:
+          <strong [class.negativo]="p.resultado < 0">{{ euros(p.resultado) }}</strong>
+        </li>
+      </ul>
+    </div>
+    <ul class="recibos">
+      @for (m of p.elementos; track m.id) {
+        <li>
+          <span>
+            <strong>{{ fechaCorta(m.fecha) }}</strong> · {{ m.concepto }}
+          </span>
+          <span class="secundario">
+            {{ 'tesoreria.libro.tipos.' + m.tipo | translate }} ·
+            @if (m.tipo === 'TRASPASO') {
+              {{ m.cuenta }} → {{ m.cuentaDestino }}
+            } @else {
+              {{ m.cuenta }} · {{ m.categoria }}
+            }
+            @if (m.origen !== 'MANUAL') {
+              · {{ 'tesoreria.libro.origenes.' + m.origen | translate }}
+            }
+          </span>
+          <span class="importe" [class.negativo]="importeConSigno(m) < 0">
+            {{ euros(importeConSigno(m)) }}
+          </span>
+          @if (m.reciboId) {
+            <a [routerLink]="['/gestion/tesoreria/recibos', m.reciboId]">
+              {{ 'tesoreria.libro.ver_recibo' | translate }}
+            </a>
+          } @else if (m.remesaId) {
+            <a [routerLink]="['/gestion/tesoreria/remesas', m.remesaId]">
+              {{ 'tesoreria.libro.ver_remesa' | translate }}
+            </a>
+          }
+          @if (puedeEditar() && m.editable) {
+            <div class="acciones">
+              <button
+                mat-stroked-button
+                type="button"
+                [attr.aria-label]="
+                  'tesoreria.libro.editar_de' | translate: { concepto: m.concepto }
+                "
+                (click)="editar(m)"
+              >
+                {{ 'tesoreria.libro.editar_boton' | translate }}
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                [attr.aria-label]="
+                  'tesoreria.libro.borrar_de' | translate: { concepto: m.concepto }
+                "
+                (click)="borrando.set(m)"
+              >
+                {{ 'tesoreria.libro.borrar_boton' | translate }}
+              </button>
+            </div>
+          }
+          @if (editando()?.id === m.id) {
+            <mn-movimiento-form
+              [tipo]="m.tipo"
+              [movimiento]="m"
+              [cuentas]="cuentas()"
+              [categorias]="categorias()"
+              (hecho)="guardado()"
+              (cancelado)="cerrarFormulario()"
+            />
+          }
+          @if (borrando()?.id === m.id) {
+            <div class="confirmacion" role="group" aria-labelledby="pregunta-borrar">
+              <p id="pregunta-borrar">{{ 'tesoreria.libro.confirmar_borrar' | translate }}</p>
+              <div class="acciones">
+                <button mat-flat-button type="button" [disabled]="ocupado()" (click)="borrar()">
+                  {{ 'tesoreria.libro.si_borrar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="borrando.set(null)">
+                  {{ 'tesoreria.libro.no' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+    @if (hayAnterior() || haySiguiente()) {
+      <nav class="paginacion" [attr.aria-label]="'tesoreria.libro.paginacion' | translate">
+        <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+          {{ 'censo.anterior' | translate }}
+        </button>
+        <span>{{ 'censo.pagina' | translate: { pagina: numeroPagina() + 1 } }}</span>
+        <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+          {{ 'censo.siguiente' | translate }}
+        </button>
+      </nav>
+    }
+  }
+</mn-estado-contenido>

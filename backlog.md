@@ -273,7 +273,7 @@ error. Migración `V28`.
 
 ## E7 · Tesorería II: contabilidad y proveedores
 
-### S33 · Ingresos y gastos — `pendiente`
+### S33 · Ingresos y gastos — `hecho`
 Depende de: S29
 Movimientos por categorías y cuentas (caja, bancos), apuntes automáticos de cobros, saldos, cierre de
 ejercicio (inmutable), diseño preparado para partida doble.

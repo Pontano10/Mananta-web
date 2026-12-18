@@ -114,6 +114,16 @@ const CODIGOS_CONOCIDOS = new Set([
   'remesa_descargada',
   'sin_devoluciones',
   'remesa_con_devoluciones',
+  'ejercicio_cerrado',
+  'ejercicio_no_terminado',
+  'ejercicio_anterior_abierto',
+  'ejercicio_descuadrado',
+  'confirmacion_incorrecta',
+  'movimiento_automatico',
+  'cuenta_en_uso',
+  'categoria_sistema',
+  'cuenta_no_valida',
+  'categoria_no_valida',
   'error_interno',
 ]);
 

@@ -1,0 +1,179 @@
+<h1>{{ 'tesoreria.cuentas.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.cuentas.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/libro">{{ 'tesoreria.libro.volver' | translate }}</a>
+</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+@if (puedeEditar() && editando() === null) {
+  <div class="acciones">
+    <button mat-flat-button type="button" (click)="nueva()">
+      {{ 'tesoreria.cuentas.nueva' | translate }}
+    </button>
+  </div>
+}
+
+@if (editando(); as e) {
+  <form
+    class="bloque"
+    [formGroup]="formulario"
+    (ngSubmit)="guardar()"
+    aria-labelledby="titulo-cuenta"
+  >
+    <h2 id="titulo-cuenta">
+      {{ (e === 'nueva' ? 'tesoreria.cuentas.nueva' : 'tesoreria.cuentas.editar') | translate }}
+    </h2>
+    <fieldset class="filtros">
+      <legend>{{ 'tesoreria.cuentas.tipo' | translate }}</legend>
+      @for (t of tipos; track t) {
+        <label>
+          <input type="radio" formControlName="tipo" [value]="t" />
+          {{ 'tesoreria.cuentas.tipos.' + t | translate }}
+        </label>
+      }
+    </fieldset>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.cuentas.nombre' | translate }}</mat-label>
+      <input matInput formControlName="nombre" maxlength="80" autocomplete="off" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.cuentas.iban' | translate }}</mat-label>
+      <input matInput formControlName="iban" maxlength="40" autocomplete="off" />
+      @if (e !== 'nueva' && e.ibanEnmascarado) {
+        <mat-hint>{{
+          'tesoreria.cuentas.iban_actual' | translate: { iban: e.ibanEnmascarado }
+        }}</mat-hint>
+      }
+    </mat-form-field>
+    @if (e !== 'nueva' && e.ibanEnmascarado) {
+      <label class="casilla">
+        <input type="checkbox" formControlName="quitarIban" />
+        {{ 'tesoreria.cuentas.quitar_iban' | translate }}
+      </label>
+    }
+    <div class="campo">
+      <label for="cuenta-uso">{{ 'tesoreria.cuentas.uso' | translate }}</label>
+      <select id="cuenta-uso" formControlName="uso">
+        <option value="">{{ 'tesoreria.cuentas.usos.NINGUNO' | translate }}</option>
+        <option value="EFECTIVO">{{ 'tesoreria.cuentas.usos.EFECTIVO' | translate }}</option>
+        <option value="BANCO">{{ 'tesoreria.cuentas.usos.BANCO' | translate }}</option>
+      </select>
+    </div>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.cuentas.saldo_apertura' | translate }}</mat-label>
+      <input
+        matInput
+        formControlName="saldoApertura"
+        inputmode="decimal"
+        autocomplete="off"
+        [readonly]="!aperturaEditable()"
+      />
+      <mat-hint>
+        @if (e === 'nueva') {
+          {{ 'tesoreria.cuentas.saldo_apertura_ayuda' | translate }}
+        } @else if (e.aperturaEditable) {
+          {{
+            'tesoreria.cuentas.saldo_apertura_de'
+              | translate: { ejercicio: e.ejercicioAperturaEtiqueta }
+          }}
+        } @else {
+          {{ 'tesoreria.cuentas.saldo_apertura_cerrado' | translate }}
+        }
+      </mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.cuentas.codigo_pgc' | translate }}</mat-label>
+      <input
+        matInput
+        formControlName="codigoPgc"
+        maxlength="10"
+        inputmode="numeric"
+        autocomplete="off"
+      />
+    </mat-form-field>
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="ocupado() || formulario.invalid">
+        {{ 'tesoreria.libro.guardar' | translate }}
+      </button>
+      <button mat-button type="button" (click)="editando.set(null)">
+        {{ 'plataforma.entidades.cancelar' | translate }}
+      </button>
+    </div>
+  </form>
+}
+
+<mn-estado-contenido [estado]="estado()" mensaje="tesoreria.cuentas.vacio" (reintentar)="cargar()">
+  <ul class="recibos">
+    @for (c of cuentas(); track c.id) {
+      <li>
+        <span>
+          <strong>{{ c.nombre }}</strong> · {{ 'tesoreria.cuentas.tipos.' + c.tipo | translate }}
+          @if (c.archivada) {
+            · {{ 'tesoreria.cuentas.es_archivada' | translate }}
+          }
+        </span>
+        <span class="secundario">
+          @if (c.ibanEnmascarado) {
+            {{ c.ibanEnmascarado }} ·
+          }
+          @if (c.uso) {
+            {{ 'tesoreria.cuentas.usos.' + c.uso | translate }} ·
+          }
+          {{
+            'tesoreria.cuentas.apertura'
+              | translate
+                : { importe: euros(c.saldoApertura), ejercicio: c.ejercicioAperturaEtiqueta }
+          }}
+        </span>
+        <span class="importe" [class.negativo]="c.saldo < 0">{{ euros(c.saldo) }}</span>
+        @if (puedeEditar()) {
+          <div class="acciones">
+            <button
+              mat-stroked-button
+              type="button"
+              [attr.aria-label]="'tesoreria.cuentas.editar_de' | translate: { nombre: c.nombre }"
+              (click)="editar(c)"
+            >
+              {{ 'tesoreria.libro.editar_boton' | translate }}
+            </button>
+            @if (c.archivada) {
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="ocupado()"
+                [attr.aria-label]="
+                  'tesoreria.cuentas.recuperar_de' | translate: { nombre: c.nombre }
+                "
+                (click)="archivar(c, false)"
+              >
+                {{ 'tesoreria.cuentas.recuperar' | translate }}
+              </button>
+            } @else if (!c.uso) {
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="ocupado()"
+                [attr.aria-label]="
+                  'tesoreria.cuentas.archivar_de' | translate: { nombre: c.nombre }
+                "
+                (click)="archivar(c, true)"
+              >
+                {{ 'tesoreria.cuentas.archivar' | translate }}
+              </button>
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+</mn-estado-contenido>

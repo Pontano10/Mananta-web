@@ -131,8 +131,11 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   vez los recibos de un mismo pagador. Los cobros no se borran: se anulan con motivo, igual que un recibo (que
   solo se anula si no tiene cobros vigentes). Un recibo cobrado, cobrado en parte o anulado no entra en una
   remesa. Recibo en PDF y pantalla de **morosidad** por pagador (vencidos a una fecha) con exportación a Excel.
-- **Ingresos y gastos** por categorías, con saldos y cierre de ejercicio; diseño preparado para
-  ampliarse a partida doble (Plan de Contabilidad de entidades sin fines lucrativos).
+- **Ingresos y gastos** (S33) por categorías (con código orientativo del Plan de Contabilidad de entidades sin
+  fines lucrativos) y cuentas de caja y bancos, con traspasos entre cuentas, saldos y **cierre de ejercicio**
+  irreversible (después nada con fecha en él cambia). Los cobros de recibos se apuntan solos: uno por cobro en
+  ventanilla, uno por remesa y categoría al cargarla, y una rectificación negativa al anular o devolver un cobro.
+  Diseño preparado para ampliarse a partida doble.
 - **Facturas de proveedores**: registro con PDF, fecha de vencimiento y estado de pago.
 - **Donativos** (activable por entidad): registro con NIF del donante, certificado anual en PDF y
   fichero del **modelo 182**.

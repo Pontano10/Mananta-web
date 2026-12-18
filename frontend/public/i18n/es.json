@@ -471,7 +471,17 @@
     "cobro_domiciliado": "Este cobro viene de una remesa del banco y no se anula a mano. Si el banco lo devolvió, márcalo como devuelto en la remesa.",
     "remesa_descargada": "Esta remesa ya se descargó o ha llegado su fecha de cobro. Anúlala solo si estás seguro de que el banco no la ha cobrado.",
     "sin_devoluciones": "El fichero no tiene devoluciones que aplicar: no se ha cambiado nada.",
-    "remesa_con_devoluciones": "No quedan cargos sin devolver en esta remesa."
+    "remesa_con_devoluciones": "No quedan cargos sin devolver en esta remesa.",
+    "ejercicio_cerrado": "Ese ejercicio está cerrado: no se puede registrar ni cambiar nada con esa fecha.",
+    "ejercicio_no_terminado": "Este ejercicio aún no ha terminado: se podrá cerrar a partir del día siguiente a su fin.",
+    "ejercicio_anterior_abierto": "Hay un ejercicio anterior sin cerrar. Ciérralo primero.",
+    "ejercicio_descuadrado": "El inicio del ejercicio de la entidad ha cambiado y esta fecha no encaja con los ejercicios ya usados.",
+    "confirmacion_incorrecta": "Para cerrar el ejercicio escribe exactamente el texto que se indica.",
+    "movimiento_automatico": "Este apunte se generó a partir de un cobro o una remesa: se corrige desde su origen.",
+    "cuenta_en_uso": "Esta cuenta recibe los cobros. Asigna antes ese uso a otra cuenta.",
+    "categoria_sistema": "Esta categoría la usan los apuntes automáticos de los cobros y no se puede archivar.",
+    "cuenta_no_valida": "La cuenta no existe o está archivada.",
+    "categoria_no_valida": "La categoría no existe, está archivada o no es del tipo del movimiento."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -2123,6 +2133,152 @@
         "RR04": "Motivo normativo",
         "SL01": "Servicio específico del banco del titular"
       }
+    },
+    "libro": {
+      "titulo": "Ingresos y gastos",
+      "ayuda": "El libro de la tesorería: lo que entra y sale de la caja y de los bancos. Los cobros de recibos y las remesas se apuntan solos.",
+      "volver": "Volver a ingresos y gastos",
+      "saldos": "Saldos del ejercicio {{ejercicio}}",
+      "ejercicio": "Ejercicio",
+      "cuenta": "Cuenta",
+      "cuenta_origen": "Sale de la cuenta",
+      "cuenta_destino": "Entra en la cuenta",
+      "categoria": "Categoría",
+      "tipo": "Tipo",
+      "origen": "Origen",
+      "buscar": "Buscar en el concepto",
+      "todas": "Todas",
+      "todos": "Todos",
+      "elige": "Elige una opción",
+      "fecha": "Fecha",
+      "importe": "Importe (€)",
+      "concepto": "Concepto",
+      "nota": "Nota (opcional)",
+      "guardar": "Guardar",
+      "ingresos": "Ingresos",
+      "gastos": "Gastos",
+      "resultado": "Resultado",
+      "vacio": "No hay movimientos con estos filtros.",
+      "paginacion": "Páginas del libro",
+      "ver_recibo": "Ver el recibo",
+      "ver_remesa": "Ver la remesa",
+      "editar_boton": "Editar",
+      "editar_de": "Editar «{{concepto}}»",
+      "borrar_boton": "Borrar",
+      "borrar_de": "Borrar «{{concepto}}»",
+      "confirmar_borrar": "¿Seguro que quieres borrar este movimiento? Quedará constancia en el registro de actividad.",
+      "si_borrar": "Sí, borrar",
+      "no": "No",
+      "creado": "Movimiento guardado.",
+      "cambiado": "Movimiento cambiado.",
+      "borrado": "Movimiento borrado.",
+      "importe_no_valido": "Escribe un importe válido, por ejemplo 12,50.",
+      "destino_no_valido": "Elige una cuenta de destino distinta de la de origen.",
+      "falta_categoria": "Elige una categoría.",
+      "tipos": {
+        "INGRESO": "Ingreso",
+        "GASTO": "Gasto",
+        "TRASPASO": "Traspaso"
+      },
+      "origenes": {
+        "MANUAL": "Anotado a mano",
+        "AUTOMATICO": "Automático",
+        "COBRO": "Cobro de recibo",
+        "REMESA": "Remesa",
+        "RECTIFICACION": "Anulación de cobro"
+      },
+      "nuevo": {
+        "INGRESO": "Nuevo ingreso",
+        "GASTO": "Nuevo gasto",
+        "TRASPASO": "Traspaso entre cuentas"
+      },
+      "editar": {
+        "INGRESO": "Cambiar ingreso",
+        "GASTO": "Cambiar gasto",
+        "TRASPASO": "Cambiar traspaso"
+      }
+    },
+    "cuentas": {
+      "titulo": "Cuentas de caja y bancos",
+      "ayuda": "Cada cuenta lleva su saldo. Marca qué cuenta recibe los cobros en efectivo y cuál las transferencias y remesas.",
+      "nueva": "Nueva cuenta",
+      "editar": "Cambiar cuenta",
+      "editar_de": "Editar la cuenta {{nombre}}",
+      "tipo": "Tipo de cuenta",
+      "tipos": {
+        "CAJA": "Caja (efectivo)",
+        "BANCO": "Cuenta bancaria"
+      },
+      "nombre": "Nombre",
+      "iban": "IBAN (opcional)",
+      "iban_actual": "Guardado: {{iban}}. Déjalo vacío para no cambiarlo.",
+      "quitar_iban": "Quitar el IBAN guardado",
+      "uso": "Recibe los cobros",
+      "usos": {
+        "NINGUNO": "Ninguno",
+        "EFECTIVO": "Cobros en efectivo",
+        "BANCO": "Transferencias y remesas"
+      },
+      "saldo_apertura": "Saldo de apertura (€)",
+      "saldo_apertura_ayuda": "Lo que había en la cuenta al empezar el ejercicio actual.",
+      "saldo_apertura_de": "Lo que había al empezar el ejercicio {{ejercicio}}.",
+      "saldo_apertura_cerrado": "Su ejercicio de apertura está cerrado: ya no se puede cambiar.",
+      "apertura": "Apertura {{importe}} ({{ejercicio}})",
+      "codigo_pgc": "Código del plan contable (opcional)",
+      "es_archivada": "Archivada",
+      "archivar": "Archivar",
+      "archivar_de": "Archivar {{nombre}}",
+      "recuperar": "Recuperar",
+      "recuperar_de": "Recuperar {{nombre}}",
+      "guardada": "Cuenta guardada.",
+      "archivada": "Cuenta archivada.",
+      "recuperada": "Cuenta recuperada.",
+      "vacio": "Aún no hay cuentas."
+    },
+    "categorias": {
+      "titulo": "Categorías de ingresos y gastos",
+      "ayuda": "Sirven para agrupar los movimientos del libro. Las marcadas como automáticas las usan los cobros de recibos.",
+      "de": {
+        "INGRESO": "Ingresos",
+        "GASTO": "Gastos"
+      },
+      "anadir": {
+        "INGRESO": "Añadir categoría de ingreso",
+        "GASTO": "Añadir categoría de gasto"
+      },
+      "nueva": "Nueva categoría",
+      "editar": "Cambiar categoría",
+      "editar_de": "Editar la categoría {{nombre}}",
+      "nombre": "Nombre",
+      "pgc": "cuenta {{codigo}}",
+      "pgc_ayuda": "Orientativo, para quien lleve la contabilidad.",
+      "sistema": "Automática (cobros)",
+      "guardada": "Categoría guardada.",
+      "archivada": "Categoría archivada.",
+      "recuperada": "Categoría recuperada.",
+      "vacio": "Aún no hay categorías."
+    },
+    "ejercicios": {
+      "titulo": "Ejercicios y cierre",
+      "ayuda": "Al cerrar un ejercicio sus movimientos quedan fijos y sus saldos pasan al siguiente. El cierre no se puede deshacer.",
+      "ejercicio": "Ejercicio {{etiqueta}}",
+      "estado": {
+        "ABIERTO": "Abierto",
+        "CERRADO": "Cerrado"
+      },
+      "fechas": "Del {{inicio}} al {{fin}}",
+      "saldos": "Saldos por cuenta",
+      "inicial": "Inicial",
+      "entradas": "Entradas",
+      "salidas": "Salidas",
+      "final": "Final",
+      "cerrar": "Cerrar el ejercicio {{etiqueta}}",
+      "aviso_cierre": "Vas a cerrar el ejercicio {{etiqueta}}. Después no se podrá añadir, cambiar ni borrar nada con fecha en él, ni registrar cobros con esas fechas. No se puede deshacer.",
+      "escribe": "Para confirmar, escribe {{texto}}",
+      "si_cerrar": "Cerrar definitivamente",
+      "cerrado_ok": "Ejercicio cerrado. Sus saldos pasan al siguiente.",
+      "no_cerrable": "Se podrá cerrar cuando termine y estén cerrados los anteriores.",
+      "vacio": "Aún no hay ejercicios."
     }
   }
 }

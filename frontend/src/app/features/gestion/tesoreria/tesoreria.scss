@@ -117,3 +117,70 @@
     margin: 0;
   }
 }
+
+// --- Libro de ingresos y gastos (S33) ---
+.campo {
+  display: grid;
+  gap: 4px;
+  margin-block-end: 16px;
+
+  select,
+  input {
+    min-height: 44px;
+    font: inherit;
+  }
+}
+
+.totales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.positivo {
+  color: var(--mat-sys-primary);
+}
+
+.negativo {
+  color: var(--mat-sys-error);
+}
+
+.confirmacion {
+  margin-block: 12px;
+  padding: 12px;
+  border: 1px solid var(--mat-sys-error);
+  border-radius: 8px;
+}
+
+.saldos {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  caption {
+    text-align: start;
+  }
+
+  th,
+  td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    text-align: end;
+  }
+
+  th[scope='row'],
+  th[scope='col']:first-child {
+    text-align: start;
+  }
+}
+
+.desplazable {
+  overflow-x: auto;
+}

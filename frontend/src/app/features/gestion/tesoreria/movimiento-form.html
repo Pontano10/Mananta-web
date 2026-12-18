@@ -1,0 +1,69 @@
+<form
+  class="bloque"
+  [formGroup]="formulario"
+  (ngSubmit)="enviar()"
+  aria-labelledby="titulo-movimiento"
+>
+  <h2 id="titulo-movimiento">
+    {{ (movimiento() ? 'tesoreria.libro.editar.' : 'tesoreria.libro.nuevo.') + tipo() | translate }}
+  </h2>
+  <mat-form-field>
+    <mat-label>{{ 'tesoreria.libro.fecha' | translate }}</mat-label>
+    <input matInput type="date" formControlName="fecha" [max]="hoy" />
+  </mat-form-field>
+  <div class="campo">
+    <label for="mov-cuenta">{{
+      (esTraspaso() ? 'tesoreria.libro.cuenta_origen' : 'tesoreria.libro.cuenta') | translate
+    }}</label>
+    <select id="mov-cuenta" formControlName="cuentaId">
+      @for (c of cuentasActivas(); track c.id) {
+        <option [value]="c.id">{{ c.nombre }}</option>
+      }
+    </select>
+  </div>
+  @if (esTraspaso()) {
+    <div class="campo">
+      <label for="mov-destino">{{ 'tesoreria.libro.cuenta_destino' | translate }}</label>
+      <select id="mov-destino" formControlName="cuentaDestinoId">
+        <option value="">{{ 'tesoreria.libro.elige' | translate }}</option>
+        @for (c of cuentasActivas(); track c.id) {
+          <option [value]="c.id">{{ c.nombre }}</option>
+        }
+      </select>
+    </div>
+  } @else {
+    <div class="campo">
+      <label for="mov-categoria">{{ 'tesoreria.libro.categoria' | translate }}</label>
+      <select id="mov-categoria" formControlName="categoriaId">
+        <option value="">{{ 'tesoreria.libro.elige' | translate }}</option>
+        @for (c of categoriasDelTipo(); track c.id) {
+          <option [value]="c.id">{{ c.nombre }}</option>
+        }
+      </select>
+    </div>
+  }
+  <mat-form-field>
+    <mat-label>{{ 'tesoreria.libro.importe' | translate }}</mat-label>
+    <input matInput formControlName="importe" inputmode="decimal" autocomplete="off" />
+    <mat-hint>{{ 'tesoreria.cobro.importe_ayuda' | translate }}</mat-hint>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'tesoreria.libro.concepto' | translate }}</mat-label>
+    <input matInput formControlName="concepto" maxlength="200" autocomplete="off" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'tesoreria.libro.nota' | translate }}</mat-label>
+    <textarea matInput formControlName="nota" maxlength="500" rows="2"></textarea>
+  </mat-form-field>
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <div class="acciones">
+    <button mat-flat-button type="submit" [disabled]="ocupado() || formulario.invalid">
+      {{ 'tesoreria.libro.guardar' | translate }}
+    </button>
+    <button mat-button type="button" (click)="cancelado.emit()">
+      {{ 'plataforma.entidades.cancelar' | translate }}
+    </button>
+  </div>
+</form>

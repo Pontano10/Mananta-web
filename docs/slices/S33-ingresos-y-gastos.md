@@ -1,7 +1,7 @@
 # S33 · Ingresos y gastos
 
 **Épica:** E7 · **Depende de:** S29 (cobros), S30–S31 (remesas y devoluciones), S10 (inicio del ejercicio) ·
-**Estado:** pendiente
+**Estado:** hecho
 
 ## Objetivo
 Que Tesorería lleve el **libro de ingresos y gastos** de la entidad: cuentas (caja y bancos), categorías,
@@ -108,14 +108,12 @@ cobros `DOMICILIACION`).
 ### API (todo `@RequierePermiso(TESORERIA, …)`)
 | Método y ruta | Nivel | Errores |
 |---|---|---|
-| `GET /api/tesoreria/cuentas` · `POST` · `PUT /{id}` · `POST /{id}/archivar` | VER / EDITAR | 404, 409 `nombre_repetido`, 409 `cuenta_en_uso` (archivar la de cobros), 422 |
-| `GET /api/tesoreria/categorias-movimiento` · `POST` · `PUT /{id}` · `POST /{id}/archivar` | VER / EDITAR | 404, 409 `nombre_repetido`, 409 `categoria_sistema` |
+| `GET /api/tesoreria/cuentas` · `POST` · `PUT /{id}` (incluye saldo y ejercicio de apertura) · `POST /{id}/archivo` | VER / EDITAR | 404, 409 `nombre_repetido`, 409 `cuenta_en_uso` (archivar la de cobros), 422 |
+| `GET /api/tesoreria/categorias-movimiento` · `POST` · `PUT /{id}` · `POST /{id}/archivo` | VER / EDITAR | 404, 409 `nombre_repetido`, 409 `categoria_sistema` |
 | `GET /api/tesoreria/movimientos?ejercicio&cuenta&tipo&categoria&origen&desde&hasta&q&pagina` | VER | 400 |
 | `GET /api/tesoreria/movimientos/{id}` | VER | 404 |
 | `POST /api/tesoreria/movimientos` · `PUT /{id}` · `DELETE /{id}` | EDITAR | 404, 409 `ejercicio_cerrado`, 409 `movimiento_automatico`, 409 `conflicto_version`, 422 |
-| `GET /api/tesoreria/saldos?ejercicio` | VER | 400 |
 | `GET /api/tesoreria/ejercicios` · `GET /{ejercicio}` (resumen) | VER | 404 |
-| `PUT /api/tesoreria/ejercicios/{ejercicio}/saldos-iniciales` | EDITAR | 409 `ejercicio_cerrado`, 409 `saldo_inicial_heredado` |
 | `POST /api/tesoreria/ejercicios/{ejercicio}/cierre` (`{confirmacion: "CERRAR 2025"}`) | EDITAR | 409 `ejercicio_no_terminado`, 409 `ejercicio_anterior_abierto`, 409 `ejercicio_cerrado`, 422 `confirmacion_incorrecta` |
 
 Cambian: registrar y anular cobro, cargar remesa, devoluciones y rechazos → 409 `ejercicio_cerrado` si la
@@ -164,6 +162,13 @@ cierre. Códigos nuevos en `CODIGOS_CONOCIDOS` de `error-api.ts`.
 3. **El cierre no se puede deshacer** desde la aplicación (ni el SuperAdmin).
 4. **Movimientos manuales editables y borrables** mientras el ejercicio esté abierto (auditado).
 5. Categorías iniciales y códigos PGC de la lista (orientativos, a revisar con quien lleve las cuentas).
+
+## Cambios al implementar
+- El saldo inicial se guarda por cuenta (**saldo de apertura** en su ejercicio de apertura) en lugar de una
+  tabla de saldos iniciales por ejercicio: se edita en la cuenta mientras ese ejercicio esté abierto y los
+  siguientes ejercicios lo heredan sumando movimientos. `saldo_ejercicio` guarda solo los saldos finales al
+  cerrar. Los saldos van en `GET /ejercicios/{n}` (sin `/saldos` aparte).
+- `409 ejercicio_descuadrado` si cambia el inicio de ejercicio de la entidad y una fecha ya no encaja.
 
 ## Hecho cuando
 - Un ejercicio cerrado rechaza cualquier cambio (servicio y base de datos), probado.

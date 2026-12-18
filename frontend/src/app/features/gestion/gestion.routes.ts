@@ -265,6 +265,27 @@ export const RUTAS_GESTION: Routes = [
         loadComponent: () => import('./tesoreria/remesa').then((m) => m.RemesaPagina),
       },
       {
+        path: 'libro',
+        title: 'tesoreria.libro.titulo',
+        loadComponent: () => import('./tesoreria/libro').then((m) => m.LibroPagina),
+      },
+      {
+        path: 'cuentas',
+        title: 'tesoreria.cuentas.titulo',
+        loadComponent: () => import('./tesoreria/cuentas').then((m) => m.CuentasPagina),
+      },
+      {
+        path: 'categorias',
+        title: 'tesoreria.categorias.titulo',
+        loadComponent: () =>
+          import('./tesoreria/categorias').then((m) => m.CategoriasMovimientoPagina),
+      },
+      {
+        path: 'ejercicios',
+        title: 'tesoreria.ejercicios.titulo',
+        loadComponent: () => import('./tesoreria/ejercicios').then((m) => m.EjerciciosPagina),
+      },
+      {
         path: 'extraordinarias',
         title: 'tesoreria.extra.titulo',
         loadComponent: () =>

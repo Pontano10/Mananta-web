@@ -1,0 +1,128 @@
+<h1>{{ 'tesoreria.ejercicios.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.ejercicios.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/libro">{{ 'tesoreria.libro.volver' | translate }}</a>
+</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+<mn-estado-contenido
+  [estado]="estado()"
+  mensaje="tesoreria.ejercicios.vacio"
+  (reintentar)="cargar()"
+>
+  @for (e of ejercicios(); track e.ejercicio) {
+    <section class="bloque" [attr.aria-labelledby]="'ejercicio-' + e.ejercicio">
+      <h2 [id]="'ejercicio-' + e.ejercicio">
+        {{ 'tesoreria.ejercicios.ejercicio' | translate: { etiqueta: e.etiqueta } }} ·
+        {{ 'tesoreria.ejercicios.estado.' + e.estado | translate }}
+      </h2>
+      <p class="secundario">
+        {{
+          'tesoreria.ejercicios.fechas'
+            | translate: { inicio: fechaCorta(e.inicio), fin: fechaCorta(e.fin) }
+        }}
+      </p>
+      <ul class="totales">
+        <li>
+          {{ 'tesoreria.libro.ingresos' | translate }}: <strong>{{ euros(e.ingresos) }}</strong>
+        </li>
+        <li>
+          {{ 'tesoreria.libro.gastos' | translate }}: <strong>{{ euros(e.gastos) }}</strong>
+        </li>
+        <li>
+          {{ 'tesoreria.libro.resultado' | translate }}:
+          <strong [class.negativo]="e.resultado < 0">{{ euros(e.resultado) }}</strong>
+        </li>
+      </ul>
+      @if (e.saldos.length) {
+        <div class="desplazable">
+          <table class="saldos">
+            <caption class="secundario">
+              {{
+                'tesoreria.ejercicios.saldos' | translate
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'tesoreria.libro.cuenta' | translate }}</th>
+                <th scope="col">{{ 'tesoreria.ejercicios.inicial' | translate }}</th>
+                <th scope="col">{{ 'tesoreria.ejercicios.entradas' | translate }}</th>
+                <th scope="col">{{ 'tesoreria.ejercicios.salidas' | translate }}</th>
+                <th scope="col">{{ 'tesoreria.ejercicios.final' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of e.saldos; track s.cuentaId) {
+                <tr>
+                  <th scope="row">{{ s.nombre }}</th>
+                  <td>{{ euros(s.inicial) }}</td>
+                  <td>{{ euros(s.entradas) }}</td>
+                  <td>{{ euros(s.salidas) }}</td>
+                  <td>
+                    <strong>{{ euros(s.saldoFinal) }}</strong>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (puedeEditar() && e.cerrable) {
+        @if (cerrando()?.ejercicio === e.ejercicio) {
+          <div
+            class="confirmacion"
+            role="group"
+            [attr.aria-labelledby]="'aviso-cierre-' + e.ejercicio"
+          >
+            <p [id]="'aviso-cierre-' + e.ejercicio">
+              {{ 'tesoreria.ejercicios.aviso_cierre' | translate: { etiqueta: e.etiqueta } }}
+            </p>
+            <label class="campo">
+              <span>{{
+                'tesoreria.ejercicios.escribe' | translate: { texto: e.confirmacion }
+              }}</span>
+              <input
+                #conf
+                type="text"
+                autocomplete="off"
+                [value]="confirmacion()"
+                (input)="confirmacion.set(conf.value)"
+              />
+            </label>
+            <div class="acciones">
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="ocupado() || !confirmacionCorrecta()"
+                (click)="cerrar()"
+              >
+                {{ 'tesoreria.ejercicios.si_cerrar' | translate }}
+              </button>
+              <button mat-stroked-button type="button" (click)="cerrando.set(null)">
+                {{ 'tesoreria.libro.no' | translate }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="acciones">
+            <button mat-stroked-button type="button" (click)="abrirCierre(e)">
+              {{ 'tesoreria.ejercicios.cerrar' | translate: { etiqueta: e.etiqueta } }}
+            </button>
+          </div>
+        }
+      } @else if (e.estado === 'ABIERTO') {
+        <p class="secundario">{{ 'tesoreria.ejercicios.no_cerrable' | translate }}</p>
+      }
+    </section>
+  }
+</mn-estado-contenido>
