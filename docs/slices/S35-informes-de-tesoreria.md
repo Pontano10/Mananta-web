@@ -1,7 +1,7 @@
 # S35 · Informes de tesorería
 
 **Épica:** E7 (cierra la épica) · **Depende de:** S33 (libro, cuentas, categorías, ejercicios), S34 (facturas
-recibidas), S29 (morosidad) · **Estado:** ficha pendiente de confirmar
+recibidas), S29 (morosidad) · **Estado:** hecho
 
 ## Objetivo
 Que Tesorería y la junta vean **en una sola pantalla** cómo va el dinero de la entidad: la **cuenta de
@@ -136,6 +136,22 @@ Las descargas van limitadas a **10 por minuto y usuario** (`limite_ventana`) y q
 4. Basta **Tesorería VER** para ver y descargar los informes (también la morosidad, con nombres); descargas
    limitadas y auditadas.
 5. **Sin presupuesto ni gráficos** en este sprint (se pueden añadir después).
+
+## Cambios al implementar
+- «Por meses» solo cambia la pantalla y el PDF: la API siempre devuelve los meses y el Excel siempre lleva su hoja.
+- Lo pendiente del estado de tesorería es a la fecha de hoy: recibos sin cobrar del ejercicio y anteriores (devueltos
+  incluidos) y facturas pendientes emitidas hasta el fin del ejercicio.
+- Comparativa con «Desde» posterior a «Hasta»: `422 validacion` (no `400`). Más de 5 ejercicios: `400
+  demasiados_ejercicios`. «Hermanos con recibos» cuenta hermanos distintos con recibos ordinarios o extraordinarios
+  no anulados de ese ejercicio.
+- Las descargas de morosidad (Excel y el PDF nuevo) comparten el límite de 10 por minuto de los informes (antes, 30
+  por minuto solo para el Excel).
+- En móvil las tablas se desplazan en horizontal (como los saldos de Ejercicios) en lugar de pasar a tarjetas.
+- La tarjeta-resumen va en la página de recibos (portada de Tesorería), donde el enlace «Morosidad» pasa a ser
+  «Informes». La ruta `/gestion/tesoreria/morosidad` redirige a la pestaña.
+- El libro lee de la URL ejercicio, cuenta, categoría, tipo y fechas (para los enlaces de los informes) y muestra
+  «Quitar fechas» cuando hay fechas puestas. En el Excel del libro los gastos van en negativo.
+- PDF con un componente nuevo `comun/pdf/InformePdf` (varias tablas, números a la derecha, totales en negrita).
 
 ## Hecho cuando
 - Los cuatro informes cuadran al céntimo con el libro y los saldos de cierre, se descargan en Excel y PDF, y

@@ -1,8 +1,13 @@
-<h1>{{ 'tesoreria.moroso.titulo' | translate }}</h1>
-<p class="secundario">{{ 'tesoreria.moroso.ayuda' | translate }}</p>
-<p>
-  <a routerLink="/gestion/tesoreria/recibos">{{ 'tesoreria.extra.ir_a_recibos' | translate }}</a>
-</p>
+@if (incrustada()) {
+  <h2>{{ 'tesoreria.moroso.titulo' | translate }}</h2>
+  <p class="secundario">{{ 'tesoreria.moroso.ayuda' | translate }}</p>
+} @else {
+  <h1>{{ 'tesoreria.moroso.titulo' | translate }}</h1>
+  <p class="secundario">{{ 'tesoreria.moroso.ayuda' | translate }}</p>
+  <p>
+    <a routerLink="/gestion/tesoreria/recibos">{{ 'tesoreria.extra.ir_a_recibos' | translate }}</a>
+  </p>
+}
 
 <div class="mensajes">
   @if (error(); as clave) {
@@ -19,9 +24,17 @@
     mat-stroked-button
     type="button"
     [disabled]="ocupado() || estado() !== 'listo'"
-    (click)="exportar()"
+    (click)="exportar('excel')"
   >
     {{ 'tesoreria.moroso.excel' | translate }}
+  </button>
+  <button
+    mat-stroked-button
+    type="button"
+    [disabled]="ocupado() || estado() !== 'listo'"
+    (click)="exportar('pdf')"
+  >
+    {{ 'tesoreria.moroso.pdf' | translate }}
   </button>
 </div>
 
@@ -33,6 +46,21 @@
           | translate: { pagadores: p.total, importe: euros(p.totalPendiente) }
       }}
     </p>
+    <ul class="totales tramos" [attr.aria-label]="'tesoreria.moroso.tramos' | translate">
+      <li>
+        {{ 'tesoreria.moroso.tramo.30' | translate }}: <strong>{{ euros(p.hasta30) }}</strong>
+      </li>
+      <li>
+        {{ 'tesoreria.moroso.tramo.90' | translate }}: <strong>{{ euros(p.hasta90) }}</strong>
+      </li>
+      <li>
+        {{ 'tesoreria.moroso.tramo.365' | translate }}: <strong>{{ euros(p.hasta365) }}</strong>
+      </li>
+      <li>
+        {{ 'tesoreria.moroso.tramo.mas' | translate }}:
+        <strong [class.negativo]="p.masDeUnAnio > 0">{{ euros(p.masDeUnAnio) }}</strong>
+      </li>
+    </ul>
     <ul class="recibos">
       @for (f of p.elementos; track f.pagadorId) {
         <li>
@@ -45,6 +73,7 @@
             {{ 'tesoreria.moroso.recibos' | translate: { n: f.recibos } }} ·
             {{ 'tesoreria.moroso.mas_antiguo' | translate: { fecha: fechaCorta(f.masAntiguo) } }}
           </span>
+          <span class="secundario tramos">{{ tramos(f) }}</span>
           <span class="importe">{{ euros(f.pendiente) }}</span>
         </li>
       }

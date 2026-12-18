@@ -4,15 +4,17 @@ import {
   OnInit,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { CobroForm, hoyMadrid } from './cobro-form';
+import { InformesService } from './informes.service';
 import {
   FilaMorosidad,
   PaginaMorosidad,
@@ -22,7 +24,10 @@ import {
   fechaCorta,
 } from './tesoreria.service';
 
-/** Pendientes y morosidad por pagador, con cobro conjunto y exportación a Excel (S29). */
+/**
+ * Pendientes y morosidad por pagador, con cobro conjunto y exportación a Excel (S29); deuda por antigüedad y PDF
+ * (S35). Se usa como pestaña de los informes de tesorería ({@link incrustada}).
+ */
 @Component({
   selector: 'mn-morosidad',
   imports: [CobroForm, EstadoContenido, MatButtonModule, RouterLink, TranslatePipe],
@@ -33,6 +38,11 @@ import {
 export class MorosidadPagina implements OnInit {
   private readonly servicio = inject(TesoreriaService);
   private readonly sesion = inject(SesionService);
+  private readonly informes = inject(InformesService);
+  private readonly traductor = inject(TranslateService);
+
+  /** Dentro de la página de informes: sin título propio. */
+  readonly incrustada = input(false);
 
   protected readonly euros = euros;
   protected readonly fechaCorta = fechaCorta;
@@ -55,6 +65,20 @@ export class MorosidadPagina implements OnInit {
     const p = this.pagina();
     return !!p && (this.numeroPagina() + 1) * p.tamano < p.total;
   });
+
+  /** Tramos de antigüedad con deuda de un pagador, en una línea. */
+  protected tramos(f: FilaMorosidad): string {
+    const partes: [string, number][] = [
+      ['tesoreria.moroso.tramo.30', f.hasta30],
+      ['tesoreria.moroso.tramo.90', f.hasta90],
+      ['tesoreria.moroso.tramo.365', f.hasta365],
+      ['tesoreria.moroso.tramo.mas', f.masDeUnAnio],
+    ];
+    return partes
+      .filter(([, importe]) => importe > 0)
+      .map(([clave, importe]) => `${this.traductor.instant(clave)}: ${euros(importe)}`)
+      .join(' · ');
+  }
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
@@ -102,12 +126,16 @@ export class MorosidadPagina implements OnInit {
     await this.cargar();
   }
 
-  protected async exportar(): Promise<void> {
+  protected async exportar(formato: 'excel' | 'pdf' = 'excel'): Promise<void> {
     if (this.ocupado()) return;
     this.ocupado.set(true);
     this.error.set(null);
     try {
-      await this.servicio.excelMorosidad(undefined, this.hasta());
+      if (formato === 'pdf') {
+        await this.informes.morosidadPdf(this.hasta());
+      } else {
+        await this.servicio.excelMorosidad(undefined, this.hasta());
+      }
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
     } finally {

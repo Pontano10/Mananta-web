@@ -508,6 +508,11 @@ cambia.
   `RECTIFICACION` de tipo `GASTO` con fecha de hoy. `AvisoVencimientosFacturas` (diario a las 8:00 de Madrid,
   ShedLock) envía un resumen por entidad a quien tenga Tesorería EDITAR (`MembresiaService.personasConPermiso`) y
   marca `aviso_plazo` / `aviso_vencida` en la misma transacción. Días de aviso en `cuota_configuracion`.
+- **Informes de tesorería (S35, sin migración):** `InformesTesoreriaService` solo lee: agrega `movimiento`,
+  `cuenta_tesoreria`, `recibo` y `factura_recibida` con la misma fórmula que el libro y el cierre, y no crea
+  ejercicios al consultar (`404 ejercicio_no_encontrado`). `ExportadorInformes` escribe las mismas tablas en Excel
+  (fastexcel) y PDF (`comun/pdf/InformePdf`); descargas con `LimitadorPeticiones` (10/min por usuario, clave
+  común) y auditoría `informe_tesoreria.exportar`.
 - **Ejercicio (S33):** `ejercicio_contable` se crea al usarse con las fechas del inicio de ejercicio de ese
   momento. `EjerciciosContablesService.exigirAbierto` bloquea la fila en modo compartido y el cierre en
   exclusiva. Cerrado → `409 ejercicio_cerrado` en el servicio y *triggers* en `movimiento`, `saldo_ejercicio`,

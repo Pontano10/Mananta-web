@@ -130,6 +130,8 @@ const CODIGOS_CONOCIDOS = new Set([
   'factura_no_pendiente',
   'factura_no_pagada',
   'factura_anulada',
+  'ejercicio_no_encontrado',
+  'demasiados_ejercicios',
   'error_interno',
 ]);
 

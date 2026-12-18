@@ -76,6 +76,10 @@ async function simularApi(page: Page, s: Estado) {
                   recibos: 1,
                   pendiente: 100 - s.importeCobrado,
                   masAntiguo: '2030-01-01',
+                  hasta30: 0,
+                  hasta90: 0,
+                  hasta365: 100 - s.importeCobrado,
+                  masDeUnAnio: 0,
                 },
               ],
         pagina: 0,
@@ -83,6 +87,10 @@ async function simularApi(page: Page, s: Estado) {
         total: s.importeCobrado >= 100 ? 0 : 1,
         totalPendiente: 100 - s.importeCobrado,
         hasta: '2030-12-31',
+        hasta30: 0,
+        hasta90: 0,
+        hasta365: 100 - s.importeCobrado,
+        masDeUnAnio: 0,
       },
     }),
   );
@@ -155,8 +163,9 @@ test.describe('Cobros manuales', () => {
 
   test('la morosidad agrupa por pagador y es accesible', async ({ page }) => {
     await simularApi(page, { importeCobrado: 0, cobros: [], version: 0 });
+    // S35: la morosidad es una pestaña de los informes de tesorería.
     await page.goto('/gestion/tesoreria/morosidad');
-    await expect(page.getByRole('heading', { name: 'Morosidad', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Morosidad', level: 2 })).toBeVisible();
     await expect(page.getByText('1 pagadores deben 100,00 € en total.')).toBeVisible();
     await sinErroresAccesibilidad(page);
   });

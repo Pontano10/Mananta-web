@@ -130,7 +130,9 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   pendiente, cobrado en parte, cobrado y anulado, más remesado (S30) y devuelto (S31). Se pueden cobrar a la
   vez los recibos de un mismo pagador. Los cobros no se borran: se anulan con motivo, igual que un recibo (que
   solo se anula si no tiene cobros vigentes). Un recibo cobrado, cobrado en parte o anulado no entra en una
-  remesa. Recibo en PDF y pantalla de **morosidad** por pagador (vencidos a una fecha) con exportación a Excel.
+  remesa. Recibo en PDF y pantalla de **morosidad** por pagador (vencidos a una fecha, con antigüedad de la deuda) con exportación a Excel y PDF.
+  Informes (S35): cuenta de ingresos y gastos por categoría y meses, estado de tesorería, comparativa de hasta 5
+  ejercicios y libro en Excel.
 - **Ingresos y gastos** (S33) por categorías (con código orientativo del Plan de Contabilidad de entidades sin
   fines lucrativos) y cuentas de caja y bancos, con traspasos entre cuentas, saldos y **cierre de ejercicio**
   irreversible (después nada con fecha en él cambia). Los cobros de recibos se apuntan solos: uno por cobro en

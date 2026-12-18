@@ -1,0 +1,442 @@
+<h1>{{ 'tesoreria.informes.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.informes.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/libro">{{ 'tesoreria.libro.titulo' | translate }}</a>
+  ·
+  <a routerLink="/gestion/tesoreria/ejercicios">{{ 'tesoreria.ejercicios.titulo' | translate }}</a>
+  ·
+  <a routerLink="/gestion/tesoreria/recibos">{{ 'tesoreria.extra.ir_a_recibos' | translate }}</a>
+</p>
+
+<div class="pestanas" role="tablist" [attr.aria-label]="'tesoreria.informes.pestanas' | translate">
+  @for (p of pestanas; track p) {
+    <button
+      type="button"
+      role="tab"
+      class="pestana"
+      [id]="'pestana-' + p"
+      [attr.aria-selected]="pestana() === p"
+      [attr.aria-controls]="'panel-' + p"
+      [attr.tabindex]="pestana() === p ? 0 : -1"
+      (click)="elegir(p)"
+      (keydown)="teclaPestana($event, p)"
+    >
+      {{ 'tesoreria.informes.pestana.' + p | translate }}
+    </button>
+  }
+</div>
+
+<div
+  role="tabpanel"
+  class="panel-informe"
+  [id]="'panel-' + pestana()"
+  [attr.aria-labelledby]="'pestana-' + pestana()"
+>
+  @if (pestana() === 'morosidad') {
+    <mn-morosidad [incrustada]="true" />
+  } @else {
+    <div class="filtros">
+      @if (pestana() === 'comparativa') {
+        <label for="informe-desde">{{ 'tesoreria.informes.comparativa.desde' | translate }}</label>
+        <select id="informe-desde" #d (change)="cambiarRango('desde', d.value)">
+          <option value="" [selected]="desde() === undefined">
+            {{ 'tesoreria.informes.comparativa.automatico' | translate }}
+          </option>
+          @for (a of anios(); track a) {
+            <option [value]="a" [selected]="desde() === a">{{ etiquetas().get(a) }}</option>
+          }
+        </select>
+        <label for="informe-hasta">{{ 'tesoreria.informes.comparativa.hasta' | translate }}</label>
+        <select id="informe-hasta" #h (change)="cambiarRango('hasta', h.value)">
+          <option value="" [selected]="hasta() === undefined">
+            {{ 'tesoreria.informes.actual' | translate }}
+          </option>
+          @for (a of anios(); track a) {
+            <option [value]="a" [selected]="hasta() === a">{{ etiquetas().get(a) }}</option>
+          }
+        </select>
+      } @else {
+        <label for="informe-ejercicio">{{ 'tesoreria.informes.ejercicio' | translate }}</label>
+        <select id="informe-ejercicio" #ej (change)="cambiarEjercicio(ej.value)">
+          <option value="" [selected]="ejercicio() === undefined">
+            {{ 'tesoreria.informes.actual' | translate }}
+          </option>
+          @for (e of ejercicios(); track e.ejercicio) {
+            <option [value]="e.ejercicio" [selected]="ejercicio() === e.ejercicio">
+              {{ e.etiqueta }}
+            </option>
+          }
+        </select>
+      }
+      @if (pestana() === 'resultados') {
+        <label for="informe-cuenta">{{ 'tesoreria.informes.cuenta' | translate }}</label>
+        <select id="informe-cuenta" #cu (change)="cambiarCuenta(cu.value)">
+          <option value="" [selected]="cuenta() === undefined">
+            {{ 'tesoreria.informes.todas_cuentas' | translate }}
+          </option>
+          @for (c of cuentas(); track c.id) {
+            <option [value]="c.id" [selected]="cuenta() === c.id">{{ c.nombre }}</option>
+          }
+        </select>
+        <label class="casilla">
+          <input type="checkbox" #me [checked]="meses()" (change)="cambiarMeses(me.checked)" />
+          {{ 'tesoreria.informes.por_meses' | translate }}
+        </label>
+      }
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="descargando() || estado() !== 'listo'"
+        (click)="descargar('excel')"
+      >
+        {{ 'tesoreria.informes.excel' | translate }}
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="descargando() || estado() !== 'listo'"
+        (click)="descargar('pdf')"
+      >
+        {{ 'tesoreria.informes.pdf' | translate }}
+      </button>
+    </div>
+
+    <div class="mensajes">
+      @if (error(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+    </div>
+    @if (provisional() && estado() === 'listo') {
+      <p class="aviso-provisional">
+        <strong>{{ 'tesoreria.informes.provisional' | translate }}</strong>
+      </p>
+    }
+
+    <mn-estado-contenido
+      [estado]="estado()"
+      mensaje="tesoreria.informes.sin_datos"
+      (reintentar)="cargar()"
+    >
+      @switch (pestana()) {
+        @case ('resultados') {
+          @if (resultados(); as r) {
+            <ul class="totales">
+              <li>
+                {{ 'tesoreria.informes.ingresos' | translate }}:
+                <strong>{{ euros(r.totalIngresos) }}</strong>
+              </li>
+              <li>
+                {{ 'tesoreria.informes.gastos' | translate }}:
+                <strong>{{ euros(r.totalGastos) }}</strong>
+              </li>
+              <li>
+                {{ 'tesoreria.informes.resultado' | translate }}:
+                <strong [class.negativo]="r.resultado < 0">{{ euros(r.resultado) }}</strong>
+              </li>
+            </ul>
+            @for (
+              bloque of [
+                {
+                  clave: 'ingresos',
+                  lineas: r.ingresos,
+                  total: r.totalIngresos,
+                  previo: r.ingresosAnterior,
+                },
+                {
+                  clave: 'gastos',
+                  lineas: r.gastos,
+                  total: r.totalGastos,
+                  previo: r.gastosAnterior,
+                },
+              ];
+              track bloque.clave
+            ) {
+              <div class="desplazable">
+                <table class="saldos">
+                  <caption>
+                    <strong>{{ 'tesoreria.informes.' + bloque.clave | translate }}</strong>
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'tesoreria.informes.col.categoria' | translate }}</th>
+                      <th scope="col">{{ r.etiqueta }}</th>
+                      <th scope="col">{{ 'tesoreria.informes.col.porcentaje' | translate }}</th>
+                      @if (r.anterior) {
+                        <th scope="col">{{ r.etiquetaAnterior }}</th>
+                        <th scope="col">{{ 'tesoreria.informes.col.diferencia' | translate }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (l of bloque.lineas; track l.categoriaId) {
+                      <tr>
+                        <th scope="row">
+                          {{ l.nombre }}
+                          @if (l.archivada) {
+                            <span class="secundario">
+                              ({{ 'tesoreria.informes.archivada' | translate }})</span
+                            >
+                          }
+                        </th>
+                        <td>
+                          <a
+                            routerLink="/gestion/tesoreria/libro"
+                            [queryParams]="filtroLibro(l.categoriaId)"
+                            >{{ euros(l.importe) }}</a
+                          >
+                        </td>
+                        <td>{{ porcentaje(l.porcentaje) }}</td>
+                        @if (r.anterior) {
+                          <td>{{ euros(l.anterior) }}</td>
+                          <td [class.negativo]="(l.diferencia ?? 0) < 0">
+                            {{ euros(l.diferencia) }}
+                            @if (l.variacion !== null) {
+                              <span class="secundario">({{ porcentaje(l.variacion) }})</span>
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">{{ 'tesoreria.informes.total' | translate }}</th>
+                      <td>
+                        <strong>{{ euros(bloque.total) }}</strong>
+                      </td>
+                      <td></td>
+                      @if (r.anterior) {
+                        <td>
+                          <strong>{{ euros(bloque.previo) }}</strong>
+                        </td>
+                        <td></td>
+                      }
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            }
+            @if (meses()) {
+              <div class="desplazable">
+                <table class="saldos">
+                  <caption>
+                    <strong>{{ 'tesoreria.informes.meses' | translate }}</strong>
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'tesoreria.informes.col.mes' | translate }}</th>
+                      <th scope="col">{{ 'tesoreria.informes.ingresos' | translate }}</th>
+                      <th scope="col">{{ 'tesoreria.informes.gastos' | translate }}</th>
+                      <th scope="col">{{ 'tesoreria.informes.resultado' | translate }}</th>
+                      <th scope="col">{{ 'tesoreria.informes.col.acumulado' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (m of r.meses; track m.desde) {
+                      <tr>
+                        <th scope="row">
+                          <a
+                            routerLink="/gestion/tesoreria/libro"
+                            [queryParams]="filtroLibro(undefined, m.desde, m.hasta)"
+                            >{{ nombreMes(m.mes) | translate }} {{ m.anio }}</a
+                          >
+                        </th>
+                        <td>{{ euros(m.ingresos) }}</td>
+                        <td>{{ euros(m.gastos) }}</td>
+                        <td [class.negativo]="m.resultado < 0">{{ euros(m.resultado) }}</td>
+                        <td [class.negativo]="m.acumulado < 0">{{ euros(m.acumulado) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+        }
+        @case ('estado') {
+          @if (tesoreria(); as s) {
+            <div class="desplazable">
+              <table class="saldos">
+                <caption>
+                  <strong>{{ 'tesoreria.informes.saldos' | translate }}</strong>
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'tesoreria.libro.cuenta' | translate }}</th>
+                    <th scope="col">{{ 'tesoreria.informes.col.inicial' | translate }}</th>
+                    <th scope="col">{{ 'tesoreria.informes.ingresos' | translate }}</th>
+                    <th scope="col">{{ 'tesoreria.informes.gastos' | translate }}</th>
+                    <th scope="col">{{ 'tesoreria.informes.col.entra' | translate }}</th>
+                    <th scope="col">{{ 'tesoreria.informes.col.sale' | translate }}</th>
+                    <th scope="col">
+                      {{
+                        (s.provisional
+                          ? 'tesoreria.informes.col.actual'
+                          : 'tesoreria.informes.col.final'
+                        ) | translate
+                      }}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of s.cuentas; track c.cuentaId) {
+                    <tr>
+                      <th scope="row">{{ c.nombre }}</th>
+                      <td>{{ euros(c.inicial) }}</td>
+                      <td>{{ euros(c.ingresos) }}</td>
+                      <td>{{ euros(c.gastos) }}</td>
+                      <td>{{ euros(c.traspasosEntrada) }}</td>
+                      <td>{{ euros(c.traspasosSalida) }}</td>
+                      <td>
+                        <strong [class.negativo]="c.saldoFinal < 0">{{
+                          euros(c.saldoFinal)
+                        }}</strong>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">{{ 'tesoreria.informes.total' | translate }}</th>
+                    <td>{{ euros(s.total.inicial) }}</td>
+                    <td>{{ euros(s.total.ingresos) }}</td>
+                    <td>{{ euros(s.total.gastos) }}</td>
+                    <td>{{ euros(s.total.traspasosEntrada) }}</td>
+                    <td>{{ euros(s.total.traspasosSalida) }}</td>
+                    <td>
+                      <strong>{{ euros(s.total.saldoFinal) }}</strong>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <section class="bloque" aria-labelledby="titulo-pendiente">
+              <h2 id="titulo-pendiente">
+                {{ 'tesoreria.informes.pendiente' | translate: { fecha: fechaCorta(s.fecha) } }}
+              </h2>
+              <dl class="datos-pendiente">
+                <dt>{{ 'tesoreria.informes.cobro' | translate: { n: s.recibosPendientes } }}</dt>
+                <dd>
+                  <strong>{{ euros(s.pendienteCobro) }}</strong>
+                  ·
+                  {{
+                    'tesoreria.informes.cobro_detalle'
+                      | translate: { vencido: euros(s.vencidoCobro), devuelto: euros(s.devuelto) }
+                  }}
+                </dd>
+                <dt>{{ 'tesoreria.informes.pago' | translate: { n: s.facturasPendientes } }}</dt>
+                <dd>
+                  <strong>{{ euros(s.pendientePago) }}</strong>
+                  ·
+                  {{
+                    'tesoreria.informes.pago_detalle' | translate: { vencido: euros(s.vencidoPago) }
+                  }}
+                </dd>
+                <dt>{{ 'tesoreria.informes.posicion' | translate }}</dt>
+                <dd>
+                  <strong [class.negativo]="s.posicionNeta < 0">{{ euros(s.posicionNeta) }}</strong>
+                  <span class="secundario">
+                    · {{ 'tesoreria.informes.posicion_ayuda' | translate }}</span
+                  >
+                </dd>
+              </dl>
+            </section>
+          }
+        }
+        @case ('comparativa') {
+          @if (comparativa(); as c) {
+            @for (
+              bloque of [
+                { clave: 'ingresos', filas: c.ingresos },
+                { clave: 'gastos', filas: c.gastos },
+              ];
+              track bloque.clave
+            ) {
+              <div class="desplazable">
+                <table class="saldos">
+                  <caption>
+                    <strong>{{ 'tesoreria.informes.' + bloque.clave | translate }}</strong>
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'tesoreria.informes.col.categoria' | translate }}</th>
+                      @for (e of c.ejercicios; track e.ejercicio) {
+                        <th scope="col">
+                          {{ e.etiqueta }}
+                          @if (e.provisional) {
+                            <span class="secundario"
+                              >({{ 'tesoreria.informes.provisional_corto' | translate }})</span
+                            >
+                          }
+                        </th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (f of bloque.filas; track f.categoriaId) {
+                      <tr>
+                        <th scope="row">{{ f.nombre }}</th>
+                        @for (v of f.importes; track $index) {
+                          <td>{{ euros(v) }}</td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            <div class="desplazable">
+              <table class="saldos">
+                <caption>
+                  <strong>{{ 'tesoreria.informes.resumen' | translate }}</strong>
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'tesoreria.informes.col.concepto' | translate }}</th>
+                    @for (e of c.ejercicios; track e.ejercicio) {
+                      <th scope="col">{{ e.etiqueta }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">{{ 'tesoreria.informes.ingresos' | translate }}</th>
+                    @for (e of c.ejercicios; track e.ejercicio) {
+                      <td>{{ euros(e.ingresos) }}</td>
+                    }
+                  </tr>
+                  <tr>
+                    <th scope="row">{{ 'tesoreria.informes.gastos' | translate }}</th>
+                    @for (e of c.ejercicios; track e.ejercicio) {
+                      <td>{{ euros(e.gastos) }}</td>
+                    }
+                  </tr>
+                  <tr>
+                    <th scope="row">{{ 'tesoreria.informes.resultado' | translate }}</th>
+                    @for (e of c.ejercicios; track e.ejercicio) {
+                      <td>
+                        <strong [class.negativo]="e.resultado < 0">{{ euros(e.resultado) }}</strong>
+                      </td>
+                    }
+                  </tr>
+                  <tr>
+                    <th scope="row">{{ 'tesoreria.informes.saldo_final' | translate }}</th>
+                    @for (e of c.ejercicios; track e.ejercicio) {
+                      <td>{{ euros(e.saldoFinal) }}</td>
+                    }
+                  </tr>
+                  <tr>
+                    <th scope="row">{{ 'tesoreria.informes.hermanos' | translate }}</th>
+                    @for (e of c.ejercicios; track e.ejercicio) {
+                      <td>{{ e.hermanosConRecibos }}</td>
+                    }
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      }
+    </mn-estado-contenido>
+  }
+</div>

@@ -1,0 +1,30 @@
+@if (estado(); as s) {
+  <section class="bloque" aria-labelledby="titulo-resumen-tesoreria">
+    <h2 id="titulo-resumen-tesoreria">
+      {{ 'tesoreria.informes.tarjeta.titulo' | translate: { ejercicio: s.etiqueta } }}
+    </h2>
+    <ul class="totales">
+      <li>
+        {{ 'tesoreria.informes.resultado' | translate }}:
+        <strong [class.negativo]="s.total.ingresos - s.total.gastos < 0">{{
+          euros(s.total.ingresos - s.total.gastos)
+        }}</strong>
+      </li>
+      <li>
+        {{ 'tesoreria.informes.saldo_cuentas' | translate }}:
+        <strong>{{ euros(s.total.saldoFinal) }}</strong>
+      </li>
+      <li>
+        {{ 'tesoreria.informes.pendiente_cobro' | translate }}:
+        <strong>{{ euros(s.pendienteCobro) }}</strong>
+      </li>
+      <li>
+        {{ 'tesoreria.informes.pendiente_pago' | translate }}:
+        <strong>{{ euros(s.pendientePago) }}</strong>
+      </li>
+    </ul>
+    <a routerLink="/gestion/tesoreria/informes">{{
+      'tesoreria.informes.tarjeta.ver' | translate
+    }}</a>
+  </section>
+}

@@ -76,7 +76,7 @@
     <select #cu id="filtro-cu" (change)="filtrar({ cuenta: cu.value || undefined })">
       <option value="">{{ 'tesoreria.libro.todas' | translate }}</option>
       @for (c of cuentas(); track c.id) {
-        <option [value]="c.id">{{ c.nombre }}</option>
+        <option [value]="c.id" [selected]="c.id === filtro().cuenta">{{ c.nombre }}</option>
       }
     </select>
   </div>
@@ -85,7 +85,9 @@
     <select #ti id="filtro-ti" (change)="filtrar({ tipo: $any(ti.value) || undefined })">
       <option value="">{{ 'tesoreria.libro.todos' | translate }}</option>
       @for (t of tipos; track t) {
-        <option [value]="t">{{ 'tesoreria.libro.tipos.' + t | translate }}</option>
+        <option [value]="t" [selected]="t === filtro().tipo">
+          {{ 'tesoreria.libro.tipos.' + t | translate }}
+        </option>
       }
     </select>
   </div>
@@ -94,7 +96,7 @@
     <select #ca id="filtro-ca" (change)="filtrar({ categoria: ca.value || undefined })">
       <option value="">{{ 'tesoreria.libro.todas' | translate }}</option>
       @for (c of categorias(); track c.id) {
-        <option [value]="c.id">{{ c.nombre }}</option>
+        <option [value]="c.id" [selected]="c.id === filtro().categoria">{{ c.nombre }}</option>
       }
     </select>
   </div>
@@ -118,7 +120,30 @@
       (change)="filtrar({ q: q.value.trim() || undefined })"
     />
   </div>
+  <button
+    mat-stroked-button
+    type="button"
+    [disabled]="ocupado() || estado() !== 'listo'"
+    (click)="descargarExcel()"
+  >
+    {{ 'tesoreria.libro.excel' | translate }}
+  </button>
 </div>
+@if (filtro().desde || filtro().hasta) {
+  <p>
+    {{
+      'tesoreria.libro.entre_fechas'
+        | translate
+          : {
+              desde: filtro().desde ? fechaCorta(filtro().desde!) : '…',
+              hasta: filtro().hasta ? fechaCorta(filtro().hasta!) : '…',
+            }
+    }}
+    <button mat-button type="button" (click)="quitarFechas()">
+      {{ 'tesoreria.libro.quitar_fechas' | translate }}
+    </button>
+  </p>
+}
 
 <mn-estado-contenido [estado]="estado()" mensaje="tesoreria.libro.vacio" (reintentar)="cargar()">
   @if (pagina(); as p) {

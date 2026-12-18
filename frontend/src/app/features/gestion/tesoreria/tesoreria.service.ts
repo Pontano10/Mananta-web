@@ -347,6 +347,11 @@ export interface FilaMorosidad {
   recibos: number;
   pendiente: number;
   masAntiguo: string;
+  /** Deuda por antigüedad desde el vencimiento (S35). */
+  hasta30: number;
+  hasta90: number;
+  hasta365: number;
+  masDeUnAnio: number;
 }
 
 export interface PaginaMorosidad {
@@ -356,6 +361,10 @@ export interface PaginaMorosidad {
   total: number;
   totalPendiente: number;
   hasta: string;
+  hasta30: number;
+  hasta90: number;
+  hasta365: number;
+  masDeUnAnio: number;
 }
 
 export interface PaginaRecibos {
