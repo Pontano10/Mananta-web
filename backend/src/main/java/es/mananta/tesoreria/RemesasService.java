@@ -83,9 +83,12 @@ public class RemesasService {
     private final NumeradorRecibos numerador;
     private final Cifrador cifrador;
     private final Auditor auditor;
+    private final LibroService libro;
 
     RemesasService(JdbcClient jdbc, RemesasCensoService censo, ContactosCensoService referencias,
-            EntidadService entidades, NumeradorRecibos numerador, Cifrador cifrador, Auditor auditor) {
+            EntidadService entidades, NumeradorRecibos numerador, Cifrador cifrador, Auditor auditor,
+            LibroService libro) {
+        this.libro = libro;
         this.jdbc = jdbc;
         this.censo = censo;
         this.referencias = referencias;
@@ -272,6 +275,7 @@ public class RemesasService {
         List<UUID> mandatos = jdbc.sql("SELECT DISTINCT mandato_id FROM remesa_adeudo WHERE entidad_id = :e AND remesa_id = :r")
                 .param("e", entidad).param("r", id).query(UUID.class).list();
         censo.anotarCobro(mandatos, r.fechaCobro());
+        libro.apuntarRemesa(entidad, id, r.referencia(), r.fechaCobro());
         jdbc.sql("""
                 UPDATE remesa SET estado = 'CARGADA', cargada = now(), cargada_por = :u, version = version + 1
                  WHERE entidad_id = :e AND id = :id""").param("u", usuario).param("e", entidad).param("id", id).update();
