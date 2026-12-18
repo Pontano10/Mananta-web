@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 export type TipoMovimiento = 'INGRESO' | 'GASTO' | 'TRASPASO';
 export const TIPOS_MOVIMIENTO: readonly TipoMovimiento[] = ['INGRESO', 'GASTO', 'TRASPASO'];
-export type OrigenMovimiento = 'MANUAL' | 'COBRO' | 'REMESA' | 'RECTIFICACION';
+export type OrigenMovimiento = 'MANUAL' | 'COBRO' | 'REMESA' | 'RECTIFICACION' | 'FACTURA';
 export type TipoCuenta = 'CAJA' | 'BANCO';
 export const TIPOS_CUENTA: readonly TipoCuenta[] = ['CAJA', 'BANCO'];
 export type UsoCuenta = 'EFECTIVO' | 'BANCO';
@@ -64,6 +64,7 @@ export interface Movimiento {
   origen: OrigenMovimiento;
   reciboId: string | null;
   remesaId: string | null;
+  facturaId: string | null;
   editable: boolean;
   version: number;
 }

@@ -1,0 +1,12 @@
+<p style="margin:0 0 12px 0;" th:if="${nombrePersona != ''}" th:text="#{facturas.saludo(${nombrePersona})}">Saludo</p>
+<p style="margin:0 0 12px 0;" th:if="${nombrePersona == ''}" th:text="#{facturas.saludo_sin_nombre}">Saludo</p>
+<h2 style="margin:16px 0 8px 0;font-size:18px;" th:if="${!vencidas.isEmpty()}" th:text="#{facturas.vencidas}">Vencidas</h2>
+<ul style="margin:0 0 16px 0;padding-left:24px;" th:if="${!vencidas.isEmpty()}">
+  <li style="margin:0 0 4px 0;" th:each="f : ${vencidas}" th:text="#{facturas.linea(${f['proveedor']}, ${f['numero']}, ${f['importe']}, ${f['vencimiento']})}">Factura</li>
+</ul>
+<h2 style="margin:16px 0 8px 0;font-size:18px;" th:if="${!proximas.isEmpty()}" th:text="#{facturas.proximas(${dias})}">Próximas</h2>
+<ul style="margin:0 0 16px 0;padding-left:24px;" th:if="${!proximas.isEmpty()}">
+  <li style="margin:0 0 4px 0;" th:each="f : ${proximas}" th:text="#{facturas.linea(${f['proveedor']}, ${f['numero']}, ${f['importe']}, ${f['vencimiento']})}">Factura</li>
+</ul>
+<p style="margin:0;" th:if="${enlace != ''}"><a th:href="${enlace}" style="color:#6b1d2e;font-weight:bold;" th:text="#{facturas.ver}">Ver las facturas</a></p>
+<p style="margin:0;" th:if="${enlace == ''}" th:text="#{facturas.en_gestion}">En Tesorería</p>

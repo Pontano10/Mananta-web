@@ -270,6 +270,21 @@ export const RUTAS_GESTION: Routes = [
         loadComponent: () => import('./tesoreria/libro').then((m) => m.LibroPagina),
       },
       {
+        path: 'facturas',
+        title: 'tesoreria.facturas.titulo',
+        loadComponent: () => import('./tesoreria/facturas').then((m) => m.FacturasPagina),
+      },
+      {
+        path: 'facturas/:id',
+        title: 'tesoreria.facturas.detalle',
+        loadComponent: () => import('./tesoreria/factura').then((m) => m.FacturaPagina),
+      },
+      {
+        path: 'proveedores',
+        title: 'tesoreria.proveedores.titulo',
+        loadComponent: () => import('./tesoreria/proveedores').then((m) => m.ProveedoresPagina),
+      },
+      {
         path: 'cuentas',
         title: 'tesoreria.cuentas.titulo',
         loadComponent: () => import('./tesoreria/cuentas').then((m) => m.CuentasPagina),

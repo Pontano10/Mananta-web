@@ -167,24 +167,80 @@ public class LibroService {
         }
     }
 
+    /**
+     * Apunta el pago de una factura (S34): un gasto con su importe y categoría en la cuenta del pago. Exactamente uno
+     * por pago (índice único). El ejercicio de la fecha ya lo ha comprobado quien paga.
+     */
+    void apuntarPagoFactura(UUID entidad, UUID pagoId, int ejercicio, LocalDate fecha, UUID cuenta, UUID categoria,
+            BigDecimal importe, String numero, String proveedor) {
+        jdbc.sql("""
+                INSERT INTO movimiento (id, entidad_id, ejercicio, fecha, tipo, cuenta_id, categoria_id, importe, concepto,
+                       origen, pago_factura_id, creado_por)
+                VALUES (:id, :e, :j, :f, 'GASTO', :c, :cat, :i, :con, 'FACTURA', :p, :u)""")
+                .param("id", UUID.randomUUID()).param("e", entidad).param("j", ejercicio).param("f", fecha)
+                .param("c", cuenta).param("cat", categoria).param("i", importe)
+                .param("con", recortar(TextosTesoreria.texto("libro.concepto.factura", numero, proveedor), 200))
+                .param("p", pagoId).param("u", usuario()).update();
+    }
+
+    /**
+     * Deshace en el libro el pago de una factura con un gasto negativo en la misma cuenta y categoría, con la fecha
+     * dada (hoy, en el ejercicio abierto). El gasto original no se toca. Idempotente.
+     */
+    void rectificarPagoFactura(UUID entidad, UUID pagoId, LocalDate fecha, String numero, String motivo) {
+        record Original(UUID movimiento, UUID cuenta, UUID categoria, BigDecimal importe) {
+        }
+        var original = jdbc.sql("""
+                SELECT m.id, m.cuenta_id, m.categoria_id, m.importe FROM movimiento m
+                 WHERE m.entidad_id = :e AND m.origen = 'FACTURA' AND m.pago_factura_id = :p
+                   AND NOT EXISTS (SELECT 1 FROM movimiento x WHERE x.entidad_id = m.entidad_id
+                       AND x.origen = 'RECTIFICACION' AND x.pago_factura_id = m.pago_factura_id)""")
+                .param("e", entidad).param("p", pagoId)
+                .query((rs, n) -> new Original(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                        rs.getObject(3, UUID.class), rs.getBigDecimal(4)))
+                .optional();
+        if (original.isEmpty()) {
+            return;
+        }
+        Original o = original.get();
+        int ejercicio = ejercicios.exigirAbierto(entidad, fecha);
+        jdbc.sql("""
+                INSERT INTO movimiento (id, entidad_id, ejercicio, fecha, tipo, cuenta_id, categoria_id, importe, concepto,
+                       origen, pago_factura_id, rectifica_id, creado_por)
+                VALUES (:id, :e, :j, :f, 'GASTO', :c, :cat, :i, :con, 'RECTIFICACION', :p, :m, :u) ON CONFLICT DO NOTHING""")
+                .param("id", UUID.randomUUID()).param("e", entidad).param("j", ejercicio).param("f", fecha)
+                .param("c", o.cuenta()).param("cat", o.categoria()).param("i", o.importe().negate())
+                .param("con", recortar(TextosTesoreria.texto("libro.concepto.rectificacion_factura", numero,
+                        motivo == null ? "" : motivo), 200))
+                .param("p", pagoId).param("m", o.movimiento()).param("u", usuario()).update();
+    }
+
+    /** Movimiento del libro que generó un pago de factura, si lo hay. */
+    java.util.Optional<UUID> movimientoDePago(UUID entidad, UUID pagoId) {
+        return jdbc.sql("SELECT id FROM movimiento WHERE entidad_id = :e AND origen = 'FACTURA' AND pago_factura_id = :p")
+                .param("e", entidad).param("p", pagoId).query(UUID.class).optional();
+    }
+
     // --- Movimientos manuales ---------------------------------------------------------------------
 
     private record Fila(UUID id, int ejercicio, LocalDate fecha, TipoMovimiento tipo, UUID cuentaId, String cuenta,
             UUID destinoId, String destino, UUID categoriaId, String categoria, BigDecimal importe, String concepto,
-            String nota, OrigenMovimiento origen, UUID reciboId, UUID remesaId, boolean cerrado, long version) {
+            String nota, OrigenMovimiento origen, UUID reciboId, UUID remesaId, UUID facturaId, boolean cerrado,
+            long version) {
     }
 
     private static final String SELECT = """
             SELECT m.id, m.ejercicio, m.fecha, m.tipo, m.cuenta_id, c.nombre AS cuenta, m.cuenta_destino_id,
                    d.nombre AS destino, m.categoria_id, cat.nombre AS categoria, m.importe, m.concepto, m.nota, m.origen,
-                   co.recibo_id, COALESCE(m.remesa_id, co.remesa_id) AS remesa_id, e.estado = 'CERRADO' AS cerrado,
-                   m.version
+                   co.recibo_id, COALESCE(m.remesa_id, co.remesa_id) AS remesa_id, pf.factura_id,
+                   e.estado = 'CERRADO' AS cerrado, m.version
               FROM movimiento m
               JOIN ejercicio_contable e ON e.entidad_id = m.entidad_id AND e.ejercicio = m.ejercicio
               JOIN cuenta_tesoreria c ON c.entidad_id = m.entidad_id AND c.id = m.cuenta_id
               LEFT JOIN cuenta_tesoreria d ON d.entidad_id = m.entidad_id AND d.id = m.cuenta_destino_id
               LEFT JOIN categoria_movimiento cat ON cat.entidad_id = m.entidad_id AND cat.id = m.categoria_id
               LEFT JOIN cobro co ON co.entidad_id = m.entidad_id AND co.id = m.cobro_id
+              LEFT JOIN pago_factura pf ON pf.entidad_id = m.entidad_id AND pf.id = m.pago_factura_id
             """;
 
     private static Fila fila(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
@@ -193,14 +249,15 @@ public class LibroService {
                 rs.getObject("cuenta_destino_id", UUID.class), rs.getString("destino"),
                 rs.getObject("categoria_id", UUID.class), rs.getString("categoria"), rs.getBigDecimal("importe"),
                 rs.getString("concepto"), rs.getString("nota"), OrigenMovimiento.valueOf(rs.getString("origen")),
-                rs.getObject("recibo_id", UUID.class), rs.getObject("remesa_id", UUID.class), rs.getBoolean("cerrado"),
+                rs.getObject("recibo_id", UUID.class), rs.getObject("remesa_id", UUID.class),
+                rs.getObject("factura_id", UUID.class), rs.getBoolean("cerrado"),
                 rs.getLong("version"));
     }
 
     private static MovimientoVista vista(Fila f) {
         return new MovimientoVista(f.id(), f.ejercicio(), f.fecha(), f.tipo(), f.cuentaId(), f.cuenta(), f.destinoId(),
                 f.destino(), f.categoriaId(), f.categoria(), f.importe(), f.concepto(), f.nota(), f.origen(), f.reciboId(),
-                f.remesaId(), f.origen() == OrigenMovimiento.MANUAL && !f.cerrado(), f.version());
+                f.remesaId(), f.facturaId(), f.origen() == OrigenMovimiento.MANUAL && !f.cerrado(), f.version());
     }
 
     /** Filtros del libro; todos opcionales. Sin ejercicio, el actual. */

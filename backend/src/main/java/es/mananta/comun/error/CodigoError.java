@@ -197,6 +197,15 @@ public enum CodigoError {
             "La cuenta no existe o está archivada."),
     CATEGORIA_NO_VALIDA("categoria_no_valida", HttpStatus.UNPROCESSABLE_CONTENT,
             "La categoría no existe, está archivada o no es del tipo del movimiento."),
+    NIF_REPETIDO("nif_repetido", HttpStatus.CONFLICT, "Ya hay otro proveedor con ese NIF."),
+    PROVEEDOR_NO_VALIDO("proveedor_no_valido", HttpStatus.UNPROCESSABLE_CONTENT,
+            "El proveedor no existe o está archivado."),
+    FACTURA_REPETIDA("factura_repetida", HttpStatus.CONFLICT,
+            "Ya está registrada una factura de este proveedor con ese número."),
+    FACTURA_NO_PENDIENTE("factura_no_pendiente", HttpStatus.CONFLICT,
+            "La factura ya está pagada o anulada: no se puede cambiar, pagar ni anular."),
+    FACTURA_NO_PAGADA("factura_no_pagada", HttpStatus.CONFLICT, "La factura no tiene ningún pago que deshacer."),
+    FACTURA_ANULADA("factura_anulada", HttpStatus.CONFLICT, "La factura está anulada."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

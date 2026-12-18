@@ -1,0 +1,163 @@
+<h1>{{ 'tesoreria.facturas.titulo' | translate }}</h1>
+<p class="secundario">{{ 'tesoreria.facturas.ayuda' | translate }}</p>
+<p>
+  <a routerLink="/gestion/tesoreria/proveedores">{{
+    'tesoreria.proveedores.titulo' | translate
+  }}</a>
+  ·
+  <a routerLink="/gestion/tesoreria/libro">{{ 'tesoreria.libro.titulo' | translate }}</a>
+</p>
+
+<mn-aviso-facturas [enlaces]="false" />
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+@if (puedeEditar()) {
+  @if (creando()) {
+    <mn-factura-form
+      [proveedores]="proveedores()"
+      [categorias]="categorias()"
+      [proveedorInicial]="filtro().proveedor ?? null"
+      (hecho)="creada($event)"
+      (cancelado)="creando.set(false)"
+      (proveedorCreado)="proveedorCreado($event)"
+    />
+  } @else {
+    <div class="acciones">
+      <button mat-flat-button type="button" (click)="creando.set(true)">
+        {{ 'tesoreria.facturas.nueva' | translate }}
+      </button>
+    </div>
+  }
+}
+
+<div class="filtros">
+  <div class="campo">
+    <label for="filtro-estado">{{ 'tesoreria.facturas.estado_filtro' | translate }}</label>
+    <select #es id="filtro-estado" (change)="filtrar({ estado: $any(es.value) || undefined })">
+      <option value="">{{ 'tesoreria.libro.todas' | translate }}</option>
+      @for (e of estados; track e) {
+        <option [value]="e" [selected]="filtro().estado === e">
+          {{ 'tesoreria.facturas.estados.' + e | translate }}
+        </option>
+      }
+    </select>
+  </div>
+  <div class="campo">
+    <label for="filtro-plazo">{{ 'tesoreria.facturas.plazo' | translate }}</label>
+    <select #pl id="filtro-plazo" (change)="filtrar({ plazo: $any(pl.value) || undefined })">
+      <option value="">{{ 'tesoreria.facturas.plazos.todas' | translate }}</option>
+      @for (p of plazos; track p) {
+        <option [value]="p" [selected]="filtro().plazo === p">
+          {{ 'tesoreria.facturas.plazos.' + p | translate }}
+        </option>
+      }
+    </select>
+  </div>
+  <div class="campo">
+    <label for="filtro-proveedor">{{ 'tesoreria.facturas.proveedor' | translate }}</label>
+    <select #pr id="filtro-proveedor" (change)="filtrar({ proveedor: pr.value || undefined })">
+      <option value="">{{ 'tesoreria.libro.todos' | translate }}</option>
+      @for (p of proveedores(); track p.id) {
+        <option [value]="p.id" [selected]="filtro().proveedor === p.id">{{ p.nombre }}</option>
+      }
+    </select>
+  </div>
+  <div class="campo">
+    <label for="filtro-q">{{ 'tesoreria.libro.buscar' | translate }}</label>
+    <input
+      id="filtro-q"
+      #q
+      type="search"
+      maxlength="100"
+      autocomplete="off"
+      [value]="filtro().q ?? ''"
+      (keyup.enter)="filtrar({ q: q.value.trim() || undefined })"
+      (change)="filtrar({ q: q.value.trim() || undefined })"
+    />
+  </div>
+</div>
+
+<mn-estado-contenido [estado]="estado()" mensaje="tesoreria.facturas.vacio" (reintentar)="cargar()">
+  @if (pagina(); as p) {
+    <div role="status">
+      <ul class="totales">
+        <li>
+          {{ 'tesoreria.facturas.total' | translate: { n: p.total } }}:
+          <strong>{{ euros(p.importe) }}</strong>
+        </li>
+        <li>
+          {{ 'tesoreria.facturas.pendiente' | translate }}:
+          <strong>{{ euros(p.pendiente) }}</strong>
+        </li>
+        <li>
+          {{ 'tesoreria.facturas.vencido' | translate }}:
+          <strong [class.negativo]="p.vencido > 0">{{ euros(p.vencido) }}</strong>
+        </li>
+      </ul>
+    </div>
+    <ul class="recibos">
+      @for (f of p.elementos; track f.id) {
+        <li>
+          <span>
+            <a [routerLink]="['/gestion/tesoreria/facturas', f.id]">
+              <strong>{{ f.proveedor }}</strong> · {{ f.numero }}
+            </a>
+          </span>
+          <span class="secundario">
+            {{ f.concepto }} · {{ 'tesoreria.facturas.vence' | translate }}
+            {{ fechaCorta(f.fechaVencimiento) }} ·
+            {{ 'tesoreria.facturas.estados.' + f.estado | translate }}
+            @if (chip(f); as c) {
+              · <strong [class.negativo]="f.vencida">{{ c | translate }}</strong>
+            }
+          </span>
+          <span class="importe">{{ euros(f.importe) }}</span>
+        </li>
+      }
+    </ul>
+    @if (hayAnterior() || haySiguiente()) {
+      <nav class="paginacion" [attr.aria-label]="'tesoreria.facturas.paginacion' | translate">
+        <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+          {{ 'censo.anterior' | translate }}
+        </button>
+        <span>{{ 'censo.pagina' | translate: { pagina: numeroPagina() + 1 } }}</span>
+        <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+          {{ 'censo.siguiente' | translate }}
+        </button>
+      </nav>
+    }
+  }
+</mn-estado-contenido>
+
+@if (puedeEditar()) {
+  <section class="bloque" aria-labelledby="titulo-dias">
+    <h2 id="titulo-dias">{{ 'tesoreria.facturas.aviso_titulo' | translate }}</h2>
+    <p class="secundario">{{ 'tesoreria.facturas.aviso_ayuda' | translate }}</p>
+    <div class="campo">
+      <label for="dias-aviso">{{ 'tesoreria.facturas.dias' | translate }}</label>
+      <input
+        id="dias-aviso"
+        type="number"
+        min="0"
+        max="60"
+        inputmode="numeric"
+        [formControl]="dias"
+      />
+    </div>
+    <div class="acciones">
+      <button mat-stroked-button type="button" [disabled]="dias.invalid" (click)="guardarDias()">
+        {{ 'tesoreria.facturas.guardar_dias' | translate }}
+      </button>
+    </div>
+  </section>
+}

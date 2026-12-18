@@ -14,6 +14,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
+import { AvisoFacturas } from './aviso-facturas';
 import { CobroForm } from './cobro-form';
 import {
   CuotasVista,
@@ -48,6 +49,7 @@ export function mesesDelEjercicio(inicio: string): MesEjercicio[] {
 @Component({
   selector: 'mn-recibos',
   imports: [
+    AvisoFacturas,
     CobroForm,
     EstadoContenido,
     MatButtonModule,

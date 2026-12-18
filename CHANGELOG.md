@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- S34: proveedores y facturas recibidas. Migración `V30` (`proveedor`, `factura_recibida`, `pago_factura`,
+  `movimiento.pago_factura_id` con origen `FACTURA`, `cuota_configuracion.aviso_facturas_dias`). Proveedores con
+  NIF, teléfono e IBAN cifrados; facturas con fichero, vencimiento y estado; pagar apunta exactamente un gasto en
+  el libro (también con peticiones simultáneas) y deshacer el pago lo compensa con un apunte negativo. Tarjeta de
+  vencimientos en Tesorería y correo diario a quien tiene Tesorería EDITAR. API bajo
+  `/api/tesoreria/{proveedores,facturas}`; pantallas «Facturas de proveedores», ficha de factura y «Proveedores».
 - S33: ingresos y gastos (libro de tesorería). Migración `V29` (`cuenta_tesoreria`, `categoria_movimiento`,
   `ejercicio_contable`, `saldo_ejercicio`, `movimiento` con *triggers* que impiden cambiar un ejercicio cerrado).
   Cuentas de caja y bancos («Caja» y «Banco» al empezar, IBAN cifrado y enmascarado, uso para los cobros, saldo
