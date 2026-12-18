@@ -1,12 +1,12 @@
 # Estado — punto de reanudación
 
-**Actualizado:** 2026-12-18 (S34)
+**Actualizado:** 2026-12-18 (S35)
 
-**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S34);
-**S01–S33** y las estabilizaciones (antes de S10 y de E6), todo en `main` (#8–#37). Épicas E3–E6 completas.
+**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S35);
+**S01–S34** y las estabilizaciones (antes de S10 y de E6), todo en `main` (#8–#38). Épicas E3–E6 completas.
 
-**En curso:** S34 proveedores y facturas (ficha confirmada, `V30`), PR pendiente de revisión. **Siguiente:** S35
-informes de tesorería (cierra E7).
+**En curso:** S35 informes de tesorería (ficha confirmada, sin migración), PR pendiente de revisión; cierra E7.
+**Siguiente:** S36 espacios y franjas (E8) o `/estabilizar` antes del primer cobro real.
 
 **Pendiente del responsable:** D-1, **D-2** (fichero de devoluciones de ejemplo), D-3, **D-4** (caracteres,
 versión pain.008, antelación, BIC del acreedor —hoy `NOTPROVIDED`— y RCUR tras un FRST devuelto; probar con

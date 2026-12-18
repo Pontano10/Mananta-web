@@ -194,6 +194,7 @@ describe('Devoluciones (S31)', () => {
   afterEach(() => {
     // La tarjeta de vencimientos de facturas (S34) de la página de recibos no es objeto de estas pruebas.
     backend.match(`${API}/facturas/resumen-vencimientos`);
+    backend.match(`${API}/informes/estado`);
     backend.verify();
     vi.restoreAllMocks();
   });

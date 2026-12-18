@@ -487,7 +487,9 @@
     "factura_repetida": "Ya está registrada una factura de este proveedor con ese número.",
     "factura_no_pendiente": "La factura ya está pagada o anulada: no se puede cambiar, pagar ni anular.",
     "factura_no_pagada": "La factura no tiene ningún pago que deshacer.",
-    "factura_anulada": "La factura está anulada."
+    "factura_anulada": "La factura está anulada.",
+    "ejercicio_no_encontrado": "Ese ejercicio no tiene datos en la tesorería.",
+    "demasiados_ejercicios": "La comparativa admite como mucho 5 ejercicios seguidos."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1959,7 +1961,15 @@
       "total": "{{pagadores}} pagadores deben {{importe}} en total.",
       "recibos": "{{n}} recibos vencidos",
       "mas_antiguo": "el más antiguo, del {{fecha}}",
-      "cobrar_todo": "Cobrar todo lo pendiente"
+      "cobrar_todo": "Cobrar todo lo pendiente",
+      "pdf": "Descargar PDF",
+      "tramos": "Deuda por antigüedad",
+      "tramo": {
+        "30": "Hasta 30 días",
+        "90": "De 31 a 90 días",
+        "365": "De 91 a 365 días",
+        "mas": "Más de un año"
+      }
     },
     "remesas": {
       "titulo": "Remesas",
@@ -2204,7 +2214,10 @@
         "GASTO": "Cambiar gasto",
         "TRASPASO": "Cambiar traspaso"
       },
-      "ver_factura": "Ver la factura"
+      "ver_factura": "Ver la factura",
+      "excel": "Descargar Excel",
+      "entre_fechas": "Solo movimientos del {{desde}} al {{hasta}}.",
+      "quitar_fechas": "Quitar fechas"
     },
     "cuentas": {
       "titulo": "Cuentas de caja y bancos",
@@ -2409,6 +2422,84 @@
       "si": "Sí",
       "vacio": "Todavía no hay proveedores.",
       "paginacion": "Páginas de proveedores"
+    },
+    "informes": {
+      "titulo": "Informes de tesorería",
+      "ayuda": "Cómo va el dinero de la entidad: ingresos y gastos, saldos y pendientes, morosidad y comparativa entre ejercicios. Todo se puede descargar en Excel o PDF.",
+      "pestanas": "Informes",
+      "pestana": {
+        "resultados": "Ingresos y gastos",
+        "estado": "Estado de tesorería",
+        "morosidad": "Morosidad",
+        "comparativa": "Comparativa"
+      },
+      "ejercicio": "Ejercicio",
+      "actual": "El actual",
+      "cuenta": "Cuenta",
+      "todas_cuentas": "Todas",
+      "por_meses": "Ver por meses",
+      "excel": "Descargar Excel",
+      "pdf": "Descargar PDF",
+      "provisional": "Provisional: el ejercicio sigue abierto y las cifras pueden cambiar.",
+      "provisional_corto": "provisional",
+      "sin_datos": "No hay datos para este informe.",
+      "ingresos": "Ingresos",
+      "gastos": "Gastos",
+      "resultado": "Resultado",
+      "total": "Total",
+      "archivada": "archivada",
+      "meses": "Por meses",
+      "saldos": "Saldos por cuenta",
+      "resumen": "Resumen",
+      "saldo_final": "Saldo final de las cuentas",
+      "saldo_cuentas": "Saldo de las cuentas",
+      "hermanos": "Hermanos con recibos emitidos",
+      "pendiente": "Pendiente a {{fecha}}",
+      "cobro": "Pendiente de cobro ({{n}} recibos)",
+      "cobro_detalle": "ya vencido: {{vencido}}; de recibos devueltos: {{devuelto}}",
+      "pago": "Pendiente de pago ({{n}} facturas)",
+      "pago_detalle": "ya vencido: {{vencido}}",
+      "posicion": "Posición neta",
+      "posicion_ayuda": "orientativa: saldo + pendiente de cobro − pendiente de pago",
+      "pendiente_cobro": "Pendiente de cobro",
+      "pendiente_pago": "Pendiente de pago",
+      "col": {
+        "categoria": "Categoría",
+        "porcentaje": "% del total",
+        "diferencia": "Diferencia",
+        "mes": "Mes",
+        "acumulado": "Acumulado",
+        "inicial": "Saldo inicial",
+        "entra": "Traspasos recibidos",
+        "sale": "Traspasos enviados",
+        "actual": "Saldo actual",
+        "final": "Saldo final",
+        "concepto": "Concepto"
+      },
+      "mes": {
+        "1": "Enero",
+        "2": "Febrero",
+        "3": "Marzo",
+        "4": "Abril",
+        "5": "Mayo",
+        "6": "Junio",
+        "7": "Julio",
+        "8": "Agosto",
+        "9": "Septiembre",
+        "10": "Octubre",
+        "11": "Noviembre",
+        "12": "Diciembre"
+      },
+      "comparativa": {
+        "desde": "Desde",
+        "hasta": "Hasta",
+        "automatico": "Dos antes",
+        "rango": "Elige como mucho 5 ejercicios seguidos, con «Desde» anterior a «Hasta»."
+      },
+      "tarjeta": {
+        "titulo": "Resumen del ejercicio {{ejercicio}}",
+        "ver": "Ver los informes"
+      }
     }
   }
 }

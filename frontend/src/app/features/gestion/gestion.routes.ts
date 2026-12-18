@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { moduloGuard, permisoGuard } from '../../core/sesion/guardas';
 
 export const RUTAS_GESTION: Routes = [
@@ -239,9 +240,17 @@ export const RUTAS_GESTION: Routes = [
         loadComponent: () => import('./tesoreria/recibo').then((m) => m.ReciboPagina),
       },
       {
+        // S35: la morosidad es una pestaña de los informes.
         path: 'morosidad',
-        title: 'tesoreria.moroso.titulo',
-        loadComponent: () => import('./tesoreria/morosidad').then((m) => m.MorosidadPagina),
+        redirectTo: () =>
+          inject(Router).createUrlTree(['/gestion/tesoreria/informes'], {
+            queryParams: { pestana: 'morosidad' },
+          }),
+      },
+      {
+        path: 'informes',
+        title: 'tesoreria.informes.titulo',
+        loadComponent: () => import('./tesoreria/informes').then((m) => m.InformesPagina),
       },
       {
         path: 'devoluciones',

@@ -265,12 +265,11 @@ public class LibroService {
             LocalDate desde, LocalDate hasta, String texto) {
     }
 
-    @Transactional
-    public PaginaMovimientos listar(Filtro filtro, int pagina) {
-        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
-        if (pagina < 0) {
-            throw ExcepcionNegocio.campoInvalido("pagina", "La página no puede ser negativa.");
-        }
+    /** La parte {@code WHERE} de una consulta del libro con sus parámetros. */
+    private record Consulta(String donde, Map<String, Object> parametros) {
+    }
+
+    private Consulta consulta(UUID entidad, Filtro filtro) {
         int ejercicio = filtro.ejercicio() == null ? ejercicios.actual(entidad) : filtro.ejercicio();
         StringBuilder donde = new StringBuilder(" WHERE m.entidad_id = :e AND m.ejercicio = :j");
         Map<String, Object> p = new HashMap<>();
@@ -311,6 +310,18 @@ public class LibroService {
             donde.append(" AND (m.concepto ILIKE :q OR m.nota ILIKE :q)");
             p.put("q", "%" + t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
         }
+        return new Consulta(donde.toString(), p);
+    }
+
+    @Transactional
+    public PaginaMovimientos listar(Filtro filtro, int pagina) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        if (pagina < 0) {
+            throw ExcepcionNegocio.campoInvalido("pagina", "La página no puede ser negativa.");
+        }
+        Consulta consulta = consulta(entidad, filtro);
+        String donde = consulta.donde();
+        Map<String, Object> p = consulta.parametros();
         var cifras = jdbc.sql("""
                 SELECT count(*), COALESCE(SUM(m.importe) FILTER (WHERE m.tipo = 'INGRESO'), 0),
                        COALESCE(SUM(m.importe) FILTER (WHERE m.tipo = 'GASTO'), 0) FROM movimiento m""" + donde);
@@ -326,6 +337,24 @@ public class LibroService {
         BigDecimal gastos = (BigDecimal) totales[2];
         return new PaginaMovimientos(elementos, pagina, TAMANO_PAGINA, (Long) totales[0], ingresos, gastos,
                 ingresos.subtract(gastos));
+    }
+
+    /**
+     * Movimientos del filtro para exportarlos (S35), del más antiguo al más reciente. {@code 422 demasiadas_filas} si
+     * pasan de {@code limite}.
+     */
+    List<MovimientoVista> paraExportar(Filtro filtro, int limite) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        Consulta consulta = consulta(entidad, filtro);
+        var cuenta = jdbc.sql("SELECT count(*) FROM movimiento m" + consulta.donde());
+        consulta.parametros().forEach(cuenta::param);
+        if (cuenta.query(Long.class).single() > limite) {
+            throw new ExcepcionNegocio(CodigoError.DEMASIADAS_FILAS,
+                    "Hay más de " + limite + " movimientos. Acota el filtro (fechas, cuenta o categoría).");
+        }
+        var datos = jdbc.sql(SELECT + consulta.donde() + " ORDER BY m.fecha, m.creado, m.id");
+        consulta.parametros().forEach(datos::param);
+        return datos.query(LibroService::fila).list().stream().map(LibroService::vista).toList();
     }
 
     @Transactional(readOnly = true)

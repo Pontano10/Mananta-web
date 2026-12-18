@@ -186,12 +186,12 @@ public class ReciboPdfService {
         }
     }
 
-    private EntidadDetalle entidad() {
+    EntidadDetalle entidad() {
         return entidades.detalle(ContextoEntidad.entidadActivaObligatoria())
                 .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
     }
 
-    private byte[] logo(EntidadDetalle entidad) {
+    byte[] logo(EntidadDetalle entidad) {
         if (entidad.logoFicheroId() == null) {
             return null;
         }

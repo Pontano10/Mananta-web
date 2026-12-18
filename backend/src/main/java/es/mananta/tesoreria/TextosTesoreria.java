@@ -35,4 +35,9 @@ final class TextosTesoreria {
     static String importe(BigDecimal importe) {
         return new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(ES)).format(importe);
     }
+
+    /** Porcentaje al estilo español con un decimal: 12,5 %. */
+    static String porcentaje(BigDecimal valor) {
+        return new DecimalFormat("#,##0.0", DecimalFormatSymbols.getInstance(ES)).format(valor) + " %";
+    }
 }

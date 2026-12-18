@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- S35: informes de tesorería (sin migración). Página «Informes» con cuatro pestañas: cuenta de ingresos y gastos
+  por categoría y por meses con el ejercicio anterior al lado, estado de tesorería (saldos por cuenta, pendiente
+  de cobro y de pago, posición neta), morosidad con antigüedad de la deuda (0–30, 31–90, 91–365 días y más de un
+  año) y comparativa de hasta 5 ejercicios. Cada informe se descarga en Excel y PDF (marca «Provisional» si el
+  ejercicio está abierto), y el libro en Excel con sus filtros (hasta 20.000 movimientos). Descargas limitadas a
+  10 por minuto y auditadas. API bajo `/api/tesoreria/informes/**`, `/morosidad/pdf` y `/movimientos/excel`.
 - S34: proveedores y facturas recibidas. Migración `V30` (`proveedor`, `factura_recibida`, `pago_factura`,
   `movimiento.pago_factura_id` con origen `FACTURA`, `cuota_configuracion.aviso_facturas_dias`). Proveedores con
   NIF, teléfono e IBAN cifrados; facturas con fichero, vencimiento y estado; pagar apunta exactamente un gasto en

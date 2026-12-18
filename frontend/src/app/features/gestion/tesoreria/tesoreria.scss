@@ -184,3 +184,63 @@
 .desplazable {
   overflow-x: auto;
 }
+
+// S35: informes
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block: 16px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.pestana {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &[aria-selected='true'] {
+    border-bottom-color: var(--mat-sys-primary);
+    font-weight: 700;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.aviso-provisional {
+  padding: 8px 12px;
+  border-inline-start: 4px solid var(--mat-sys-error);
+  background: var(--mat-sys-surface-container);
+}
+
+.saldos caption {
+  padding-block: 12px 4px;
+}
+
+.saldos tfoot th,
+.saldos tfoot td {
+  border-top: 2px solid var(--mat-sys-outline);
+}
+
+.datos-pendiente {
+  display: grid;
+  gap: 4px 16px;
+  margin: 0;
+
+  dd {
+    margin: 0 0 8px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tramos {
+  font-size: 0.9375rem;
+}

@@ -15,6 +15,7 @@ import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { AvisoFacturas } from './aviso-facturas';
+import { ResumenTesoreria } from './resumen-tesoreria';
 import { CobroForm } from './cobro-form';
 import {
   CuotasVista,
@@ -50,6 +51,7 @@ export function mesesDelEjercicio(inicio: string): MesEjercicio[] {
   selector: 'mn-recibos',
   imports: [
     AvisoFacturas,
+    ResumenTesoreria,
     CobroForm,
     EstadoContenido,
     MatButtonModule,

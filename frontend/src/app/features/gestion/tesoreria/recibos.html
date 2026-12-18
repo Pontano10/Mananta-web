@@ -5,7 +5,7 @@
   ·
   <a routerLink="/gestion/tesoreria/extraordinarias">{{ 'tesoreria.extra.titulo' | translate }}</a>
   ·
-  <a routerLink="/gestion/tesoreria/morosidad">{{ 'tesoreria.moroso.titulo' | translate }}</a>
+  <a routerLink="/gestion/tesoreria/informes">{{ 'tesoreria.informes.titulo' | translate }}</a>
   ·
   <a routerLink="/gestion/tesoreria/remesas">{{ 'tesoreria.remesas.titulo' | translate }}</a>
   ·
@@ -13,6 +13,7 @@
   ·
   <a routerLink="/gestion/tesoreria/facturas">{{ 'tesoreria.facturas.titulo' | translate }}</a>
 </p>
+<mn-resumen-tesoreria />
 <mn-aviso-facturas />
 @if (extraordinaria()) {
   <p role="status">

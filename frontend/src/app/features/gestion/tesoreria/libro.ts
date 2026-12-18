@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
@@ -23,8 +23,25 @@ import {
   TIPOS_MOVIMIENTO,
   TipoMovimiento,
 } from './libro.service';
+import { InformesService } from './informes.service';
 import { MovimientoForm } from './movimiento-form';
 import { euros, fechaCorta } from './tesoreria.service';
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Filtro inicial del libro a partir de la URL (enlaces de los informes, S35); lo que no es válido se ignora. */
+export function filtroLibroDeUrl(params: Record<string, string | undefined>): FiltroLibro {
+  const filtro: FiltroLibro = {};
+  const ejercicio = params['ejercicio'];
+  if (ejercicio && /^\d{4}$/.test(ejercicio)) filtro.ejercicio = Number(ejercicio);
+  if (params['cuenta']) filtro.cuenta = params['cuenta'];
+  if (params['categoria']) filtro.categoria = params['categoria'];
+  const tipo = params['tipo'];
+  if (tipo === 'INGRESO' || tipo === 'GASTO' || tipo === 'TRASPASO') filtro.tipo = tipo;
+  if (params['desde'] && FECHA.test(params['desde'])) filtro.desde = params['desde'];
+  if (params['hasta'] && FECHA.test(params['hasta'])) filtro.hasta = params['hasta'];
+  return filtro;
+}
 
 /** Libro de ingresos y gastos del ejercicio, con filtros, totales y saldos por cuenta (S33). */
 @Component({
@@ -37,6 +54,8 @@ import { euros, fechaCorta } from './tesoreria.service';
 export class LibroPagina implements OnInit {
   private readonly servicio = inject(LibroService);
   private readonly sesion = inject(SesionService);
+  private readonly informes = inject(InformesService);
+  private readonly ruta = inject(ActivatedRoute);
 
   protected readonly euros = euros;
   protected readonly fechaCorta = fechaCorta;
@@ -75,6 +94,7 @@ export class LibroPagina implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    this.filtro.set(filtroLibroDeUrl(this.ruta.snapshot.queryParams));
     try {
       const [ejercicios, cuentas, categorias] = await Promise.all([
         this.servicio.ejercicios(),
@@ -123,6 +143,24 @@ export class LibroPagina implements OnInit {
     this.filtro.set(siguiente);
     this.numeroPagina.set(0);
     void this.cargar();
+  }
+
+  /** El libro con los filtros puestos, en Excel (S35). */
+  protected async descargarExcel(): Promise<void> {
+    if (this.ocupado()) return;
+    this.ocupado.set(true);
+    this.error.set(null);
+    try {
+      await this.informes.libroExcel(this.filtro());
+    } catch (e) {
+      this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  protected quitarFechas(): void {
+    this.filtrar({ desde: undefined, hasta: undefined });
   }
 
   protected elegirEjercicio(valor: string): void {
