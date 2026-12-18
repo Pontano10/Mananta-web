@@ -220,9 +220,13 @@ test.describe('Ingresos y gastos', () => {
     await sinErroresAccesibilidad(page);
 
     await page.getByRole('button', { name: 'Nuevo gasto' }).click();
-    await page.getByLabel('Categoría', { exact: true }).first().selectOption('flo');
-    await page.getByLabel('Importe (€)').fill('12,50');
-    await page.getByLabel('Concepto', { exact: true }).fill('Cera para el triduo');
+    // Dentro del formulario: el filtro del libro también se llama «Categoría».
+    const formulario = page.locator('form', {
+      has: page.getByRole('heading', { name: 'Nuevo gasto' }),
+    });
+    await formulario.getByLabel('Categoría', { exact: true }).selectOption('flo');
+    await formulario.getByLabel('Importe (€)').fill('12,50');
+    await formulario.getByLabel('Concepto', { exact: true }).fill('Cera para el triduo');
     await sinErroresAccesibilidad(page);
     await page.getByRole('button', { name: 'Guardar' }).click();
 
