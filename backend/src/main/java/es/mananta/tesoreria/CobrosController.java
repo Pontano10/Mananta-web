@@ -128,10 +128,19 @@ class CobrosController {
 
     @GetMapping("/morosidad/excel")
     @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.VER)
-    @Operation(summary = "Morosidad en Excel", description = "30 por minuto y usuario. Queda auditado.")
+    @Operation(summary = "Morosidad en Excel", description = "Con los tramos de antigüedad. 10 descargas de informes por minuto y usuario. Queda auditado.")
     public ResponseEntity<byte[]> excel(@RequestParam(required = false) Integer ejercicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
         return descarga(morosidad.excel(ejercicio, hasta), MorosidadService.nombreExcel(hasta), XLSX);
+    }
+
+    @GetMapping("/morosidad/pdf")
+    @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.VER)
+    @Operation(summary = "Morosidad en PDF", description = "Con los tramos de antigüedad. 10 descargas de informes por minuto y usuario. Queda auditado.")
+    public ResponseEntity<byte[]> morosidadPdf(@RequestParam(required = false) Integer ejercicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        InformesTesoreriaService.Descarga d = morosidad.pdf(ejercicio, hasta);
+        return descarga(d.contenido(), d.nombre(), MediaType.APPLICATION_PDF);
     }
 
     @GetMapping("/morosidad/{pagadorId}")
