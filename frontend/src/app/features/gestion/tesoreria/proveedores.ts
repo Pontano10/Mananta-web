@@ -19,11 +19,13 @@ import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado
 import { DatosProveedor, FacturasService, PaginaProveedores, Proveedor } from './facturas.service';
 import { CategoriaMovimiento, LibroService } from './libro.service';
 import { euros } from './tesoreria.service';
+import { Enfocar } from '../../../shared/enfocar/enfocar';
 
 /** Proveedores de la entidad: alta, cambios y archivo (S34). */
 @Component({
   selector: 'mn-proveedores',
   imports: [
+    Enfocar,
     EstadoContenido,
     MatButtonModule,
     MatFormFieldModule,
@@ -96,7 +98,11 @@ export class ProveedoresPagina implements OnInit {
     await this.cargar();
   }
 
+  /** Número de la última carga pedida: una respuesta más antigua que llegue tarde se descarta. */
+  private cargaActual = 0;
+
   protected async cargar(): Promise<void> {
+    const carga = ++this.cargaActual;
     this.estado.set('cargando');
     try {
       const p = await this.servicio.proveedores(
@@ -104,10 +110,11 @@ export class ProveedoresPagina implements OnInit {
         this.archivados(),
         this.numeroPagina(),
       );
+      if (carga !== this.cargaActual) return;
       this.pagina.set(p);
       this.estado.set(p.total ? 'listo' : 'vacio');
     } catch {
-      this.estado.set('error');
+      if (carga === this.cargaActual) this.estado.set('error');
     }
   }
 
@@ -151,7 +158,12 @@ export class ProveedoresPagina implements OnInit {
 
   protected async guardar(): Promise<void> {
     const e = this.editando();
-    if (!e || this.ocupado() || this.formulario.invalid) return;
+    if (!e || this.ocupado()) return;
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      this.error.set('tesoreria.comun.revisa');
+      return;
+    }
     const v = this.formulario.getRawValue();
     const datos: DatosProveedor = {
       nombre: v.nombre.trim(),

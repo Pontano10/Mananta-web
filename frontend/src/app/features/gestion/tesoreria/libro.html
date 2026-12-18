@@ -13,8 +13,8 @@
 </p>
 
 <div class="mensajes">
-  @if (error(); as clave) {
-    <p class="error" role="alert">{{ clave | translate }}</p>
+  @if (borrando() ? null : error(); as clave) {
+    <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
   }
   <p class="ok" role="status">
     @if (aviso(); as clave) {
@@ -116,18 +116,23 @@
       type="search"
       maxlength="100"
       autocomplete="off"
-      (keyup.enter)="filtrar({ q: q.value.trim() || undefined })"
       (change)="filtrar({ q: q.value.trim() || undefined })"
     />
   </div>
   <button
     mat-stroked-button
     type="button"
-    [disabled]="ocupado() || estado() !== 'listo'"
+    [disabled]="estado() !== 'listo'"
+    [attr.aria-busy]="descargando()"
     (click)="descargarExcel()"
   >
     {{ 'tesoreria.libro.excel' | translate }}
   </button>
+  <span class="secundario" role="status">
+    @if (descargando()) {
+      {{ 'tesoreria.comun.preparando' | translate }}
+    }
+  </span>
 </div>
 @if (filtro().desde || filtro().hasta) {
   <p>
@@ -230,7 +235,12 @@
           }
           @if (borrando()?.id === m.id) {
             <div class="confirmacion" role="group" aria-labelledby="pregunta-borrar">
-              <p id="pregunta-borrar">{{ 'tesoreria.libro.confirmar_borrar' | translate }}</p>
+              <p id="pregunta-borrar" tabindex="-1" mnEnfocar>
+                {{ 'tesoreria.libro.confirmar_borrar' | translate }}
+              </p>
+              @if (error(); as clave) {
+                <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+              }
               <div class="acciones">
                 <button mat-flat-button type="button" [disabled]="ocupado()" (click)="borrar()">
                   {{ 'tesoreria.libro.si_borrar' | translate }}

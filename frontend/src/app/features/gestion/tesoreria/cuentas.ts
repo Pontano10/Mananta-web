@@ -24,11 +24,13 @@ import {
   UsoCuenta,
 } from './libro.service';
 import { euros, importeEditable, textoAImporte } from './tesoreria.service';
+import { Enfocar } from '../../../shared/enfocar/enfocar';
 
 /** Cuentas de caja y bancos con su saldo, saldo de apertura y uso para los cobros (S33). */
 @Component({
   selector: 'mn-cuentas-tesoreria',
   imports: [
+    Enfocar,
     EstadoContenido,
     MatButtonModule,
     MatFormFieldModule,
@@ -51,6 +53,7 @@ export class CuentasPagina implements OnInit {
   protected readonly cuentas = signal<CuentaTesoreria[]>([]);
   /** null: cerrado; 'nueva': alta; una cuenta: edición. */
   protected readonly editando = signal<CuentaTesoreria | 'nueva' | null>(null);
+  protected readonly archivando = signal<CuentaTesoreria | null>(null);
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
@@ -119,7 +122,12 @@ export class CuentasPagina implements OnInit {
 
   protected async guardar(): Promise<void> {
     const e = this.editando();
-    if (!e || this.ocupado() || this.formulario.invalid) return;
+    if (!e || this.ocupado()) return;
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      this.error.set('tesoreria.comun.revisa');
+      return;
+    }
     const v = this.formulario.getRawValue();
     const saldo = v.saldoApertura.trim() ? textoAImporte(v.saldoApertura.replace(/^-/, '')) : 0;
     if (saldo === null) {
@@ -161,6 +169,7 @@ export class CuentasPagina implements OnInit {
     this.error.set(null);
     try {
       await this.servicio.archivarCuenta(c.id, archivada);
+      this.archivando.set(null);
       this.aviso.set(archivada ? 'tesoreria.cuentas.archivada' : 'tesoreria.cuentas.recuperada');
       await this.cargar();
     } catch (err) {

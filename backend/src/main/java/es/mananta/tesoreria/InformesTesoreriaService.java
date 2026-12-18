@@ -46,6 +46,8 @@ import es.mananta.tesoreria.api.TipoCuentaTesoreria;
 public class InformesTesoreriaService {
 
     static final int MAX_EJERCICIOS = 5;
+    /** Años hacia atrás que admite la comparativa (como la apertura de una cuenta). */
+    static final int ANTIGUEDAD_MAXIMA = 50;
     static final int DESCARGAS_POR_MINUTO = 10;
     static final int MAX_FILAS_LIBRO = 20_000;
     private static final BigDecimal CIEN = BigDecimal.valueOf(100);
@@ -75,8 +77,9 @@ public class InformesTesoreriaService {
 
     /** El ejercicio pedido (o el actual) si existe; {@code 404 ejercicio_no_encontrado} si no. */
     private EjerciciosContablesService.Ejercicio ejercicio(UUID entidad, Integer numero) {
-        int n = numero == null ? ejercicios.actual(entidad) : numero;
-        return ejercicios.buscar(entidad, n).orElseThrow(() -> new ExcepcionNegocio(CodigoError.EJERCICIO_NO_ENCONTRADO));
+        int n = numero == null ? ejercicios.actualSinCrear(entidad) : numero;
+        return ejercicios.buscarParaConsulta(entidad, n)
+                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.EJERCICIO_NO_ENCONTRADO));
     }
 
     private static boolean provisional(EjerciciosContablesService.Ejercicio e) {
@@ -226,39 +229,9 @@ public class InformesTesoreriaService {
                 pendientePago, (BigDecimal) pago[2], total.saldoFinal().add(pendienteCobro).subtract(pendientePago), hoy);
     }
 
-    /**
-     * Saldos por cuenta con el desglose del ejercicio. Misma fórmula que {@link EjerciciosContablesService#saldos}:
-     * inicial = apertura + todo lo movido en ejercicios anteriores desde el de apertura.
-     */
+    /** Saldos por cuenta con el desglose del ejercicio: la misma fórmula que el cierre. */
     private List<SaldoInforme> saldos(UUID entidad, int numero) {
-        return jdbc.sql("""
-                SELECT c.id, c.nombre, c.tipo, c.archivada, c.saldo_apertura,
-                       COALESCE(SUM(CASE WHEN m.ejercicio < :n THEN
-                           CASE WHEN m.cuenta_destino_id = c.id OR m.tipo = 'INGRESO' THEN m.importe ELSE -m.importe END
-                       END), 0) AS previo,
-                       COALESCE(SUM(m.importe) FILTER (WHERE m.ejercicio = :n AND m.tipo = 'INGRESO'), 0) AS ingresos,
-                       COALESCE(SUM(m.importe) FILTER (WHERE m.ejercicio = :n AND m.tipo = 'GASTO'), 0) AS gastos,
-                       COALESCE(SUM(m.importe) FILTER (WHERE m.ejercicio = :n AND m.tipo = 'TRASPASO'
-                           AND m.cuenta_destino_id = c.id), 0) AS entra,
-                       COALESCE(SUM(m.importe) FILTER (WHERE m.ejercicio = :n AND m.tipo = 'TRASPASO'
-                           AND m.cuenta_id = c.id), 0) AS sale
-                  FROM cuenta_tesoreria c
-                  LEFT JOIN movimiento m ON m.entidad_id = c.entidad_id AND (m.cuenta_id = c.id OR m.cuenta_destino_id = c.id)
-                       AND m.ejercicio >= c.ejercicio_apertura AND m.ejercicio <= :n
-                 WHERE c.entidad_id = :e AND c.ejercicio_apertura <= :n
-                 GROUP BY c.id, c.nombre, c.tipo, c.archivada, c.saldo_apertura, c.orden
-                 ORDER BY c.archivada, c.orden, lower(c.nombre)""")
-                .param("e", entidad).param("n", numero)
-                .query((rs, i) -> {
-                    BigDecimal inicial = rs.getBigDecimal("saldo_apertura").add(rs.getBigDecimal("previo"));
-                    BigDecimal ingresos = rs.getBigDecimal("ingresos");
-                    BigDecimal gastos = rs.getBigDecimal("gastos");
-                    BigDecimal entra = rs.getBigDecimal("entra");
-                    BigDecimal sale = rs.getBigDecimal("sale");
-                    return new SaldoInforme(rs.getObject("id", UUID.class), rs.getString("nombre"),
-                            TipoCuentaTesoreria.valueOf(rs.getString("tipo")), rs.getBoolean("archivada"), inicial,
-                            ingresos, gastos, entra, sale, inicial.add(ingresos).subtract(gastos).add(entra).subtract(sale));
-                }).list();
+        return ejercicios.saldosDetalle(entidad, numero);
     }
 
     // --- Comparativa ------------------------------------------------------------------------------
@@ -266,8 +239,15 @@ public class InformesTesoreriaService {
     @Transactional
     public Comparativa comparativa(Integer desde, Integer hasta) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
-        int h = hasta == null ? ejercicios.actual(entidad) : hasta;
+        int actual = ejercicios.actualSinCrear(entidad);
+        int h = hasta == null ? actual : hasta;
+        if (h > actual + 1 || h < actual - ANTIGUEDAD_MAXIMA) {
+            throw ExcepcionNegocio.campoInvalido("hasta", "Ese ejercicio está fuera del rango que se puede consultar.");
+        }
         int d = desde == null ? h - 2 : desde;
+        if (d < actual - ANTIGUEDAD_MAXIMA) {
+            throw ExcepcionNegocio.campoInvalido("desde", "Ese ejercicio está fuera del rango que se puede consultar.");
+        }
         if (d > h) {
             throw ExcepcionNegocio.campoInvalido("desde", "El primer ejercicio no puede ser posterior al último.");
         }
@@ -276,7 +256,7 @@ public class InformesTesoreriaService {
         }
         List<EjerciciosContablesService.Ejercicio> lista = new ArrayList<>();
         for (int n = d; n <= h; n++) {
-            ejercicios.buscar(entidad, n).ifPresent(lista::add);
+            ejercicios.buscarParaConsulta(entidad, n).ifPresent(lista::add);
         }
         if (lista.isEmpty()) {
             throw new ExcepcionNegocio(CodigoError.EJERCICIO_NO_ENCONTRADO);

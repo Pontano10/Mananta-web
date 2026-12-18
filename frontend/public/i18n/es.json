@@ -488,6 +488,7 @@
     "factura_no_pendiente": "La factura ya está pagada o anulada: no se puede cambiar, pagar ni anular.",
     "factura_no_pagada": "La factura no tiene ningún pago que deshacer.",
     "factura_anulada": "La factura está anulada.",
+    "factura_pagada_con_fichero": "La factura está pagada: su fichero es el justificante del gasto. Deshaz antes el pago para sustituirlo.",
     "ejercicio_no_encontrado": "Ese ejercicio no tiene datos en la tesorería.",
     "demasiados_ejercicios": "La comparativa admite como mucho 5 ejercicios seguidos."
   },
@@ -2254,7 +2255,10 @@
       "guardada": "Cuenta guardada.",
       "archivada": "Cuenta archivada.",
       "recuperada": "Cuenta recuperada.",
-      "vacio": "Aún no hay cuentas."
+      "vacio": "Aún no hay cuentas.",
+      "confirmar_archivar": "¿Archivar la cuenta «{{nombre}}»? No se podrá elegir en movimientos nuevos; sus movimientos y su saldo se conservan.",
+      "si_archivar": "Sí, archivar",
+      "quitar_iban_ayuda": "Al guardar se borrará el IBAN guardado de esta cuenta."
     },
     "categorias": {
       "titulo": "Categorías de ingresos y gastos",
@@ -2388,7 +2392,15 @@
         "vencidas": "{{n}} vencida(s) sin pagar: {{importe}}",
         "proximas": "{{n}} vence(n) en los próximos {{dias}} días: {{importe}}",
         "ver": "Ver las facturas"
-      }
+      },
+      "sin_cuentas": "No hay ninguna cuenta activa para pagar. Crea o recupera una en",
+      "falta_motivo": "Escribe el motivo.",
+      "dias_no_validos": "Indica un número de días entre 0 y 60.",
+      "fichero_pagada": "La factura está pagada: su fichero es el justificante del gasto. Para sustituirlo, deshaz antes el pago.",
+      "confirmar_sustituir": "¿Sustituir «{{anterior}}» por «{{nuevo}}»? El fichero anterior se borrará.",
+      "confirmar_subir": "¿Adjuntar «{{nuevo}}» a esta factura?",
+      "si_sustituir": "Sí, sustituir",
+      "si_subir": "Sí, adjuntar"
     },
     "proveedores": {
       "titulo": "Proveedores",
@@ -2421,7 +2433,8 @@
       "confirmar_recuperar": "¿Recuperar este proveedor?",
       "si": "Sí",
       "vacio": "Todavía no hay proveedores.",
-      "paginacion": "Páginas de proveedores"
+      "paginacion": "Páginas de proveedores",
+      "quitar_iban_ayuda": "Al guardar se borrará el IBAN guardado de este proveedor."
     },
     "informes": {
       "titulo": "Informes de tesorería",
@@ -2500,6 +2513,14 @@
         "titulo": "Resumen del ejercicio {{ejercicio}}",
         "ver": "Ver los informes"
       }
+    },
+    "comun": {
+      "revisa": "Revisa los datos marcados en rojo.",
+      "obligatorio": "Este dato es obligatorio.",
+      "importe_ayuda": "En euros, por ejemplo 12,50.",
+      "preparando": "Preparando la descarga…",
+      "descargado": "Descarga lista.",
+      "tabla_desplazable": "Tabla: desplázala a los lados para ver todas las columnas"
     }
   }
 }

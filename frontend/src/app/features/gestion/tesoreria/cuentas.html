@@ -5,8 +5,8 @@
 </p>
 
 <div class="mensajes">
-  @if (error(); as clave) {
-    <p class="error" role="alert">{{ clave | translate }}</p>
+  @if (editando() || archivando() ? null : error(); as clave) {
+    <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
   }
   <p class="ok" role="status">
     @if (aviso(); as clave) {
@@ -30,7 +30,7 @@
     (ngSubmit)="guardar()"
     aria-labelledby="titulo-cuenta"
   >
-    <h2 id="titulo-cuenta">
+    <h2 id="titulo-cuenta" tabindex="-1" mnEnfocar>
       {{ (e === 'nueva' ? 'tesoreria.cuentas.nueva' : 'tesoreria.cuentas.editar') | translate }}
     </h2>
     <fieldset class="filtros">
@@ -57,9 +57,16 @@
     </mat-form-field>
     @if (e !== 'nueva' && e.ibanEnmascarado) {
       <label class="casilla">
-        <input type="checkbox" formControlName="quitarIban" />
+        <input
+          type="checkbox"
+          formControlName="quitarIban"
+          aria-describedby="cta-quitar-iban-ayuda"
+        />
         {{ 'tesoreria.cuentas.quitar_iban' | translate }}
       </label>
+      <p id="cta-quitar-iban-ayuda" class="secundario">
+        {{ 'tesoreria.cuentas.quitar_iban_ayuda' | translate }}
+      </p>
     }
     <div class="campo">
       <label for="cuenta-uso">{{ 'tesoreria.cuentas.uso' | translate }}</label>
@@ -101,8 +108,11 @@
         autocomplete="off"
       />
     </mat-form-field>
+    @if (error(); as clave) {
+      <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+    }
     <div class="acciones">
-      <button mat-flat-button type="submit" [disabled]="ocupado() || formulario.invalid">
+      <button mat-flat-button type="submit" [disabled]="ocupado()">
         {{ 'tesoreria.libro.guardar' | translate }}
       </button>
       <button mat-button type="button" (click)="editando.set(null)">
@@ -166,11 +176,34 @@
                 [attr.aria-label]="
                   'tesoreria.cuentas.archivar_de' | translate: { nombre: c.nombre }
                 "
-                (click)="archivar(c, true)"
+                (click)="error.set(null); archivando.set(c)"
               >
                 {{ 'tesoreria.cuentas.archivar' | translate }}
               </button>
             }
+          </div>
+        }
+        @if (archivando()?.id === c.id) {
+          <div class="confirmacion" role="group" aria-labelledby="pregunta-archivar-cuenta">
+            <p id="pregunta-archivar-cuenta" tabindex="-1" mnEnfocar>
+              {{ 'tesoreria.cuentas.confirmar_archivar' | translate: { nombre: c.nombre } }}
+            </p>
+            @if (error(); as clave) {
+              <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+            }
+            <div class="acciones">
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="ocupado()"
+                (click)="archivar(c, true)"
+              >
+                {{ 'tesoreria.cuentas.si_archivar' | translate }}
+              </button>
+              <button mat-stroked-button type="button" (click)="archivando.set(null)">
+                {{ 'tesoreria.libro.no' | translate }}
+              </button>
+            </div>
           </div>
         }
       </li>

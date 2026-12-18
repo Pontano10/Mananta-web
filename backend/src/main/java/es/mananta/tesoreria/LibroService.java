@@ -79,6 +79,7 @@ public class LibroService {
                 .single();
         int ejercicio = ejercicios.exigirAbierto(entidad, c.fecha());
         UUID cuenta = cuentas.paraUso(entidad, c.medio() == MedioCobro.EFECTIVO ? UsoCuenta.EFECTIVO : UsoCuenta.BANCO).id();
+        cuentas.cubrirEjercicio(entidad, cuenta, ejercicio);
         UUID categoria = categorias.deSistema(entidad, sistemaDe(c.tipoRecibo()));
         String concepto = TextosTesoreria.texto("libro.concepto.cobro", c.recibo(),
                 TextosTesoreria.texto("libro.medio." + c.medio().name()));
@@ -92,9 +93,12 @@ public class LibroService {
     }
 
     /** Apunta una remesa cargada: un ingreso por categoría con la suma de sus cobros por domiciliación. */
-    void apuntarRemesa(UUID entidad, UUID remesaId, String referencia, LocalDate fecha) {
+    void apuntarRemesa(UUID entidad, UUID remesaId, String referencia, LocalDate fechaCobro) {
+        // Si la remesa se carga después de cerrar el ejercicio de su fecha de cobro, se apunta hoy.
+        LocalDate fecha = ejercicios.fechaApunte(entidad, fechaCobro);
         int ejercicio = ejercicios.exigirAbierto(entidad, fecha);
         UUID cuenta = cuentas.paraUso(entidad, UsoCuenta.BANCO).id();
+        cuentas.cubrirEjercicio(entidad, cuenta, ejercicio);
         Map<String, BigDecimal> porTipo = new HashMap<>();
         jdbc.sql("""
                 SELECT r.tipo, SUM(c.importe) FROM cobro c JOIN recibo r ON r.entidad_id = c.entidad_id AND r.id = c.recibo_id
@@ -114,7 +118,8 @@ public class LibroService {
                     VALUES (:id, :e, :j, :f, 'INGRESO', :c, :cat, :i, :con, 'REMESA', :rm, :u) ON CONFLICT DO NOTHING""")
                     .param("id", UUID.randomUUID()).param("e", entidad).param("j", ejercicio).param("f", fecha)
                     .param("c", cuenta).param("cat", categoria).param("i", e.getValue())
-                    .param("con", recortar(TextosTesoreria.texto("libro.concepto.remesa", referencia, nombre), 200))
+                    .param("con", recortar(conFechaReal(TextosTesoreria.texto("libro.concepto.remesa", referencia, nombre),
+                            fechaCobro, fecha), 200))
                     .param("rm", remesaId).param("u", usuario).update();
         }
     }
@@ -123,7 +128,7 @@ public class LibroService {
      * Deshace en el libro los cobros anulados o devueltos con un apunte negativo por cobro, en la misma cuenta y
      * categoría que su apunte original y con la fecha dada. Un cobro sin apunte (anterior a S33) no deja rastro.
      */
-    void rectificarCobros(UUID entidad, List<UUID> cobroIds, LocalDate fecha, String motivo) {
+    void rectificarCobros(UUID entidad, List<UUID> cobroIds, LocalDate fechaHecho, String motivo) {
         if (cobroIds.isEmpty()) {
             return;
         }
@@ -151,6 +156,8 @@ public class LibroService {
         if (originales.isEmpty()) {
             return;
         }
+        // Una devolución que llega con el ejercicio de su fecha ya cerrado se apunta hoy (como anular un cobro).
+        LocalDate fecha = ejercicios.fechaApunte(entidad, fechaHecho);
         int ejercicio = ejercicios.exigirAbierto(entidad, fecha);
         UUID usuario = usuario();
         for (Original o : originales) {
@@ -161,10 +168,16 @@ public class LibroService {
                     ON CONFLICT DO NOTHING""")
                     .param("id", UUID.randomUUID()).param("e", entidad).param("j", ejercicio).param("f", fecha)
                     .param("c", o.cuenta()).param("cat", o.categoria()).param("i", o.importe().negate())
-                    .param("con", recortar(TextosTesoreria.texto("libro.concepto.rectificacion", o.recibo(),
-                            motivo == null ? "" : motivo), 200))
+                    .param("con", recortar(conFechaReal(TextosTesoreria.texto("libro.concepto.rectificacion",
+                            o.recibo(), motivo == null ? "" : motivo), fechaHecho, fecha), 200))
                     .param("cobro", o.cobro()).param("m", o.movimiento()).param("u", usuario).update();
         }
+    }
+
+    /** Si el apunte no lleva la fecha del hecho (su ejercicio estaba cerrado), el concepto la dice. */
+    private static String conFechaReal(String concepto, LocalDate real, LocalDate apunte) {
+        return real.equals(apunte) ? concepto
+                : TextosTesoreria.texto("libro.concepto.fecha_real", concepto, TextosTesoreria.fecha(real));
     }
 
     /**
@@ -270,7 +283,7 @@ public class LibroService {
     }
 
     private Consulta consulta(UUID entidad, Filtro filtro) {
-        int ejercicio = filtro.ejercicio() == null ? ejercicios.actual(entidad) : filtro.ejercicio();
+        int ejercicio = filtro.ejercicio() == null ? ejercicios.actualSinCrear(entidad) : filtro.ejercicio();
         StringBuilder donde = new StringBuilder(" WHERE m.entidad_id = :e AND m.ejercicio = :j");
         Map<String, Object> p = new HashMap<>();
         p.put("e", entidad);
@@ -413,7 +426,7 @@ public class LibroService {
         Fila f = editable(entidad, id, version);
         jdbc.sql("DELETE FROM movimiento WHERE entidad_id = :e AND id = :id").param("e", entidad).param("id", id).update();
         auditor.registrar("movimiento.borrar", "movimiento", id, Map.of("tipo", f.tipo().name(), "fecha",
-                f.fecha().toString(), "importe", f.importe().toPlainString(), "concepto", f.concepto()));
+                f.fecha().toString(), "importe", f.importe().toPlainString(), "concepto", recortar(f.concepto(), 60)));
     }
 
     /** Un movimiento manual de un ejercicio abierto, con la versión que vio quien lo cambia. */
@@ -472,8 +485,8 @@ public class LibroService {
     }
 
     private static Map<String, Object> resumen(DatosMovimiento d) {
-        return Map.of("tipo", d.tipo().name(), "fecha", d.fecha().toString(), "importe", d.importe().toPlainString(),
-                "concepto", d.concepto().strip());
+        // El concepto (texto libre, puede llevar nombres) no se audita: queda en el propio movimiento.
+        return Map.of("tipo", d.tipo().name(), "fecha", d.fecha().toString(), "importe", d.importe().toPlainString());
     }
 
     private static String limpia(String nota) {

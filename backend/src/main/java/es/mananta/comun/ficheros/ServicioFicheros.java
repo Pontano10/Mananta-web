@@ -93,6 +93,7 @@ public class ServicioFicheros {
                 Fichero fichero = ficheros.save(new Fichero(politica.modulo(), clave, nombre, tipo.tipoMime(), tamano,
                         sha256, ContextoEntidad.usuario().orElse(null)));
                 FicheroInfo info = fichero.info();
+                borrarSiSeDeshace(clave);
                 auditor.registrar("fichero.subir", RECURSO, info.id(),
                         Map.of("modulo", info.modulo(), "tipo", info.tipoMime(), "tamano", info.tamano()));
                 return info;
@@ -105,6 +106,24 @@ public class ServicioFicheros {
         } finally {
             borrarTemporal(temporal);
         }
+    }
+
+    /**
+     * Si la transacción de quien sube el fichero se deshace (un error posterior, una factura repetida), el objeto
+     * del almacén se borra para que no quede huérfano.
+     */
+    private void borrarSiSeDeshace(String clave) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int estado) {
+                if (estado == STATUS_ROLLED_BACK) {
+                    borrarDelAlmacen(clave);
+                }
+            }
+        });
     }
 
     /** Datos del fichero si es de la entidad activa y del módulo indicado. */

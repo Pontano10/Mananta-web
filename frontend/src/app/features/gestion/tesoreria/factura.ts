@@ -20,6 +20,7 @@ import { FacturaForm, MAX_FICHERO_FACTURA } from './factura-form';
 import { FacturaDetalle, FacturasService, Proveedor } from './facturas.service';
 import { CategoriaMovimiento, CuentaTesoreria, LibroService } from './libro.service';
 import { euros, fechaCorta } from './tesoreria.service';
+import { Enfocar } from '../../../shared/enfocar/enfocar';
 
 type Accion = 'editar' | 'pagar' | 'deshacer' | 'anular' | null;
 
@@ -27,6 +28,7 @@ type Accion = 'editar' | 'pagar' | 'deshacer' | 'anular' | null;
 @Component({
   selector: 'mn-factura',
   imports: [
+    Enfocar,
     EstadoContenido,
     FacturaForm,
     MatButtonModule,
@@ -58,6 +60,8 @@ export class FacturaPagina implements OnInit {
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
+  protected readonly descargando = signal(false);
+  protected readonly ficheroPendiente = signal<File | null>(null);
 
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
@@ -94,6 +98,7 @@ export class FacturaPagina implements OnInit {
 
   protected async abrir(accion: Accion): Promise<void> {
     this.error.set(null);
+    this.ficheroPendiente.set(null);
     this.aviso.set(null);
     this.motivo.reset();
     try {
@@ -128,7 +133,14 @@ export class FacturaPagina implements OnInit {
 
   protected async pagar(): Promise<void> {
     const d = this.detalle();
-    if (!d || this.pago.invalid) return;
+    if (!d) return;
+    if (this.pago.invalid) {
+      this.pago.markAllAsTouched();
+      this.error.set(
+        this.cuentasActivas().length ? 'tesoreria.comun.revisa' : 'tesoreria.facturas.sin_cuentas',
+      );
+      return;
+    }
     const v = this.pago.getRawValue();
     await this.ejecutar(
       () => this.servicio.pagar(d.factura, v.fecha, v.cuentaId || null, v.nota.trim() || null),
@@ -139,7 +151,12 @@ export class FacturaPagina implements OnInit {
   protected async conMotivo(): Promise<void> {
     const d = this.detalle();
     const accion = this.accion();
-    if (!d || this.motivo.invalid) return;
+    if (!d) return;
+    if (this.motivo.invalid) {
+      this.motivo.markAllAsTouched();
+      this.error.set('tesoreria.facturas.falta_motivo');
+      return;
+    }
     const texto = this.motivo.getRawValue().texto.trim();
     if (accion === 'anular') {
       await this.ejecutar(
@@ -171,27 +188,43 @@ export class FacturaPagina implements OnInit {
 
   protected async descargar(): Promise<void> {
     const d = this.detalle();
-    if (!d) return;
+    if (!d || this.descargando()) return;
     this.error.set(null);
+    this.aviso.set(null);
+    this.descargando.set(true);
     try {
       await this.servicio.descargar(d.factura.id);
+      this.aviso.set('tesoreria.comun.descargado');
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+    } finally {
+      this.descargando.set(false);
     }
   }
 
-  protected async subirFichero(entrada: HTMLInputElement): Promise<void> {
-    const d = this.detalle();
+  /** Elegir un fichero no lo sube: se pide confirmación, porque el anterior se borra. */
+  protected elegirFichero(entrada: HTMLInputElement): void {
     const f = entrada.files?.[0];
     entrada.value = '';
-    if (!d || !f) return;
+    this.error.set(null);
+    this.aviso.set(null);
+    if (!f) return;
     if (f.size > MAX_FICHERO_FACTURA) {
       this.error.set('tesoreria.facturas.fichero_grande');
       return;
     }
+    this.accion.set(null);
+    this.ficheroPendiente.set(f);
+  }
+
+  protected async subirFichero(): Promise<void> {
+    const d = this.detalle();
+    const f = this.ficheroPendiente();
+    if (!d || !f) return;
     await this.ejecutar(
       () => this.servicio.cambiarFichero(d.factura.id, f),
       'tesoreria.facturas.fichero_guardado',
     );
+    if (!this.error()) this.ficheroPendiente.set(null);
   }
 }

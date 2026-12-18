@@ -5,8 +5,8 @@
 </p>
 
 <div class="mensajes">
-  @if (error(); as clave) {
-    <p class="error" role="alert">{{ clave | translate }}</p>
+  @if (editando() || nueva() ? null : error(); as clave) {
+    <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
   }
   <p class="ok" role="status">
     @if (aviso(); as clave) {
@@ -22,7 +22,7 @@
     (ngSubmit)="guardar()"
     aria-labelledby="titulo-categoria"
   >
-    <h3 id="titulo-categoria">
+    <h3 id="titulo-categoria" tabindex="-1" mnEnfocar>
       {{ (editando() ? 'tesoreria.categorias.editar' : 'tesoreria.categorias.nueva') | translate }}
     </h3>
     <mat-form-field>
@@ -40,8 +40,11 @@
       />
       <mat-hint>{{ 'tesoreria.categorias.pgc_ayuda' | translate }}</mat-hint>
     </mat-form-field>
+    @if (error(); as clave) {
+      <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+    }
     <div class="acciones">
-      <button mat-flat-button type="submit" [disabled]="ocupado() || formulario.invalid">
+      <button mat-flat-button type="submit" [disabled]="ocupado()">
         {{ 'tesoreria.libro.guardar' | translate }}
       </button>
       <button mat-button type="button" (click)="cerrar()">

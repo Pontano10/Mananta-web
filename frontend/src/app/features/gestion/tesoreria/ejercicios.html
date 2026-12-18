@@ -5,8 +5,8 @@
 </p>
 
 <div class="mensajes">
-  @if (error(); as clave) {
-    <p class="error" role="alert">{{ clave | translate }}</p>
+  @if (cerrando() ? null : error(); as clave) {
+    <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
   }
   <p class="ok" role="status">
     @if (aviso(); as clave) {
@@ -45,7 +45,12 @@
         </li>
       </ul>
       @if (e.saldos.length) {
-        <div class="desplazable">
+        <div
+          class="desplazable"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="'tesoreria.comun.tabla_desplazable' | translate"
+        >
           <table class="saldos">
             <caption class="secundario">
               {{
@@ -84,7 +89,7 @@
             role="group"
             [attr.aria-labelledby]="'aviso-cierre-' + e.ejercicio"
           >
-            <p [id]="'aviso-cierre-' + e.ejercicio">
+            <p [id]="'aviso-cierre-' + e.ejercicio" tabindex="-1" mnEnfocar>
               {{ 'tesoreria.ejercicios.aviso_cierre' | translate: { etiqueta: e.etiqueta } }}
             </p>
             <label class="campo">
@@ -99,6 +104,9 @@
                 (input)="confirmacion.set(conf.value)"
               />
             </label>
+            @if (error(); as clave) {
+              <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+            }
             <div class="acciones">
               <button
                 mat-flat-button

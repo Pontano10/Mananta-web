@@ -299,6 +299,35 @@ class FacturasIT extends PruebaAccesoCruzado {
     }
 
     @Test
+    void elJustificanteDeUnaFacturaPagadaNoSeSustituyeYDeshacerElPagoVuelveAAvisar() throws Exception {
+        String proveedor = proveedor("Cerería San José", "Flores y cera");
+        String id = idFactura(crearFactura(proveedor, "C-1", hoy(), null, "40.00", null, MuestrasFicheros.pdf()));
+        // No se paga antes de la fecha de la factura.
+        MvcResult antes = pagar(id, "{\"fecha\": \"" + HOY.minusDays(1) + "\"}");
+        assertThat(estado(antes)).as(cuerpo(antes)).isEqualTo(422);
+        assertThat(cuerpo(antes)).contains("fecha");
+        assertThat(estado(pagar(id, "{}"))).isEqualTo(200);
+
+        assertThat(error(tesorero.hacerConCsrf(ficheroNuevo(id, "otra.png", MuestrasFicheros.png()))))
+                .isEqualTo("factura_pagada_con_fichero");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM fichero f JOIN factura_recibida r ON r.fichero_id = f.id"
+                + " WHERE r.id = ?", Long.class, UUID.fromString(id))).isEqualTo(1);
+
+        jdbc.update("UPDATE factura_recibida SET aviso_plazo = now(), aviso_vencida = now() WHERE id = ?",
+                UUID.fromString(id));
+        MvcResult deshacer = tesorero.hacerConCsrf(json(post(BASE + "/facturas/" + id + "/pago/deshacer"),
+                "{\"motivo\": \"Pago equivocado\"}"));
+        assertThat(estado(deshacer)).as(cuerpo(deshacer)).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT aviso_plazo IS NULL AND aviso_vencida IS NULL FROM factura_recibida"
+                + " WHERE id = ?", Boolean.class, UUID.fromString(id))).isTrue();
+        // Pendiente otra vez: ya se puede sustituir, y la auditoría guarda la huella del anterior y del nuevo.
+        MvcResult sustituir = tesorero.hacerConCsrf(ficheroNuevo(id, "otra.png", MuestrasFicheros.png()));
+        assertThat(estado(sustituir)).as(cuerpo(sustituir)).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM auditoria WHERE entidad_id = ? AND accion = 'factura.fichero'"
+                + " AND CAST(detalle AS text) LIKE '%sha256_anterior%'", Long.class, entidadA)).isEqualTo(1);
+    }
+
+    @Test
     void laListaFiltraPorVencimientoYElResumenCuentaVencidasYProximas() throws Exception {
         String proveedor = proveedor("Mantenimiento", "Mantenimiento de la sede");
         String emision = HOY.minusDays(40).toString();

@@ -339,7 +339,10 @@ public class FacturasRecibidasService {
         return leer(entidad, id);
     }
 
-    /** Pone o sustituye el fichero de la factura; el anterior se borra al confirmar. */
+    /**
+     * Pone o sustituye el fichero de una factura pendiente; el anterior se borra al confirmar. El justificante de
+     * una factura pagada no se sustituye (se deshace antes el pago): es la prueba del gasto apuntado en el libro.
+     */
     @Transactional
     public FacturaDetalle cambiarFichero(UUID id, MultipartFile fichero) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
@@ -347,16 +350,22 @@ public class FacturasRecibidasService {
         if (f.vista().estado() == EstadoFactura.ANULADA) {
             throw new ExcepcionNegocio(CodigoError.FACTURA_ANULADA);
         }
+        if (f.vista().estado() == EstadoFactura.PAGADA && f.ficheroId() != null) {
+            throw new ExcepcionNegocio(CodigoError.FACTURA_PAGADA_CON_FICHERO);
+        }
         if (fichero == null || fichero.isEmpty()) {
             throw ExcepcionNegocio.campoInvalido("fichero", "Elige el fichero de la factura.");
         }
         FicheroInfo nuevo = guardarFichero(fichero);
         jdbc.sql("UPDATE factura_recibida SET fichero_id = :f, version = version + 1 WHERE entidad_id = :e AND id = :id")
                 .param("f", nuevo.id()).param("e", entidad).param("id", id).update();
+        Map<String, Object> detalle = new java.util.HashMap<>(Map.of("sustituye", f.ficheroId() != null,
+                "sha256", nuevo.sha256()));
         if (f.ficheroId() != null) {
+            ficheros.buscar(POLITICA, f.ficheroId()).ifPresent(a -> detalle.put("sha256_anterior", a.sha256()));
             ficheros.borrar(POLITICA, f.ficheroId());
         }
-        auditor.registrar("factura.fichero", "factura_recibida", id, Map.of("sustituye", f.ficheroId() != null));
+        auditor.registrar("factura.fichero", "factura_recibida", id, detalle);
         return leer(entidad, id);
     }
 
@@ -408,6 +417,9 @@ public class FacturasRecibidasService {
         if (fecha.isAfter(hoy)) {
             throw ExcepcionNegocio.campoInvalido("fecha", "La fecha de pago no puede ser futura.");
         }
+        if (fecha.isBefore(factura.fechaEmision())) {
+            throw ExcepcionNegocio.campoInvalido("fecha", "La fecha de pago no puede ser anterior a la de la factura.");
+        }
         var cuenta = datos.cuentaId() == null ? cuentas.paraUso(entidad, UsoCuenta.BANCO)
                 : cuentas.buscar(entidad, datos.cuentaId()).filter(c -> !c.archivada())
                         .orElseThrow(() -> new ExcepcionNegocio(CodigoError.CUENTA_NO_VALIDA));
@@ -453,7 +465,10 @@ public class FacturasRecibidasService {
                 UPDATE pago_factura SET estado = 'DESHECHO', motivo = :m, deshecho = now(), deshecho_por = :u
                  WHERE entidad_id = :e AND id = :id""")
                 .param("m", limpio).param("u", usuario()).param("e", entidad).param("id", pago).update();
-        jdbc.sql("UPDATE factura_recibida SET estado = 'PENDIENTE', version = version + 1 WHERE entidad_id = :e AND id = :id")
+        // Vuelve a pendiente y, si vence pronto o ya venció, se vuelve a avisar.
+        jdbc.sql("""
+                UPDATE factura_recibida SET estado = 'PENDIENTE', aviso_plazo = NULL, aviso_vencida = NULL,
+                       version = version + 1 WHERE entidad_id = :e AND id = :id""")
                 .param("e", entidad).param("id", id).update();
         libro.rectificarPagoFactura(entidad, pago, EjerciciosContablesService.hoy(), f.vista().numero(), limpio);
         auditor.registrar("factura.deshacer_pago", "factura_recibida", id, Map.of("pago", pago, "motivo", limpio));

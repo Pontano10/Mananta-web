@@ -210,6 +210,8 @@ public enum CodigoError {
             "La factura ya está pagada o anulada: no se puede cambiar, pagar ni anular."),
     FACTURA_NO_PAGADA("factura_no_pagada", HttpStatus.CONFLICT, "La factura no tiene ningún pago que deshacer."),
     FACTURA_ANULADA("factura_anulada", HttpStatus.CONFLICT, "La factura está anulada."),
+    FACTURA_PAGADA_CON_FICHERO("factura_pagada_con_fichero", HttpStatus.CONFLICT,
+            "La factura está pagada: su fichero es el justificante del gasto. Deshaz antes el pago para sustituirlo."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

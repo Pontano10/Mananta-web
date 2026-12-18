@@ -14,8 +14,8 @@
     </p>
 
     <div class="mensajes">
-      @if (error(); as clave) {
-        <p class="error" role="alert">{{ clave | translate }}</p>
+      @if (accion() || ficheroPendiente() ? null : error(); as clave) {
+        <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
       }
       <p class="ok" role="status">
         @if (aviso(); as clave) {
@@ -46,9 +46,19 @@
       <dt>{{ 'tesoreria.facturas.fichero' | translate }}</dt>
       <dd>
         @if (d.factura.conFichero) {
-          <button mat-stroked-button type="button" (click)="descargar()">
+          <button
+            mat-stroked-button
+            type="button"
+            [attr.aria-busy]="descargando()"
+            (click)="descargar()"
+          >
             {{ 'tesoreria.facturas.descargar' | translate: { nombre: d.ficheroNombre } }}
           </button>
+          <span class="secundario" role="status">
+            @if (descargando()) {
+              {{ 'tesoreria.comun.preparando' | translate }}
+            }
+          </span>
         } @else {
           {{ 'tesoreria.facturas.sin_fichero' | translate }}
         }
@@ -74,7 +84,9 @@
           </button>
         }
       </div>
-      @if (d.factura.estado !== 'ANULADA') {
+      @if (d.factura.estado === 'PAGADA' && d.factura.conFichero) {
+        <p class="secundario">{{ 'tesoreria.facturas.fichero_pagada' | translate }}</p>
+      } @else if (d.factura.estado !== 'ANULADA' && !ficheroPendiente()) {
         <div class="campo">
           <label for="fac-sustituir">{{
             (d.factura.conFichero ? 'tesoreria.facturas.sustituir' : 'tesoreria.facturas.subir')
@@ -86,8 +98,36 @@
             type="file"
             accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
             [disabled]="ocupado()"
-            (change)="subirFichero(sustituir)"
+            (change)="elegirFichero(sustituir)"
           />
+        </div>
+      }
+      @if (ficheroPendiente(); as f) {
+        <div class="confirmacion" role="group" aria-labelledby="pregunta-fichero">
+          <p id="pregunta-fichero" tabindex="-1" mnEnfocar>
+            {{
+              (d.factura.conFichero
+                ? 'tesoreria.facturas.confirmar_sustituir'
+                : 'tesoreria.facturas.confirmar_subir'
+              ) | translate: { nuevo: f.name, anterior: d.ficheroNombre }
+            }}
+          </p>
+          @if (error(); as clave) {
+            <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+          }
+          <div class="acciones">
+            <button mat-flat-button type="button" [disabled]="ocupado()" (click)="subirFichero()">
+              {{
+                (d.factura.conFichero
+                  ? 'tesoreria.facturas.si_sustituir'
+                  : 'tesoreria.facturas.si_subir'
+                ) | translate
+              }}
+            </button>
+            <button mat-stroked-button type="button" (click)="ficheroPendiente.set(null)">
+              {{ 'tesoreria.libro.no' | translate }}
+            </button>
+          </div>
         </div>
       }
     }
@@ -104,7 +144,7 @@
       }
       @case ('pagar') {
         <form class="bloque" [formGroup]="pago" (ngSubmit)="pagar()" aria-labelledby="titulo-pago">
-          <h2 id="titulo-pago">
+          <h2 id="titulo-pago" tabindex="-1" mnEnfocar>
             {{
               'tesoreria.facturas.pagar_titulo' | translate: { importe: euros(d.factura.importe) }
             }}
@@ -112,8 +152,23 @@
           <p class="secundario">{{ 'tesoreria.facturas.pagar_ayuda' | translate }}</p>
           <mat-form-field>
             <mat-label>{{ 'tesoreria.facturas.fecha_pago' | translate }}</mat-label>
-            <input matInput type="date" formControlName="fecha" [max]="hoy" />
+            <input
+              matInput
+              type="date"
+              formControlName="fecha"
+              [min]="d.factura.fechaEmision"
+              [max]="hoy"
+            />
+            <mat-error>{{ 'tesoreria.comun.obligatorio' | translate }}</mat-error>
           </mat-form-field>
+          @if (!cuentasActivas().length) {
+            <p class="error">
+              {{ 'tesoreria.facturas.sin_cuentas' | translate }}
+              <a routerLink="/gestion/tesoreria/cuentas">{{
+                'tesoreria.cuentas.titulo' | translate
+              }}</a>
+            </p>
+          }
           <div class="campo">
             <label for="pago-cuenta">{{ 'tesoreria.libro.cuenta' | translate }}</label>
             <select id="pago-cuenta" formControlName="cuentaId">
@@ -126,8 +181,11 @@
             <mat-label>{{ 'tesoreria.libro.nota' | translate }}</mat-label>
             <textarea matInput formControlName="nota" maxlength="500" rows="2"></textarea>
           </mat-form-field>
+          @if (error(); as clave) {
+            <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+          }
           <div class="acciones">
-            <button mat-flat-button type="submit" [disabled]="ocupado() || pago.invalid">
+            <button mat-flat-button type="submit" [disabled]="ocupado()">
               {{ 'tesoreria.facturas.confirmar_pago' | translate }}
             </button>
             <button mat-button type="button" (click)="accion.set(null)">
@@ -145,13 +203,19 @@
         (ngSubmit)="conMotivo()"
         aria-labelledby="titulo-motivo"
       >
-        <h2 id="titulo-motivo">{{ 'tesoreria.facturas.pregunta.' + accion() | translate }}</h2>
+        <h2 id="titulo-motivo" tabindex="-1" mnEnfocar>
+          {{ 'tesoreria.facturas.pregunta.' + accion() | translate }}
+        </h2>
         <mat-form-field>
           <mat-label>{{ 'tesoreria.facturas.motivo' | translate }}</mat-label>
           <input matInput formControlName="texto" maxlength="300" autocomplete="off" />
+          <mat-error>{{ 'tesoreria.facturas.falta_motivo' | translate }}</mat-error>
         </mat-form-field>
+        @if (error(); as clave) {
+          <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+        }
         <div class="acciones">
-          <button mat-flat-button type="submit" [disabled]="ocupado() || motivo.invalid">
+          <button mat-flat-button type="submit" [disabled]="ocupado()">
             {{ 'tesoreria.facturas.si.' + accion() | translate }}
           </button>
           <button mat-stroked-button type="button" (click)="accion.set(null)">

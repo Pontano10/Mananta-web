@@ -14,11 +14,12 @@ import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { Ejercicio, LibroService } from './libro.service';
 import { euros, fechaCorta } from './tesoreria.service';
+import { Enfocar } from '../../../shared/enfocar/enfocar';
 
 /** Ejercicios contables con su resultado y saldos, y cierre con confirmación escrita (S33). */
 @Component({
   selector: 'mn-ejercicios',
-  imports: [EstadoContenido, MatButtonModule, RouterLink, TranslatePipe],
+  imports: [Enfocar, EstadoContenido, MatButtonModule, RouterLink, TranslatePipe],
   templateUrl: './ejercicios.html',
   styleUrls: ['../tablon/tablon.scss', './tesoreria.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

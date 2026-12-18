@@ -12,7 +12,7 @@
 
 <div class="mensajes">
   @if (error(); as clave) {
-    <p class="error" role="alert">{{ clave | translate }}</p>
+    <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
   }
   <p class="ok" role="status">
     @if (aviso(); as clave) {
@@ -81,7 +81,6 @@
       maxlength="100"
       autocomplete="off"
       [value]="filtro().q ?? ''"
-      (keyup.enter)="filtrar({ q: q.value.trim() || undefined })"
       (change)="filtrar({ q: q.value.trim() || undefined })"
     />
   </div>
@@ -155,7 +154,7 @@
       />
     </div>
     <div class="acciones">
-      <button mat-stroked-button type="button" [disabled]="dias.invalid" (click)="guardarDias()">
+      <button mat-stroked-button type="button" (click)="guardarDias()">
         {{ 'tesoreria.facturas.guardar_dias' | translate }}
       </button>
     </div>

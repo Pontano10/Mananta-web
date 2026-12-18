@@ -26,6 +26,7 @@ import {
 import { InformesService } from './informes.service';
 import { MovimientoForm } from './movimiento-form';
 import { euros, fechaCorta } from './tesoreria.service';
+import { Enfocar } from '../../../shared/enfocar/enfocar';
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -46,7 +47,7 @@ export function filtroLibroDeUrl(params: Record<string, string | undefined>): Fi
 /** Libro de ingresos y gastos del ejercicio, con filtros, totales y saldos por cuenta (S33). */
 @Component({
   selector: 'mn-libro',
-  imports: [EstadoContenido, MatButtonModule, MovimientoForm, RouterLink, TranslatePipe],
+  imports: [Enfocar, EstadoContenido, MatButtonModule, MovimientoForm, RouterLink, TranslatePipe],
   templateUrl: './libro.html',
   styleUrls: ['../tablon/tablon.scss', './tesoreria.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,6 +75,7 @@ export class LibroPagina implements OnInit {
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
+  protected readonly descargando = signal(false);
 
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
@@ -116,14 +118,19 @@ export class LibroPagina implements OnInit {
     return e.inicio <= hoy && hoy <= e.fin;
   }
 
+  /** Número de la última carga pedida: una respuesta más antigua que llegue tarde se descarta. */
+  private cargaActual = 0;
+
   protected async cargar(): Promise<void> {
+    const carga = ++this.cargaActual;
     this.estado.set('cargando');
     try {
       const p = await this.servicio.movimientos(this.filtro(), this.numeroPagina());
+      if (carga !== this.cargaActual) return;
       this.pagina.set(p);
       this.estado.set(p.total ? 'listo' : 'vacio');
     } catch {
-      this.estado.set('error');
+      if (carga === this.cargaActual) this.estado.set('error');
     }
   }
 
@@ -147,15 +154,17 @@ export class LibroPagina implements OnInit {
 
   /** El libro con los filtros puestos, en Excel (S35). */
   protected async descargarExcel(): Promise<void> {
-    if (this.ocupado()) return;
-    this.ocupado.set(true);
+    if (this.descargando()) return;
+    this.descargando.set(true);
     this.error.set(null);
+    this.aviso.set(null);
     try {
       await this.informes.libroExcel(this.filtro());
+      this.aviso.set('tesoreria.comun.descargado');
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
     } finally {
-      this.ocupado.set(false);
+      this.descargando.set(false);
     }
   }
 

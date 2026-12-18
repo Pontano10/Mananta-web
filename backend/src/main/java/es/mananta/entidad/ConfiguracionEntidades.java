@@ -22,6 +22,7 @@ import es.mananta.comun.ficheros.ContenidoFichero;
 import es.mananta.comun.ficheros.FicheroInfo;
 import es.mananta.comun.ficheros.ServicioFicheros;
 import es.mananta.comun.multientidad.ContextoEntidad;
+import es.mananta.entidad.api.InicioEjercicioCambiando;
 import es.mananta.entidad.api.Logotipo;
 import es.mananta.entidad.api.ModuloOpcional;
 import es.mananta.entidad.api.ReglaAntiguedad;
@@ -68,6 +69,10 @@ class ConfiguracionEntidades {
         comprobarAcreedor(nueva.acreedorSepa(), entidad.getCif());
         Configuracion antes = entidad.configuracion();
         List<String> cambiados = camposCambiados(antes, nueva);
+        if (antes.inicioEjercicioMes() != nueva.inicioEjercicioMes()
+                || antes.inicioEjercicioDia() != nueva.inicioEjercicioDia()) {
+            eventos.publishEvent(new InicioEjercicioCambiando(entidad.getId()));
+        }
         entidad.configurar(nueva);
         entidades.saveAndFlush(entidad);
         if (!cambiados.isEmpty()) {
