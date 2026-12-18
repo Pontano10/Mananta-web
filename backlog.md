@@ -271,6 +271,12 @@ lectura segura del pain.002, errores 500 a 409/422, importes con punto en el mó
 error. Migración `V28`.
 **Hecho cuando:** suite completa verde y revisores sin hallazgos graves abiertos.
 
+### Estabilización de E7 — `en revisión` — ficha ✔ (`docs/slices/E7-estabilizacion.md`)
+Antes del primer cobro real: saldos y cierre que cuadran con cobros anteriores a la apertura de la cuenta,
+remesas y devoluciones que llegan con su ejercicio cerrado, inicio de ejercicio fijo una vez usado,
+comparativa acotada, justificantes de facturas protegidos e interfaz de tesorería más clara. Sin migración.
+**Hecho cuando:** suite completa verde y revisores sin hallazgos graves abiertos.
+
 ## E7 · Tesorería II: contabilidad y proveedores
 
 ### S33 · Ingresos y gastos — `hecho`

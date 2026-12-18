@@ -510,10 +510,15 @@ cambia.
   marca `aviso_plazo` / `aviso_vencida` en la misma transacción. Días de aviso en `cuota_configuracion`.
 - **Informes de tesorería (S35, sin migración):** `InformesTesoreriaService` solo lee: agrega `movimiento`,
   `cuenta_tesoreria`, `recibo` y `factura_recibida` con la misma fórmula que el libro y el cierre, y no crea
-  ejercicios al consultar (`404 ejercicio_no_encontrado`). `ExportadorInformes` escribe las mismas tablas en Excel
+  ejercicios al consultar (el de hoy sale vacío; otro sin datos, `404 ejercicio_no_encontrado`). `ExportadorInformes` escribe las mismas tablas en Excel
   (fastexcel) y PDF (`comun/pdf/InformePdf`); descargas con `LimitadorPeticiones` (10/min por usuario, clave
   común) y auditoría `informe_tesoreria.exportar`.
 - **Ejercicio (S33):** `ejercicio_contable` se crea al usarse con las fechas del inicio de ejercicio de ese
   momento. `EjerciciosContablesService.exigirAbierto` bloquea la fila en modo compartido y el cierre en
   exclusiva. Cerrado → `409 ejercicio_cerrado` en el servicio y *triggers* en `movimiento`, `saldo_ejercicio`,
   `ejercicio_contable` (no se reabre) y `cuenta_tesoreria` (saldo de apertura).
+  Estabilización E7: crear y cerrar ejercicios se serializa por entidad (`pg_advisory_xact_lock`); consultar no
+  crea ejercicios (el de hoy se devuelve vacío sin guardarlo, `buscarParaConsulta`); el inicio de ejercicio no
+  cambia si ya hay ejercicios o recibos (evento `InicioEjercicioCambiando`, `422`); un apunte automático anterior
+  a la apertura de su cuenta la adelanta (`cubrirEjercicio`) y remesas o devoluciones con su ejercicio cerrado se
+  apuntan hoy (`fechaApunte`). Una sola fórmula de saldos (`saldosDetalle`) para cierre, cuentas e informes.

@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- Estabilización de la contabilidad (E7), sin migración. Un cobro o una remesa con fecha anterior a la apertura de
+  su cuenta la adelanta, y los saldos, el cierre y los informes cuadran (una sola fórmula de saldos). Remesas y
+  devoluciones que llegan con su ejercicio ya cerrado se apuntan hoy con la fecha real en el concepto (antes,
+  `409` que bloqueaba la importación). El inicio de ejercicio no se puede cambiar si ya hay recibos o movimientos
+  (`422`). La comparativa acota los años (antes, un bucle sin fin con valores extremos). Consultar no crea
+  ejercicios. El fichero de una factura pagada no se sustituye (`409 factura_pagada_con_fichero`), la auditoría
+  guarda las huellas y un fichero subido no queda huérfano si la operación se deshace; el pago no puede ser
+  anterior a la factura y deshacerlo reactiva los avisos; el Excel de morosidad no corta el detalle (`422`).
+  Interfaz: ayuda del importe propia, botones que explican qué falta, errores junto a la acción y foco al abrir
+  cada bloque, confirmación al sustituir un fichero o archivar una cuenta, aviso en las descargas y tablas
+  desplazables con teclado.
 - S35: informes de tesorería (sin migración). Página «Informes» con cuatro pestañas: cuenta de ingresos y gastos
   por categoría y por meses con el ejercicio anterior al lado, estado de tesorería (saldos por cuenta, pendiente
   de cobro y de pago, posición neta), morosidad con antigüedad de la deuda (0–30, 31–90, 91–365 días y más de un
