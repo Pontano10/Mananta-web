@@ -279,7 +279,7 @@ Movimientos por categorías y cuentas (caja, bancos), apuntes automáticos de co
 ejercicio (inmutable), diseño preparado para partida doble.
 **Hecho cuando:** un ejercicio cerrado rechaza cualquier cambio.
 
-### S34 · Proveedores y facturas recibidas — `pendiente`
+### S34 · Proveedores y facturas recibidas — `pendiente` — ficha ✔
 Depende de: S33, S07
 Proveedores, facturas con PDF, vencimiento, estado de pago y movimiento de gasto al pagar; aviso de
 vencimientos.
