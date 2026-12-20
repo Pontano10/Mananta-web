@@ -57,7 +57,9 @@ class CatalogoPerfilesTest {
                 .containsEntry(Modulo.TESORERIA, NivelPermiso.EDITAR).containsEntry(Modulo.CENSO, NivelPermiso.VER)
                 .doesNotContainKey(Modulo.CONFIGURACION);
         assertThat(CatalogoPerfiles.permisosIniciales("SECRETARIA"))
-                .containsEntry(Modulo.SECRETARIA, NivelPermiso.EDITAR).doesNotContainKey(Modulo.TESORERIA);
+                .containsEntry(Modulo.SECRETARIA, NivelPermiso.EDITAR).doesNotContainKey(Modulo.TESORERIA)
+                // S37: Secretaría aprueba las reservas.
+                .containsEntry(Modulo.RESERVAS, NivelPermiso.EDITAR);
         assertThat(CatalogoPerfiles.permisosIniciales("HERMANO")).isEmpty();
         assertThat(CatalogoPerfiles.permisosIniciales("PRIOSTE")).isEmpty();
     }

@@ -1,0 +1,12 @@
+[(#{reserva.cancelada.titulo})]
+
+[(#{reserva.cancelada.texto(${nombrePersona})})]
+
+[(#{reserva.espacio})] [(${espacio})]
+[(#{reserva.fecha})] [(${fecha})]
+[(#{reserva.franja})] [(${franja})]
+[# th:if="${!#strings.isEmpty(motivo)}"]
+[(#{reserva.motivo})] [(${motivo})]
+[/][# th:if="${!#strings.isEmpty(importe)}"]
+[(${importe})]
+[/]

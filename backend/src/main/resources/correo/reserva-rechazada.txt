@@ -1,0 +1,12 @@
+[(#{reserva.rechazada.titulo})]
+
+[(#{reserva.rechazada.texto(${nombrePersona})})]
+
+[(#{reserva.espacio})] [(${espacio})]
+[(#{reserva.fecha})] [(${fecha})]
+[(#{reserva.franja})] [(${franja})]
+[# th:if="${!#strings.isEmpty(motivo)}"]
+[(#{reserva.motivo})] [(${motivo})]
+[/][# th:if="${!#strings.isEmpty(importe)}"]
+[(${importe})]
+[/]

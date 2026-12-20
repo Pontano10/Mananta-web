@@ -64,7 +64,8 @@ public class RecibosService {
             parametros.put("m", mes);
         }
         if (tipo != null && !tipo.isBlank()) {
-            if (!tipo.equals("ORDINARIA") && !tipo.equals("EXTRAORDINARIA") && !tipo.equals("GASTOS_DEVOLUCION")) {
+            if (!tipo.equals("ORDINARIA") && !tipo.equals("EXTRAORDINARIA") && !tipo.equals("GASTOS_DEVOLUCION")
+                    && !tipo.equals("RESERVA")) {
                 throw new ExcepcionNegocio(CodigoError.PETICION_INVALIDA);
             }
             donde.append(" AND tipo = :tipo");

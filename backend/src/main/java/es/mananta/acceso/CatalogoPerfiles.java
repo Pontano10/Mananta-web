@@ -99,9 +99,9 @@ final class CatalogoPerfiles {
                 poner(permisos, NivelPermiso.VER, Modulo.CENSO, Modulo.TABLON, Modulo.CALENDARIO, Modulo.DOCUMENTOS);
             }
             case "SECRETARIA" -> {
+                // S37: Secretaría aprueba las reservas (decisión del responsable).
                 poner(permisos, NivelPermiso.EDITAR, Modulo.CENSO, Modulo.SECRETARIA, Modulo.TABLON, Modulo.CALENDARIO,
-                        Modulo.DOCUMENTOS);
-                poner(permisos, NivelPermiso.VER, Modulo.RESERVAS);
+                        Modulo.DOCUMENTOS, Modulo.RESERVAS);
             }
             default -> {
                 // Hermano, cargos y personalizados: sin permisos (el portal no depende de la matriz).

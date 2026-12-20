@@ -30,6 +30,7 @@ public class CategoriasMovimientoService {
     static final String ORDINARIAS = "CUOTAS_ORDINARIAS";
     static final String EXTRAORDINARIAS = "CUOTAS_EXTRAORDINARIAS";
     static final String GASTOS_DEVOLUCION = "GASTOS_DEVOLUCION";
+    static final String RESERVAS = "RESERVAS";
 
     private record Inicial(TipoMovimiento tipo, String clave, String pgc, String sistema) {
     }
@@ -38,6 +39,7 @@ public class CategoriasMovimientoService {
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria." + ORDINARIAS, "720", ORDINARIAS),
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria." + EXTRAORDINARIAS, "720", EXTRAORDINARIAS),
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria." + GASTOS_DEVOLUCION, "759", GASTOS_DEVOLUCION),
+            new Inicial(TipoMovimiento.INGRESO, "libro.categoria." + RESERVAS, "752", RESERVAS),
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria.ingreso.donativos", "723", null),
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria.ingreso.subvenciones", "740", null),
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria.ingreso.loterias", "705", null),
@@ -76,7 +78,7 @@ public class CategoriasMovimientoService {
     void asegurarIniciales(UUID entidad) {
         long sistema = jdbc.sql("SELECT count(*) FROM categoria_movimiento WHERE entidad_id = :e AND sistema IS NOT NULL")
                 .param("e", entidad).query(Long.class).single();
-        if (sistema == 3) {
+        if (sistema == INICIALES.stream().filter(i -> i.sistema() != null).count()) {
             return;
         }
         boolean alguna = jdbc.sql("SELECT EXISTS (SELECT 1 FROM categoria_movimiento WHERE entidad_id = :e)")

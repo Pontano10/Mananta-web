@@ -5,5 +5,7 @@ public enum OrigenEvento {
     /** Creado en el calendario por una persona. */
     MANUAL,
     /** Creado por una convocatoria de Secretaría: se cambia y se cancela con ella. */
-    CONVOCATORIA
+    CONVOCATORIA,
+    /** Reserva aprobada de un espacio (S37): «ocupado», sin datos de quien reserva; se retira al cancelarla. */
+    RESERVA
 }

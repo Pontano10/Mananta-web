@@ -61,6 +61,7 @@ public class LibroService {
         return switch (tipoRecibo) {
             case "EXTRAORDINARIA" -> CategoriasMovimientoService.EXTRAORDINARIAS;
             case "GASTOS_DEVOLUCION" -> CategoriasMovimientoService.GASTOS_DEVOLUCION;
+            case "RESERVA" -> CategoriasMovimientoService.RESERVAS;
             default -> CategoriasMovimientoService.ORDINARIAS;
         };
     }
@@ -141,7 +142,8 @@ public class LibroService {
                   JOIN recibo r ON r.entidad_id = c.entidad_id AND r.id = c.recibo_id
                   JOIN categoria_movimiento cat ON cat.entidad_id = c.entidad_id AND cat.sistema =
                        CASE r.tipo WHEN 'EXTRAORDINARIA' THEN 'CUOTAS_EXTRAORDINARIAS'
-                                   WHEN 'GASTOS_DEVOLUCION' THEN 'GASTOS_DEVOLUCION' ELSE 'CUOTAS_ORDINARIAS' END
+                                   WHEN 'GASTOS_DEVOLUCION' THEN 'GASTOS_DEVOLUCION'
+                                   WHEN 'RESERVA' THEN 'RESERVAS' ELSE 'CUOTAS_ORDINARIAS' END
                   JOIN movimiento m ON m.entidad_id = c.entidad_id
                        AND ((m.origen = 'COBRO' AND m.cobro_id = c.id)
                          OR (m.origen = 'REMESA' AND m.remesa_id = c.remesa_id AND m.categoria_id = cat.id))
