@@ -241,6 +241,12 @@ membresia_perfil (membresia_id, perfil_id)
   `entidad.InterceptorModulos` responde `404 no_encontrado` en toda la API del módulo desactivado
   (`/api/reservas/**`, `/api/donativos/**`, `/api/facturacion/**`) antes de mirar permisos, para no
   revelar que existe. `GET /api/yo` devuelve `modulos` y el menú y las rutas los respetan.
+- **Reservas: espacios y franjas (S36):** `reservas.EspaciosService` con `JdbcClient` sobre `espacio` y
+  `franja_espacio` (FK compuesta `(entidad_id, espacio_id)` con borrado en cascada; cada consulta filtra por la
+  entidad activa y una franja se busca siempre dentro de su espacio). Días de la semana como máscara (lunes = 1 …
+  domingo = 64); horas en tramos de 15 minutos sin cruzar la medianoche; coste `NUMERIC(12,2)` opcional (en
+  `HORAS`, por hora). Versión optimista (`409 conflicto`) y límites de 50 espacios por entidad (alta serializada
+  con `FOR NO KEY UPDATE` sobre la entidad) y 20 franjas por espacio (bloqueo del espacio).
 - **Usuarios de la entidad (S13):** `acceso.UsuariosEntidadService` sobre `membresia` (tabla de
   plataforma: cada consulta filtra por la entidad activa de forma explícita; otra entidad → `404`).
   Estados: `ACTIVA`, `BLOQUEADA` (no entra, conserva perfiles) y `BAJA` (acceso retirado, sin

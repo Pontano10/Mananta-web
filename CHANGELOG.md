@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- S36: espacios y franjas (E8). Migración `V31` (`espacio`, `franja_espacio`). Con el módulo Reservas activado,
+  la entidad da de alta sus espacios reservables (nombre, descripción, aforo, normas de uso en texto llano y
+  antelación mínima y máxima para pedir), los archiva o los borra, y define sus franjas: día completo, medio día
+  (de una hora a otra) o por horas dentro de una ventana con duración mínima y máxima, días de la semana y coste
+  opcional (por hora en las de horas). Al crear un espacio se añade la franja «Día completo», gratis y todos los
+  días. API bajo `/api/reservas/espacios` (`RESERVAS:VER`/`EDITAR`, `404` con el módulo apagado, `409
+  limite_alcanzado` con 50 espacios o 20 franjas); pantallas «Espacios reservables» y detalle del espacio.
 - Estabilización de la contabilidad (E7), sin migración. Un cobro o una remesa con fecha anterior a la apertura de
   su cuenta la adelanta, y los saldos, el cierre y los informes cuadran (una sola fórmula de saldos). Remesas y
   devoluciones que llegan con su ejercicio ya cerrado se apuntan hoy con la fecha real en el concepto (antes,

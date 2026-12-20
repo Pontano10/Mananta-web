@@ -329,9 +329,26 @@ export const RUTAS_GESTION: Routes = [
     canActivate: [permisoGuard('CONFIGURACION:VER')],
     loadComponent: () => import('./catalogos/catalogos').then((m) => m.CatalogosPagina),
   },
+  // Reservas (S36): módulo opcional; solo existe si la entidad lo ha activado (la guarda pide además RESERVAS:VER).
+  {
+    path: 'reservas',
+    canActivate: [moduloGuard('RESERVAS')],
+    children: [
+      {
+        path: '',
+        title: 'reservas.espacios.titulo',
+        loadComponent: () => import('./reservas/espacios').then((m) => m.EspaciosPagina),
+      },
+      {
+        path: 'espacios/:id',
+        title: 'reservas.espacios.detalle_titulo',
+        loadComponent: () => import('./reservas/espacio').then((m) => m.EspacioPagina),
+      },
+    ],
+  },
   // Módulos opcionales (S10): solo existen si la entidad los ha activado. Sus pantallas llegan con
   // sus épicas; hasta entonces muestran que están en preparación.
-  ...(['RESERVAS', 'DONATIVOS', 'FACTURACION'] as const).map((modulo) => ({
+  ...(['DONATIVOS', 'FACTURACION'] as const).map((modulo) => ({
     path: modulo.toLowerCase(),
     title: `menu.${modulo.toLowerCase()}`,
     canActivate: [moduloGuard(modulo)],

@@ -212,6 +212,8 @@ public enum CodigoError {
     FACTURA_ANULADA("factura_anulada", HttpStatus.CONFLICT, "La factura está anulada."),
     FACTURA_PAGADA_CON_FICHERO("factura_pagada_con_fichero", HttpStatus.CONFLICT,
             "La factura está pagada: su fichero es el justificante del gasto. Deshaz antes el pago para sustituirlo."),
+    LIMITE_ALCANZADO("limite_alcanzado", HttpStatus.CONFLICT,
+            "Se ha llegado al máximo permitido. Borra o archiva alguno antes de añadir otro."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

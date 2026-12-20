@@ -297,7 +297,7 @@ Cuenta de ingresos y gastos, morosidad, comparativa entre ejercicios y exportaci
 
 ## E8 · Reservas
 
-### S36 · Espacios y franjas — `pendiente`
+### S36 · Espacios y franjas — `hecho` — ficha ✔
 Depende de: S10, S22
 Espacios reservables de la entidad, franjas configurables (día, medio día, horas), coste opcional,
 normas de uso.
