@@ -11,6 +11,7 @@
       <select
         id="reserva-espacio"
         [attr.aria-invalid]="errorDe('espacioId') ? true : null"
+        [attr.aria-describedby]="describe('espacioId')"
         (change)="elegirEspacio($any($event.target).value)"
       >
         <option value="" [selected]="!espacioId()">
@@ -21,7 +22,7 @@
         }
       </select>
       @if (errorDe('espacioId'); as m) {
-        <p class="error">{{ m | translate }}</p>
+        <p class="error" id="reserva-error-espacioId">{{ m | translate }}</p>
       }
     </div>
 
@@ -32,7 +33,12 @@
           <p>{{ e.descripcion }}</p>
         }
         @if (e.aforo) {
-          <p>{{ 'reservas.espacios.aforo_n' | translate: { n: e.aforo } }}</p>
+          <p>
+            {{
+              (e.aforo === 1 ? 'reservas.espacios.aforo_uno' : 'reservas.espacios.aforo_n')
+                | translate: { n: e.aforo }
+            }}
+          </p>
         }
         @if (e.normas) {
           <h3>{{ 'reservas.espacios.normas' | translate }}</h3>
@@ -45,7 +51,7 @@
         <input
           id="reserva-fecha"
           type="date"
-          aria-describedby="reserva-fecha-ayuda"
+          [attr.aria-describedby]="describe('fecha', 'reserva-fecha-ayuda')"
           [min]="fechaMin()"
           [max]="fechaMax()"
           [value]="fecha()"
@@ -53,19 +59,25 @@
           (change)="cambiarFecha($any($event.target).value)"
         />
         <p id="reserva-fecha-ayuda" class="secundario">
-          {{
-            'reservas.espacios.antelacion_texto'
-              | translate: { min: e.antelacionMinDias, max: e.antelacionMaxDias }
-          }}
+          @if (fechasPosibles(); as p) {
+            {{ 'portal.reservas.fechas_posibles' | translate: p }}
+          }
         </p>
         @if (errorDe('fecha'); as m) {
-          <p class="error">{{ m | translate }}</p>
+          <p class="error" id="reserva-error-fecha">{{ m | translate }}</p>
         }
       </div>
 
       @if (fecha()) {
         <div role="status">
-          @if (ocupacion().length) {
+          @if (ocupacionEstado() === 'cargando') {
+            <p>{{ 'portal.reservas.comprobando' | translate }}</p>
+          } @else if (ocupacionEstado() === 'error') {
+            <p class="error">{{ 'portal.reservas.ocupacion_error' | translate }}</p>
+            <button mat-stroked-button type="button" (click)="comprobarOcupacion()">
+              {{ 'portal.reservas.reintentar' | translate }}
+            </button>
+          } @else if (ocupacion().length) {
             <p>{{ 'portal.reservas.ese_dia' | translate }}</p>
             <ul>
               @for (o of ocupacion(); track $index) {
@@ -77,11 +89,16 @@
           }
         </div>
 
-        <fieldset class="franjas-reserva" [attr.aria-invalid]="errorDe('franjaId') ? true : null">
+        <fieldset
+          class="franjas-reserva"
+          [attr.aria-invalid]="errorDe('franjaId') ? true : null"
+          [attr.aria-describedby]="describe('franjaId')"
+        >
           <legend>{{ 'portal.reservas.franja' | translate }}</legend>
-          @for (f of franjas(); track f.id) {
+          @for (f of franjas(); track f.id; let i = $index) {
             <label class="casilla">
               <input
+                [id]="'reserva-franja-' + i"
                 type="radio"
                 name="franja"
                 [value]="f.id"
@@ -94,7 +111,7 @@
             <p>{{ 'portal.reservas.sin_franjas_dia' | translate }}</p>
           }
           @if (errorDe('franjaId'); as m) {
-            <p class="error">{{ m | translate }}</p>
+            <p class="error" id="reserva-error-franjaId">{{ m | translate }}</p>
           }
         </fieldset>
       }
@@ -103,13 +120,18 @@
         @if (f.tipo === 'HORAS') {
           <div class="campo">
             <label for="reserva-horas">{{ 'portal.reservas.horas' | translate }}</label>
-            <select id="reserva-horas" (change)="cambiarHoras($any($event.target).value)">
+            <select
+              id="reserva-horas"
+              [attr.aria-invalid]="errorDe('horas') ? true : null"
+              [attr.aria-describedby]="describe('horas')"
+              (change)="cambiarHoras($any($event.target).value)"
+            >
               @for (h of opcionesHoras(); track h) {
-                <option [value]="h" [selected]="h === horas()">{{ h }}</option>
+                <option [value]="h" [selected]="h === horas()">{{ textoHoras(h) }}</option>
               }
             </select>
             @if (errorDe('horas'); as m) {
-              <p class="error">{{ m | translate }}</p>
+              <p class="error" id="reserva-error-horas">{{ m | translate }}</p>
             }
           </div>
           <div class="campo">
@@ -117,6 +139,7 @@
             <select
               id="reserva-hora"
               [attr.aria-invalid]="errorDe('horaInicio') ? true : null"
+              [attr.aria-describedby]="describe('horaInicio')"
               (change)="horaInicio.set($any($event.target).value || null)"
             >
               <option value="" [selected]="!horaInicio()">
@@ -127,7 +150,7 @@
               }
             </select>
             @if (errorDe('horaInicio'); as m) {
-              <p class="error">{{ m | translate }}</p>
+              <p class="error" id="reserva-error-horaInicio">{{ m | translate }}</p>
             }
           </div>
         }
@@ -149,7 +172,7 @@
           id="reserva-uso"
           rows="3"
           maxlength="300"
-          aria-describedby="reserva-uso-ayuda"
+          [attr.aria-describedby]="describe('uso', 'reserva-uso-ayuda')"
           [value]="uso()"
           [attr.aria-invalid]="errorDe('uso') ? true : null"
           (input)="uso.set($any($event.target).value)"
@@ -158,7 +181,7 @@
           {{ 'portal.reservas.uso_ayuda' | translate }}
         </p>
         @if (errorDe('uso'); as m) {
-          <p class="error">{{ m | translate }}</p>
+          <p class="error" id="reserva-error-uso">{{ m | translate }}</p>
         }
       </div>
 
@@ -172,10 +195,11 @@
           [attr.max]="e.aforo"
           [value]="personas()"
           [attr.aria-invalid]="errorDe('personas') ? true : null"
+          [attr.aria-describedby]="describe('personas')"
           (input)="personas.set($any($event.target).value)"
         />
         @if (errorDe('personas'); as m) {
-          <p class="error">{{ m | translate }}</p>
+          <p class="error" id="reserva-error-personas">{{ m | translate }}</p>
         }
       </div>
 
@@ -183,19 +207,27 @@
         <label class="casilla">
           <input
             #acepta
+            id="reserva-normas"
             type="checkbox"
+            [attr.aria-invalid]="errorDe('aceptaNormas') ? true : null"
+            [attr.aria-describedby]="describe('aceptaNormas')"
             [checked]="aceptaNormas()"
             (change)="aceptaNormas.set(acepta.checked)"
           />
           {{ 'portal.reservas.acepto_normas' | translate }}
         </label>
         @if (errorDe('aceptaNormas'); as m) {
-          <p class="error">{{ m | translate }}</p>
+          <p class="error" id="reserva-error-aceptaNormas">{{ m | translate }}</p>
         }
       }
 
       @if (error(); as clave) {
-        <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+        @if (clave === 'portal.reservas.revisa') {
+          <!-- El foco ya va al primer campo con error (E8). -->
+          <p class="error" role="alert">{{ clave | translate }}</p>
+        } @else {
+          <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+        }
       }
 
       <div class="acciones">

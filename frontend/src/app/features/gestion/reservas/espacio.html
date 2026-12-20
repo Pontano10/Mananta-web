@@ -45,7 +45,8 @@
           <dd>
             {{
               e.aforo
-                ? ('reservas.espacios.aforo_n' | translate: { n: e.aforo })
+                ? ((e.aforo === 1 ? 'reservas.espacios.aforo_uno' : 'reservas.espacios.aforo_n')
+                  | translate: { n: e.aforo })
                 : ('reservas.espacios.sin_aforo' | translate)
             }}
           </dd>
@@ -65,6 +66,7 @@
               {{ 'reservas.espacios.editar' | translate }}
             </button>
             <button
+              id="boton-archivar"
               mat-stroked-button
               type="button"
               (click)="error.set(null); confirmando.set('archivar')"
@@ -74,8 +76,12 @@
                   | translate
               }}
             </button>
+          </div>
+          <div class="acciones zona-peligro">
             <button
+              id="boton-borrar"
               mat-stroked-button
+              class="peligro"
               type="button"
               (click)="error.set(null); confirmando.set('borrar')"
             >
@@ -101,13 +107,20 @@
               <button
                 mat-flat-button
                 type="button"
+                [class.peligro]="accion === 'borrar'"
                 [disabled]="ocupado()"
                 (click)="accion === 'borrar' ? borrar() : archivar()"
               >
-                {{ 'reservas.comun.si' | translate }}
+                @if (accion === 'borrar') {
+                  {{ 'reservas.espacios.confirmar_borrar_si' | translate }}
+                } @else if (e.archivado) {
+                  {{ 'reservas.espacios.confirmar_recuperar_si' | translate }}
+                } @else {
+                  {{ 'reservas.espacios.confirmar_archivar_si' | translate }}
+                }
               </button>
-              <button mat-stroked-button type="button" (click)="confirmando.set(null)">
-                {{ 'reservas.comun.no' | translate }}
+              <button mat-stroked-button type="button" (click)="noConfirmar()">
+                {{ 'reservas.espacios.confirmar_no' | translate }}
               </button>
             </div>
           </div>
@@ -234,6 +247,7 @@
                     {{ 'reservas.comun.editar' | translate }}
                   </button>
                   <button
+                    [id]="'borrar-franja-' + f.id"
                     mat-stroked-button
                     type="button"
                     [attr.aria-label]="
@@ -265,10 +279,10 @@
                       [disabled]="ocupado()"
                       (click)="borrarFranja()"
                     >
-                      {{ 'reservas.comun.si' | translate }}
+                      {{ 'reservas.franjas.confirmar_borrar_si' | translate }}
                     </button>
-                    <button mat-stroked-button type="button" (click)="borrandoFranja.set(null)">
-                      {{ 'reservas.comun.no' | translate }}
+                    <button mat-stroked-button type="button" (click)="noBorrarFranja()">
+                      {{ 'reservas.espacios.confirmar_no' | translate }}
                     </button>
                   </div>
                 </div>

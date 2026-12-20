@@ -15,7 +15,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
-import { Enfocar } from '../../../shared/enfocar/enfocar';
+import { Enfocar, enfocarPorId } from '../../../shared/enfocar/enfocar';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { euros, importeEditable, textoAImporte } from '../tesoreria/tesoreria.service';
 import { EspacioFormulario } from './espacio-formulario';
@@ -187,14 +187,16 @@ export class EspacioPagina implements OnInit {
     const v = this.formFranja.getRawValue();
     const dias = DIAS_SEMANA.filter((d) => v[`d${d}` as 'd1']);
     const coste = leerCoste(v.coste);
-    if (this.formFranja.invalid || !dias.length || coste === undefined) {
+    const errorHoras = v.tipo === 'DIA_COMPLETO' ? null : errorDeHoras(v.horaInicio, v.horaFin);
+    if (this.formFranja.invalid || !dias.length || coste === undefined || errorHoras) {
       this.formFranja.markAllAsTouched();
       this.error.set(
-        !dias.length
-          ? 'reservas.franjas.sin_dias'
-          : coste === undefined
-            ? 'reservas.franjas.coste_invalido'
-            : 'reservas.comun.revisa',
+        errorHoras ??
+          (!dias.length
+            ? 'reservas.franjas.sin_dias'
+            : coste === undefined
+              ? 'reservas.franjas.coste_invalido'
+              : 'reservas.comun.revisa'),
       );
       return;
     }
@@ -233,6 +235,19 @@ export class EspacioPagina implements OnInit {
       this.aviso.set('reservas.franjas.borrada');
       this.espacio.set(await this.servicio.espacio(this.id));
     });
+  }
+
+  /** Cierra la confirmación y devuelve el foco al botón que la abrió (E8). */
+  protected noConfirmar(): void {
+    const accion = this.confirmando();
+    this.confirmando.set(null);
+    if (accion) enfocarPorId(`boton-${accion}`);
+  }
+
+  protected noBorrarFranja(): void {
+    const f = this.borrandoFranja();
+    this.borrandoFranja.set(null);
+    if (f) enfocarPorId(`borrar-franja-${f.id}`);
   }
 
   protected limpiarYBorrar(f: Franja): void {
@@ -294,4 +309,15 @@ export class EspacioPagina implements OnInit {
       this.ocupado.set(false);
     }
   }
+}
+
+/**
+ * Horas de una franja comprobadas antes de enviar (E8): en tramos de 15 minutos y el fin después del inicio. Sin
+ * hora, decide el servidor (que la pide). Devuelve la clave del error o `null`.
+ */
+export function errorDeHoras(inicio: string, fin: string): string | null {
+  const cuarto = (h: string) => !h || /^\d{2}:(00|15|30|45)$/.test(h.slice(0, 5));
+  if (!cuarto(inicio) || !cuarto(fin)) return 'reservas.franjas.hora_cuarto';
+  if (inicio && fin && fin.slice(0, 5) <= inicio.slice(0, 5)) return 'reservas.franjas.fin_antes';
+  return null;
 }

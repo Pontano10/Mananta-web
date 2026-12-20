@@ -89,7 +89,11 @@ export class EspacioFormulario implements OnInit {
     const v = this.formulario.getRawValue();
     const min = entero(v.antelacionMinDias);
     const max = entero(v.antelacionMaxDias);
-    this.revisa.set(this.formulario.invalid || (min !== null && max !== null && max < min));
+    // Máximo menor que mínimo: se marca en su campo con su propio mensaje (E8).
+    if (min !== null && max !== null && max < min) {
+      this.formulario.controls.antelacionMaxDias.setErrors({ menorQueMin: true });
+    }
+    this.revisa.set(this.formulario.invalid);
     if (this.revisa()) {
       this.formulario.markAllAsTouched();
       return;

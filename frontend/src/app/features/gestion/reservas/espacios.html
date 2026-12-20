@@ -2,9 +2,13 @@
 <p class="secundario">{{ 'reservas.espacios.ayuda' | translate }}</p>
 
 <p class="aviso">
-  <a routerLink="/gestion/reservas/solicitudes">{{
-    'reservas.solicitudes.enlace' | translate: { n: pendientes() }
-  }}</a>
+  <a routerLink="/gestion/reservas/solicitudes">
+    @if (pendientes() !== null) {
+      {{ 'reservas.solicitudes.enlace' | translate: { n: pendientes() } }}
+    } @else {
+      {{ 'reservas.solicitudes.enlace_sin_numero' | translate }}
+    }
+  </a>
 </p>
 
 @if (puedeEditar()) {
@@ -49,7 +53,11 @@
             {{ e.descripcion }} ·
           }
           @if (e.aforo) {
-            {{ 'reservas.espacios.aforo_n' | translate: { n: e.aforo } }} ·
+            {{
+              (e.aforo === 1 ? 'reservas.espacios.aforo_uno' : 'reservas.espacios.aforo_n')
+                | translate: { n: e.aforo }
+            }}
+            ·
           }
           {{ 'reservas.espacios.franjas_n' | translate: { n: e.numFranjas } }}
         </span>

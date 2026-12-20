@@ -13,7 +13,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
-import { Enfocar } from '../../../shared/enfocar/enfocar';
+import { Enfocar, enfocarPorId } from '../../../shared/enfocar/enfocar';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { euros } from '../tesoreria/tesoreria.service';
 import {
@@ -52,6 +52,8 @@ export class SolicitudesReservaPagina implements OnInit {
   protected readonly estado = signal<Estado>('cargando');
   protected readonly reservas = signal<Reserva[]>([]);
   protected readonly filtro = signal<EstadoReserva | null>('PENDIENTE');
+  /** Solo las canceladas con el recibo por revisar (E8). */
+  protected readonly porRevisar = signal(false);
   protected readonly pagina = signal(0);
   protected readonly total = signal(0);
   protected readonly tamano = signal(50);
@@ -62,6 +64,8 @@ export class SolicitudesReservaPagina implements OnInit {
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
+  /** Error de una acción directa sobre una reserva (sin confirmación), junto a ella. */
+  protected readonly errorFila = signal<{ id: string; clave: string } | null>(null);
 
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
@@ -71,17 +75,23 @@ export class SolicitudesReservaPagina implements OnInit {
   protected readonly haySiguiente = computed(
     () => (this.pagina() + 1) * this.tamano() < this.total(),
   );
+  protected readonly totalPaginas = computed(() =>
+    Math.max(1, Math.ceil(this.total() / Math.max(1, this.tamano()))),
+  );
   protected readonly mensajeVacio = computed(() =>
-    this.filtro() === 'PENDIENTE'
-      ? 'reservas.solicitudes.vacio_pendientes'
-      : 'reservas.solicitudes.vacio',
+    this.porRevisar()
+      ? 'reservas.solicitudes.vacio_por_revisar'
+      : this.filtro() === 'PENDIENTE'
+        ? 'reservas.solicitudes.vacio_pendientes'
+        : 'reservas.solicitudes.vacio',
   );
 
   ngOnInit(): void {
     this.ruta.queryParamMap.pipe(takeUntilDestroyed(this.destruir)).subscribe((params) => {
       const estado = params.get('estado');
+      this.porRevisar.set(estado === 'POR_REVISAR');
       this.filtro.set(
-        estado === 'TODAS'
+        estado === 'TODAS' || estado === 'POR_REVISAR'
           ? null
           : ESTADOS_RESERVA.includes(estado as EstadoReserva)
             ? (estado as EstadoReserva)
@@ -96,7 +106,7 @@ export class SolicitudesReservaPagina implements OnInit {
   protected async cargar(): Promise<void> {
     this.estado.set('cargando');
     try {
-      const p = await this.servicio.solicitudes(this.filtro(), this.pagina());
+      const p = await this.servicio.solicitudes(this.filtro(), this.pagina(), this.porRevisar());
       this.reservas.set(p.elementos);
       this.total.set(p.total);
       this.tamano.set(p.tamano);
@@ -124,6 +134,7 @@ export class SolicitudesReservaPagina implements OnInit {
 
   protected abrir(reserva: Reserva, tipo: Accion): void {
     this.error.set(null);
+    this.errorFila.set(null);
     this.aviso.set(null);
     this.motivo.set('');
     this.sinCoste.set(false);
@@ -131,8 +142,28 @@ export class SolicitudesReservaPagina implements OnInit {
   }
 
   protected cerrar(): void {
+    const a = this.accion();
     this.accion.set(null);
     this.error.set(null);
+    // El foco vuelve al botón que abrió la confirmación (E8).
+    if (a) enfocarPorId(`${a.tipo}-${a.reserva.id}`);
+  }
+
+  /** Tesorería ya resolvió el recibo de una reserva cancelada (E8). */
+  protected async marcarRevisado(r: Reserva): Promise<void> {
+    this.ocupado.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+    try {
+      await this.servicio.marcarReciboRevisado(r.id);
+      this.aviso.set('reservas.solicitudes.revisado');
+      await this.cargar();
+      enfocarPorId('aviso-solicitudes');
+    } catch (e) {
+      this.errorFila.set({ id: r.id, clave: esErrorApi(e) ? e.clave : 'errores.desconocido' });
+    } finally {
+      this.ocupado.set(false);
+    }
   }
 
   protected async confirmar(): Promise<void> {
@@ -163,6 +194,8 @@ export class SolicitudesReservaPagina implements OnInit {
       }
       this.accion.set(null);
       await this.cargar();
+      // El aviso está siempre en la página (role="status"); el foco va a él para no perderse (E8).
+      enfocarPorId('aviso-solicitudes');
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
     } finally {

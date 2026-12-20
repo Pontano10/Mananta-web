@@ -15,3 +15,15 @@ export class Enfocar {
     });
   }
 }
+
+/**
+ * Lleva el foco al elemento con ese id tras el siguiente pintado (E8): al botón que abrió una confirmación cuando se
+ * cierra, o al aviso de resultado tras una acción. Si el elemento ya no está, no hace nada.
+ */
+export function enfocarPorId(id: string): void {
+  setTimeout(() => {
+    const elemento = document.getElementById(id);
+    elemento?.focus({ preventScroll: true });
+    elemento?.scrollIntoView?.({ block: 'nearest' });
+  });
+}

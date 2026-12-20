@@ -180,7 +180,7 @@ for (const [nombre, tamano] of [
       await page.getByRole('button', { name: 'Aprobar' }).click();
       await expect(page.getByText('¿Aprobar esta reserva?', { exact: false })).toBeVisible();
       await sinErroresAccesibilidad(page);
-      await page.getByRole('group').getByRole('button', { name: 'Aprobar' }).click();
+      await page.getByRole('group').getByRole('button', { name: 'Sí, aprobar' }).click();
       await expect(page.getByText('Reserva aprobada. Se ha avisado al hermano.')).toBeVisible();
       await expect(page.getByText('No hay solicitudes pendientes.')).toBeVisible();
       await sinErroresAccesibilidad(page);

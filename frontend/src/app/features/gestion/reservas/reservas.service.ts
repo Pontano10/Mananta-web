@@ -97,6 +97,8 @@ export interface Reserva {
   reciboId: string | null;
   /** Pendiente que choca con una aprobada: no se podrá aprobar. */
   chocaConAprobada: boolean;
+  /** Cancelada con el recibo cobrado o en remesa: Tesorería tiene que revisarlo (E8). */
+  reciboPorRevisar: boolean;
   version: number;
 }
 
@@ -168,9 +170,14 @@ export class ReservasService {
 
   // --- Solicitudes (S37) ---------------------------------------------------------------------
 
-  solicitudes(estado: EstadoReserva | null, pagina: number): Promise<PaginaReservas> {
+  solicitudes(
+    estado: EstadoReserva | null,
+    pagina: number,
+    reciboPorRevisar = false,
+  ): Promise<PaginaReservas> {
     let params = new HttpParams().set('pagina', pagina);
     if (estado) params = params.set('estado', estado);
+    if (reciboPorRevisar) params = params.set('reciboPorRevisar', true);
     return firstValueFrom(this.http.get<PaginaReservas>(SOLICITUDES, { params }));
   }
 
@@ -179,6 +186,12 @@ export class ReservasService {
       this.http.get<{ pendientes: number }>(`${SOLICITUDES}/pendientes`),
     );
     return r.pendientes;
+  }
+
+  marcarReciboRevisado(id: string): Promise<Reserva> {
+    return firstValueFrom(
+      this.http.post<Reserva>(`${SOLICITUDES}/${encodeURIComponent(id)}/recibo-revisado`, {}),
+    );
   }
 
   aprobar(id: string, version: number, sinCoste: boolean): Promise<Reserva> {

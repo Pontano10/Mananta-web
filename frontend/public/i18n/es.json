@@ -224,7 +224,7 @@
       "importe": "Importe: {{importe}}. Si se aprueba, se te emitirá un recibo.",
       "gratis": "Sin coste.",
       "uso": "Para qué lo necesitas",
-      "uso_ayuda": "Por ejemplo «Comida de hermandad» o «Ensayo». Como mucho 300 caracteres.",
+      "uso_ayuda": "Por ejemplo «Ensayo», «Reunión» o «Comida». Como mucho 300 caracteres.",
       "personas": "Número de personas (opcional)",
       "acepto_normas": "He leído y acepto las normas de uso.",
       "enviar": "Enviar solicitud",
@@ -235,7 +235,16 @@
       "falta_hora": "Elige la hora de inicio.",
       "falta_uso": "Cuéntanos para qué lo necesitas.",
       "personas_invalidas": "Escribe un número entero de personas, o déjalo vacío.",
-      "falta_normas": "Para pedir el espacio tienes que aceptar sus normas."
+      "falta_normas": "Para pedir el espacio tienes que aceptar sus normas.",
+      "comprobando": "Comprobando si ese día está libre…",
+      "ocupacion_error": "No hemos podido comprobar ese día. Inténtalo de nuevo.",
+      "reintentar": "Comprobar de nuevo",
+      "una_hora": "1 hora",
+      "n_horas": "{{n}} horas",
+      "fechas_posibles": "Puedes elegir del {{desde}} al {{hasta}}.",
+      "anular_aprobada": "Para anular una reserva ya aprobada, habla con la entidad.",
+      "confirmar_si": "Sí, cancelar la solicitud",
+      "confirmar_no": "No, mantenerla"
     }
   },
   "gestion": {
@@ -537,6 +546,7 @@
     "demasiados_ejercicios": "La comparativa admite como mucho 5 ejercicios seguidos.",
     "limite_alcanzado": "Se ha llegado al máximo permitido. Borra o archiva alguno antes de añadir otro.",
     "ocupado": "El espacio ya está reservado en ese horario. Elige otra fecha o franja.",
+    "reserva_no_aprobable": "Esta solicitud ya no se puede aprobar (la fecha pasó, el espacio está archivado o el hermano ya no está de alta). Recházala indicando el motivo.",
     "gestionado_por_reserva": "Este evento es de una reserva aprobada: cancélala desde Reservas."
   },
   "configuracion": {
@@ -2635,7 +2645,18 @@
       "borrar": "Borrar espacio",
       "confirmar_archivar": "¿Archivar este espacio? Dejará de ofrecerse, pero podrás recuperarlo.",
       "confirmar_recuperar": "¿Recuperar este espacio para volver a ofrecerlo?",
-      "confirmar_borrar": "¿Borrar «{{nombre}}» y todas sus franjas? No se puede deshacer."
+      "confirmar_borrar": "¿Borrar «{{nombre}}» y todas sus franjas? No se puede deshacer.",
+      "aforo_uno": "Aforo: 1 persona",
+      "aforo_invalido": "Escribe un número entero entre 1 y 10.000, o déjalo vacío.",
+      "antelacion_min_invalida": "Escribe un número entero de días entre 0 y 90.",
+      "antelacion_max_invalida": "Escribe un número entero de días entre 1 y 730.",
+      "antelacion_max_menor": "La antelación máxima no puede ser menor que la mínima.",
+      "confirmar_borrar_si": "Sí, borrar el espacio",
+      "confirmar_archivar_si": "Sí, archivar",
+      "confirmar_recuperar_si": "Sí, recuperar",
+      "confirmar_no": "No, dejarlo como está",
+      "zona_peligro": "Borrar definitivamente",
+      "nombre_obligatorio": "Escribe el nombre del espacio."
     },
     "franjas": {
       "titulo": "Franjas",
@@ -2673,7 +2694,10 @@
       "horario_horas": "Por horas, de {{inicio}} a {{fin}} (de {{min}} a {{max}} horas)",
       "todos_los_dias": "Todos los días",
       "gratis": "Gratis",
-      "por_hora": "{{importe}} por hora"
+      "por_hora": "{{importe}} por hora",
+      "confirmar_borrar_si": "Sí, borrar la franja",
+      "hora_cuarto": "Elige una hora en punto, y cuarto, y media o menos cuarto.",
+      "fin_antes": "La hora de fin tiene que ser posterior a la de inicio."
     },
     "estados": {
       "PENDIENTE": "Pendiente",
@@ -2684,13 +2708,13 @@
     "solicitudes": {
       "titulo": "Solicitudes de reserva",
       "ayuda": "Lo que piden los hermanos desde su portal. Al aprobar se emite el recibo (si tiene coste) y el espacio sale como «ocupado» en el calendario, sin decir quién lo reserva.",
-      "enlace": "Solicitudes de reserva ({{n}} pendientes)",
+      "enlace": "Solicitudes de reserva (pendientes: {{n}})",
       "estado": "Mostrar",
       "todas": "Todas",
       "vacio": "No hay reservas con este estado.",
       "vacio_pendientes": "No hay solicitudes pendientes.",
       "pide": "Pide: n.º {{numero}}, {{nombre}}",
-      "personas_n": "{{n}} personas",
+      "personas_n": "Personas: {{n}}",
       "motivo_n": "Motivo: {{motivo}}",
       "choca": "Choca con una reserva ya aprobada: no se puede aprobar. Recházala explicando el motivo.",
       "aprobar": "Aprobar",
@@ -2709,7 +2733,22 @@
       "rechazada": "Solicitud rechazada. Se ha avisado al hermano.",
       "cancelada": "Reserva cancelada. Se ha avisado al hermano.",
       "cancelada_recibo": "Reserva cancelada. Su recibo ya tenía cobros o estaba en una remesa: revísalo en Tesorería.",
-      "paginacion": "Páginas de reservas"
+      "paginacion": "Páginas de reservas",
+      "por_revisar": "Con recibo por revisar",
+      "por_revisar_etiqueta": "Recibo por revisar en Tesorería",
+      "por_revisar_ayuda": "Se canceló con el recibo ya cobrado o en una remesa. Cuando Tesorería lo haya resuelto (devolución o anulación), márcalo como revisado.",
+      "marcar_revisado": "Marcar recibo revisado",
+      "revisado": "Recibo marcado como revisado.",
+      "vacio_por_revisar": "No hay reservas con el recibo por revisar.",
+      "aprobar_desactivado": "No se puede aprobar porque choca con una reserva ya aprobada.",
+      "confirmar_aprobar_si": "Sí, aprobar",
+      "confirmar_rechazar_si": "Rechazar la solicitud",
+      "confirmar_cancelar_si": "Cancelar la reserva",
+      "confirmar_no": "Volver sin cambiar nada",
+      "pagina_anterior": "Página anterior",
+      "pagina_siguiente": "Página siguiente",
+      "pagina_n": "Página {{pagina}} de {{total}}",
+      "enlace_sin_numero": "Solicitudes de reserva"
     }
   }
 }

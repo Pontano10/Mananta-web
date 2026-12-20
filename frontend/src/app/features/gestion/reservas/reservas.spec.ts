@@ -7,7 +7,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { erroresInterceptor } from '../../../core/api/interceptores';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { TerminologiaService } from '../../../core/terminologia/terminologia';
-import { EspacioPagina, leerCoste } from './espacio';
+import { EspacioPagina, errorDeHoras, leerCoste } from './espacio';
 import { EspaciosPagina } from './espacios';
 import { Espacio, Franja, hora } from './reservas.service';
 
@@ -72,6 +72,15 @@ function escribir(f: ComponentFixture<unknown>, selector: string, valor: string)
 }
 
 describe('Ayudas de reservas (S36)', () => {
+  it('comprueba las horas de la franja antes de enviar (E8)', () => {
+    expect(errorDeHoras('09:00', '14:00')).toBeNull();
+    expect(errorDeHoras('09:15:00', '14:45')).toBeNull();
+    expect(errorDeHoras('', '')).toBeNull();
+    expect(errorDeHoras('09:10', '14:00')).toBe('reservas.franjas.hora_cuarto');
+    expect(errorDeHoras('14:00', '09:00')).toBe('reservas.franjas.fin_antes');
+    expect(errorDeHoras('09:00', '09:00')).toBe('reservas.franjas.fin_antes');
+  });
+
   it('lee el coste: vacío es gratis y lo que no es un importe válido se rechaza', () => {
     expect(leerCoste('')).toBeNull();
     expect(leerCoste('20')).toBe(20);
@@ -309,7 +318,7 @@ describe('Espacios y franjas (S36)', () => {
     boton(f, 'reservas.comun.borrar')!.click();
     await esperar(f);
     expect(texto(f)).toContain('reservas.franjas.confirmar_borrar');
-    boton(f, 'reservas.comun.si')!.click();
+    boton(f, 'reservas.franjas.confirmar_borrar_si')!.click();
     const borrar = backend.expectOne(`${API}/e1/franjas/f1`);
     expect(borrar.request.method).toBe('DELETE');
     borrar.flush(null);
@@ -320,7 +329,7 @@ describe('Espacios y franjas (S36)', () => {
 
     boton(f, 'reservas.espacios.archivar')!.click();
     await esperar(f);
-    boton(f, 'reservas.comun.si')!.click();
+    boton(f, 'reservas.espacios.confirmar_archivar_si')!.click();
     const archivar = backend.expectOne(`${API}/e1/archivar`);
     expect(archivar.request.method).toBe('POST');
     archivar.flush(espacio({ archivado: true, franjas: [] }));
