@@ -67,3 +67,13 @@ propio, y la subida de Secretaría de `V32` (solo si no se tocó su matriz).
 - Límite de solicitudes por día y hermano (hoy cancelar y volver a pedir no tiene tope de ritmo).
 - `V32`: el cambio de `CHECK` de `recibo` bloquea la tabla; en adelante `NOT VALID` + `VALIDATE` aparte.
 - Operación: `CREATE EXTENSION btree_gist` necesita privilegio en la base del VPS/RDS: comprobar antes de desplegar.
+
+## Cómo quedó (2026-12-20)
+
+- Hecho todo lo de A, B, C y D salvo:
+  - **No borrar la última franja** de un espacio activo: se descartó porque cambia un comportamiento de S36 que
+    ya tiene prueba (borrar la franja y luego el espacio). Queda en el backlog como aviso.
+  - **Cancelar con el recibo en remesa** y **subida de Secretaría de `V32`** sin prueba propia: en `deuda-pruebas.md`.
+- Pruebas nuevas: 9 de integración en `ReservasIT` y `EspaciosIT` (concurrencia de límites, vencidas, archivado,
+  baja, cambio de hora, hora pasada, bordes de antelación, aviso al acceso vinculado, nombre con salto de línea,
+  recibo por revisar, sin coste en la auditoría, acceso cruzado) y 5 de frontend.

@@ -53,4 +53,7 @@ quedar aquí antes de un despliegue con datos reales.
 | 2026-12-18 | E7 | Comisión bancaria de una devolución como gasto en el libro | Media | Hoy solo se repercute al hermano como recibo de gastos; el cargo del banco lo apunta el tesorero a mano. Pasa al backlog. |
 | 2026-12-18 | E7 | `personasConPermiso` en la tarea diaria de avisos hace una consulta por miembro | Baja | Sin impacto con censos de cientos de hermanos; optimizar si crece. |
 | 2026-12-18 | E7 | Concurrencia de cerrar un ejercicio mientras se crea el anterior | Baja | Cubierto por el bloqueo por entidad (`pg_advisory_xact_lock`); sin prueba de dos peticiones simultáneas. |
-| 2026-12-20 | S36 | Límite de 50 espacios y 20 franjas con peticiones simultáneas | Baja | Serializado con bloqueo de la entidad y del espacio; sin prueba de dos altas a la vez. |
+| 2026-12-20 | S36 | ~~Límite de 50 espacios y 20 franjas con peticiones simultáneas~~ | — | **Resuelto en E8:** `EspaciosIT.conAltasSimultaneasNoSePasaDeLosLimites`. |
+| 2026-12-20 | E8 | Cancelar una reserva con el recibo `REMESADO` (en remesa) | Baja | Mismo camino que el recibo cobrado (`anularSiSePuede` devuelve `false`), que sí se prueba; preparar una remesa real en `ReservasIT` es caro. |
+| 2026-12-20 | E8 | Migración `V32`: Secretaría pasa a `EDITAR` solo si su matriz no se había tocado | Baja | Sin prueba de migración con datos previos; la condición se apoya en la auditoría `permisos.cambiar`, que es la única vía de cambiar la matriz. |
+| 2026-12-20 | E8 | Reservas sin reloj inyectable | Baja | Las pruebas usan fechas lejos de los bordes de la antelación; la de bordes (hoy+1, hoy+2, hoy+180) podría fallar si cruza la medianoche de Madrid. |

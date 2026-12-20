@@ -255,7 +255,10 @@ membresia_perfil (membresia_id, perfil_id)
   aprobadas, que se traduce a `409 ocupado`. Al aprobar, Tesorería emite el recibo (`tesoreria.RecibosReservaService`,
   tipo `RESERVA`, categoría de sistema `RESERVAS`) y el calendario crea un evento gestionado de origen `RESERVA`
   (no editable desde el calendario: `409 gestionado_por_reserva`); al cancelar se retira y el recibo se anula si
-  aún se puede.
+  aún se puede (si no, `recibo_por_revisar`, `V33`). Estabilización E8: bloqueo por hermano antes del de espacio
+  para el límite de pendientes (siempre en ese orden: sin interbloqueos), bloqueos consultivos propios para altas
+  de espacios y borrados (no se bloquea la fila `entidad`, de otro módulo), choque detectado por SQLState `23P01`, y
+  el aviso por correo se valida antes de encolarlo para que nunca deshaga la resolución.
 - **Usuarios de la entidad (S13):** `acceso.UsuariosEntidadService` sobre `membresia` (tabla de
   plataforma: cada consulta filtra por la entidad activa de forma explícita; otra entidad → `404`).
   Estados: `ACTIVA`, `BLOQUEADA` (no entra, conserva perfiles) y `BAJA` (acceso retirado, sin

@@ -180,14 +180,18 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   espacio se añade la franja «Día completo», gratis. Hasta 50 espacios y 20 franjas por espacio (S36).
 - El hermano solicita desde su portal (fecha, franja y, en las de horas, hora de inicio y número de horas;
   uso, personas y aceptación de las normas), dentro de la antelación del espacio y con como mucho 5
-  solicitudes pendientes. Ve lo ya ocupado ese día, sin saber de quién, y cancela sus pendientes.
+  solicitudes pendientes (las de fecha ya pasada no cuentan). Ve lo ya ocupado ese día, sin saber de quién, y
+  cancela sus pendientes. Se guarda la huella de las normas que aceptó. Las horas que no existen o se repiten por
+  el cambio de hora no se pueden pedir, ni una hora de hoy que ya pasó.
 - Aprueba Secretaría (que tiene `EDITAR` en Reservas desde S37) o quien tenga permiso de edición en Reservas.
   Dos reservas aprobadas del mismo espacio nunca se solapan (también con peticiones simultáneas); las
-  pendientes sí pueden coincidir y la que choca con una aprobada se rechaza con motivo.
+  pendientes sí pueden coincidir y la que choca con una aprobada se rechaza con motivo. Tampoco se aprueba una
+  solicitud con la fecha pasada, de un espacio archivado o de un hermano de baja (se rechaza con motivo).
 - **Coste opcional**: al aprobar, se genera un recibo de tipo «Reserva» en Tesorería (salvo que se apruebe
   «sin coste»); sus cobros van a la categoría «Reservas de espacios» del libro. Una reserva aprobada la cancela
-  la entidad con motivo: sale del calendario y su recibo se anula si aún no tiene cobros.
-- Aviso por correo al aprobar, rechazar o cancelar. Las reservas aprobadas aparecen en el calendario como
+  la entidad con motivo: sale del calendario y su recibo se anula si aún no tiene cobros. Si ya los tenía o estaba
+  en una remesa, la reserva queda marcada «recibo por revisar» hasta que alguien de Reservas la marca revisada.
+- Aviso por correo al aprobar, rechazar o cancelar, a quien tenga hoy el acceso vinculado a la ficha. Las reservas aprobadas aparecen en el calendario como
   «ocupado», sin mostrar quién reserva. Un espacio o franja con reservas ya no se borra: se archiva.
 
 ## 10. Requisitos transversales
