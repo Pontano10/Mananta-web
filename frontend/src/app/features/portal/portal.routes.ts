@@ -63,6 +63,16 @@ export const RUTAS_PORTAL: Routes = [
     loadComponent: () => import('./recibo').then((m) => m.ReciboPortalPagina),
   },
   {
+    path: 'reservas',
+    title: 'portal.reservas.titulo',
+    loadComponent: () => import('./reservas').then((m) => m.ReservasPortalPagina),
+  },
+  {
+    path: 'reservas/nueva',
+    title: 'portal.reservas.nueva',
+    loadComponent: () => import('./reserva-nueva').then((m) => m.ReservaNuevaPagina),
+  },
+  {
     path: 'solicitud',
     title: 'portal.solicitud.titulo',
     loadComponent: () => import('./solicitud-cambio').then((m) => m.SolicitudCambioPagina),

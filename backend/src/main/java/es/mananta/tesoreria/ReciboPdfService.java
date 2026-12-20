@@ -124,7 +124,7 @@ public class ReciboPdfService {
         datos.add(new DocumentoPdf.Dato(TextosTesoreria.texto("recibo.dato.concepto"), r.concepto()));
         datos.add(new DocumentoPdf.Dato(TextosTesoreria.texto("recibo.dato.hermano"), r.hermanoNombre()));
         datos.add(new DocumentoPdf.Dato(TextosTesoreria.texto("recibo.dato.pagador"), r.pagadorNombre()));
-        if ("EXTRAORDINARIA".equals(r.tipo())) {
+        if ("EXTRAORDINARIA".equals(r.tipo()) || "RESERVA".equals(r.tipo())) {
             datos.add(new DocumentoPdf.Dato(TextosTesoreria.texto("recibo.dato.fechaCargo"),
                     TextosTesoreria.fecha(r.fechaInicio())));
         } else {

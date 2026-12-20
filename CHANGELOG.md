@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- S37: solicitud y aprobación de reservas (cierra E8). Migración `V32` (`reserva`, con restricción de exclusión
+  `btree_gist` para que dos reservas aprobadas del mismo espacio nunca se solapen). El hermano pide un espacio desde
+  su portal («Reservas»: fecha, franja, horas, uso, personas y normas), ve lo ocupado sin saber de quién y cancela
+  sus pendientes; en gestión, «Solicitudes de reserva» para aprobar (con recibo de tipo `RESERVA` si tiene coste, o
+  «sin coste»), rechazar con motivo o cancelar una aprobada (anula el recibo si aún no se cobró). Aviso por correo
+  en cada paso y evento «ocupado» en el calendario. Secretaría pasa a `EDITAR` en Reservas. Un espacio o franja con
+  reservas ya no se borra (`409 en_uso`). Errores nuevos `409 ocupado` y `409 gestionado_por_reserva`.
 - S36: espacios y franjas (E8). Migración `V31` (`espacio`, `franja_espacio`). Con el módulo Reservas activado,
   la entidad da de alta sus espacios reservables (nombre, descripción, aforo, normas de uso en texto llano y
   antelación mínima y máxima para pedir), los archiva o los borra, y define sus franjas: día completo, medio día

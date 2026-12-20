@@ -1,0 +1,7 @@
+<h1 style="margin:0 0 12px 0;font-size:22px;" th:text="#{reserva.aprobada.titulo}">Reserva</h1>
+<p style="margin:0 0 12px 0;" th:text="#{reserva.aprobada.texto(${nombrePersona})}">Texto</p>
+<p style="margin:0 0 4px 0;"><strong th:text="#{reserva.espacio}">Espacio:</strong> <span th:text="${espacio}">espacio</span></p>
+<p style="margin:0 0 4px 0;"><strong th:text="#{reserva.fecha}">Fecha:</strong> <span th:text="${fecha}">fecha</span></p>
+<p style="margin:0 0 12px 0;"><strong th:text="#{reserva.franja}">Horario:</strong> <span th:text="${franja}">franja</span></p>
+<p th:if="${!#strings.isEmpty(motivo)}" style="margin:0 0 12px 0;"><strong th:text="#{reserva.motivo}">Motivo:</strong> <span th:text="${motivo}">motivo</span></p>
+<p th:if="${!#strings.isEmpty(importe)}" style="margin:0;" th:text="${importe}">importe</p>

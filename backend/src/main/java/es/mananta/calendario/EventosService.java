@@ -163,6 +163,15 @@ public class EventosService {
         }
     }
 
+    /** Retira un evento gestionado por su origen (S37: al cancelar una reserva aprobada). */
+    @Transactional
+    public void borrarGestionado(UUID id, OrigenEvento origen, UUID origenId) {
+        Evento evento = gestionado(id, origen, origenId);
+        eventos.delete(evento);
+        eventos.flush();
+        auditor.registrar("evento.borrar", RECURSO, id, Map.of("titulo", evento.getTitulo(), "origen", origen));
+    }
+
     // --- Apoyo -----------------------------------------------------------------------------------
 
     List<EventoVista> vistas(List<Evento> lista) {
@@ -238,6 +247,9 @@ public class EventosService {
     /** Un evento creado en el calendario. Si lo creó otro módulo, {@code 409 gestionado_por_convocatoria}. */
     private Evento manual(UUID id) {
         Evento evento = obligatorio(id);
+        if (evento.getOrigen() == OrigenEvento.RESERVA) {
+            throw new ExcepcionNegocio(CodigoError.GESTIONADO_POR_RESERVA);
+        }
         if (evento.getOrigen() != OrigenEvento.MANUAL) {
             throw new ExcepcionNegocio(CodigoError.GESTIONADO_POR_CONVOCATORIA);
         }

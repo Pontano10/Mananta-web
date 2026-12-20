@@ -178,10 +178,17 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   horas). Cada espacio tiene aforo opcional, normas de uso y antelación mínima y máxima para pedir (2 y 180
   días por defecto); cada franja, días de la semana y coste opcional (por hora en las de horas). Al crear un
   espacio se añade la franja «Día completo», gratis. Hasta 50 espacios y 20 franjas por espacio (S36).
-- El hermano solicita; aprueba Secretaría o quien tenga permiso de edición en Reservas.
-- **Coste opcional**: al aprobar, se genera un recibo en Tesorería.
-- Aviso por correo al aprobar o rechazar. Las reservas aprobadas aparecen en el calendario como
-  «ocupado», sin mostrar quién reserva.
+- El hermano solicita desde su portal (fecha, franja y, en las de horas, hora de inicio y número de horas;
+  uso, personas y aceptación de las normas), dentro de la antelación del espacio y con como mucho 5
+  solicitudes pendientes. Ve lo ya ocupado ese día, sin saber de quién, y cancela sus pendientes.
+- Aprueba Secretaría (que tiene `EDITAR` en Reservas desde S37) o quien tenga permiso de edición en Reservas.
+  Dos reservas aprobadas del mismo espacio nunca se solapan (también con peticiones simultáneas); las
+  pendientes sí pueden coincidir y la que choca con una aprobada se rechaza con motivo.
+- **Coste opcional**: al aprobar, se genera un recibo de tipo «Reserva» en Tesorería (salvo que se apruebe
+  «sin coste»); sus cobros van a la categoría «Reservas de espacios» del libro. Una reserva aprobada la cancela
+  la entidad con motivo: sale del calendario y su recibo se anula si aún no tiene cobros.
+- Aviso por correo al aprobar, rechazar o cancelar. Las reservas aprobadas aparecen en el calendario como
+  «ocupado», sin mostrar quién reserva. Un espacio o franja con reservas ya no se borra: se archiva.
 
 ## 10. Requisitos transversales
 

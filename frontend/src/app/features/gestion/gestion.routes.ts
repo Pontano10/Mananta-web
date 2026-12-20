@@ -340,6 +340,12 @@ export const RUTAS_GESTION: Routes = [
         loadComponent: () => import('./reservas/espacios').then((m) => m.EspaciosPagina),
       },
       {
+        path: 'solicitudes',
+        title: 'reservas.solicitudes.titulo',
+        loadComponent: () =>
+          import('./reservas/solicitudes').then((m) => m.SolicitudesReservaPagina),
+      },
+      {
         path: 'espacios/:id',
         title: 'reservas.espacios.detalle_titulo',
         loadComponent: () => import('./reservas/espacio').then((m) => m.EspacioPagina),

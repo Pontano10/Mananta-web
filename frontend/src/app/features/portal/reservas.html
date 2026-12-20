@@ -1,0 +1,63 @@
+<p>
+  <a routerLink="/portal">{{ 'portal.volver' | translate }}</a>
+</p>
+<h1>{{ 'portal.reservas.titulo' | translate }}</h1>
+<p class="secundario">{{ 'portal.reservas.ayuda' | translate }}</p>
+
+@if (!sinFicha()) {
+  <p>
+    <a mat-flat-button routerLink="/portal/reservas/nueva">{{
+      'portal.reservas.pedir' | translate
+    }}</a>
+  </p>
+}
+
+@if (aviso(); as clave) {
+  <p class="aviso" role="status">{{ clave | translate }}</p>
+}
+
+<mn-estado-contenido [estado]="estado()" [mensaje]="mensaje()" (reintentar)="cargar()">
+  <ul class="recibos-portal">
+    @for (r of reservas(); track r.id) {
+      <li>
+        <article [attr.aria-labelledby]="'reserva-' + r.id">
+          <h2 [id]="'reserva-' + r.id">{{ r.espacioNombre }} · {{ fecha(r) }}</h2>
+          <p class="fecha">{{ horario(r) }} · {{ r.franjaNombre }}</p>
+          <p class="cifras">
+            <strong>{{ importe(r) }}</strong>
+            <span class="etiqueta-estado" [class.atencion]="r.estado === 'RECHAZADA'">{{
+              'reservas.estados.' + r.estado | translate
+            }}</span>
+          </p>
+          @if (r.motivo) {
+            <p>{{ 'portal.reservas.motivo' | translate: { motivo: r.motivo } }}</p>
+          }
+          @if (r.estado === 'PENDIENTE') {
+            @if (cancelando()?.id === r.id) {
+              <div class="confirmacion" role="group" [attr.aria-labelledby]="'pregunta-' + r.id">
+                <p [id]="'pregunta-' + r.id" tabindex="-1" mnEnfocar>
+                  {{ 'portal.reservas.confirmar_cancelar' | translate }}
+                </p>
+                @if (error(); as clave) {
+                  <p class="error" role="alert">{{ clave | translate }}</p>
+                }
+                <div class="acciones">
+                  <button mat-flat-button type="button" [disabled]="ocupado()" (click)="cancelar()">
+                    {{ 'reservas.comun.si' | translate }}
+                  </button>
+                  <button mat-stroked-button type="button" (click)="cancelando.set(null)">
+                    {{ 'reservas.comun.no' | translate }}
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <button mat-stroked-button type="button" (click)="pedirCancelar(r)">
+                {{ 'portal.reservas.cancelar' | translate }}
+              </button>
+            }
+          }
+        </article>
+      </li>
+    }
+  </ul>
+</mn-estado-contenido>

@@ -57,6 +57,7 @@ describe('Portal del hermano', () => {
           useValue: {
             yo: signal(null),
             tienePermiso: () => false,
+            moduloActivo: () => false,
             recargar: () => Promise.resolve(),
           },
         },

@@ -302,7 +302,7 @@ Depende de: S10, S22
 Espacios reservables de la entidad, franjas configurables (día, medio día, horas), coste opcional,
 normas de uso.
 
-### S37 · Solicitud y aprobación de reservas — `pendiente`
+### S37 · Solicitud y aprobación de reservas — `hecho` — ficha ✔
 Depende de: S36, S29
 Solicitud del hermano, comprobación de solapes, aprobación o rechazo con aviso por correo, recibo si
 hay coste, aparición en el calendario como «ocupado».

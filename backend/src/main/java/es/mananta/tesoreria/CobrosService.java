@@ -216,6 +216,27 @@ public class CobrosService {
         return new ResultadoCobro(n, total);
     }
 
+    /**
+     * Anula un recibo si aún no tiene cobros ni está en una remesa (S37, al cancelar una reserva). Devuelve
+     * {@code false}, sin error, si no se puede: entonces lo revisa Tesorería. Sin efecto si ya estaba anulado.
+     */
+    boolean anularSiSePuede(UUID entidad, UUID reciboId, String motivo) {
+        Fila r = bloquear(entidad, List.of(reciboId)).get(reciboId);
+        if (r == null) {
+            return false;
+        }
+        if (r.estado() == EstadoRecibo.ANULADO) {
+            return true;
+        }
+        try {
+            anular(entidad, r, motivo);
+        } catch (ExcepcionNegocio e) {
+            return false;
+        }
+        auditor.registrar("recibo.anular", "recibo", reciboId, Map.of("importe", r.importe().toPlainString()));
+        return true;
+    }
+
     private void anular(UUID entidad, Fila r, String motivo) {
         if (r.estado() == EstadoRecibo.ANULADO) {
             throw new ExcepcionNegocio(CodigoError.RECIBO_YA_ANULADO);

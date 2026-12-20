@@ -12,6 +12,7 @@ import { EspaciosPagina } from './espacios';
 import { Espacio, Franja, hora } from './reservas.service';
 
 const API = '/api/reservas/espacios';
+const SOLICITUDES = '/api/reservas/solicitudes';
 
 function franja(cambios: Partial<Franja> = {}): Franja {
   return {
@@ -125,6 +126,7 @@ describe('Espacios y franjas (S36)', () => {
   it('sin espacios propone el nombre de la sede y lleva al detalle tras el alta', async () => {
     const f = TestBed.createComponent(EspaciosPagina);
     f.detectChanges();
+    backend.expectOne(`${SOLICITUDES}/pendientes`).flush({ pendientes: 0 });
     backend.expectOne((r) => r.url === API && r.params.get('archivados') === 'false').flush([]);
     await esperar(f);
     expect(texto(f)).toContain('reservas.espacios.vacio');
@@ -158,6 +160,7 @@ describe('Espacios y franjas (S36)', () => {
   it('no envía el alta si la antelación máxima es menor que la mínima, y muestra el nombre repetido', async () => {
     const f = TestBed.createComponent(EspaciosPagina);
     f.detectChanges();
+    backend.expectOne(`${SOLICITUDES}/pendientes`).flush({ pendientes: 0 });
     backend.expectOne((r) => r.url === API).flush([espacio()]);
     await esperar(f);
     expect(texto(f)).toContain('Cuartel');
@@ -186,6 +189,7 @@ describe('Espacios y franjas (S36)', () => {
     permisos = ['RESERVAS:VER'];
     const lista = TestBed.createComponent(EspaciosPagina);
     lista.detectChanges();
+    backend.expectOne(`${SOLICITUDES}/pendientes`).flush({ pendientes: 0 });
     backend.expectOne((r) => r.url === API).flush([espacio()]);
     await esperar(lista);
     expect(boton(lista, 'reservas.espacios.nuevo')).toBeUndefined();

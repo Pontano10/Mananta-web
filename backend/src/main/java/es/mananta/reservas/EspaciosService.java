@@ -142,11 +142,15 @@ public class EspaciosService {
         return leer(entidad, id);
     }
 
-    /** Borra el espacio y sus franjas. En S37, uno con reservas no se podrá borrar ({@code 409 en_uso}). */
+    /** Borra el espacio y sus franjas. Con reservas no se borra ({@code 409 en_uso}): se archiva. */
     @Transactional
     public void borrar(UUID id) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         EspacioVista espacio = leer(entidad, id);
+        if (tieneReservas(entidad, "espacio_id", id)) {
+            throw new ExcepcionNegocio(CodigoError.EN_USO,
+                    "El espacio tiene reservas y no se puede borrar. Archívalo para que deje de ofrecerse.");
+        }
         jdbc.sql("DELETE FROM espacio WHERE entidad_id = :e AND id = :id").param("e", entidad).param("id", id).update();
         auditor.registrar("espacio.borrar", RECURSO_ESPACIO, id, Map.of("nombre", espacio.nombre()));
     }
@@ -209,11 +213,15 @@ public class EspaciosService {
         return leerFranja(entidad, espacio, id);
     }
 
-    /** Borra la franja. En S37, una con reservas no se podrá borrar ({@code 409 en_uso}). */
+    /** Borra la franja. Con reservas no se borra ({@code 409 en_uso}). */
     @Transactional
     public void borrarFranja(UUID espacio, UUID id) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         FranjaVista franja = leerFranja(entidad, espacio, id);
+        if (tieneReservas(entidad, "franja_id", id)) {
+            throw new ExcepcionNegocio(CodigoError.EN_USO,
+                    "La franja tiene reservas y no se puede borrar. Quita sus días o cámbiale el nombre si ya no se ofrece.");
+        }
         jdbc.sql("DELETE FROM franja_espacio WHERE entidad_id = :e AND espacio_id = :s AND id = :id")
                 .param("e", entidad).param("s", espacio).param("id", id).update();
         auditor.registrar("franja_espacio.borrar", RECURSO_FRANJA, id,
@@ -221,6 +229,11 @@ public class EspaciosService {
     }
 
     // --- Apoyo -----------------------------------------------------------------------------------
+
+    private boolean tieneReservas(UUID entidad, String columna, UUID id) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM reserva WHERE entidad_id = :e AND " + columna + " = :id)")
+                .param("e", entidad).param("id", id).query(Boolean.class).single();
+    }
 
     private record Espacio(String nombre, String descripcion, Integer aforo, String normas, int antelacionMin,
             int antelacionMax) {
@@ -297,7 +310,7 @@ public class EspaciosService {
         return dias;
     }
 
-    private EspacioVista leer(UUID entidad, UUID id) {
+    EspacioVista leer(UUID entidad, UUID id) {
         List<FranjaVista> franjas = jdbc.sql(SELECT_FRANJA + " WHERE entidad_id = :e AND espacio_id = :s " + ORDEN_FRANJAS)
                 .param("e", entidad).param("s", id).query(EspaciosService::franja).list();
         return jdbc.sql(SELECT_ESPACIO + " WHERE s.entidad_id = :e AND s.id = :id").param("e", entidad).param("id", id)

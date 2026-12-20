@@ -133,6 +133,8 @@ const CODIGOS_CONOCIDOS = new Set([
   'ejercicio_no_encontrado',
   'demasiados_ejercicios',
   'limite_alcanzado',
+  'ocupado',
+  'gestionado_por_reserva',
   'error_interno',
 ]);
 

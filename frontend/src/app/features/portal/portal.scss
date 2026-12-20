@@ -394,3 +394,33 @@ form {
 .pagos {
   padding-inline-start: 20px;
 }
+
+// Reservas (S37)
+.formulario-reserva {
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+
+  .campo {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .normas {
+    white-space: pre-line;
+  }
+
+  .franjas-reserva {
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 8px;
+    display: grid;
+    gap: 0.5rem;
+  }
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
