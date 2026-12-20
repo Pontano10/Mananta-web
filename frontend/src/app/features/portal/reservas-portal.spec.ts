@@ -88,6 +88,7 @@ function reserva(cambios: Partial<Reserva> = {}): Reserva {
     resuelta: null,
     reciboId: null,
     chocaConAprobada: false,
+    reciboPorRevisar: false,
     version: 0,
     ...cambios,
   };
@@ -189,7 +190,7 @@ describe('Reservas en el portal (S37)', () => {
     botones[0].click();
     await esperar(f);
     expect(texto(f)).toContain('portal.reservas.confirmar_cancelar');
-    boton(f, 'reservas.comun.si')!.click();
+    boton(f, 'portal.reservas.confirmar_si')!.click();
     const cancelar = backend.expectOne(`${API}/r1/cancelar`);
     expect(cancelar.request.method).toBe('POST');
     cancelar.flush(reserva({ estado: 'CANCELADA' }));
@@ -292,5 +293,53 @@ describe('Reservas en el portal (S37)', () => {
       .flush({ error: 'ocupado', status: 409 }, { status: 409, statusText: 'Conflict' });
     await esperar(f);
     expect(texto(f)).toContain('errores.ocupado');
+  });
+
+  it('mientras comprueba el día no dice «libre» y, si falla, lo dice y deja reintentar (E8)', async () => {
+    const f = TestBed.createComponent(ReservaNuevaPagina);
+    f.detectChanges();
+    backend.expectOne(`${API}/espacios`).flush([espacio({ normas: null })]);
+    await esperar(f);
+    const dia = diaPermitido();
+    elegir(f, '#reserva-fecha', dia);
+    await esperar(f);
+    expect(texto(f)).toContain('portal.reservas.comprobando');
+    expect(texto(f)).not.toContain('portal.reservas.libre');
+    backend
+      .expectOne((r) => r.url === `${API}/espacios/e1/ocupacion`)
+      .flush({ error: 'error_interno' }, { status: 500, statusText: 'Error' });
+    await esperar(f);
+    expect(texto(f)).toContain('portal.reservas.ocupacion_error');
+    expect(texto(f)).not.toContain('portal.reservas.libre');
+    boton(f, 'portal.reservas.reintentar')!.click();
+    backend.expectOne((r) => r.url === `${API}/espacios/e1/ocupacion`).flush([]);
+    await esperar(f);
+    expect(texto(f)).toContain('portal.reservas.libre');
+  });
+
+  it('enlaza cada error con su campo y lleva el foco al primero (E8)', async () => {
+    const f = TestBed.createComponent(ReservaNuevaPagina);
+    f.detectChanges();
+    backend.expectOne(`${API}/espacios`).flush([espacio({ normas: null })]);
+    await esperar(f);
+    const raiz = f.nativeElement as HTMLElement;
+    document.body.appendChild(raiz);
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      boton(f, 'portal.reservas.enviar')!.click();
+      f.detectChanges();
+      vi.runAllTimers();
+    } finally {
+      vi.useRealTimers();
+    }
+    const fecha = raiz.querySelector<HTMLInputElement>('#reserva-fecha')!;
+    expect(document.activeElement).toBe(fecha);
+    expect(fecha.getAttribute('aria-invalid')).toBe('true');
+    expect(fecha.getAttribute('aria-describedby')).toContain('reserva-error-fecha');
+    expect(raiz.querySelector('#reserva-error-fecha')).not.toBeNull();
+    expect(raiz.querySelector('#reserva-uso')!.getAttribute('aria-describedby')).toBe(
+      'reserva-uso-ayuda reserva-error-uso',
+    );
+    raiz.remove();
   });
 });

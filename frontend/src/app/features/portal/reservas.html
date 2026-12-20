@@ -12,9 +12,11 @@
   </p>
 }
 
-@if (aviso(); as clave) {
-  <p class="aviso" role="status">{{ clave | translate }}</p>
-}
+<div id="aviso-reservas" role="status" tabindex="-1">
+  @if (aviso(); as clave) {
+    <p class="aviso">{{ clave | translate }}</p>
+  }
+</div>
 
 <mn-estado-contenido [estado]="estado()" [mensaje]="mensaje()" (reintentar)="cargar()">
   <ul class="recibos-portal">
@@ -39,22 +41,29 @@
                   {{ 'portal.reservas.confirmar_cancelar' | translate }}
                 </p>
                 @if (error(); as clave) {
-                  <p class="error" role="alert">{{ clave | translate }}</p>
+                  <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
                 }
                 <div class="acciones">
                   <button mat-flat-button type="button" [disabled]="ocupado()" (click)="cancelar()">
-                    {{ 'reservas.comun.si' | translate }}
+                    {{ 'portal.reservas.confirmar_si' | translate }}
                   </button>
-                  <button mat-stroked-button type="button" (click)="cancelando.set(null)">
-                    {{ 'reservas.comun.no' | translate }}
+                  <button mat-stroked-button type="button" (click)="noCancelar()">
+                    {{ 'portal.reservas.confirmar_no' | translate }}
                   </button>
                 </div>
               </div>
             } @else {
-              <button mat-stroked-button type="button" (click)="pedirCancelar(r)">
+              <button
+                [id]="'cancelar-' + r.id"
+                mat-stroked-button
+                type="button"
+                (click)="pedirCancelar(r)"
+              >
                 {{ 'portal.reservas.cancelar' | translate }}
               </button>
             }
+          } @else if (r.estado === 'APROBADA') {
+            <p class="secundario">{{ 'portal.reservas.anular_aprobada' | translate }}</p>
           }
         </article>
       </li>

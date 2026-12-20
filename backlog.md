@@ -277,6 +277,12 @@ remesas y devoluciones que llegan con su ejercicio cerrado, inicio de ejercicio 
 comparativa acotada, justificantes de facturas protegidos e interfaz de tesorería más clara. Sin migración.
 **Hecho cuando:** suite completa verde y revisores sin hallazgos graves abiertos.
 
+### Estabilización de E8 — `en revisión` — ficha ✔ (`docs/slices/E8-estabilizacion.md`)
+Reservas: límite de pendientes y de espacios/franjas con peticiones simultáneas, no aprobar lo vencido, archivado
+o de un hermano de baja, cambio de hora, avisos que no tumban la resolución, «recibo por revisar» guardado y
+portal más claro y accesible. Migración `V33`.
+**Hecho cuando:** suite completa verde y revisores sin hallazgos graves abiertos.
+
 ## E7 · Tesorería II: contabilidad y proveedores
 
 ### S33 · Ingresos y gastos — `hecho`

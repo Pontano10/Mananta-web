@@ -36,6 +36,7 @@ function reserva(cambios: Partial<Reserva> = {}): Reserva {
     resuelta: null,
     reciboId: null,
     chocaConAprobada: false,
+    reciboPorRevisar: false,
     version: 0,
     ...cambios,
   };
@@ -111,7 +112,7 @@ describe('Solicitudes de reserva (S37)', () => {
     sinCoste.checked = true;
     sinCoste.dispatchEvent(new Event('change'));
     await esperar(f);
-    boton(f, 'reservas.solicitudes.aprobar')!.click();
+    boton(f, 'reservas.solicitudes.confirmar_aprobar_si')!.click();
     const aprobar = backend.expectOne(`${API}/r1/aprobar`);
     expect(aprobar.request.body).toEqual({ version: 0, sinCoste: true });
     aprobar.flush(reserva({ estado: 'APROBADA', sinCoste: true }));
@@ -132,7 +133,7 @@ describe('Solicitudes de reserva (S37)', () => {
 
     boton(f, 'reservas.solicitudes.rechazar')!.click();
     await esperar(f);
-    boton(f, 'reservas.solicitudes.rechazar')!.click();
+    boton(f, 'reservas.solicitudes.confirmar_rechazar_si')!.click();
     await esperar(f);
     backend.expectNone(`${API}/r1/rechazar`);
     expect(texto(f)).toContain('reservas.solicitudes.motivo_obligatorio');
@@ -140,7 +141,7 @@ describe('Solicitudes de reserva (S37)', () => {
     const motivo = (f.nativeElement as HTMLElement).querySelector<HTMLTextAreaElement>('textarea')!;
     motivo.value = 'Ese día hay cabildo';
     motivo.dispatchEvent(new Event('input'));
-    boton(f, 'reservas.solicitudes.rechazar')!.click();
+    boton(f, 'reservas.solicitudes.confirmar_rechazar_si')!.click();
     const rechazar = backend.expectOne(`${API}/r1/rechazar`);
     expect(rechazar.request.body).toEqual({ version: 0, motivo: 'Ese día hay cabildo' });
     rechazar.flush(reserva({ estado: 'RECHAZADA' }));
@@ -162,7 +163,7 @@ describe('Solicitudes de reserva (S37)', () => {
     const motivo = (f.nativeElement as HTMLElement).querySelector<HTMLTextAreaElement>('textarea')!;
     motivo.value = 'Obras';
     motivo.dispatchEvent(new Event('input'));
-    boton(f, 'reservas.solicitudes.cancelar')!.click();
+    boton(f, 'reservas.solicitudes.confirmar_cancelar_si')!.click();
     backend
       .expectOne(`${API}/r1/cancelar`)
       .flush({ reserva: reserva({ estado: 'CANCELADA' }), reciboPorRevisar: true });
@@ -170,6 +171,38 @@ describe('Solicitudes de reserva (S37)', () => {
     backend.expectOne((r) => r.url === API).flush(pagina([]));
     await esperar(f);
     expect(texto(f)).toContain('reservas.solicitudes.cancelada_recibo');
+  });
+
+  it('filtra las de recibo por revisar y las marca como revisadas (E8)', async () => {
+    permisos = ['RESERVAS:EDITAR'];
+    params.next(convertToParamMap({ estado: 'POR_REVISAR' }));
+    const f = TestBed.createComponent(SolicitudesReservaPagina);
+    f.detectChanges();
+    const lista = backend.expectOne((r) => r.url === API);
+    expect(lista.request.params.get('reciboPorRevisar')).toBe('true');
+    expect(lista.request.params.get('estado')).toBeNull();
+    lista.flush(pagina([reserva({ estado: 'CANCELADA', reciboPorRevisar: true, version: 2 })]));
+    await esperar(f);
+    expect(texto(f)).toContain('reservas.solicitudes.por_revisar_etiqueta');
+    boton(f, 'reservas.solicitudes.marcar_revisado')!.click();
+    backend
+      .expectOne(`${API}/r1/recibo-revisado`)
+      .flush(reserva({ estado: 'CANCELADA', reciboPorRevisar: false }));
+    await esperar(f);
+    backend.expectOne((r) => r.url === API).flush(pagina([]));
+    await esperar(f);
+    expect(texto(f)).toContain('reservas.solicitudes.revisado');
+    expect(texto(f)).toContain('reservas.solicitudes.vacio_por_revisar');
+  });
+
+  it('el botón Aprobar desactivado explica por qué (E8)', async () => {
+    const f = TestBed.createComponent(SolicitudesReservaPagina);
+    f.detectChanges();
+    backend.expectOne((r) => r.url === API).flush(pagina([reserva({ chocaConAprobada: true })]));
+    await esperar(f);
+    const aprobar = boton(f, 'reservas.solicitudes.aprobar')!;
+    expect(aprobar.getAttribute('aria-describedby')).toBe('choca-r1');
+    expect((f.nativeElement as HTMLElement).querySelector('#choca-r1')).not.toBeNull();
   });
 
   it('con solo VER no hay botones', async () => {

@@ -16,15 +16,20 @@
         {{ 'reservas.estados.' + e | translate }}
       </option>
     }
-    <option value="TODAS" [selected]="filtro() === null">
+    <option value="TODAS" [selected]="filtro() === null && !porRevisar()">
       {{ 'reservas.solicitudes.todas' | translate }}
+    </option>
+    <option value="POR_REVISAR" [selected]="porRevisar()">
+      {{ 'reservas.solicitudes.por_revisar' | translate }}
     </option>
   </select>
 </div>
 
-@if (aviso(); as clave) {
-  <p class="aviso" role="status">{{ clave | translate }}</p>
-}
+<div id="aviso-solicitudes" role="status" tabindex="-1">
+  @if (aviso(); as clave) {
+    <p class="aviso">{{ clave | translate }}</p>
+  }
+</div>
 
 <mn-estado-contenido [estado]="estado()" [mensaje]="mensajeVacio()" (reintentar)="cargar()">
   <ul class="reservas">
@@ -58,7 +63,24 @@
             </p>
           }
           @if (r.chocaConAprobada) {
-            <p class="error">{{ 'reservas.solicitudes.choca' | translate }}</p>
+            <p class="error" [id]="'choca-' + r.id">
+              {{ 'reservas.solicitudes.choca' | translate }}
+            </p>
+          }
+          @if (r.reciboPorRevisar) {
+            <p>
+              <span class="etiqueta-estado atencion">{{
+                'reservas.solicitudes.por_revisar_etiqueta' | translate
+              }}</span>
+            </p>
+            <p class="secundario" [id]="'revisar-' + r.id">
+              {{ 'reservas.solicitudes.por_revisar_ayuda' | translate }}
+            </p>
+          }
+          @if (errorFila()?.id === r.id) {
+            <p class="error" role="alert" tabindex="-1" mnEnfocar>
+              {{ errorFila()!.clave | translate }}
+            </p>
           }
 
           @if (puedeEditar() && accion()?.reserva?.id !== r.id) {
@@ -67,17 +89,40 @@
                 <button
                   mat-flat-button
                   type="button"
+                  [id]="'aprobar-' + r.id"
                   [disabled]="r.chocaConAprobada"
+                  [attr.aria-describedby]="r.chocaConAprobada ? 'choca-' + r.id : null"
                   (click)="abrir(r, 'aprobar')"
                 >
                   {{ 'reservas.solicitudes.aprobar' | translate }}
                 </button>
-                <button mat-stroked-button type="button" (click)="abrir(r, 'rechazar')">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [id]="'rechazar-' + r.id"
+                  (click)="abrir(r, 'rechazar')"
+                >
                   {{ 'reservas.solicitudes.rechazar' | translate }}
                 </button>
               } @else if (cancelable(r)) {
-                <button mat-stroked-button type="button" (click)="abrir(r, 'cancelar')">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [id]="'cancelar-' + r.id"
+                  (click)="abrir(r, 'cancelar')"
+                >
                   {{ 'reservas.solicitudes.cancelar' | translate }}
+                </button>
+              }
+              @if (r.reciboPorRevisar) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [attr.aria-describedby]="'revisar-' + r.id"
+                  [disabled]="ocupado()"
+                  (click)="marcarRevisado(r)"
+                >
+                  {{ 'reservas.solicitudes.marcar_revisado' | translate }}
                 </button>
               }
             </div>
@@ -126,10 +171,10 @@
                     [disabled]="ocupado()"
                     (click)="confirmar()"
                   >
-                    {{ 'reservas.solicitudes.' + a.tipo | translate }}
+                    {{ 'reservas.solicitudes.confirmar_' + a.tipo + '_si' | translate }}
                   </button>
                   <button mat-stroked-button type="button" (click)="cerrar()">
-                    {{ 'reservas.solicitudes.volver' | translate }}
+                    {{ 'reservas.solicitudes.confirmar_no' | translate }}
                   </button>
                 </div>
               </div>
@@ -142,11 +187,13 @@
   @if (hayAnterior() || haySiguiente()) {
     <nav class="paginacion" [attr.aria-label]="'reservas.solicitudes.paginacion' | translate">
       <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
-        {{ 'censo.anterior' | translate }}
+        {{ 'reservas.solicitudes.pagina_anterior' | translate }}
       </button>
-      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <span>{{
+        'reservas.solicitudes.pagina_n' | translate: { pagina: pagina() + 1, total: totalPaginas() }
+      }}</span>
       <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
-        {{ 'censo.siguiente' | translate }}
+        {{ 'reservas.solicitudes.pagina_siguiente' | translate }}
       </button>
     </nav>
   }

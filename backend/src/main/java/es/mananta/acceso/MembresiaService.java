@@ -69,6 +69,16 @@ public class MembresiaService {
     }
 
     /**
+     * Persona con acceso activo vinculado hoy a la ficha en la entidad activa (E8), para avisarle. Vacío si la
+     * ficha no tiene acceso o no hay entidad activa.
+     */
+    @Transactional(readOnly = true)
+    public Optional<UUID> usuarioVinculadoA(UUID hermanoId) {
+        return ContextoEntidad.entidadActiva()
+                .flatMap(entidad -> membresias.usuariosVinculados(hermanoId, entidad).stream().findFirst());
+    }
+
+    /**
      * Perfiles de la persona de la sesión en la entidad activa (S21), para decidir qué anuncios ve. Vacío
      * si no hay entidad activa o no pertenece. Se calcula en cada petición.
      */

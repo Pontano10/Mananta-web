@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../core/api/error-api';
-import { Enfocar } from '../../shared/enfocar/enfocar';
+import { Enfocar, enfocarPorId } from '../../shared/enfocar/enfocar';
 import { Estado, EstadoContenido } from '../../shared/estado-contenido/estado-contenido';
 import {
   Espacio,
@@ -35,6 +35,24 @@ function sumarDias(iso: string, dias: number): string {
   const fecha = new Date(Date.UTC(a, m - 1, d + dias));
   return fecha.toISOString().slice(0, 10);
 }
+
+/** «aaaa-mm-dd» → «dd/mm/aaaa». */
+function fechaCorta(iso: string): string {
+  const [a, m, d] = iso.split('-');
+  return `${d}/${m}/${a}`;
+}
+
+/** Campos en el orden de la pantalla y el id del control al que se lleva el foco si tienen error (E8). */
+const CONTROLES: [string, string][] = [
+  ['espacioId', 'reserva-espacio'],
+  ['fecha', 'reserva-fecha'],
+  ['franjaId', 'reserva-franja-0'],
+  ['horas', 'reserva-horas'],
+  ['horaInicio', 'reserva-hora'],
+  ['uso', 'reserva-uso'],
+  ['personas', 'reserva-personas'],
+  ['aceptaNormas', 'reserva-normas'],
+];
 
 /**
  * Pedir una reserva (S37): espacio → normas → fecha → franja (y horas) → uso. Enseña lo que ya está
@@ -65,6 +83,8 @@ export class ReservaNuevaPagina implements OnInit {
   protected readonly personas = signal('');
   protected readonly aceptaNormas = signal(false);
   protected readonly ocupacion = signal<TramoOcupado[]>([]);
+  /** Comprobación de lo ocupado ese día: mientras carga o si falla no se dice «libre» (E8). */
+  protected readonly ocupacionEstado = signal<'cargando' | 'listo' | 'error'>('cargando');
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly errores = signal<Record<string, string>>({});
@@ -82,6 +102,12 @@ export class ReservaNuevaPagina implements OnInit {
   protected readonly fechaMax = computed(() => {
     const e = this.espacio();
     return e ? sumarDias(hoyMadrid(), e.antelacionMaxDias) : '';
+  });
+  /** Fechas concretas que se pueden elegir, en lugar de «entre N y M días antes» (E8). */
+  protected readonly fechasPosibles = computed(() => {
+    const min = this.fechaMin();
+    const max = this.fechaMax();
+    return min && max ? { desde: fechaCorta(min), hasta: fechaCorta(max) } : null;
   });
   /** Franjas que se ofrecen el día elegido. */
   protected readonly franjas = computed(() => {
@@ -162,16 +188,26 @@ export class ReservaNuevaPagina implements OnInit {
     this.franjaId.set(null);
     this.horas.set(null);
     this.horaInicio.set(null);
+    this.comprobarOcupacion();
+  }
+
+  protected comprobarOcupacion(): void {
     this.ocupacion.set([]);
     const e = this.espacio();
-    if (e && valor) {
-      this.servicio.ocupacion(e.id, valor, valor).then(
-        (tramos) => {
-          if (this.fecha() === valor && this.espacioId() === e.id) this.ocupacion.set(tramos);
-        },
-        () => this.ocupacion.set([]),
-      );
-    }
+    const valor = this.fecha();
+    if (!e || !valor) return;
+    this.ocupacionEstado.set('cargando');
+    const vigente = () => this.fecha() === valor && this.espacioId() === e.id;
+    this.servicio.ocupacion(e.id, valor, valor).then(
+      (tramos) => {
+        if (!vigente()) return;
+        this.ocupacion.set(tramos);
+        this.ocupacionEstado.set('listo');
+      },
+      () => {
+        if (vigente()) this.ocupacionEstado.set('error');
+      },
+    );
   }
 
   protected elegirFranja(f: Franja): void {
@@ -210,6 +246,7 @@ export class ReservaNuevaPagina implements OnInit {
     this.error.set(null);
     if (Object.keys(errores).length || !e || !f) {
       this.error.set('portal.reservas.revisa');
+      this.enfocarPrimerError();
       return;
     }
     this.ocupado.set(true);
@@ -231,6 +268,7 @@ export class ReservaNuevaPagina implements OnInit {
       if (esErrorApi(err)) {
         this.errores.set(Object.fromEntries(err.campos.map((c) => [c.campo, c.mensaje])));
         this.error.set(err.campos.length ? 'portal.reservas.revisa' : err.clave);
+        if (err.campos.length) this.enfocarPrimerError();
       } else {
         this.error.set('errores.desconocido');
       }
@@ -268,6 +306,28 @@ export class ReservaNuevaPagina implements OnInit {
           fin: hora(o.horaFin),
         }) as string)
       : (this.traductor.instant('portal.reservas.ocupado_dia') as string);
+  }
+
+  /** Lleva el foco al primer campo con error, en el orden de la pantalla (E8). */
+  private enfocarPrimerError(): void {
+    const primero = CONTROLES.find(([campo]) => this.errorDe(campo));
+    if (primero) enfocarPorId(primero[1]);
+  }
+
+  /** Id del mensaje de error de un campo, para enlazarlo con `aria-describedby` (E8). */
+  protected idError(campo: string): string | null {
+    return this.errorDe(campo) ? `reserva-error-${campo}` : null;
+  }
+
+  /** `aria-describedby` con la ayuda (si la hay) y el error del campo. */
+  protected describe(campo: string, ayuda?: string): string | null {
+    return [ayuda, this.idError(campo)].filter(Boolean).join(' ') || null;
+  }
+
+  protected textoHoras(n: number): string {
+    return n === 1
+      ? (this.traductor.instant('portal.reservas.una_hora') as string)
+      : (this.traductor.instant('portal.reservas.n_horas', { n }) as string);
   }
 
   /** Mensaje de error de un campo: una clave propia o el texto que manda el servidor. */

@@ -147,6 +147,7 @@ public class EspaciosService {
     public void borrar(UUID id) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         EspacioVista espacio = leer(entidad, id);
+        bloquearReservas(id); // una solicitud que entre a la vez espera y no deja la FK a medias (E8)
         if (tieneReservas(entidad, "espacio_id", id)) {
             throw new ExcepcionNegocio(CodigoError.EN_USO,
                     "El espacio tiene reservas y no se puede borrar. Archívalo para que deje de ofrecerse.");
@@ -218,6 +219,7 @@ public class EspaciosService {
     public void borrarFranja(UUID espacio, UUID id) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         FranjaVista franja = leerFranja(entidad, espacio, id);
+        bloquearReservas(espacio);
         if (tieneReservas(entidad, "franja_id", id)) {
             throw new ExcepcionNegocio(CodigoError.EN_USO,
                     "La franja tiene reservas y no se puede borrar. Quita sus días o cámbiale el nombre si ya no se ofrece.");
@@ -250,7 +252,7 @@ public class EspaciosService {
             throw ExcepcionNegocio.campoInvalido("antelacionMaxDias",
                     "La antelación máxima no puede ser menor que la mínima.");
         }
-        return new Espacio(d.nombre().strip(), limpia(d.descripcion()), d.aforo(), limpiaNormas(d.normas()), min, max);
+        return new Espacio(nombre(d.nombre(), "nombre"), limpia(d.descripcion()), d.aforo(), limpiaNormas(d.normas()), min, max);
     }
 
     private static Franja normalizar(DatosFranja d) {
@@ -291,7 +293,19 @@ public class EspaciosService {
         for (int dia : new TreeSet<>(d.dias())) {
             dias |= 1 << (dia - 1);
         }
-        return new Franja(d.nombre().strip(), d.tipo(), inicio, fin, durMin, durMax, dias, d.coste());
+        return new Franja(nombre(d.nombre(), "nombre"), d.tipo(), inicio, fin, durMin, durMax, dias, d.coste());
+    }
+
+    /**
+     * Nombre sin caracteres de control: va en el asunto de los avisos por correo, que los rechaza, y un salto de línea
+     * dejaría sin poder aprobar, rechazar ni cancelar las reservas del espacio (E8).
+     */
+    private static String nombre(String valor, String campo) {
+        String nombre = valor.strip();
+        if (nombre.chars().anyMatch(Character::isISOControl)) {
+            throw ExcepcionNegocio.campoInvalido(campo, "El nombre no puede llevar saltos de línea ni tabuladores.");
+        }
+        return nombre;
     }
 
     private static void comprobarCuarto(LocalTime hora, String campo) {
@@ -356,9 +370,26 @@ public class EspaciosService {
                 .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
     }
 
-    /** Serializa las altas de espacios de una entidad para que el límite no se pase con peticiones simultáneas. */
+    /**
+     * Serializa las altas de espacios de una entidad para que el límite no se pase con peticiones simultáneas. Bloqueo
+     * consultivo propio: no toca la tabla {@code entidad}, que es de otro módulo (E8).
+     */
     private void bloquearEntidad(UUID entidad) {
-        jdbc.sql("SELECT id FROM entidad WHERE id = :e FOR NO KEY UPDATE").param("e", entidad).query(UUID.class).optional();
+        bloqueo("espacios:" + entidad);
+    }
+
+    /**
+     * Serializa solicitudes, aprobaciones y borrados que afectan a las reservas de un espacio (S37, E8). La
+     * exclusión de la base de datos sigue siendo la red de seguridad contra solapes.
+     */
+    void bloquearReservas(UUID espacio) {
+        bloqueo("reservas:" + espacio);
+    }
+
+    /** Bloqueo consultivo hasta el final de la transacción. */
+    void bloqueo(String clave) {
+        jdbc.sql("SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtextextended(:clave, 0))) x")
+                .param("clave", clave).query(Long.class).single();
     }
 
     private static void comprobarVersion(long actual, Long enviada, String que) {

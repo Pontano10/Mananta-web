@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- Estabilización de las reservas (E8). Migración `V33` (`reserva.recibo_por_revisar` y `normas_sha256`). El límite
+  de 5 pendientes y los de 50 espacios y 20 franjas aguantan peticiones simultáneas; no se aprueba una solicitud
+  vencida, de un espacio archivado o de un hermano de baja (`409 reserva_no_aprobable`); las horas del cambio de
+  hora y las ya pasadas dan `422`; borrar con una solicitud entrando da `409 en_uso`; un nombre con saltos de
+  línea ya no bloquea las resoluciones; los avisos van al acceso vinculado hoy. «Recibo por revisar» se guarda,
+  se filtra y se marca revisado (`POST /api/reservas/solicitudes/{id}/recibo-revisado`). Portal y gestión más
+  claros y accesibles (comprobando/errores del día, errores por campo, confirmaciones con verbo, foco).
 - S37: solicitud y aprobación de reservas (cierra E8). Migración `V32` (`reserva`, con restricción de exclusión
   `btree_gist` para que dos reservas aprobadas del mismo espacio nunca se solapen). El hermano pide un espacio desde
   su portal («Reservas»: fecha, franja, horas, uso, personas y normas), ve lo ocupado sin saber de quién y cancela

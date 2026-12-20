@@ -1,3 +1,17 @@
+/* Acción que no se puede deshacer: aparte y en color de error, con contraste AA (E8). */
+.zona-peligro {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.peligro {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+  --mat-button-outlined-label-text-color: var(--mat-sys-error);
+  --mat-button-outlined-outline-color: var(--mat-sys-error);
+}
+
 .normas {
   white-space: pre-line;
 }

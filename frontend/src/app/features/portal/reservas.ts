@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../core/api/error-api';
-import { Enfocar } from '../../shared/enfocar/enfocar';
+import { Enfocar, enfocarPorId } from '../../shared/enfocar/enfocar';
 import { Estado, EstadoContenido } from '../../shared/estado-contenido/estado-contenido';
 import { Reserva, fechaReserva, hora } from '../gestion/reservas/reservas.service';
 import { euros } from '../gestion/tesoreria/tesoreria.service';
@@ -68,6 +68,13 @@ export class ReservasPortalPagina implements OnInit {
     this.cancelando.set(r);
   }
 
+  /** Cierra la confirmación y devuelve el foco al botón «Cancelar la solicitud» (E8). */
+  protected noCancelar(): void {
+    const r = this.cancelando();
+    this.cancelando.set(null);
+    if (r) enfocarPorId(`cancelar-${r.id}`);
+  }
+
   protected async cancelar(): Promise<void> {
     const r = this.cancelando();
     if (!r) return;
@@ -78,6 +85,7 @@ export class ReservasPortalPagina implements OnInit {
       this.cancelando.set(null);
       this.aviso.set('portal.reservas.cancelada');
       await this.cargar();
+      enfocarPorId('aviso-reservas');
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
     } finally {

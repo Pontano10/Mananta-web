@@ -37,7 +37,7 @@ export class EspaciosPagina implements OnInit {
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
   /** Solicitudes de reserva pendientes (S37). */
-  protected readonly pendientes = signal(0);
+  protected readonly pendientes = signal<number | null>(null);
 
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
@@ -51,7 +51,7 @@ export class EspaciosPagina implements OnInit {
   async ngOnInit(): Promise<void> {
     void this.servicio.pendientes().then(
       (n) => this.pendientes.set(n),
-      () => this.pendientes.set(0),
+      () => this.pendientes.set(null),
     );
     await this.cargar();
   }

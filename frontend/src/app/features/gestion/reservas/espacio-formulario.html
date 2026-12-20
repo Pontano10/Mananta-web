@@ -10,6 +10,7 @@
   <mat-form-field>
     <mat-label>{{ 'reservas.espacios.nombre' | translate }}</mat-label>
     <input matInput formControlName="nombre" maxlength="100" autocomplete="off" />
+    <mat-error>{{ 'reservas.espacios.nombre_obligatorio' | translate }}</mat-error>
   </mat-form-field>
   <mat-form-field>
     <mat-label>{{ 'reservas.espacios.descripcion' | translate }}</mat-label>
@@ -19,6 +20,7 @@
     <mat-label>{{ 'reservas.espacios.aforo' | translate }}</mat-label>
     <input matInput formControlName="aforo" inputmode="numeric" maxlength="5" autocomplete="off" />
     <mat-hint>{{ 'reservas.espacios.aforo_ayuda' | translate }}</mat-hint>
+    <mat-error>{{ 'reservas.espacios.aforo_invalido' | translate }}</mat-error>
   </mat-form-field>
   <mat-form-field>
     <mat-label>{{ 'reservas.espacios.normas' | translate }}</mat-label>
@@ -35,6 +37,7 @@
       autocomplete="off"
     />
     <mat-hint>{{ 'reservas.espacios.antelacion_min_ayuda' | translate }}</mat-hint>
+    <mat-error>{{ 'reservas.espacios.antelacion_min_invalida' | translate }}</mat-error>
   </mat-form-field>
   <mat-form-field>
     <mat-label>{{ 'reservas.espacios.antelacion_max' | translate }}</mat-label>
@@ -46,6 +49,13 @@
       autocomplete="off"
     />
     <mat-hint>{{ 'reservas.espacios.antelacion_max_ayuda' | translate }}</mat-hint>
+    <mat-error>
+      @if (formulario.controls.antelacionMaxDias.hasError('menorQueMin')) {
+        {{ 'reservas.espacios.antelacion_max_menor' | translate }}
+      } @else {
+        {{ 'reservas.espacios.antelacion_max_invalida' | translate }}
+      }
+    </mat-error>
   </mat-form-field>
   @if (revisa() ? 'reservas.comun.revisa' : error(); as clave) {
     <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
