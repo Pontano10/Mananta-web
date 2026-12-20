@@ -156,7 +156,7 @@ for (const [nombre, tamano] of [
       await expect(page.getByText('Dejarlo limpio.')).toBeVisible();
       await page.getByLabel('Día').fill(FECHA);
       await page.getByLabel('Día').dispatchEvent('change');
-      await expect(page.getByText('De 09:00 a 14:00')).toBeVisible();
+      await expect(page.getByText('De 09:00 a 14:00', { exact: true })).toBeVisible();
       await page.getByRole('radio', { name: /Tarde/ }).check();
       await expect(page.getByText(/Importe: 20,00\s€/)).toBeVisible();
       await page.getByLabel('Para qué lo necesitas').fill('Comida de hermandad');
