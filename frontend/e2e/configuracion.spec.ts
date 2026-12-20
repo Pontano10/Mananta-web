@@ -59,6 +59,7 @@ async function simularApi(page: Page) {
     }
     await ruta.fulfill({ json: configuracion(estado) });
   });
+  await page.route('**/api/reservas/espacios?*', (ruta) => ruta.fulfill({ json: [] }));
   await page.route('**/api/entidad/configuracion/modulos/RESERVAS', async (ruta) => {
     estado.reservas = ruta.request().postDataJSON().activo;
     await ruta.fulfill({ json: configuracion(estado) });
@@ -108,7 +109,10 @@ for (const [nombre, tamano] of [
       await expect(page.getByRole('switch', { name: /Reservas/ })).toBeChecked();
       if (nombre === 'móvil') await page.getByRole('button', { name: 'Menú', exact: true }).click();
       await menuReservas.click();
-      await expect(page.getByRole('heading', { level: 1, name: 'Reservas' })).toBeVisible();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Espacios reservables' }),
+      ).toBeVisible();
+      await expect(page.getByText('Todavía no hay espacios reservables.')).toBeVisible();
     });
   });
 }

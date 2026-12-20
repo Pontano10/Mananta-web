@@ -175,7 +175,9 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 ## 9. Reservas
 
 - La entidad define uno o varios **espacios reservables** y sus **franjas** (día completo, medio día,
-  horas).
+  horas). Cada espacio tiene aforo opcional, normas de uso y antelación mínima y máxima para pedir (2 y 180
+  días por defecto); cada franja, días de la semana y coste opcional (por hora en las de horas). Al crear un
+  espacio se añade la franja «Día completo», gratis. Hasta 50 espacios y 20 franjas por espacio (S36).
 - El hermano solicita; aprueba Secretaría o quien tenga permiso de edición en Reservas.
 - **Coste opcional**: al aprobar, se genera un recibo en Tesorería.
 - Aviso por correo al aprobar o rechazar. Las reservas aprobadas aparecen en el calendario como

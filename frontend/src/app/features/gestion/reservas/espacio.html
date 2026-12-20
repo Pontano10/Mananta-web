@@ -1,0 +1,296 @@
+<p>
+  <a routerLink="/gestion/reservas">{{ 'reservas.espacios.volver' | translate }}</a>
+</p>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (espacio(); as e) {
+    <h1>
+      {{ e.nombre }}
+      @if (e.archivado) {
+        <span class="secundario">· {{ 'reservas.espacios.archivado_etiqueta' | translate }}</span>
+      }
+    </h1>
+
+    <div class="mensajes">
+      @if (
+        editandoDatos() || editandoFranja() || borrandoFranja() || confirmando() ? null : error();
+        as clave
+      ) {
+        <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+      }
+      <p class="ok" role="status">
+        @if (aviso(); as clave) {
+          {{ clave | translate }}
+        }
+      </p>
+    </div>
+
+    @if (editandoDatos()) {
+      <mn-espacio-formulario
+        [espacio]="e"
+        [ocupado]="ocupado()"
+        [error]="error()"
+        (guardar)="guardarDatos($event)"
+        (cancelar)="editandoDatos.set(false)"
+      />
+    } @else {
+      <section class="bloque" aria-labelledby="titulo-datos">
+        <h2 id="titulo-datos">{{ 'reservas.espacios.datos' | translate }}</h2>
+        <dl>
+          @if (e.descripcion) {
+            <dt>{{ 'reservas.espacios.descripcion' | translate }}</dt>
+            <dd>{{ e.descripcion }}</dd>
+          }
+          <dt>{{ 'reservas.espacios.aforo' | translate }}</dt>
+          <dd>
+            {{
+              e.aforo
+                ? ('reservas.espacios.aforo_n' | translate: { n: e.aforo })
+                : ('reservas.espacios.sin_aforo' | translate)
+            }}
+          </dd>
+          <dt>{{ 'reservas.espacios.antelacion' | translate }}</dt>
+          <dd>
+            {{
+              'reservas.espacios.antelacion_texto'
+                | translate: { min: e.antelacionMinDias, max: e.antelacionMaxDias }
+            }}
+          </dd>
+          <dt>{{ 'reservas.espacios.normas' | translate }}</dt>
+          <dd class="normas">{{ e.normas || ('reservas.espacios.sin_normas' | translate) }}</dd>
+        </dl>
+        @if (puedeEditar()) {
+          <div class="acciones">
+            <button mat-stroked-button type="button" (click)="abrirDatos()">
+              {{ 'reservas.espacios.editar' | translate }}
+            </button>
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="error.set(null); confirmando.set('archivar')"
+            >
+              {{
+                (e.archivado ? 'reservas.espacios.recuperar' : 'reservas.espacios.archivar')
+                  | translate
+              }}
+            </button>
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="error.set(null); confirmando.set('borrar')"
+            >
+              {{ 'reservas.espacios.borrar' | translate }}
+            </button>
+          </div>
+        }
+        @if (confirmando(); as accion) {
+          <div class="confirmacion" role="group" aria-labelledby="pregunta-espacio">
+            <p id="pregunta-espacio" tabindex="-1" mnEnfocar>
+              @if (accion === 'borrar') {
+                {{ 'reservas.espacios.confirmar_borrar' | translate: { nombre: e.nombre } }}
+              } @else if (e.archivado) {
+                {{ 'reservas.espacios.confirmar_recuperar' | translate }}
+              } @else {
+                {{ 'reservas.espacios.confirmar_archivar' | translate }}
+              }
+            </p>
+            @if (error(); as clave) {
+              <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+            }
+            <div class="acciones">
+              <button
+                mat-flat-button
+                type="button"
+                [disabled]="ocupado()"
+                (click)="accion === 'borrar' ? borrar() : archivar()"
+              >
+                {{ 'reservas.comun.si' | translate }}
+              </button>
+              <button mat-stroked-button type="button" (click)="confirmando.set(null)">
+                {{ 'reservas.comun.no' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+    }
+
+    <section aria-labelledby="titulo-franjas">
+      <h2 id="titulo-franjas">{{ 'reservas.franjas.titulo' | translate }}</h2>
+      <p class="secundario">{{ 'reservas.franjas.ayuda' | translate }}</p>
+
+      <ng-template #formularioFranja>
+        <form
+          class="bloque"
+          [formGroup]="formFranja"
+          (ngSubmit)="guardarFranja()"
+          aria-labelledby="titulo-franja"
+        >
+          <h3 id="titulo-franja" tabindex="-1" mnEnfocar>
+            {{
+              (editandoFranja() === 'nueva' ? 'reservas.franjas.nueva' : 'reservas.franjas.editar')
+                | translate
+            }}
+          </h3>
+          <mat-form-field>
+            <mat-label>{{ 'reservas.franjas.nombre' | translate }}</mat-label>
+            <input matInput formControlName="nombre" maxlength="60" autocomplete="off" />
+            <mat-hint>{{ 'reservas.franjas.nombre_ayuda' | translate }}</mat-hint>
+          </mat-form-field>
+          <div class="campo">
+            <label for="franja-tipo">{{ 'reservas.franjas.tipo' | translate }}</label>
+            <select id="franja-tipo" formControlName="tipo">
+              @for (t of tipos; track t) {
+                <option [value]="t">{{ 'reservas.franjas.tipos.' + t | translate }}</option>
+              }
+            </select>
+          </div>
+          @if (tipoElegido() !== 'DIA_COMPLETO') {
+            <div class="campo">
+              <label for="franja-inicio">{{ 'reservas.franjas.hora_inicio' | translate }}</label>
+              <input id="franja-inicio" type="time" step="900" formControlName="horaInicio" />
+            </div>
+            <div class="campo">
+              <label for="franja-fin">{{ 'reservas.franjas.hora_fin' | translate }}</label>
+              <input id="franja-fin" type="time" step="900" formControlName="horaFin" />
+            </div>
+          }
+          @if (tipoElegido() === 'HORAS') {
+            <mat-form-field>
+              <mat-label>{{ 'reservas.franjas.duracion_min' | translate }}</mat-label>
+              <input
+                matInput
+                formControlName="duracionMinHoras"
+                inputmode="numeric"
+                maxlength="2"
+                autocomplete="off"
+              />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'reservas.franjas.duracion_max' | translate }}</mat-label>
+              <input
+                matInput
+                formControlName="duracionMaxHoras"
+                inputmode="numeric"
+                maxlength="2"
+                autocomplete="off"
+              />
+              <mat-hint>{{ 'reservas.franjas.duracion_max_ayuda' | translate }}</mat-hint>
+            </mat-form-field>
+          }
+          <fieldset class="dias">
+            <legend>{{ 'reservas.franjas.dias' | translate }}</legend>
+            @for (d of diasSemana; track d) {
+              <label class="casilla">
+                <input type="checkbox" [formControlName]="'d' + d" />
+                {{ 'reservas.dias.' + d | translate }}
+              </label>
+            }
+          </fieldset>
+          <mat-form-field>
+            <mat-label>
+              {{
+                (tipoElegido() === 'HORAS'
+                  ? 'reservas.franjas.coste_hora'
+                  : 'reservas.franjas.coste'
+                ) | translate
+              }}
+            </mat-label>
+            <input matInput formControlName="coste" inputmode="decimal" maxlength="12" />
+            <mat-hint>{{ 'reservas.franjas.coste_ayuda' | translate }}</mat-hint>
+          </mat-form-field>
+          @if (error(); as clave) {
+            <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+          }
+          <div class="acciones">
+            <button mat-flat-button type="submit" [disabled]="ocupado()">
+              {{ 'reservas.comun.guardar' | translate }}
+            </button>
+            <button mat-button type="button" (click)="editandoFranja.set(null)">
+              {{ 'reservas.comun.cancelar' | translate }}
+            </button>
+          </div>
+        </form>
+      </ng-template>
+
+      @if (e.franjas.length) {
+        <ul class="recibos">
+          @for (f of e.franjas; track f.id) {
+            <li>
+              <span>
+                <strong>{{ f.nombre }}</strong> · {{ horario(f) }}
+              </span>
+              <span class="secundario">{{ dias(f) }} · {{ coste(f) }}</span>
+              @if (puedeEditar()) {
+                <div class="acciones">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [attr.aria-label]="
+                      'reservas.franjas.editar_de' | translate: { nombre: f.nombre }
+                    "
+                    (click)="abrirFranja(f)"
+                  >
+                    {{ 'reservas.comun.editar' | translate }}
+                  </button>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [attr.aria-label]="
+                      'reservas.franjas.borrar_de' | translate: { nombre: f.nombre }
+                    "
+                    (click)="limpiarYBorrar(f)"
+                  >
+                    {{ 'reservas.comun.borrar' | translate }}
+                  </button>
+                </div>
+              }
+              @if (editandoFranja() !== 'nueva' && $any(editandoFranja())?.id === f.id) {
+                <ng-container [ngTemplateOutlet]="formularioFranja" />
+              }
+              @if (borrandoFranja()?.id === f.id) {
+                <div class="confirmacion" role="group" aria-labelledby="pregunta-franja">
+                  <p id="pregunta-franja" tabindex="-1" mnEnfocar>
+                    {{ 'reservas.franjas.confirmar_borrar' | translate: { nombre: f.nombre } }}
+                  </p>
+                  @if (error(); as clave) {
+                    <p class="error" role="alert" tabindex="-1" mnEnfocar>
+                      {{ clave | translate }}
+                    </p>
+                  }
+                  <div class="acciones">
+                    <button
+                      mat-flat-button
+                      type="button"
+                      [disabled]="ocupado()"
+                      (click)="borrarFranja()"
+                    >
+                      {{ 'reservas.comun.si' | translate }}
+                    </button>
+                    <button mat-stroked-button type="button" (click)="borrandoFranja.set(null)">
+                      {{ 'reservas.comun.no' | translate }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>{{ 'reservas.franjas.vacio' | translate }}</p>
+      }
+
+      @if (puedeEditar()) {
+        @if (editandoFranja() === 'nueva') {
+          <ng-container [ngTemplateOutlet]="formularioFranja" />
+        } @else {
+          <div class="acciones">
+            <button mat-flat-button type="button" (click)="abrirFranja('nueva')">
+              {{ 'reservas.franjas.nueva' | translate }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+  }
+</mn-estado-contenido>

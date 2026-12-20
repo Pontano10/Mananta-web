@@ -1,0 +1,53 @@
+<h1>{{ 'reservas.espacios.titulo' | translate }}</h1>
+<p class="secundario">{{ 'reservas.espacios.ayuda' | translate }}</p>
+
+@if (puedeEditar()) {
+  @if (creando()) {
+    <mn-espacio-formulario
+      [nombrePropuesto]="nombrePropuesto()"
+      [ocupado]="ocupado()"
+      [error]="error()"
+      (guardar)="crear($event)"
+      (cancelar)="creando.set(false)"
+    />
+  } @else {
+    <div class="acciones">
+      <button mat-flat-button type="button" (click)="abrirAlta()">
+        {{ 'reservas.espacios.nuevo' | translate }}
+      </button>
+    </div>
+  }
+}
+
+<div class="filtros">
+  <label class="casilla">
+    <input #ar type="checkbox" [checked]="archivados()" (change)="verArchivados(ar.checked)" />
+    {{ 'reservas.espacios.ver_archivados' | translate }}
+  </label>
+</div>
+
+<mn-estado-contenido [estado]="estado()" mensaje="reservas.espacios.vacio" (reintentar)="cargar()">
+  <ul class="recibos">
+    @for (e of espacios(); track e.id) {
+      <li>
+        <span>
+          <a [routerLink]="['/gestion/reservas/espacios', e.id]">
+            <strong>{{ e.nombre }}</strong>
+          </a>
+          @if (e.archivado) {
+            · {{ 'reservas.espacios.archivado_etiqueta' | translate }}
+          }
+        </span>
+        <span class="secundario">
+          @if (e.descripcion) {
+            {{ e.descripcion }} ·
+          }
+          @if (e.aforo) {
+            {{ 'reservas.espacios.aforo_n' | translate: { n: e.aforo } }} ·
+          }
+          {{ 'reservas.espacios.franjas_n' | translate: { n: e.numFranjas } }}
+        </span>
+      </li>
+    }
+  </ul>
+</mn-estado-contenido>

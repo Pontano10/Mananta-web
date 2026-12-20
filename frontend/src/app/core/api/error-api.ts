@@ -132,6 +132,7 @@ const CODIGOS_CONOCIDOS = new Set([
   'factura_anulada',
   'ejercicio_no_encontrado',
   'demasiados_ejercicios',
+  'limite_alcanzado',
   'error_interno',
 ]);
 
