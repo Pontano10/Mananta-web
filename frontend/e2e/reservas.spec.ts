@@ -48,6 +48,9 @@ async function simularApi(page: Page) {
       },
     }),
   );
+  await page.route('**/api/reservas/solicitudes/pendientes', (ruta) =>
+    ruta.fulfill({ json: { pendientes: 0 } }),
+  );
   await page.route('**/api/reservas/espacios?*', (ruta) =>
     ruta.fulfill({ json: creado ? [espacio] : [] }),
   );

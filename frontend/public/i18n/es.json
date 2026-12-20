@@ -192,6 +192,50 @@
         "REMESADO": "Enviado al banco para su cargo",
         "DEVUELTO": "Devuelto por el banco"
       }
+    },
+    "reservas": {
+      "titulo": "Reservas",
+      "ayuda": "Pide el uso de un espacio de la entidad y sigue cómo va tu solicitud.",
+      "tarjeta": "Pide un espacio de la entidad y consulta tus reservas.",
+      "ver": "Ver mis reservas",
+      "pedir": "Pedir una reserva",
+      "vacio": "Todavía no has pedido ninguna reserva.",
+      "sin_espacios": "Ahora mismo no hay espacios que se puedan reservar.",
+      "motivo": "Motivo: {{motivo}}",
+      "cancelar": "Cancelar la solicitud",
+      "confirmar_cancelar": "¿Cancelar esta solicitud? Si la necesitas más adelante, tendrás que pedirla otra vez.",
+      "cancelada": "Solicitud cancelada.",
+      "enviada": "Solicitud enviada. Te avisaremos por correo cuando se apruebe o se rechace.",
+      "volver": "Volver a mis reservas",
+      "nueva": "Pedir una reserva",
+      "nueva_ayuda": "Elige el espacio, el día y la franja. La entidad revisará tu solicitud.",
+      "espacio": "Espacio",
+      "elige": "Elige…",
+      "fecha": "Día",
+      "ese_dia": "Ese día ya está ocupado:",
+      "libre": "Ese día no hay ninguna reserva aprobada.",
+      "ocupado_de": "De {{inicio}} a {{fin}}",
+      "ocupado_dia": "Todo el día",
+      "franja": "Franja",
+      "sin_franjas_dia": "Este espacio no se ofrece ese día de la semana. Elige otro día.",
+      "horas": "Número de horas",
+      "hora_inicio": "Hora de inicio",
+      "choca": "Lo que has elegido coincide con una reserva ya aprobada. Elige otra franja u otro día.",
+      "importe": "Importe: {{importe}}. Si se aprueba, se te emitirá un recibo.",
+      "gratis": "Sin coste.",
+      "uso": "Para qué lo necesitas",
+      "uso_ayuda": "Por ejemplo «Comida de hermandad» o «Ensayo». Como mucho 300 caracteres.",
+      "personas": "Número de personas (opcional)",
+      "acepto_normas": "He leído y acepto las normas de uso.",
+      "enviar": "Enviar solicitud",
+      "revisa": "Revisa los datos marcados.",
+      "falta_espacio": "Elige un espacio.",
+      "falta_fecha": "Elige el día.",
+      "falta_franja": "Elige una franja.",
+      "falta_hora": "Elige la hora de inicio.",
+      "falta_uso": "Cuéntanos para qué lo necesitas.",
+      "personas_invalidas": "Escribe un número entero de personas, o déjalo vacío.",
+      "falta_normas": "Para pedir el espacio tienes que aceptar sus normas."
     }
   },
   "gestion": {
@@ -491,7 +535,9 @@
     "factura_pagada_con_fichero": "La factura está pagada: su fichero es el justificante del gasto. Deshaz antes el pago para sustituirlo.",
     "ejercicio_no_encontrado": "Ese ejercicio no tiene datos en la tesorería.",
     "demasiados_ejercicios": "La comparativa admite como mucho 5 ejercicios seguidos.",
-    "limite_alcanzado": "Se ha llegado al máximo permitido. Borra o archiva alguno antes de añadir otro."
+    "limite_alcanzado": "Se ha llegado al máximo permitido. Borra o archiva alguno antes de añadir otro.",
+    "ocupado": "El espacio ya está reservado en ese horario. Elige otra fecha o franja.",
+    "gestionado_por_reserva": "Este evento es de una reserva aprobada: cancélala desde Reservas."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1802,7 +1848,8 @@
       "tipo": {
         "ORDINARIA": "Ordinarios",
         "EXTRAORDINARIA": "Extraordinarios",
-        "GASTOS_DEVOLUCION": "Gastos de devolución"
+        "GASTOS_DEVOLUCION": "Gastos de devolución",
+        "RESERVA": "Reservas de espacios"
       },
       "de_una_cuota": "Mostrando solo los recibos de una cuota extraordinaria.",
       "ver_todos": "Ver todos los recibos",
@@ -2627,6 +2674,42 @@
       "todos_los_dias": "Todos los días",
       "gratis": "Gratis",
       "por_hora": "{{importe}} por hora"
+    },
+    "estados": {
+      "PENDIENTE": "Pendiente",
+      "APROBADA": "Aprobada",
+      "RECHAZADA": "Rechazada",
+      "CANCELADA": "Cancelada"
+    },
+    "solicitudes": {
+      "titulo": "Solicitudes de reserva",
+      "ayuda": "Lo que piden los hermanos desde su portal. Al aprobar se emite el recibo (si tiene coste) y el espacio sale como «ocupado» en el calendario, sin decir quién lo reserva.",
+      "enlace": "Solicitudes de reserva ({{n}} pendientes)",
+      "estado": "Mostrar",
+      "todas": "Todas",
+      "vacio": "No hay reservas con este estado.",
+      "vacio_pendientes": "No hay solicitudes pendientes.",
+      "pide": "Pide: n.º {{numero}}, {{nombre}}",
+      "personas_n": "{{n}} personas",
+      "motivo_n": "Motivo: {{motivo}}",
+      "choca": "Choca con una reserva ya aprobada: no se puede aprobar. Recházala explicando el motivo.",
+      "aprobar": "Aprobar",
+      "rechazar": "Rechazar",
+      "cancelar": "Cancelar la reserva",
+      "volver": "Volver",
+      "confirmar_aprobar": "¿Aprobar esta reserva? Se avisará al hermano por correo.",
+      "confirmar_rechazar": "¿Rechazar esta solicitud? Se avisará al hermano por correo con el motivo.",
+      "confirmar_cancelar": "¿Cancelar esta reserva aprobada? Se retirará del calendario, se anulará su recibo si aún no se ha cobrado y se avisará al hermano.",
+      "sin_coste": "No cobrar esta vez (sin recibo de {{importe}})",
+      "sin_coste_aplicado": "{{importe}}, sin coste",
+      "motivo": "Motivo",
+      "motivo_ayuda": "Se lo enviaremos al hermano. Como mucho 300 caracteres.",
+      "motivo_obligatorio": "Escribe el motivo: se lo enviaremos al hermano.",
+      "aprobada": "Reserva aprobada. Se ha avisado al hermano.",
+      "rechazada": "Solicitud rechazada. Se ha avisado al hermano.",
+      "cancelada": "Reserva cancelada. Se ha avisado al hermano.",
+      "cancelada_recibo": "Reserva cancelada. Su recibo ya tenía cobros o estaba en una remesa: revísalo en Tesorería.",
+      "paginacion": "Páginas de reservas"
     }
   }
 }

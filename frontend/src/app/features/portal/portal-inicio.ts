@@ -1,6 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { SesionService } from '../../core/sesion/sesion.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Estado, EstadoContenido } from '../../shared/estado-contenido/estado-contenido';
 import {
@@ -44,6 +52,12 @@ export class PortalInicioPagina implements OnInit {
   private readonly biblioteca = inject(DocumentosPortalService);
   private readonly secretaria = inject(ConvocatoriasPortalService);
   private readonly tesoreria = inject(RecibosPortalService);
+  private readonly sesion = inject(SesionService);
+  /** El módulo Reservas está activo en la entidad (S37). */
+  protected readonly reservasActivas = computed(() => {
+    this.sesion.yo();
+    return this.sesion.moduloActivo('RESERVAS');
+  });
 
   protected readonly nombrePersona = nombrePersona;
   protected readonly claveCampo = claveCampo;

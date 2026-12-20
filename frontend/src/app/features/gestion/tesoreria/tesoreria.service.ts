@@ -70,11 +70,12 @@ export interface Recibo {
   motivoDevolucion?: string | null;
 }
 
-export type TipoRecibo = 'ORDINARIA' | 'EXTRAORDINARIA' | 'GASTOS_DEVOLUCION';
+export type TipoRecibo = 'ORDINARIA' | 'EXTRAORDINARIA' | 'GASTOS_DEVOLUCION' | 'RESERVA';
 export const TIPOS_RECIBO: readonly TipoRecibo[] = [
   'ORDINARIA',
   'EXTRAORDINARIA',
   'GASTOS_DEVOLUCION',
+  'RESERVA',
 ];
 
 export type EstadoRecibo =

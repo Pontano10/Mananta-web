@@ -1,0 +1,153 @@
+<p>
+  <a routerLink="/gestion/reservas">{{ 'reservas.espacios.volver' | translate }}</a>
+</p>
+<h1>{{ 'reservas.solicitudes.titulo' | translate }}</h1>
+<p class="secundario">{{ 'reservas.solicitudes.ayuda' | translate }}</p>
+
+<div class="filtros">
+  <label for="estado-reservas">{{ 'reservas.solicitudes.estado' | translate }}</label>
+  <select
+    id="estado-reservas"
+    [value]="filtro() ?? 'TODAS'"
+    (change)="cambiarFiltro($any($event.target).value)"
+  >
+    @for (e of estados; track e) {
+      <option [value]="e" [selected]="e === filtro()">
+        {{ 'reservas.estados.' + e | translate }}
+      </option>
+    }
+    <option value="TODAS" [selected]="filtro() === null">
+      {{ 'reservas.solicitudes.todas' | translate }}
+    </option>
+  </select>
+</div>
+
+@if (aviso(); as clave) {
+  <p class="aviso" role="status">{{ clave | translate }}</p>
+}
+
+<mn-estado-contenido [estado]="estado()" [mensaje]="mensajeVacio()" (reintentar)="cargar()">
+  <ul class="reservas">
+    @for (r of reservas(); track r.id) {
+      <li>
+        <article [attr.aria-labelledby]="'reserva-' + r.id">
+          <h2 [id]="'reserva-' + r.id">
+            {{ r.espacioNombre }} · {{ fecha(r) }} · {{ horario(r) }}
+          </h2>
+          <p>
+            <span class="etiqueta-estado" [class.atencion]="r.estado === 'PENDIENTE'">{{
+              'reservas.estados.' + r.estado | translate
+            }}</span>
+            {{ r.franjaNombre }} · {{ importe(r) }}
+          </p>
+          <p>
+            {{
+              'reservas.solicitudes.pide'
+                | translate: { numero: r.hermanoNumero ?? '—', nombre: r.hermanoNombre ?? '—' }
+            }}
+          </p>
+          <p class="secundario uso">
+            {{ r.uso }}
+            @if (r.personas) {
+              · {{ 'reservas.solicitudes.personas_n' | translate: { n: r.personas } }}
+            }
+          </p>
+          @if (r.motivo) {
+            <p class="secundario">
+              {{ 'reservas.solicitudes.motivo_n' | translate: { motivo: r.motivo } }}
+            </p>
+          }
+          @if (r.chocaConAprobada) {
+            <p class="error">{{ 'reservas.solicitudes.choca' | translate }}</p>
+          }
+
+          @if (puedeEditar() && accion()?.reserva?.id !== r.id) {
+            <div class="acciones">
+              @if (r.estado === 'PENDIENTE') {
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="r.chocaConAprobada"
+                  (click)="abrir(r, 'aprobar')"
+                >
+                  {{ 'reservas.solicitudes.aprobar' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="abrir(r, 'rechazar')">
+                  {{ 'reservas.solicitudes.rechazar' | translate }}
+                </button>
+              } @else if (cancelable(r)) {
+                <button mat-stroked-button type="button" (click)="abrir(r, 'cancelar')">
+                  {{ 'reservas.solicitudes.cancelar' | translate }}
+                </button>
+              }
+            </div>
+          }
+
+          @if (accion(); as a) {
+            @if (a.reserva.id === r.id) {
+              <div class="confirmacion" role="group" [attr.aria-labelledby]="'pregunta-' + r.id">
+                <p [id]="'pregunta-' + r.id" tabindex="-1" mnEnfocar>
+                  {{ 'reservas.solicitudes.confirmar_' + a.tipo | translate }}
+                </p>
+                @if (a.tipo === 'aprobar') {
+                  @if (r.importe !== null) {
+                    <label class="casilla">
+                      <input
+                        #sc
+                        type="checkbox"
+                        [checked]="sinCoste()"
+                        (change)="sinCoste.set(sc.checked)"
+                      />
+                      {{
+                        'reservas.solicitudes.sin_coste' | translate: { importe: euros(r.importe) }
+                      }}
+                    </label>
+                  }
+                } @else {
+                  <label [for]="'motivo-' + r.id">{{
+                    'reservas.solicitudes.motivo' | translate
+                  }}</label>
+                  <textarea
+                    [id]="'motivo-' + r.id"
+                    rows="3"
+                    maxlength="300"
+                    [value]="motivo()"
+                    (input)="motivo.set($any($event.target).value)"
+                  ></textarea>
+                  <p class="secundario">{{ 'reservas.solicitudes.motivo_ayuda' | translate }}</p>
+                }
+                @if (error(); as clave) {
+                  <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+                }
+                <div class="acciones">
+                  <button
+                    mat-flat-button
+                    type="button"
+                    [disabled]="ocupado()"
+                    (click)="confirmar()"
+                  >
+                    {{ 'reservas.solicitudes.' + a.tipo | translate }}
+                  </button>
+                  <button mat-stroked-button type="button" (click)="cerrar()">
+                    {{ 'reservas.solicitudes.volver' | translate }}
+                  </button>
+                </div>
+              </div>
+            }
+          }
+        </article>
+      </li>
+    }
+  </ul>
+  @if (hayAnterior() || haySiguiente()) {
+    <nav class="paginacion" [attr.aria-label]="'reservas.solicitudes.paginacion' | translate">
+      <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+        {{ 'censo.anterior' | translate }}
+      </button>
+      <span>{{ 'censo.pagina' | translate: { pagina: pagina() + 1 } }}</span>
+      <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+        {{ 'censo.siguiente' | translate }}
+      </button>
+    </nav>
+  }
+</mn-estado-contenido>

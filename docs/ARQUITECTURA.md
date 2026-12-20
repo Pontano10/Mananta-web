@@ -247,6 +247,15 @@ membresia_perfil (membresia_id, perfil_id)
   domingo = 64); horas en tramos de 15 minutos sin cruzar la medianoche; coste `NUMERIC(12,2)` opcional (en
   `HORAS`, por hora). Versión optimista (`409 conflicto`) y límites de 50 espacios por entidad (alta serializada
   con `FOR NO KEY UPDATE` sobre la entidad) y 20 franjas por espacio (bloqueo del espacio).
+- **Reservas: solicitudes (S37):** `reservas.ReservasService` sobre `reserva`, con copia de la franja (nombre,
+  horas e importe) al pedir e instantes `inicio`/`fin` en `timestamptz` calculados en `Europe/Madrid`. El portal va
+  bajo `/api/reservas/portal/**` (`@SoloSesion`, ficha de la sesión) para que el módulo apagado dé `404` también
+  allí. Solapes: bloqueo de transacción por espacio (`pg_advisory_xact_lock`) al pedir y al aprobar, y además la
+  restricción de exclusión `ex_reserva_aprobada_solape` (`btree_gist`, `tstzrange(inicio, fin)`) sobre las
+  aprobadas, que se traduce a `409 ocupado`. Al aprobar, Tesorería emite el recibo (`tesoreria.RecibosReservaService`,
+  tipo `RESERVA`, categoría de sistema `RESERVAS`) y el calendario crea un evento gestionado de origen `RESERVA`
+  (no editable desde el calendario: `409 gestionado_por_reserva`); al cancelar se retira y el recibo se anula si
+  aún se puede.
 - **Usuarios de la entidad (S13):** `acceso.UsuariosEntidadService` sobre `membresia` (tabla de
   plataforma: cada consulta filtra por la entidad activa de forma explícita; otra entidad → `404`).
   Estados: `ACTIVA`, `BLOQUEADA` (no entra, conserva perfiles) y `BAJA` (acceso retirado, sin
