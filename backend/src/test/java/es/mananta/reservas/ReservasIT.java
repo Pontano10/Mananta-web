@@ -281,6 +281,20 @@ class ReservasIT extends PruebaAccesoCruzado {
                 "{\"version\": 1, \"motivo\": \"Obras\"}"));
         assertThat((Boolean) JsonPath.read(cuerpo(cancelada), "$.reciboPorRevisar")).isTrue();
         assertThat(jdbc.queryForObject("SELECT estado FROM recibo WHERE id = ?", String.class, recibo)).isEqualTo("COBRADO");
+        // E8: la marca queda guardada, se filtra y Tesorería la quita (repetirlo no cambia nada).
+        assertThat((List<String>) JsonPath.read(cuerpo(gestorA.hacer(get(SOLICITUDES + "?reciboPorRevisar=true"))),
+                "$.elementos[*].id")).containsExactly(r1);
+        Navegador lector = personaCon(entidadA, "RESERVAS:VER");
+        assertThat(estado(lector.hacerConCsrf(post(SOLICITUDES + "/" + r1 + "/recibo-revisado")))).isEqualTo(403);
+        assertThat(estado(gestorB.hacerConCsrf(post(SOLICITUDES + "/" + r1 + "/recibo-revisado")))).isEqualTo(404);
+        MvcResult revisado = gestorA.hacerConCsrf(post(SOLICITUDES + "/" + r1 + "/recibo-revisado"));
+        assertThat((Boolean) JsonPath.read(cuerpo(revisado), "$.reciboPorRevisar")).isFalse();
+        assertThat(estado(gestorA.hacerConCsrf(post(SOLICITUDES + "/" + r1 + "/recibo-revisado")))).isEqualTo(200);
+        assertThat((List<String>) JsonPath.read(cuerpo(gestorA.hacer(get(SOLICITUDES + "?reciboPorRevisar=true"))),
+                "$.elementos[*].id")).isEmpty();
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM auditoria WHERE accion = 'reserva.recibo_revisado' AND recurso_id = ?""",
+                Long.class, r1)).isEqualTo(1L);
 
         String r2 = pedir(ana, tarde, sabado, null, null);
         MvcResult gratis = gestorA.hacerConCsrf(json(post(SOLICITUDES + "/" + r2 + "/aprobar"),
@@ -288,6 +302,11 @@ class ReservasIT extends PruebaAccesoCruzado {
         assertThat((Boolean) JsonPath.read(cuerpo(gratis), "$.sinCoste")).isTrue();
         assertThat(jdbc.queryForObject("SELECT recibo_id FROM reserva WHERE id = ?", UUID.class, UUID.fromString(r2)))
                 .isNull();
+        // E8: la auditoría deja constancia de lo que no se cobró.
+        assertThat(jdbc.queryForObject("""
+                SELECT detalle ->> 'sinCoste' || ':' || (detalle ->> 'importeNoCobrado') FROM auditoria
+                 WHERE accion = 'reserva.aprobar' AND recurso_id = ?""", String.class, r2))
+                .isEqualTo("true:20.00");
     }
 
     @Test
@@ -367,6 +386,161 @@ class ReservasIT extends PruebaAccesoCruzado {
                 .isEqualTo("PENDIENTE");
     }
 
+    // --- Estabilización E8 ------------------------------------------------------------------------
+
+    @Test
+    void elLimiteDePendientesAguantaPeticionesSimultaneasAEspaciosDistintos() throws Exception {
+        Persona persona = personaDeLaFicha(entidadA, crearHermano(gestorA, "Eva"));
+        Navegador eva = entrar(persona, entidadA);
+        Navegador evaEnElMovil = entrar(persona, entidadA);
+        for (int i = 1; i <= ReservasService.MAX_PENDIENTES_POR_HERMANO - 1; i++) {
+            pedir(eva, diaCompleto, sabado.plusDays(7L * i), null, null);
+        }
+        String salon = crear(gestorA, ESPACIOS, """
+                {"nombre": "Salón %s"}""".formatted(sufijo()));
+        String diaSalon = JsonPath.read(cuerpo(gestorA.hacer(get(ESPACIOS + "/" + salon))), "$.franjas[0].id");
+        CountDownLatch salida = new CountDownLatch(1);
+        ExecutorService hilos = Executors.newFixedThreadPool(2);
+        try {
+            Future<MvcResult> uno = hilos.submit(() -> {
+                salida.await();
+                return eva.hacerConCsrf(json(post(PORTAL), solicitud(diaCompleto, sabado, null, null, null, true)));
+            });
+            Future<MvcResult> dos = hilos.submit(() -> {
+                salida.await();
+                return evaEnElMovil.hacerConCsrf(json(post(PORTAL), solicitudEn(salon, diaSalon, sabado, null, null, null,
+                        true)));
+            });
+            salida.countDown();
+            assertThat(List.of(estado(uno.get()), estado(dos.get()))).containsExactlyInAnyOrder(201, 409);
+        } finally {
+            hilos.shutdownNow();
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM reserva WHERE entidad_id = ? AND estado = 'PENDIENTE'",
+                Long.class, entidadA)).isEqualTo((long) ReservasService.MAX_PENDIENTES_POR_HERMANO);
+    }
+
+    @Test
+    void lasPendientesVencidasNoCuentanNiSeAprueban() throws Exception {
+        String hermano = crearHermano(gestorA, "Eva");
+        Navegador eva = hermanoCon(entidadA, hermano);
+        List<String> pedidas = new ArrayList<>();
+        for (int i = 0; i < ReservasService.MAX_PENDIENTES_POR_HERMANO; i++) {
+            pedidas.add(pedir(eva, diaCompleto, sabado.plusDays(7L * i), null, null));
+        }
+        jdbc.update("UPDATE reserva SET fecha = current_date - 1 WHERE id = ?", UUID.fromString(pedidas.getFirst()));
+        MvcResult vencida = aprobar(gestorA, pedidas.getFirst(), 0);
+        assertThat(error(vencida)).isEqualTo("reserva_no_aprobable");
+        assertThat(estado(vencida)).isEqualTo(409);
+        // Ya no cuenta para el límite: puede pedir otra.
+        pedir(eva, diaCompleto, sabado.plusDays(70), null, null);
+
+        // Espacio archivado.
+        assertThat(estado(gestorA.hacerConCsrf(post(ESPACIOS + "/" + cuartel + "/archivar")))).isEqualTo(200);
+        assertThat(error(aprobar(gestorA, pedidas.get(1), 0))).isEqualTo("reserva_no_aprobable");
+        assertThat(estado(gestorA.hacerConCsrf(post(ESPACIOS + "/" + cuartel + "/recuperar")))).isEqualTo(200);
+        // Hermano de baja: ni recibo ni evento.
+        jdbc.update("UPDATE hermano SET estado = 'BAJA' WHERE id = ?", UUID.fromString(hermano));
+        assertThat(error(aprobar(gestorA, pedidas.get(1), 0))).isEqualTo("reserva_no_aprobable");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM recibo WHERE hermano_id = ?", Long.class,
+                UUID.fromString(hermano))).isZero();
+        assertThat(jdbc.queryForObject("SELECT estado FROM reserva WHERE id = ?", String.class,
+                UUID.fromString(pedidas.get(1)))).isEqualTo("PENDIENTE");
+    }
+
+    @Test
+    void lasHorasQueNoExistenOSeRepitenPorElCambioDeHoraSeRechazan() throws Exception {
+        jdbc.update("UPDATE espacio SET antelacion_max_dias = 400 WHERE id = ?", UUID.fromString(cuartel));
+        String madrugada = crear(gestorA, ESPACIOS + "/" + cuartel + "/franjas", franja("Madrugada", "HORAS", "00:00",
+                "06:00", 1, 2, "5.00"));
+        Navegador eva = hermanoCon(entidadA, crearHermano(gestorA, "Eva"));
+        LocalDate marzo = ultimoDomingo(3);
+        LocalDate octubre = ultimoDomingo(10);
+        assertThat(campo(pedirResultado(eva, madrugada, marzo, "02:00", 1))).isEqualTo("horaInicio");
+        assertThat(campo(pedirResultado(eva, madrugada, marzo, "01:00", 1))).isEqualTo("horaInicio");
+        assertThat(campo(pedirResultado(eva, madrugada, octubre, "02:15", 1))).isEqualTo("horaInicio");
+        assertThat(campo(pedirResultado(eva, madrugada, octubre, "01:00", 1))).isEqualTo("horaInicio");
+        // Fuera de la hora del cambio, ese mismo día sí.
+        pedir(eva, madrugada, marzo, "04:00", 1);
+    }
+
+    @Test
+    void conAntelacionCeroNoSePideUnaHoraQueYaHaPasado() throws Exception {
+        jdbc.update("UPDATE espacio SET antelacion_min_dias = 0 WHERE id = ?", UUID.fromString(cuartel));
+        String madrugada = crear(gestorA, ESPACIOS + "/" + cuartel + "/franjas", franja("Madrugada", "HORAS", "00:00",
+                "06:00", 1, 2, "5.00"));
+        Navegador eva = hermanoCon(entidadA, crearHermano(gestorA, "Eva"));
+        assertThat(campo(pedirResultado(eva, madrugada, LocalDate.now(MADRID), "00:00", 1))).isEqualTo("horaInicio");
+    }
+
+    @Test
+    void losBordesDeLaAntelacionSeRespetan() throws Exception {
+        Navegador eva = hermanoCon(entidadA, crearHermano(gestorA, "Eva"));
+        LocalDate hoy = LocalDate.now(MADRID);
+        assertThat(campo(pedirResultado(eva, diaCompleto, hoy.plusDays(1), null, null))).isEqualTo("fecha");
+        pedir(eva, diaCompleto, hoy.plusDays(2), null, null);
+        pedir(eva, diaCompleto, hoy.plusDays(180), null, null);
+    }
+
+    @Test
+    void elAvisoVaAQuienTieneHoyElAccesoYGuardaLaHuellaDeLasNormas() throws Exception {
+        String hermano = crearHermano(gestorA, "Ana");
+        Navegador ana = hermanoCon(entidadA, hermano);
+        String r = pedir(ana, manana, sabado, null, null);
+        assertThat(jdbc.queryForObject("SELECT normas_sha256 FROM reserva WHERE id = ?", String.class,
+                UUID.fromString(r))).hasSize(64);
+        // Se desvincula su acceso: la resolución sigue adelante, pero el aviso no va a quien ya no tiene la ficha.
+        jdbc.update("UPDATE membresia SET hermano_id = NULL WHERE hermano_id = ?", UUID.fromString(hermano));
+        MvcResult rechazada = gestorA.hacerConCsrf(json(post(SOLICITUDES + "/" + r + "/rechazar"),
+                "{\"version\": 0, \"motivo\": \"Cabildo\"}"));
+        assertThat(estado(rechazada)).isEqualTo(200);
+        assertThat(correos("reserva-rechazada")).isZero();
+    }
+
+    @Test
+    void unNombreDeEspacioAntiguoConSaltoDeLineaNoImpideResolver() throws Exception {
+        String r = pedir(hermanoCon(entidadA, crearHermano(gestorA, "Ana")), manana, sabado, null, null);
+        jdbc.update("UPDATE espacio SET nombre = 'Cuartel' || chr(10) || 'viejo' WHERE id = ?", UUID.fromString(cuartel));
+        MvcResult aprobada = aprobar(gestorA, r, 0);
+        assertThat(estado(aprobada)).as(cuerpo(aprobada)).isEqualTo(200);
+        assertThat(correos("reserva-aprobada")).isZero();
+    }
+
+    @Test
+    void otraEntidadNiCancelaUnaAprobadaDeANiPideSuFranjaConUnEspacioPropio() throws Exception {
+        String r = pedir(hermanoCon(entidadA, crearHermano(gestorA, "Ana")), manana, sabado, null, null);
+        aprobar(gestorA, r, 0);
+        assertThat(estado(gestorB.hacerConCsrf(json(post(SOLICITUDES + "/" + r + "/cancelar"),
+                "{\"version\": 1, \"motivo\": \"x\"}")))).isEqualTo(404);
+        assertThat(jdbc.queryForObject("SELECT estado FROM reserva WHERE id = ?", String.class, UUID.fromString(r)))
+                .isEqualTo("APROBADA");
+        String salaB = crear(gestorB, ESPACIOS, """
+                {"nombre": "Sala B %s"}""".formatted(sufijo()));
+        Navegador bea = hermanoCon(entidadB, crearHermano(gestorB, "Bea"));
+        MvcResult ajena = bea.hacerConCsrf(json(post(PORTAL), solicitudEn(salaB, manana, sabado, null, null, null,
+                true)));
+        assertThat(campo(ajena)).isEqualTo("franjaId");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM reserva WHERE entidad_id = ?", Long.class, entidadB))
+                .isZero();
+    }
+
+    private static LocalDate ultimoDomingo(int mes) {
+        LocalDate hoy = LocalDate.now(MADRID);
+        LocalDate dia = hoy.withMonth(mes).withDayOfMonth(1).plusMonths(1).minusDays(1);
+        while (dia.getDayOfWeek() != DayOfWeek.SUNDAY) {
+            dia = dia.minusDays(1);
+        }
+        return dia.isAfter(hoy.plusDays(2)) ? dia : ultimoDomingoDelAnio(hoy.getYear() + 1, mes);
+    }
+
+    private static LocalDate ultimoDomingoDelAnio(int anio, int mes) {
+        LocalDate dia = LocalDate.of(anio, mes, 1).plusMonths(1).minusDays(1);
+        while (dia.getDayOfWeek() != DayOfWeek.SUNDAY) {
+            dia = dia.minusDays(1);
+        }
+        return dia;
+    }
+
     // --- Apoyo -----------------------------------------------------------------------------------
 
     private static String sufijo() {
@@ -389,10 +563,15 @@ class ReservasIT extends PruebaAccesoCruzado {
 
     private String solicitud(String franja, LocalDate fecha, String hora, Integer horas, Integer personas,
             boolean acepta) {
+        return solicitudEn(cuartel, franja, fecha, hora, horas, personas, acepta);
+    }
+
+    private static String solicitudEn(String espacio, String franja, LocalDate fecha, String hora, Integer horas,
+            Integer personas, boolean acepta) {
         return """
                 {"espacioId": "%s", "franjaId": "%s", "fecha": "%s", "horaInicio": %s, "horas": %s,
                  "uso": "Comida de hermandad", "personas": %s, "aceptaNormas": %s}"""
-                .formatted(cuartel, franja, fecha, hora == null ? "null" : "\"" + hora + "\"", horas, personas, acepta);
+                .formatted(espacio, franja, fecha, hora == null ? "null" : "\"" + hora + "\"", horas, personas, acepta);
     }
 
     private MvcResult pedirResultado(Navegador quien, String franja, LocalDate fecha, String hora, Integer horas)
@@ -423,12 +602,16 @@ class ReservasIT extends PruebaAccesoCruzado {
     }
 
     private Navegador hermanoCon(UUID entidad, String hermanoId) throws Exception {
+        return entrar(personaDeLaFicha(entidad, hermanoId), entidad);
+    }
+
+    private Persona personaDeLaFicha(UUID entidad, String hermanoId) {
         Persona persona = Persona.nueva("Hermano " + hermanoId.substring(0, 8), "hermano");
         UUID usuario = datos.usuarioEn(persona, entidad);
         datos.perfil(usuario, entidad, "HERMANO");
         jdbc.update("UPDATE membresia SET hermano_id = ? WHERE usuario_id = ? AND entidad_id = ?",
                 UUID.fromString(hermanoId), usuario, entidad);
-        return entrar(persona, entidad);
+        return persona;
     }
 
     private Navegador personaCon(UUID entidad, String... permisos) throws Exception {

@@ -24,6 +24,14 @@ interface MembresiaRepository extends JpaRepository<Membresia, UUID> {
             """)
     Optional<UUID> hermanoVinculado(@Param("usuarioId") UUID usuarioId, @Param("entidadId") UUID entidadId);
 
+    /** Persona cuya membresía activa en la entidad está vinculada a la ficha (E8), o vacío. */
+    @Query("""
+            select m.usuarioId from Membresia m
+            where m.hermanoId = :hermanoId and m.entidadId = :entidadId
+              and m.estado = es.mananta.acceso.EstadoMembresia.ACTIVA
+            """)
+    List<UUID> usuariosVinculados(@Param("hermanoId") UUID hermanoId, @Param("entidadId") UUID entidadId);
+
     boolean existsByUsuarioIdAndEntidadIdAndEstado(UUID usuarioId, UUID entidadId, EstadoMembresia estado);
 
     /** Códigos de los perfiles de la membresía activa de la persona en la entidad. */

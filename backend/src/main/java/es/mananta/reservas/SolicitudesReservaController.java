@@ -39,8 +39,9 @@ class SolicitudesReservaController {
     @RequierePermiso(modulo = Modulo.RESERVAS, nivel = NivelPermiso.VER)
     @Operation(summary = "Reservas", description = "Por estado (todas si no se indica); pendientes primero; 50 por página.")
     public PaginaReservas listar(@RequestParam(required = false) EstadoReserva estado,
+            @RequestParam(defaultValue = "false") boolean reciboPorRevisar,
             @RequestParam(defaultValue = "0") int pagina) {
-        return reservas.listar(estado, pagina);
+        return reservas.listar(estado, reciboPorRevisar, pagina);
     }
 
     @GetMapping("/pendientes")
@@ -61,7 +62,8 @@ class SolicitudesReservaController {
     @RequierePermiso(modulo = Modulo.RESERVAS, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Aprobar una solicitud",
             description = "Recibo si tiene importe (salvo sinCoste), evento «ocupado» y correo. "
-                    + "409 ocupado, conflicto o solicitud_resuelta.")
+                    + "409 ocupado, conflicto, solicitud_resuelta o reserva_no_aprobable (fecha pasada, espacio "
+                    + "archivado o hermano de baja).")
     public ReservaVista aprobar(@PathVariable UUID id, @Valid @RequestBody DatosResolucionReserva datos) {
         return reservas.aprobar(id, datos);
     }
@@ -79,5 +81,13 @@ class SolicitudesReservaController {
             description = "Con motivo. Retira el evento y anula el recibo si no tiene cobros ni está en remesa.")
     public ResultadoCancelacion cancelar(@PathVariable UUID id, @Valid @RequestBody DatosResolucionReserva datos) {
         return reservas.cancelar(id, datos);
+    }
+
+    @PostMapping("/{id}/recibo-revisado")
+    @RequierePermiso(modulo = Modulo.RESERVAS, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Marcar revisado el recibo de una reserva cancelada",
+            description = "Quita la marca «recibo por revisar». Repetirlo no cambia nada.")
+    public ReservaVista reciboRevisado(@PathVariable UUID id) {
+        return reservas.marcarReciboRevisado(id);
     }
 }

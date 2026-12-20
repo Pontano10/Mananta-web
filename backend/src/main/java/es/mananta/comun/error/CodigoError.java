@@ -93,6 +93,8 @@ public enum CodigoError {
             "Este evento es de una convocatoria: cámbialo o cancélalo desde Secretaría."),
     GESTIONADO_POR_RESERVA("gestionado_por_reserva", HttpStatus.CONFLICT,
             "Este evento es de una reserva aprobada: cancélala desde Reservas."),
+    RESERVA_NO_APROBABLE("reserva_no_aprobable", HttpStatus.CONFLICT,
+            "Esta solicitud ya no se puede aprobar: recházala indicando el motivo."),
     OCUPADO("ocupado", HttpStatus.CONFLICT,
             "El espacio ya está reservado en ese horario. Elige otra fecha o franja."),
     ACTA_APROBADA("acta_aprobada", HttpStatus.CONFLICT,

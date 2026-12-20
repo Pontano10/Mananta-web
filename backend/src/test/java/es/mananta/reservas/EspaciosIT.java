@@ -6,8 +6,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -162,6 +168,70 @@ class EspaciosIT extends PruebaAccesoCruzado {
         MvcResult llena = gestorA.hacerConCsrf(json(post(ESPACIOS + "/" + sala + "/franjas"),
                 franja("Otra", "DIA_COMPLETO", null, null, null, null, "[1]", null)));
         assertThat(error(llena)).isEqualTo("limite_alcanzado");
+    }
+
+    // --- Estabilización E8 ------------------------------------------------------------------------
+
+    @Test
+    void conAltasSimultaneasNoSePasaDeLosLimites() throws Exception {
+        for (int i = 0; i < EspaciosService.MAX_ESPACIOS - 1; i++) {
+            jdbc.update("INSERT INTO espacio (id, entidad_id, nombre) VALUES (?, ?, ?)", UUID.randomUUID(), entidadB,
+                    "Sala " + i);
+        }
+        Navegador otroB = personaCon(entidadB, "RESERVAS:EDITAR");
+        assertThat(aLaVez(() -> gestorB.hacerConCsrf(json(post(ESPACIOS), espacio("Uno", null, null, null, null))),
+                () -> otroB.hacerConCsrf(json(post(ESPACIOS), espacio("Dos", null, null, null, null)))))
+                .containsExactlyInAnyOrder(201, 409);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM espacio WHERE entidad_id = ?", Long.class, entidadB))
+                .isEqualTo((long) EspaciosService.MAX_ESPACIOS);
+
+        String sala = crear(gestorA, espacio("Sala", null, null, null, null));
+        for (int i = 1; i < EspaciosService.MAX_FRANJAS - 1; i++) {
+            crearFranja(gestorA, sala, franja("Franja " + i, "DIA_COMPLETO", null, null, null, null, "[1]", null));
+        }
+        Navegador otroA = personaCon(entidadA, "RESERVAS:EDITAR");
+        assertThat(aLaVez(
+                () -> gestorA.hacerConCsrf(json(post(ESPACIOS + "/" + sala + "/franjas"),
+                        franja("X", "DIA_COMPLETO", null, null, null, null, "[1]", null))),
+                () -> otroA.hacerConCsrf(json(post(ESPACIOS + "/" + sala + "/franjas"),
+                        franja("Y", "DIA_COMPLETO", null, null, null, null, "[1]", null)))))
+                .containsExactlyInAnyOrder(201, 409);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM franja_espacio WHERE espacio_id = ?", Long.class,
+                UUID.fromString(sala))).isEqualTo((long) EspaciosService.MAX_FRANJAS);
+    }
+
+    @Test
+    void unNombreConSaltoDeLineaNoSeAdmite() throws Exception {
+        MvcResult espacio = gestorA.hacerConCsrf(json(post(ESPACIOS), espacio("Sala\\nB", null, null, null, null)));
+        assertThat(estado(espacio)).isEqualTo(422);
+        assertThat(campo(espacio)).isEqualTo("nombre");
+        String sala = crear(gestorA, espacio("Sala", null, null, null, null));
+        MvcResult franja = gestorA.hacerConCsrf(json(post(ESPACIOS + "/" + sala + "/franjas"),
+                franja("Tarde\\tB", "DIA_COMPLETO", null, null, null, null, "[1]", null)));
+        assertThat(campo(franja)).isEqualTo("nombre");
+    }
+
+    @SafeVarargs
+    private static List<Integer> aLaVez(Callable<MvcResult>... peticiones) throws Exception {
+        CountDownLatch salida = new CountDownLatch(1);
+        ExecutorService hilos = Executors.newFixedThreadPool(peticiones.length);
+        try {
+            List<Future<MvcResult>> futuros = new ArrayList<>();
+            for (Callable<MvcResult> p : peticiones) {
+                futuros.add(hilos.submit(() -> {
+                    salida.await();
+                    return p.call();
+                }));
+            }
+            salida.countDown();
+            List<Integer> estados = new ArrayList<>();
+            for (Future<MvcResult> f : futuros) {
+                estados.add(estado(f.get()));
+            }
+            return estados;
+        } finally {
+            hilos.shutdownNow();
+        }
     }
 
     @Test

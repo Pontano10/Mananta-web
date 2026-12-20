@@ -1,6 +1,9 @@
 package es.mananta.reservas;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Time;
@@ -12,6 +15,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -20,6 +24,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -70,7 +76,9 @@ public class ReservasService {
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.forLanguageTag("es"));
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
     private static final String RECURSO = "reserva";
-    private static final String EXCLUSION = "ex_reserva_aprobada_solape";
+    /** SQLState de PostgreSQL para una violación de restricción de exclusión. */
+    private static final String VIOLACION_EXCLUSION = "23P01";
+    private static final Logger LOG = LoggerFactory.getLogger(ReservasService.class);
 
     private final JdbcClient jdbc;
     private final EspaciosService espacios;
@@ -160,10 +168,15 @@ public class ReservasService {
         if (espacio.normas() != null && !Boolean.TRUE.equals(datos.aceptaNormas())) {
             throw ExcepcionNegocio.campoInvalido("aceptaNormas", "Para pedir el espacio tienes que aceptar sus normas.");
         }
+        // Primero el del hermano (el límite es suyo, en todos los espacios) y luego el del espacio: siempre en este
+        // orden, y aprobar solo toma el del espacio, así que no hay interbloqueos (E8).
+        espacios.bloqueo("reservas-hermano:" + entidad + ":" + yo);
         bloquearEspacio(espacio.id());
+        // Las pendientes con la fecha ya pasada no cuentan: ya no se pueden aprobar (E8).
         long pendientes = jdbc.sql("""
-                SELECT count(*) FROM reserva WHERE entidad_id = :e AND hermano_id = :h AND estado = 'PENDIENTE'""")
-                .param("e", entidad).param("h", yo).query(Long.class).single();
+                SELECT count(*) FROM reserva WHERE entidad_id = :e AND hermano_id = :h AND estado = 'PENDIENTE'
+                   AND fecha >= :hoy""")
+                .param("e", entidad).param("h", yo).param("hoy", LocalDate.now(MADRID)).query(Long.class).single();
         if (pendientes >= MAX_PENDIENTES_POR_HERMANO) {
             throw new ExcepcionNegocio(CodigoError.LIMITE_ALCANZADO, "Ya tienes " + MAX_PENDIENTES_POR_HERMANO
                     + " solicitudes pendientes. Espera a que se resuelvan o cancela alguna.");
@@ -174,13 +187,15 @@ public class ReservasService {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO reserva (id, entidad_id, espacio_id, franja_id, hermano_id, solicitado_por, fecha,
-                       franja_nombre, tipo_franja, hora_inicio, hora_fin, inicio, fin, importe, uso, personas)
-                VALUES (:id, :e, :s, :f, :h, :u, :fecha, :fn, :t, :hi, :hf, :ini, :fin, :imp, :uso, :p)""")
+                       franja_nombre, tipo_franja, hora_inicio, hora_fin, inicio, fin, importe, uso, personas,
+                       normas_sha256)
+                VALUES (:id, :e, :s, :f, :h, :u, :fecha, :fn, :t, :hi, :hf, :ini, :fin, :imp, :uso, :p, :ns)""")
                 .param("id", id).param("e", entidad).param("s", espacio.id()).param("f", franja.id()).param("h", yo)
                 .param("u", usuario).param("fecha", datos.fecha()).param("fn", franja.nombre())
                 .param("t", franja.tipo().name()).param("hi", sqlHora(tramo.horaInicio()))
                 .param("hf", sqlHora(tramo.horaFin())).param("ini", ts(tramo.inicio())).param("fin", ts(tramo.fin()))
                 .param("imp", tramo.importe()).param("uso", datos.uso().strip()).param("p", datos.personas())
+                .param("ns", espacio.normas() == null ? null : sha256(espacio.normas()))
                 .update();
         auditor.registrar("reserva.solicitar", RECURSO, id, Map.of("espacio", espacio.id(), "fecha",
                 datos.fecha().toString()));
@@ -212,10 +227,11 @@ public class ReservasService {
 
     /** Reservas de la entidad, filtradas por estado (todas si no se indica); pendientes primero. */
     @Transactional(readOnly = true)
-    public PaginaReservas listar(EstadoReserva estado, int pagina) {
+    public PaginaReservas listar(EstadoReserva estado, boolean reciboPorRevisar, int pagina) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         int p = Math.max(0, pagina);
-        String donde = " WHERE r.entidad_id = :e" + (estado == null ? "" : " AND r.estado = :st");
+        String donde = " WHERE r.entidad_id = :e" + (estado == null ? "" : " AND r.estado = :st")
+                + (reciboPorRevisar ? " AND r.recibo_por_revisar" : "");
         var total = jdbc.sql("SELECT count(*) FROM reserva r" + donde).param("e", entidad);
         var lista = jdbc.sql(SELECT + donde + " " + """
                  ORDER BY CASE r.estado WHEN 'PENDIENTE' THEN 0 ELSE 1 END,
@@ -254,6 +270,7 @@ public class ReservasService {
         UUID usuario = usuarioDeLaSesion();
         Fila r = pendiente(entidad, id, datos.version());
         bloquearEspacio(r.espacioId());
+        comprobarAprobable(entidad, r);
         if (chocaConAprobada(entidad, r.espacioId(), id, r.inicio(), r.fin())) {
             throw new ExcepcionNegocio(CodigoError.OCUPADO,
                     "El espacio ya tiene una reserva aprobada que se solapa con esta. Recházala o cámbiala de fecha.");
@@ -267,7 +284,7 @@ public class ReservasService {
                     .param("u", usuario).param("sc", sinCoste && r.importe() != null).param("e", entidad)
                     .param("id", id).update();
         } catch (DataIntegrityViolationException ex) {
-            if (String.valueOf(ex.getMessage()).contains(EXCLUSION)) {
+            if (esViolacionDeExclusion(ex)) {
                 throw new ExcepcionNegocio(CodigoError.OCUPADO);
             }
             throw ex;
@@ -283,6 +300,8 @@ public class ReservasService {
         detalle.put("espacio", r.espacioId());
         detalle.put("fecha", r.fecha().toString());
         detalle.put("recibo", recibo == null ? "" : recibo.toString());
+        detalle.put("sinCoste", sinCoste && r.importe() != null);
+        detalle.put("importeNoCobrado", sinCoste && r.importe() != null ? r.importe().toPlainString() : "");
         auditor.registrar("reserva.aprobar", RECURSO, id, detalle);
         avisar(r, "reserva.aprobada.asunto", "reserva-aprobada", null,
                 recibo == null ? "" : correo.texto("reserva.aprobada.importe", euros(r.importe())));
@@ -329,10 +348,31 @@ public class ReservasService {
         }
         boolean porRevisar = r.reciboId() != null
                 && !recibos.anularSiSePuede(r.reciboId(), correo.texto("reserva.recibo.anulacion", motivo));
+        if (porRevisar) {
+            jdbc.sql("UPDATE reserva SET recibo_por_revisar = true WHERE entidad_id = :e AND id = :id")
+                    .param("e", entidad).param("id", id).update();
+        }
         auditor.registrar("reserva.cancelar", RECURSO, id, Map.of("espacio", r.espacioId(), "reciboPorRevisar",
                 porRevisar));
         avisar(r, "reserva.cancelada.asunto", "reserva-cancelada", motivo, "");
         return new ResultadoCancelacion(detalle(id), porRevisar);
+    }
+
+    /**
+     * Tesorería ya ha revisado el recibo de una reserva cancelada (cobros devueltos o recibo sacado de la remesa): se
+     * quita la marca. Repetirlo no cambia nada.
+     */
+    @Transactional
+    public ReservaVista marcarReciboRevisado(UUID id) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        Fila r = bloquear(entidad, id);
+        if (r.reciboPorRevisar()) {
+            jdbc.sql("""
+                    UPDATE reserva SET recibo_por_revisar = false, version = version + 1
+                     WHERE entidad_id = :e AND id = :id""").param("e", entidad).param("id", id).update();
+            auditor.registrar("reserva.recibo_revisado", RECURSO, id, Map.of("recibo", String.valueOf(r.reciboId())));
+        }
+        return detalle(id);
     }
 
     // --- Reglas ----------------------------------------------------------------------------------
@@ -359,9 +399,10 @@ public class ReservasService {
         return switch (franja.tipo()) {
             case DIA_COMPLETO -> new Tramo(null, null, inicioDelDia(fecha), inicioDelDia(fecha.plusDays(1)),
                     franja.coste());
-            case MEDIO_DIA -> new Tramo(franja.horaInicio(), franja.horaFin(), instante(fecha, franja.horaInicio()),
-                    instante(fecha, franja.horaFin()), franja.coste());
-            case HORAS -> porHoras(franja, datos);
+            case MEDIO_DIA -> noPasado(new Tramo(franja.horaInicio(), franja.horaFin(),
+                    instante(fecha, franja.horaInicio(), "fecha"), instante(fecha, franja.horaFin(), "fecha"),
+                    franja.coste()), "fecha");
+            case HORAS -> noPasado(porHoras(franja, datos), "horaInicio");
         };
     }
 
@@ -388,7 +429,36 @@ public class ReservasService {
         }
         LocalTime fin = inicio.plusHours(horas);
         BigDecimal importe = franja.coste() == null ? null : franja.coste().multiply(BigDecimal.valueOf(horas));
-        return new Tramo(inicio, fin, instante(datos.fecha(), inicio), instante(datos.fecha(), fin), importe);
+        return new Tramo(inicio, fin, instante(datos.fecha(), inicio, "horaInicio"),
+                instante(datos.fecha(), fin, "horaInicio"), importe);
+    }
+
+    /**
+     * Lo que pudo cambiar desde que se pidió: la fecha ya pasó, el espacio se archivó o el hermano se dio de baja. En
+     * esos casos no se aprueba ni se emite recibo (E8).
+     */
+    private void comprobarAprobable(UUID entidad, Fila r) {
+        if (r.fecha().isBefore(LocalDate.now(MADRID))) {
+            throw new ExcepcionNegocio(CodigoError.RESERVA_NO_APROBABLE,
+                    "La fecha de esta solicitud ya ha pasado. Recházala indicando el motivo.");
+        }
+        if (espacios.leer(entidad, r.espacioId()).archivado()) {
+            throw new ExcepcionNegocio(CodigoError.RESERVA_NO_APROBABLE,
+                    "El espacio está archivado. Recupéralo o rechaza la solicitud.");
+        }
+        if (censo.hermanoParaCuota(r.hermanoId()).map(h -> h.estado() != EstadoHermano.ACTIVO).orElse(true)) {
+            throw new ExcepcionNegocio(CodigoError.RESERVA_NO_APROBABLE,
+                    "El hermano ya no está de alta. Rechaza la solicitud indicando el motivo.");
+        }
+    }
+
+    private static boolean esViolacionDeExclusion(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof java.sql.SQLException sql && VIOLACION_EXCLUSION.equals(sql.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean chocaConAprobada(UUID entidad, UUID espacio, UUID excepto, Instant inicio, Instant fin) {
@@ -399,10 +469,9 @@ public class ReservasService {
                 .query(Boolean.class).single();
     }
 
-    /** Serializa solicitudes y aprobaciones del mismo espacio (la exclusión de la BD es la red de seguridad). */
+    /** Serializa solicitudes, aprobaciones y borrados del mismo espacio (la exclusión de la BD es la red de seguridad). */
     private void bloquearEspacio(UUID espacio) {
-        jdbc.sql("SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtextextended(:clave, 0))) x")
-                .param("clave", "reservas:" + espacio).query(Long.class).single();
+        espacios.bloquearReservas(espacio);
     }
 
     private EspacioVista espacioPedible(UUID entidad, UUID id) {
@@ -450,14 +519,14 @@ public class ReservasService {
             LocalDate fecha, String franjaNombre, TipoFranja tipo, LocalTime horaInicio, LocalTime horaFin,
             Instant inicio, Instant fin, BigDecimal importe, String uso, Integer personas, EstadoReserva estado,
             String motivo, boolean sinCoste, Instant creado, Instant resuelta, UUID reciboId, UUID eventoId,
-            boolean choca, long version) {
+            boolean choca, boolean reciboPorRevisar, long version) {
     }
 
     private static final String SELECT = """
             SELECT r.id, r.espacio_id, s.nombre AS espacio_nombre, r.hermano_id, r.solicitado_por, r.fecha,
                    r.franja_nombre, r.tipo_franja, r.hora_inicio, r.hora_fin, r.inicio, r.fin, r.importe, r.uso,
                    r.personas, r.estado, r.motivo, r.sin_coste, r.creado, r.resuelta, r.recibo_id, r.evento_id,
-                   r.version,
+                   r.version, r.recibo_por_revisar,
                    (r.estado = 'PENDIENTE' AND EXISTS (SELECT 1 FROM reserva o WHERE o.entidad_id = r.entidad_id
                        AND o.espacio_id = r.espacio_id AND o.estado = 'APROBADA' AND o.inicio < r.fin
                        AND o.fin > r.inicio)) AS choca
@@ -474,7 +543,7 @@ public class ReservasService {
                 rs.getTimestamp("creado").toInstant(),
                 rs.getTimestamp("resuelta") == null ? null : rs.getTimestamp("resuelta").toInstant(),
                 rs.getObject("recibo_id", UUID.class), rs.getObject("evento_id", UUID.class), rs.getBoolean("choca"),
-                rs.getLong("version"));
+                rs.getBoolean("recibo_por_revisar"), rs.getLong("version"));
     }
 
     private Fila leer(UUID entidad, UUID id) {
@@ -505,7 +574,8 @@ public class ReservasService {
         return new ReservaVista(f.id(), f.espacioId(), f.espacioNombre(), f.franjaNombre(), f.tipo(), f.fecha(),
                 f.horaInicio(), f.horaFin(), f.importe(), f.uso(), f.personas(), f.estado(), f.motivo(), f.sinCoste(),
                 h == null ? null : f.hermanoId(), h == null ? null : h.numero(), h == null ? null : nombre(h),
-                f.creado(), f.resuelta(), f.reciboId(), choca, f.version());
+                f.creado(), f.resuelta(), f.reciboId(), choca,
+                h != null && f.reciboPorRevisar(), f.version());
     }
 
     private static String nombre(HermanoReferencia h) {
@@ -535,8 +605,16 @@ public class ReservasService {
     }
 
     private void avisar(Fila r, String asunto, String plantilla, String motivo, String importe) {
-        ContactoUsuario usuario = usuarios.contacto(r.solicitadoPor()).orElse(null);
+        // A quien tiene hoy el acceso vinculado a la ficha, no a quien la pidió (pudo desvincularse) (E8).
+        ContactoUsuario usuario = membresias.usuarioVinculadoA(r.hermanoId()).flatMap(usuarios::contacto).orElse(null);
         if (usuario == null || usuario.email() == null) {
+            return;
+        }
+        String textoAsunto = correo.texto(asunto, r.espacioNombre());
+        // Un aviso que no se puede encolar no debe deshacer la resolución: se comprueba antes y se registra sin datos
+        // personales (E8).
+        if (!ServicioCorreo.direccionValida(usuario.email()) || textoAsunto.chars().anyMatch(Character::isISOControl)) {
+            LOG.warn("Aviso de la reserva {} sin enviar: dirección o asunto no válidos", r.id());
             return;
         }
         Map<String, Object> variables = new HashMap<>();
@@ -546,7 +624,7 @@ public class ReservasService {
         variables.put("franja", franja(r));
         variables.put("motivo", motivo == null ? "" : motivo);
         variables.put("importe", importe);
-        correo.encolar(new CorreoNuevo(usuario.email(), correo.texto(asunto, r.espacioNombre()), plantilla, variables));
+        correo.encolar(new CorreoNuevo(usuario.email(), textoAsunto, plantilla, variables));
     }
 
     private static String euros(BigDecimal importe) {
@@ -563,8 +641,33 @@ public class ReservasService {
         return dia.atStartOfDay(MADRID).toInstant();
     }
 
-    private static Instant instante(LocalDate dia, LocalTime hora) {
+    /**
+     * Instante de una hora de Madrid. La hora que no existe (marzo) o que se repite (octubre) por el cambio de hora se
+     * rechaza con 422: antes daba 500 o un tramo de otra duración (E8).
+     */
+    private static Instant instante(LocalDate dia, LocalTime hora, String campo) {
+        if (MADRID.getRules().getValidOffsets(dia.atTime(hora)).size() != 1) {
+            throw ExcepcionNegocio.campoInvalido(campo,
+                    "Ese día cambia la hora y las " + HORA.format(hora) + " no existen o se repiten. Elige otro horario.");
+        }
         return ZonedDateTime.of(dia, hora, MADRID).toInstant();
+    }
+
+    /** Hoy, con antelación mínima 0, no se puede pedir un tramo que ya ha empezado (E8). */
+    private static Tramo noPasado(Tramo tramo, String campo) {
+        if (tramo.inicio().isBefore(Instant.now())) {
+            throw ExcepcionNegocio.campoInvalido(campo, "Esa hora ya ha pasado. Elige otro horario.");
+        }
+        return tramo;
+    }
+
+    private static String sha256(String texto) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(texto.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static LocalTime hora(ResultSet rs, String columna) throws SQLException {
