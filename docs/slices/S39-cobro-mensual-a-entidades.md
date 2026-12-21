@@ -122,7 +122,7 @@ entidad y bloque de solo lectura en Configuración. Todo en `es.json`; códigos 
 - **Integridad financiera:** nunca un fichero que no valide; total que cuadra; una cuota no puede estar en dos
   remesas vivas.
 
-## Decisiones por defecto (pendientes de confirmar)
+## Decisiones por defecto (confirmadas por el responsable el 2026-12-22)
 1. El mes por defecto es el siguiente a partir del día 20 (se cobra a primeros) y el actual antes.
 2. Desmarcar una entidad no crea su cuota; anular una cuota la deja fuera para siempre (ese mes no se cobra).
 3. Una entidad con cuotas devueltas sin resolver no entra en la remesa hasta que el SuperAdmin decida.

@@ -9,7 +9,7 @@
 **Siguiente:** S40 impago y suspensión (cierra E9). Pedidos en el backlog: S49 cobro por asistencia (faltan
 decisiones) y S50 cuota de ingreso (definido).
 
-**Pendiente del responsable:** confirmar las decisiones por defecto de S39; poner los datos de Mananta como
+**Pendiente del responsable:** poner los datos de Mananta como
 acreedor en `/plataforma/cobros` y el mandato de cada entidad; D-1, **D-2**, D-3, **D-4** (caracteres, versión
 pain.008, antelación, BIC —hoy `NOTPROVIDED`— y RCUR tras un FRST devuelto; también para la remesa de Mananta);
 probar la restauración de una copia antes de cobrar con datos reales; revisar las categorías PGC de S33.
