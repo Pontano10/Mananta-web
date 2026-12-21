@@ -351,7 +351,8 @@ cada entidad y paso automático de `PRUEBA` a `ACTIVA`.
 ### S39 · Cobro mensual por remesa SEPA — `pendiente`
 Depende de: S38, S30
 Datos de acreedor de Mananta, mandato de cada entidad, generación mensual de la remesa de Mananta
-reutilizando el generador SEPA, registro de cobros y devoluciones.
+reutilizando el generador SEPA, registro de cobros y devoluciones. Decidido (2026-12-22): importe del plan con IVA
+incluido y sin prorrateo; se cobra desde el primer mes que empieza en `activa_desde` o después.
 
 ### S40 · Impago y suspensión — `pendiente`
 Depende de: S39

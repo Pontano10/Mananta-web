@@ -79,11 +79,11 @@ Pestañas de navegación dentro de Plataforma. Todo en `es.json`.
 - **Denegación:** dos instancias ejecutando el paso automático → ShedLock y actualización condicional
   (`WHERE estado = 'PRUEBA'`).
 
-## Decisiones por defecto (pendientes de confirmar)
+## Decisiones por defecto (confirmadas por el responsable el 2026-12-22)
 1. Un catálogo de **planes con tramos**; cada entidad tiene uno (el de por defecto al darla de alta).
 2. Los importes son lo que se cobra al mes (**IVA incluido**); la factura se hace fuera.
 3. La cuota se calcula con los **hermanos activos** del momento; S39 la fijará al generar la remesa.
-4. Sin prorrateo. Aquí solo se guarda `activa_desde`; desde qué mes se cobra lo decide S39.
+4. Sin prorrateo. Aquí solo se guarda `activa_desde`; S39 cobrará desde el primer mes que empiece en esa fecha o después.
 5. No se crean planes de ejemplo: los precios los pone el SuperAdmin.
 6. El plan no se elige en el formulario de alta: se asigna el de por defecto y se cambia en la ficha.
 
