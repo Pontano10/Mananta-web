@@ -21,7 +21,7 @@
 | E3 Censo de hermanos | S15–S19 | Sí |
 | E4 Portal del hermano | S20–S23 | Sí |
 | E5 Secretaría | S24–S26 | Sí |
-| E6 Tesorería I: cuotas, recibos y remesas | S27–S32, S49 | Sí (S49 no) |
+| E6 Tesorería I: cuotas, recibos y remesas | S27–S32, S49–S50 | Sí (S49 y S50 no) |
 | E7 Tesorería II: contabilidad y proveedores | S33–S35 | No |
 | E8 Reservas | S36–S37 | No |
 | E9 Suscripción de Mananta | S38–S40 | Sí |
@@ -290,6 +290,19 @@ Pedido por el responsable (2026-12-21) para los hermanos a prueba, a los que Pre
 (por ejemplo, una comida) genera un recibo a cada hermano que asistió, a partir de la asistencia registrada. Antes de
 la ficha hay que decidir cómo se confirma la asistencia (inscripción previa o lista del día), quién fija el precio y
 si se aplica a todos los hermanos o solo a algunas categorías.
+
+### S50 · Cuota de ingreso y plazos largos — `pendiente`
+Depende de: S16, S28
+Pedido por el responsable (2026-12-22): cobrar al hermano que ingresa una cuota especial (por ejemplo, «derecho de
+propiedad») y poder pagarla en más de 12 meses.
+- **Plazos largos:** el máximo de plazos mensuales de una cuota extraordinaria (hoy fijo en 12) pasa a ser un
+  parámetro de cada entidad. Hay que revisar también el límite de ejercicio (hoy solo el actual y los contiguos), para
+  que quepan los recibos de años posteriores.
+- **Cuota de ingreso** (propuesta): la entidad fija nombre, importe y plazos por defecto; al dar de alta a un hermano se
+  ofrece cobrársela, con fecha de cargo desde su ingreso, y se puede cambiar o no cobrar en cada caso. Se apoya en las
+  cuotas extraordinarias, sin otro tipo de recibo.
+Antes de la ficha hay que decidir: tope de plazos por defecto, qué pasa con los plazos pendientes si el hermano causa
+baja y si se aplica en un reingreso.
 
 ## E7 · Tesorería II: contabilidad y proveedores
 
