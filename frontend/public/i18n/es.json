@@ -402,6 +402,70 @@
       "anular_a": "Anular la invitación a {{email}}",
       "confirmar_anular": "Se anulará la invitación a {{email}} y el enlace del correo dejará de servir. ¿Seguro?",
       "si_anular": "Sí, anular"
+    },
+    "navegacion": "Secciones de la plataforma",
+    "planes": {
+      "titulo": "Planes",
+      "ayuda": "Cada entidad paga al mes según sus hermanos activos. Los importes son lo que se cobra (IVA incluido); la factura se hace fuera de Mananta.",
+      "nuevo": "Nuevo plan",
+      "editar": "Modificar el plan",
+      "editar_plan": "Modificar {{nombre}}",
+      "borrar_plan": "Borrar {{nombre}}",
+      "borrar_si": "Sí, borrar",
+      "confirmar_borrado": "¿Borrar el plan «{{nombre}}»? No se puede deshacer.",
+      "lista": "Planes disponibles",
+      "vacio": "Todavía no hay planes. Crea uno para que las entidades tengan cuota.",
+      "por_defecto": "Por defecto",
+      "entidades": "{{n}} entidad(es) con este plan",
+      "tramos": "Tramos",
+      "ayuda_tramos": "Indica hasta cuántos hermanos activos llega cada tramo y cuánto se paga al mes. El último tramo no tiene límite.",
+      "sin_limite": "Tramo {{n}}: el resto de hermanos, sin límite",
+      "anadir_tramo": "Añadir tramo",
+      "quitar_tramo": "Quitar el tramo {{n}}",
+      "guardar": "Guardar plan",
+      "guardado": "Plan guardado.",
+      "borrado": "Plan borrado.",
+      "sin_plan": "Sin plan",
+      "configuracion": "Periodo de prueba y plan por defecto",
+      "ayuda_configuracion": "Se aplican a las entidades que se den de alta a partir de ahora. Cada entidad pasa sola a «Activa» el día siguiente a su fin de prueba.",
+      "guardar_configuracion": "Guardar",
+      "configuracion_guardada": "Configuración guardada.",
+      "campo": {
+        "nombre": "Nombre del plan",
+        "descripcion": "Descripción (opcional)",
+        "hasta": "Tramo {{n}}: hasta cuántos hermanos",
+        "importe": "Tramo {{n}}: importe al mes",
+        "dias_prueba": "Días de prueba",
+        "plan_defecto": "Plan para las altas nuevas"
+      },
+      "error": {
+        "nombre": "Escribe el nombre del plan (80 caracteres como mucho).",
+        "nombre_repetido": "Ya hay otro plan con ese nombre.",
+        "importe": "Revisa los importes: números de 0 o más con dos decimales como mucho (por ejemplo, 15,50).",
+        "hasta": "Indica en cada tramo, salvo el último, un número de hermanos de 1 o más.",
+        "creciente": "Cada tramo debe llegar a más hermanos que el anterior.",
+        "en_uso": "No se puede borrar: alguna entidad lo tiene o es el plan por defecto. Cámbialo antes.",
+        "dias": "Los días de prueba van de 1 a 365."
+      }
+    },
+    "suscripciones": {
+      "titulo": "Suscripciones",
+      "ayuda": "Cuota que corresponde hoy a cada entidad según su plan y sus hermanos activos.",
+      "vacio": "Todavía no hay entidades.",
+      "total_mensual": "Total mensual de las entidades activas",
+      "total_prueba": "Lo que pagarán las que están en prueba",
+      "seccion": "Suscripción",
+      "cambiar_plan": "Plan de la entidad",
+      "guardar_plan": "Cambiar el plan",
+      "plan_cambiado": "Plan cambiado.",
+      "reintentar": "Volver a intentarlo",
+      "col": {
+        "entidad": "Entidad",
+        "estado": "Estado",
+        "plan": "Plan",
+        "hermanos": "Hermanos activos",
+        "cuota": "Cuota al mes"
+      }
     }
   },
   "entidad": {
@@ -567,7 +631,8 @@
       "imagen": "Logotipo y colores",
       "modulos": "Módulos",
       "sede": "Sede",
-      "antiguedad": "Antigüedad de los hermanos"
+      "antiguedad": "Antigüedad de los hermanos",
+      "suscripcion": "Suscripción a Mananta"
     },
     "campo": {
       "email_respuesta": "Correo para respuestas",
@@ -2750,5 +2815,25 @@
       "pagina_n": "Página {{pagina}} de {{total}}",
       "enlace_sin_numero": "Solicitudes de reserva"
     }
+  },
+  "suscripcion": {
+    "estado": "Estado",
+    "estados": {
+      "PRUEBA": "En periodo de prueba",
+      "ACTIVA": "Activa",
+      "SOLO_LECTURA": "Solo lectura",
+      "SUSPENDIDA": "Suspendida"
+    },
+    "fin_prueba": "La prueba termina el",
+    "activa_desde": "Activa desde",
+    "plan": "Plan",
+    "sin_plan": "Sin plan asignado",
+    "hermanos_activos": "Hermanos activos hoy",
+    "cuota": "Cuota mensual de hoy",
+    "tramo_hasta": "De {{desde}} a {{hasta}} hermanos: {{importe}} al mes",
+    "tramo_sin_limite": "Desde {{desde}} hermanos: {{importe}} al mes",
+    "tramo_actual": "tramo de hoy",
+    "ayuda": "La cuota cambia con el número de hermanos activos. Para cualquier duda sobre el plan, escribe a Mananta.",
+    "error": "No se ha podido cargar la suscripción."
   }
 }

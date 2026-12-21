@@ -55,7 +55,10 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 - **Estados de entidad:** `PRUEBA` (periodo gratuito configurable, por defecto 30 días) → `ACTIVA` →
   `SOLO_LECTURA` (impago tras el periodo de gracia) → `SUSPENDIDA` (decisión del SuperAdmin: nadie de
   la entidad puede entrar). Los datos **nunca** se borran por impago.
-- **Planes:** por tramos de número de hermanos activos, configurables por el SuperAdmin.
+- **Planes** (S38): por tramos de número de hermanos activos («hasta N hermanos → X € al mes», el último sin
+  límite), configurables por el SuperAdmin. Cada entidad tiene un plan (el de por defecto al darla de alta) y ve en
+  Configuración su plan, sus tramos y su cuota de hoy. Importes con IVA incluido. Días de prueba por defecto
+  configurables (30); al día siguiente del fin de la prueba la entidad pasa sola a `ACTIVA`.
 - **Cobro mensual:** remesa SEPA generada por Mananta contra la cuenta de cada entidad (mandato SEPA
   de la entidad con Mananta). Las facturas de Mananta se emiten fuera de la aplicación.
 - **Impago:** aviso al Administrador; tras el periodo de gracia configurable, solo lectura; el

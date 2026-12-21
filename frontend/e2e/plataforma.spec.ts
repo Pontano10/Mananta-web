@@ -96,6 +96,7 @@ async function simularApi(page: Page) {
     await ruta.fulfill({ status: 201, json: FICHA });
   });
   await page.route('**/api/plataforma/entidades/e9', (ruta) => ruta.fulfill({ json: FICHA }));
+  await simularPlanes(page);
   const invitaciones: object[] = [];
   await page.route('**/api/plataforma/entidades/e9/invitaciones', async (ruta) => {
     if (ruta.request().method() === 'POST') {
@@ -121,6 +122,73 @@ async function simularApi(page: Page) {
       return;
     }
     await ruta.fulfill({ json: invitaciones });
+  });
+}
+
+/** Planes, configuración de la prueba, resumen y suscripción de la entidad e9 (S38). */
+async function simularPlanes(page: Page) {
+  const planes: object[] = [];
+  const tramos = [
+    { hastaHermanos: 50, importe: 15 },
+    { hastaHermanos: null, importe: 25 },
+  ];
+  let planEntidad: string | null = null;
+  const suscripcion = () => ({
+    entidadId: 'e9',
+    estado: 'PRUEBA',
+    finPrueba: '2027-01-20',
+    activaDesde: null,
+    tramos: planEntidad ? tramos : [],
+    cuota: planEntidad
+      ? { planId: 'p1', planNombre: 'Plan general', hermanosActivos: 12, tramo: 1, importe: 15 }
+      : { planId: null, planNombre: null, hermanosActivos: 12, tramo: null, importe: null },
+  });
+  await page.route('**/api/plataforma/planes', async (ruta) => {
+    if (ruta.request().method() === 'POST') {
+      expect(ruta.request().postDataJSON()).toEqual({
+        nombre: 'Plan general',
+        descripcion: null,
+        tramos,
+      });
+      const plan = {
+        id: 'p1',
+        nombre: 'Plan general',
+        descripcion: null,
+        tramos,
+        entidades: 0,
+        porDefecto: false,
+      };
+      planes.push(plan);
+      await ruta.fulfill({ status: 201, json: plan });
+      return;
+    }
+    await ruta.fulfill({ json: planes });
+  });
+  await page.route('**/api/plataforma/suscripcion/configuracion', (ruta) =>
+    ruta.fulfill({ json: { diasPrueba: 30, planPorDefectoId: null } }),
+  );
+  await page.route('**/api/plataforma/suscripciones', (ruta) =>
+    ruta.fulfill({
+      json: {
+        entidades: [
+          {
+            id: 'e9',
+            nombre: 'Cofradía de la Humildad',
+            tipo: 'COFRADIA',
+            estado: 'PRUEBA',
+            cuota: suscripcion().cuota,
+          },
+        ],
+        totalMensual: 0,
+        totalEnPrueba: planEntidad ? 15 : 0,
+      },
+    }),
+  );
+  await page.route('**/api/plataforma/entidades/e9/suscripcion', async (ruta) => {
+    if (ruta.request().method() === 'PUT') {
+      planEntidad = (ruta.request().postDataJSON() as { planId: string | null }).planId;
+    }
+    await ruta.fulfill({ json: suscripcion() });
   });
 }
 
@@ -182,6 +250,46 @@ for (const [nombre, tamano] of [
 
       await page.getByRole('link', { name: 'Volver a las entidades' }).click();
       await expect(page.getByRole('link', { name: /Cofradía de la Humildad/ })).toBeVisible();
+    });
+
+    test('el SuperAdmin crea un plan por tramos y se lo asigna a una entidad', async ({ page }) => {
+      await simularApi(page);
+      await page.goto('/plataforma/planes');
+
+      await expect(page.getByRole('heading', { level: 1, name: 'Planes' })).toBeVisible();
+      await expect(page.getByText('Todavía no hay planes.')).toBeVisible();
+      await sinDesplazamientoHorizontal(page);
+      await sinErroresAccesibilidad(page);
+
+      await page.getByRole('button', { name: 'Nuevo plan' }).click();
+      await page.getByRole('textbox', { name: 'Nombre del plan' }).fill('Plan general');
+      await page.getByRole('button', { name: 'Añadir tramo' }).click();
+      await page.getByRole('textbox', { name: 'Tramo 1: hasta cuántos hermanos' }).fill('50');
+      await page.getByRole('textbox', { name: 'Tramo 1: importe al mes' }).fill('15');
+      await page.getByRole('textbox', { name: 'Tramo 2: importe al mes' }).fill('25');
+      await sinDesplazamientoHorizontal(page);
+      await sinErroresAccesibilidad(page);
+      await page.getByRole('button', { name: 'Guardar plan' }).click();
+      await expect(page.getByText('Plan guardado.')).toBeVisible();
+      await expect(page.getByText('De 0 a 50 hermanos: 15,00 € al mes')).toBeVisible();
+      await expect(page.getByText('Desde 51 hermanos: 25,00 € al mes')).toBeVisible();
+      await sinErroresAccesibilidad(page);
+
+      await page.goto('/plataforma/entidades/e9');
+      await expect(page.getByRole('heading', { level: 2, name: 'Suscripción' })).toBeVisible();
+      await page.getByRole('combobox', { name: 'Plan de la entidad' }).click();
+      await page.getByRole('option', { name: 'Plan general' }).click();
+      await page.getByRole('button', { name: 'Cambiar el plan' }).click();
+      await expect(page.getByText('Plan cambiado.')).toBeVisible();
+      await expect(page.getByText('tramo de hoy')).toBeVisible();
+      await sinDesplazamientoHorizontal(page);
+      await sinErroresAccesibilidad(page);
+
+      await page.getByRole('link', { name: 'Suscripciones' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Suscripciones' })).toBeVisible();
+      await expect(page.getByRole('cell', { name: '15,00 €' })).toBeVisible();
+      await sinDesplazamientoHorizontal(page);
+      await sinErroresAccesibilidad(page);
     });
   });
 }

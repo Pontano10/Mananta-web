@@ -1,0 +1,174 @@
+<mn-navegacion-plataforma />
+
+<div class="cabecera">
+  <h1>{{ 'plataforma.planes.titulo' | translate }}</h1>
+  @if (estado() === 'listo' && editando() === null) {
+    <button mat-flat-button type="button" (click)="nuevo()">
+      {{ 'plataforma.planes.nuevo' | translate }}
+    </button>
+  }
+</div>
+<p>{{ 'plataforma.planes.ayuda' | translate }}</p>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (editando() !== null) {
+    <section aria-labelledby="titulo-editor">
+      <h2 id="titulo-editor">
+        {{
+          (editando() === 'nuevo' ? 'plataforma.planes.nuevo' : 'plataforma.planes.editar')
+            | translate
+        }}
+      </h2>
+      <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+        <div class="campos">
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.planes.campo.nombre' | translate }}</mat-label>
+            <input matInput formControlName="nombre" maxlength="80" required />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.planes.campo.descripcion' | translate }}</mat-label>
+            <input matInput formControlName="descripcion" maxlength="500" />
+          </mat-form-field>
+        </div>
+
+        <h3>{{ 'plataforma.planes.tramos' | translate }}</h3>
+        <p class="secundario">{{ 'plataforma.planes.ayuda_tramos' | translate }}</p>
+        <ol class="tramos-editor" formArrayName="tramos">
+          @for (fila of formulario.controls.tramos.controls; track fila; let i = $index) {
+            <li class="campos" [formGroupName]="i">
+              @if (i < formulario.controls.tramos.length - 1) {
+                <mat-form-field>
+                  <mat-label>
+                    {{ 'plataforma.planes.campo.hasta' | translate: { n: i + 1 } }}
+                  </mat-label>
+                  <input matInput formControlName="hasta" inputmode="numeric" />
+                </mat-form-field>
+              } @else {
+                <p class="sin-limite">
+                  {{ 'plataforma.planes.sin_limite' | translate: { n: i + 1 } }}
+                </p>
+              }
+              <mat-form-field>
+                <mat-label>
+                  {{ 'plataforma.planes.campo.importe' | translate: { n: i + 1 } }}
+                </mat-label>
+                <input matInput formControlName="importe" inputmode="decimal" />
+                <span matTextSuffix>€</span>
+              </mat-form-field>
+              @if (i < formulario.controls.tramos.length - 1) {
+                <button mat-stroked-button type="button" (click)="quitarTramo(i)">
+                  {{ 'plataforma.planes.quitar_tramo' | translate: { n: i + 1 } }}
+                </button>
+              }
+            </li>
+          }
+        </ol>
+        <div class="acciones">
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="formulario.controls.tramos.length >= maxTramos"
+            (click)="anadirTramo()"
+          >
+            {{ 'plataforma.planes.anadir_tramo' | translate }}
+          </button>
+        </div>
+        @if (errorPlan(); as clave) {
+          <p class="error" role="alert">{{ clave | translate }}</p>
+        }
+        <div class="acciones">
+          <button mat-flat-button type="submit" [disabled]="guardando()">
+            {{ 'plataforma.planes.guardar' | translate }}
+          </button>
+          <button mat-stroked-button type="button" (click)="cancelar()">
+            {{ 'plataforma.entidades.cancelar' | translate }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (aviso(); as clave) {
+    <p class="ok" role="status">{{ clave | translate }}</p>
+  }
+
+  <section aria-labelledby="titulo-lista-planes">
+    <h2 id="titulo-lista-planes">{{ 'plataforma.planes.lista' | translate }}</h2>
+    @if (planes().length === 0) {
+      <p>{{ 'plataforma.planes.vacio' | translate }}</p>
+    }
+    <ul class="lista">
+      @for (plan of planes(); track plan.id) {
+        <li class="tarjeta plan">
+          <span class="nombre">
+            {{ plan.nombre }}
+            @if (plan.porDefecto) {
+              <span class="insignia">{{ 'plataforma.planes.por_defecto' | translate }}</span>
+            }
+          </span>
+          @if (plan.descripcion) {
+            <span class="secundario">{{ plan.descripcion }}</span>
+          }
+          <mn-tramos-plan [tramos]="plan.tramos" />
+          <span class="secundario">
+            {{ 'plataforma.planes.entidades' | translate: { n: plan.entidades } }}
+          </span>
+          <div class="acciones">
+            <button mat-stroked-button type="button" (click)="editar(plan)">
+              {{ 'plataforma.planes.editar_plan' | translate: { nombre: plan.nombre } }}
+            </button>
+            @if (borrando() === plan.id) {
+              <p class="error" role="alert">
+                {{ 'plataforma.planes.confirmar_borrado' | translate: { nombre: plan.nombre } }}
+              </p>
+              <button mat-flat-button type="button" (click)="borrar(plan)">
+                {{ 'plataforma.planes.borrar_si' | translate }}
+              </button>
+              <button mat-stroked-button type="button" (click)="cancelarBorrado()">
+                {{ 'plataforma.entidades.cancelar' | translate }}
+              </button>
+              @if (errorBorrado(); as clave) {
+                <p class="error" role="alert">{{ clave | translate }}</p>
+              }
+            } @else {
+              <button mat-stroked-button type="button" (click)="pedirBorrado(plan)">
+                {{ 'plataforma.planes.borrar_plan' | translate: { nombre: plan.nombre } }}
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="titulo-prueba">
+    <h2 id="titulo-prueba">{{ 'plataforma.planes.configuracion' | translate }}</h2>
+    <p>{{ 'plataforma.planes.ayuda_configuracion' | translate }}</p>
+    <form class="campos" [formGroup]="configuracion" (ngSubmit)="guardarConfiguracion()" novalidate>
+      <mat-form-field>
+        <mat-label>{{ 'plataforma.planes.campo.dias_prueba' | translate }}</mat-label>
+        <input matInput type="number" min="1" max="365" formControlName="diasPrueba" required />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'plataforma.planes.campo.plan_defecto' | translate }}</mat-label>
+        <mat-select formControlName="planPorDefectoId">
+          <mat-option [value]="null">{{ 'plataforma.planes.sin_plan' | translate }}</mat-option>
+          @for (plan of planes(); track plan.id) {
+            <mat-option [value]="plan.id">{{ plan.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <div class="acciones">
+        <button mat-flat-button type="submit" [disabled]="guardandoConfiguracion()">
+          {{ 'plataforma.planes.guardar_configuracion' | translate }}
+        </button>
+      </div>
+      @if (errorConfiguracion(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+      @if (avisoConfiguracion(); as clave) {
+        <p class="ok" role="status">{{ clave | translate }}</p>
+      }
+    </form>
+  </section>
+</mn-estado-contenido>

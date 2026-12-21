@@ -6,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { NavegacionPlataforma } from '../navegacion-plataforma';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import {
   ESTADOS_ENTIDAD,
@@ -28,6 +29,7 @@ const TAMANO_PAGINA = 20;
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    NavegacionPlataforma,
     RouterLink,
     TranslatePipe,
   ],

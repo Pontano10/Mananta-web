@@ -94,10 +94,36 @@ describe('ConfiguracionPagina', () => {
 
   afterEach(() => backend.verify());
 
+  const SUSCRIPCION = {
+    estado: 'ACTIVA',
+    finPrueba: null,
+    activaDesde: '2026-12-01',
+    tramos: [
+      { hastaHermanos: 50, importe: 15 },
+      { hastaHermanos: null, importe: 25 },
+    ],
+    cuota: { planNombre: 'Plan general', hermanosActivos: 60, tramo: 2, importe: 25 },
+  };
+
+  it('muestra la suscripción a Mananta con el tramo de hoy', async () => {
+    const fixture = await abrir();
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Plan general');
+    expect(texto).toContain('60');
+    expect(texto).toContain('25,00');
+    const aplicado = (fixture.nativeElement as HTMLElement).querySelector('.tramos .aplicado');
+    expect(aplicado?.textContent).toContain('tramo_sin_limite');
+  });
+
   async function abrir(config = CONFIG): Promise<ComponentFixture<ConfiguracionPagina>> {
     const fixture = TestBed.createComponent(ConfiguracionPagina);
     fixture.detectChanges();
     backend.expectOne(API).flush(config);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    // Bloque de la suscripción a Mananta (S38), que se carga aparte.
+    backend.expectOne('/api/entidad/suscripcion').flush(SUSCRIPCION);
+    await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;

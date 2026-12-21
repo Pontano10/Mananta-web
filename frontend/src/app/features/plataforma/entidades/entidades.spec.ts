@@ -51,6 +51,15 @@ const FICHA: FichaEntidad = {
   ],
 };
 
+const SUSCRIPCION = {
+  entidadId: 'e1',
+  estado: 'ACTIVA',
+  finPrueba: null,
+  activaDesde: null,
+  tramos: [],
+  cuota: { planId: null, planNombre: null, hermanosActivos: 0, tramo: null, importe: null },
+};
+
 describe('Plataforma: entidades', () => {
   let backend: HttpTestingController;
 
@@ -257,7 +266,9 @@ describe('Plataforma: entidades', () => {
       fixture.detectChanges();
       backend.expectOne(`${API}/e1`).flush(FICHA);
       await estable(fixture);
-      // La ficha incluye las invitaciones de la entidad (S09).
+      // La ficha incluye la suscripción (S38) y las invitaciones de la entidad (S09).
+      backend.expectOne(`${API}/e1/suscripcion`).flush(SUSCRIPCION);
+      backend.expectOne('/api/plataforma/planes').flush([]);
       backend.expectOne(`${API}/e1/invitaciones`).flush([]);
       await estable(fixture);
       return fixture;

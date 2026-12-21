@@ -1,0 +1,45 @@
+<section aria-labelledby="titulo-suscripcion">
+  <h2 id="titulo-suscripcion">{{ 'plataforma.suscripciones.seccion' | translate }}</h2>
+  @if (suscripcion(); as s) {
+    <dl>
+      <dt>{{ 'suscripcion.plan' | translate }}</dt>
+      <dd>{{ s.cuota.planNombre ?? ('plataforma.planes.sin_plan' | translate) }}</dd>
+      <dt>{{ 'suscripcion.hermanos_activos' | translate }}</dt>
+      <dd>{{ s.cuota.hermanosActivos }}</dd>
+      <dt>{{ 'suscripcion.cuota' | translate }}</dt>
+      <dd>{{ euros(s.cuota.importe) }}</dd>
+      @if (s.activaDesde) {
+        <dt>{{ 'suscripcion.activa_desde' | translate }}</dt>
+        <dd>{{ s.activaDesde }}</dd>
+      }
+    </dl>
+    @if (s.tramos.length > 0) {
+      <mn-tramos-plan [tramos]="s.tramos" [aplicado]="s.cuota.tramo" />
+    }
+    <form class="campos" [formGroup]="formulario" (ngSubmit)="cambiarPlan()" novalidate>
+      <mat-form-field>
+        <mat-label>{{ 'plataforma.suscripciones.cambiar_plan' | translate }}</mat-label>
+        <mat-select formControlName="plan">
+          <mat-option [value]="null">{{ 'plataforma.planes.sin_plan' | translate }}</mat-option>
+          @for (p of planes(); track p.id) {
+            <mat-option [value]="p.id">{{ p.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <div class="acciones">
+        <button mat-flat-button type="submit" [disabled]="guardando()">
+          {{ 'plataforma.suscripciones.guardar_plan' | translate }}
+        </button>
+      </div>
+    </form>
+    @if (aviso(); as clave) {
+      <p class="ok" role="status">{{ clave | translate }}</p>
+    }
+  }
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+    <button mat-stroked-button type="button" (click)="cargar()">
+      {{ 'plataforma.suscripciones.reintentar' | translate }}
+    </button>
+  }
+</section>

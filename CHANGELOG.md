@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- S38: planes y periodo de prueba (E9). Migración `V34` (`plan`, `plan_tramo`, `suscripcion_configuracion`,
+  `suscripcion_entidad`). El SuperAdmin crea planes con tramos por número de hermanos activos («hasta N hermanos →
+  X € al mes», el último sin límite), elige el plan por defecto y los días de prueba de las altas nuevas
+  (`/plataforma/planes`), cambia el plan de cada entidad desde su ficha y ve en `/plataforma/suscripciones` la cuota
+  de hoy de todas y el total mensual. Las entidades en prueba pasan solas a `ACTIVA` el día siguiente al fin de la
+  prueba (tarea cada hora, auditada) y se guarda desde cuándo están activas para el cobro (S39). En Configuración, la
+  entidad ve su plan, sus tramos y su cuota (`GET /api/entidad/suscripcion`, `CONFIGURACION:VER`).
 - Estabilización de las reservas (E8). Migración `V33` (`reserva.recibo_por_revisar` y `normas_sha256`). El límite
   de 5 pendientes y los de 50 espacios y 20 franjas aguantan peticiones simultáneas; no se aprueba una solicitud
   vencida, de un espacio archivado o de un hermano de baja (`409 reserva_no_aprobable`); las horas del cambio de

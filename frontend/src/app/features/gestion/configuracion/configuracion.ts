@@ -24,6 +24,7 @@ import { ModuloOpcional } from '../../../core/sesion/yo';
 import { COLORES_POR_DEFECTO } from '../../../core/tema/tema.service';
 import { textoSobre } from '../../../core/tema/contraste';
 import { ReglaAntiguedad } from '../censo/censo.service';
+import { SuscripcionPropiaBloque } from './suscripcion-propia';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import {
   aplicarErroresServidor,
@@ -58,6 +59,7 @@ const ALIAS_CAMPOS: Record<string, string> = { inicioEjercicioExiste: 'inicioEje
     MatSlideToggleModule,
     ReactiveFormsModule,
     RouterLink,
+    SuscripcionPropiaBloque,
     TerminoPipe,
     TranslatePipe,
   ],

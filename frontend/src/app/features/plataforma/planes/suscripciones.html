@@ -1,0 +1,54 @@
+<mn-navegacion-plataforma />
+
+<h1>{{ 'plataforma.suscripciones.titulo' | translate }}</h1>
+<p>{{ 'plataforma.suscripciones.ayuda' | translate }}</p>
+
+<mn-estado-contenido
+  [estado]="estado()"
+  mensaje="plataforma.suscripciones.vacio"
+  (reintentar)="cargar()"
+>
+  @if (resumen(); as r) {
+    <dl>
+      <dt>{{ 'plataforma.suscripciones.total_mensual' | translate }}</dt>
+      <dd>{{ euros(r.totalMensual) }}</dd>
+      <dt>{{ 'plataforma.suscripciones.total_prueba' | translate }}</dt>
+      <dd>{{ euros(r.totalEnPrueba) }}</dd>
+    </dl>
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <caption class="cdk-visually-hidden">
+          {{
+            'plataforma.suscripciones.titulo' | translate
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'plataforma.suscripciones.col.entidad' | translate }}</th>
+            <th scope="col">{{ 'plataforma.suscripciones.col.estado' | translate }}</th>
+            <th scope="col">{{ 'plataforma.suscripciones.col.plan' | translate }}</th>
+            <th scope="col" class="numero">
+              {{ 'plataforma.suscripciones.col.hermanos' | translate }}
+            </th>
+            <th scope="col" class="numero">
+              {{ 'plataforma.suscripciones.col.cuota' | translate }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (fila of r.entidades; track fila.id) {
+            <tr>
+              <th scope="row">
+                <a [routerLink]="['/plataforma/entidades', fila.id]">{{ fila.nombre }}</a>
+              </th>
+              <td>{{ 'plataforma.entidades.estado.' + fila.estado | translate }}</td>
+              <td>{{ fila.cuota.planNombre ?? ('plataforma.planes.sin_plan' | translate) }}</td>
+              <td class="numero">{{ fila.cuota.hermanosActivos }}</td>
+              <td class="numero">{{ euros(fila.cuota.importe) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</mn-estado-contenido>

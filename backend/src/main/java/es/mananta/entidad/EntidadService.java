@@ -135,6 +135,30 @@ public class EntidadService {
         return entidades.saveAndFlush(entidad).detalle();
     }
 
+    /** Entidades en {@code PRUEBA} cuya prueba terminó antes de {@code hoy} (S38). */
+    @Transactional(readOnly = true)
+    public List<UUID> pruebasVencidas(LocalDate hoy) {
+        return entidades.pruebasVencidas(hoy);
+    }
+
+    /**
+     * Pasa a {@code ACTIVA} una entidad cuya prueba terminó antes de {@code hoy}, con la fila bloqueada. No hace nada
+     * si entretanto cambió de estado o de fecha (S38).
+     *
+     * @return {@code true} si la ha activado
+     */
+    @Transactional
+    public boolean activarPruebaVencida(UUID id, LocalDate hoy, String motivo) {
+        Entidad entidad = entidades.bloquear(id).orElse(null);
+        if (entidad == null || entidad.getEstado() != EstadoEntidad.PRUEBA || entidad.getFinPrueba() == null
+                || !entidad.getFinPrueba().isBefore(hoy)) {
+            return false;
+        }
+        entidad.cambiarEstado(EstadoEntidad.ACTIVA, motivo, null);
+        entidades.saveAndFlush(entidad);
+        return true;
+    }
+
     /** Asigna el fichero de logotipo y devuelve el anterior, para que quien llama lo borre. */
     @Transactional
     public Optional<UUID> asignarLogotipo(UUID id, UUID ficheroId) {

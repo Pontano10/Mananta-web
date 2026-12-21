@@ -1,0 +1,40 @@
+.tramos-editor {
+  margin: 0 0 8px;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 4px;
+
+  button {
+    margin-top: 8px;
+    min-height: 48px;
+  }
+}
+
+.sin-limite {
+  margin: 16px 0 0;
+}
+
+.plan {
+  grid-template-columns: 1fr;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  .numero {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.tabla-contenedor {
+  overflow-x: auto;
+}

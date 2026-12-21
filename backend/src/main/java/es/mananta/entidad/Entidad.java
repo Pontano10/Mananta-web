@@ -204,6 +204,10 @@ public class Entidad {
         return estado;
     }
 
+    LocalDate getFinPrueba() {
+        return finPrueba;
+    }
+
     String getCif() {
         return cif;
     }

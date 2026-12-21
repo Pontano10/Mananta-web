@@ -20,6 +20,16 @@ export const RUTAS_PLATAFORMA: Routes = [
     loadComponent: () => import('./entidades/entidad-ficha').then((m) => m.EntidadFichaPagina),
   },
   {
+    path: 'planes',
+    title: 'plataforma.planes.titulo',
+    loadComponent: () => import('./planes/planes').then((m) => m.PlanesPagina),
+  },
+  {
+    path: 'suscripciones',
+    title: 'plataforma.suscripciones.titulo',
+    loadComponent: () => import('./planes/suscripciones').then((m) => m.SuscripcionesPagina),
+  },
+  {
     path: 'entidades/:id/editar',
     title: 'plataforma.entidades.editar_titulo',
     loadComponent: () =>
