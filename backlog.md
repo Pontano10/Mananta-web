@@ -298,11 +298,14 @@ propiedad») y poder pagarla en más de 12 meses.
 - **Plazos largos:** el máximo de plazos mensuales de una cuota extraordinaria (hoy fijo en 12) pasa a ser un
   parámetro de cada entidad. Hay que revisar también el límite de ejercicio (hoy solo el actual y los contiguos), para
   que quepan los recibos de años posteriores.
-- **Cuota de ingreso** (propuesta): la entidad fija nombre, importe y plazos por defecto; al dar de alta a un hermano se
-  ofrece cobrársela, con fecha de cargo desde su ingreso, y se puede cambiar o no cobrar en cada caso. Se apoya en las
-  cuotas extraordinarias, sin otro tipo de recibo.
-Antes de la ficha hay que decidir: tope de plazos por defecto, qué pasa con los plazos pendientes si el hermano causa
-baja y si se aplica en un reingreso.
+- **Cuota de ingreso:** la entidad fija nombre, importe y plazos por defecto; al dar de alta a un hermano se ofrece
+  cobrársela y en cada caso se puede cambiar o no cobrar. Se apoya en las cuotas extraordinarias, sin otro tipo de
+  recibo.
+- **Fecha del primer cobro:** se propone la de ingreso y se puede elegir otra para casos especiales.
+
+Decidido por el responsable (2026-12-22): máximo de 12 plazos al principio, que cada entidad puede subir hasta 60; si el
+hermano causa baja, los plazos pendientes no se anulan solos (decide Tesorería); en un reingreso no se cobra otra vez
+salvo que se marque a mano.
 
 ## E7 · Tesorería II: contabilidad y proveedores
 
