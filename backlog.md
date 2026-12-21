@@ -316,7 +316,7 @@ hay coste, aparición en el calendario como «ocupado».
 
 ## E9 · Suscripción de Mananta
 
-### S38 · Planes y periodo de prueba — `en curso` — ficha ✔
+### S38 · Planes y periodo de prueba — `hecho` — ficha ✔
 Depende de: S08
 Planes por tramos de hermanos activos, periodo de prueba configurable, cálculo de la cuota mensual de
 cada entidad y paso automático de `PRUEBA` a `ACTIVA`.

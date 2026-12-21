@@ -37,7 +37,8 @@ mananta-web/
 │       ├── censo/           hermanos, altas/bajas, pagador, mandatos, importación, listados
 │       ├── tablon/  calendario/  documentos/  secretaria/
 │       ├── tesoreria/       cuotas, recibos, cobros, remesas SEPA, devoluciones, ingresos/gastos, proveedores
-│       ├── reservas/  suscripcion/  donativos/  facturacion/
+│       ├── suscripcion/     planes por tramos, plan de cada entidad, fin automático de la prueba (S38)
+│       ├── reservas/  donativos/  facturacion/
 ├── frontend/                Angular 22, PWA
 ├── deploy/
 │   ├── dev/compose.yaml     PostgreSQL 18, SeaweedFS, Mailpit, auth-server

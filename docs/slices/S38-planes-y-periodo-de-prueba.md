@@ -1,6 +1,6 @@
 # S38 · Planes y periodo de prueba
 
-**Épica:** E9 · **Depende de:** S08 · **Estado:** en curso
+**Épica:** E9 · **Depende de:** S08 · **Estado:** hecho
 
 ## Objetivo
 Que el SuperAdmin defina cuánto paga cada entidad al mes según su número de hermanos activos, que cada
@@ -46,7 +46,7 @@ ESPECIFICACION §4 (estados de entidad, planes) · PREGUNTAS_2 §B.3–B.5 · S0
 | `GET/PUT /api/plataforma/suscripcion/configuracion` | Días de prueba y plan por defecto | 422, 404 plan |
 | `GET /api/plataforma/suscripciones` | Resumen: entidad, estado, plan, hermanos activos, cuota y total | |
 | `GET/PUT /api/plataforma/entidades/{id}/suscripcion` | Ver o cambiar el plan de una entidad | 404 |
-| `GET /api/configuracion/suscripcion` (`CONFIGURACION:VER`) | La suscripción de la entidad activa | |
+| `GET /api/entidad/suscripcion` (`CONFIGURACION:VER`) | La suscripción de la entidad activa | |
 
 Tramos válidos: `hasta` estrictamente creciente y positivo; solo el último sin límite (y es obligatorio que lo
 sea, para que todo número de hermanos tenga precio); importes de 0 a 99 999,99 con dos decimales.
@@ -61,7 +61,7 @@ Pestañas de navegación dentro de Plataforma. Todo en `es.json`.
 
 ## Pruebas obligatorias
 - Sin `superadmin` → 403 en toda la API de planes, configuración, resumen y suscripción de entidad.
-- `GET /api/configuracion/suscripcion`: un Administrador de A ve la de A y nunca la de B; un Hermano sin
+- `GET /api/entidad/suscripcion`: un Administrador de A ve la de A y nunca la de B; un Hermano sin
   `CONFIGURACION:VER` → 403.
 - Tramos: cálculo en los límites (0, N, N+1, último sin límite) y validaciones (orden, último sin límite, importes).
 - Borrar un plan en uso o por defecto → 409; nombre repetido → 409.
