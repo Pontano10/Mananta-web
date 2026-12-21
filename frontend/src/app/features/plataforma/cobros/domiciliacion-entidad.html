@@ -1,0 +1,98 @@
+<section aria-labelledby="titulo-domiciliacion">
+  <h2 id="titulo-domiciliacion">{{ 'plataforma.cobros.mandato.seccion' | translate }}</h2>
+  @if (mandatos(); as m) {
+    @if (m.vigente; as v) {
+      <dl>
+        <dt>{{ 'plataforma.cobros.mandato.titular' | translate }}</dt>
+        <dd>{{ v.titular }}</dd>
+        <dt>{{ 'plataforma.cobros.mandato.cuenta' | translate }}</dt>
+        <dd>****{{ v.ibanFinal }}</dd>
+        <dt>{{ 'plataforma.cobros.mandato.referencia' | translate }}</dt>
+        <dd>{{ v.referencia }}</dd>
+        <dt>{{ 'plataforma.cobros.mandato.fecha_firma' | translate }}</dt>
+        <dd>{{ fechaCorta(v.fechaFirma) }}</dd>
+        @if (v.fechaUltimoCobro) {
+          <dt>{{ 'plataforma.cobros.mandato.ultimo_cobro' | translate }}</dt>
+          <dd>{{ fechaCorta(v.fechaUltimoCobro) }}</dd>
+        }
+      </dl>
+      @if (v.caducado) {
+        <p class="error" role="alert">{{ 'plataforma.cobros.mandato.caducado' | translate }}</p>
+      }
+      @if (cancelando()) {
+        <form class="campos" [formGroup]="cancelacion" (ngSubmit)="cancelar()" novalidate>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.cobros.motivo' | translate }}</mat-label>
+            <input matInput formControlName="motivo" maxlength="300" required />
+          </mat-form-field>
+          <div class="acciones">
+            <button mat-flat-button type="submit" [disabled]="ocupado()">
+              {{ 'plataforma.cobros.mandato.confirmar_cancelar' | translate }}
+            </button>
+            <button mat-button type="button" (click)="cancelando.set(false)">
+              {{ 'plataforma.cobros.cancelar' | translate }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="acciones">
+          <button mat-stroked-button type="button" (click)="cancelando.set(true)">
+            {{ 'plataforma.cobros.mandato.cancelar' | translate }}
+          </button>
+        </div>
+        <p class="secundario">{{ 'plataforma.cobros.mandato.cambiar_cuenta' | translate }}</p>
+      }
+    } @else {
+      <p>{{ 'plataforma.cobros.mandato.sin_mandato' | translate }}</p>
+      <form class="campos" [formGroup]="alta" (ngSubmit)="registrar()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.cobros.mandato.titular' | translate }}</mat-label>
+          <input matInput formControlName="titular" maxlength="70" required />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.cobros.mandato.iban' | translate }}</mat-label>
+          <input matInput formControlName="iban" maxlength="50" autocomplete="off" required />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.cobros.mandato.referencia' | translate }}</mat-label>
+          <input matInput formControlName="referencia" maxlength="35" required />
+          <mat-hint>{{ 'plataforma.cobros.mandato.referencia_ayuda' | translate }}</mat-hint>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'plataforma.cobros.mandato.fecha_firma' | translate }}</mat-label>
+          <input matInput type="date" formControlName="fechaFirma" required />
+        </mat-form-field>
+        <div class="acciones">
+          <button mat-flat-button type="submit" [disabled]="ocupado()">
+            {{ 'plataforma.cobros.mandato.registrar' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+    @if (m.historial.length > (m.vigente ? 1 : 0)) {
+      <h3>{{ 'plataforma.cobros.mandato.historial' | translate }}</h3>
+      <ul>
+        @for (h of m.historial; track h.id) {
+          @if (h.estado === 'CANCELADO') {
+            <li>
+              {{ h.referencia }} · ****{{ h.ibanFinal }} ·
+              {{
+                'plataforma.cobros.mandato.cancelado_motivo'
+                  | translate: { motivo: h.motivoCancelacion }
+              }}
+            </li>
+          }
+        }
+      </ul>
+    }
+  }
+  @if (aviso(); as clave) {
+    <p class="ok" role="status">{{ clave | translate }}</p>
+  }
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+
+  <h3>{{ 'plataforma.cobros.cuotas.de_la_entidad' | translate }}</h3>
+  <mn-cuotas-lista [entidad]="entidad()" />
+</section>

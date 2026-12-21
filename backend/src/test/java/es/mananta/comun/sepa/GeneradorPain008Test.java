@@ -1,4 +1,4 @@
-package es.mananta.tesoreria;
+package es.mananta.comun.sepa;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,7 +11,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import es.mananta.tesoreria.api.SecuenciaAdeudo;
 
 /** Fichero pain.008.001.08: valida contra el XSD oficial y el total cuadra (S30). Datos ficticios. */
 class GeneradorPain008Test {
@@ -75,10 +74,5 @@ class GeneradorPain008Test {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> GeneradorPain008.generar(cabecera(), List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void elConceptoCabeEn140YNombraLosRecibos() {
-        assertThat(RemesasService.numeroRecibo(2026, 123)).isEqualTo("2026/000123");
     }
 }

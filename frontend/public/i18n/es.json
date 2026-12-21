@@ -466,6 +466,153 @@
         "hermanos": "Hermanos activos",
         "cuota": "Cuota al mes"
       }
+    },
+    "cobros": {
+      "titulo": "Cobros",
+      "ayuda": "Cobro mensual de Mananta a las entidades por remesa SEPA: un cargo por entidad con la cuota de su plan.",
+      "volver": "Volver a cobros",
+      "cancelar": "Cancelar",
+      "motivo": "Motivo",
+      "falta_motivo": "Escribe el motivo.",
+      "acreedor": {
+        "titulo": "Datos de Mananta como acreedor",
+        "incompleto": "Faltan los datos de Mananta como acreedor (titular, cuenta e identificador). Sin ellos no se pueden generar remesas.",
+        "nombre": "Titular de la cuenta de Mananta",
+        "iban": "IBAN de la cuenta de Mananta",
+        "iban_actual": "Guardado: termina en {{final}}. Déjalo vacío para no cambiarlo.",
+        "identificador": "Identificador de acreedor SEPA",
+        "identificador_ayuda": "Lo da el banco. Por ejemplo, ES12000B12345678.",
+        "guardar": "Guardar datos del acreedor",
+        "guardado": "Datos del acreedor guardados."
+      },
+      "remesas": {
+        "titulo": "Remesas",
+        "nueva": "Nueva remesa",
+        "vacio": "Todavía no se ha generado ninguna remesa.",
+        "devueltos": "{{n}} devueltos",
+        "estados": {
+          "GENERADA": "Generada",
+          "CARGADA": "Cargada",
+          "ANULADA": "Anulada"
+        }
+      },
+      "nueva": {
+        "titulo": "Nueva remesa de cuotas",
+        "ayuda": "Elige el mes que se cobra y la fecha de cobro. Verás un cargo por entidad antes de generar el fichero.",
+        "mes": "Mes que se cobra",
+        "mes_ayuda": "Como mucho, el mes que viene.",
+        "fecha": "Fecha de cobro",
+        "fecha_ayuda": "Un día hábil a partir del {{minima}}.",
+        "ver": "Ver vista previa",
+        "vista": "Cuotas de {{mes}}, cobro el {{fecha}}",
+        "cargos": "Cargos",
+        "sin_cargos": "Ninguna entidad tiene cuotas que cobrar en esta remesa.",
+        "incluir": "Incluir a {{entidad}}",
+        "pendiente": "pendiente",
+        "total": "{{n}} cargos, en total {{total}}",
+        "generar": "Generar remesa",
+        "excluidas": "Entidades que no entran"
+      },
+      "remesa": {
+        "titulo": "Remesa {{referencia}}",
+        "titulo_pagina": "Remesa de cuotas",
+        "generada_ok": "Remesa generada. Descarga el fichero y súbelo a la banca electrónica.",
+        "descargar": "Descargar fichero SEPA",
+        "cargar": "Marcar como cargada",
+        "confirmar_cargar": "¿El banco ya ha cobrado esta remesa? Las cuotas quedarán cobradas.",
+        "cargada_ok": "Remesa marcada como cargada.",
+        "anular": "Anular remesa",
+        "confirmar_anulacion": "Anular la remesa",
+        "confirmar_anular_descargada": "Esta remesa ya se descargó o ha llegado su fecha. Anúlala solo si estás seguro de que el banco no la ha cobrado. ¿Anularla?",
+        "anulada_ok": "Remesa anulada. Sus cuotas entrarán en la remesa siguiente.",
+        "motivo_anulacion": "Motivo de la anulación",
+        "devuelto": "Importe devuelto",
+        "devuelto_el": "Devuelto el {{fecha}}: {{motivo}}",
+        "marcar_devuelto": "Marcar devuelto",
+        "motivo_devolucion": "Motivo de la devolución",
+        "fecha_devolucion": "Fecha de la devolución",
+        "confirmar_devolucion": "Marcar como devuelto",
+        "devuelto_ok": "Cargo marcado como devuelto. Decide qué hacer con sus cuotas en «Cuotas por resolver»."
+      },
+      "cuotas": {
+        "titulo": "Cuotas por resolver",
+        "ayuda": "Cuotas pendientes o devueltas por el banco. Una devuelta no vuelve a la remesa hasta que decidas qué hacer.",
+        "de_la_entidad": "Cuotas de la entidad",
+        "vacio": "No hay cuotas pendientes ni devueltas.",
+        "vacio_entidad": "Esta entidad aún no tiene cuotas.",
+        "reintentar": "Volver a cobrar",
+        "confirmar_reintento": "La cuota entrará en la próxima remesa. ¿Seguir?",
+        "reintento_ok": "La cuota entrará en la próxima remesa.",
+        "cobrar": "Cobrada por transferencia",
+        "fecha_cobro": "Fecha del cobro",
+        "falta_fecha": "Indica la fecha del cobro.",
+        "confirmar_cobro": "Marcar como cobrada",
+        "cobro_ok": "Cuota marcada como cobrada.",
+        "anular": "Anular",
+        "confirmar_anulacion": "Anular la cuota",
+        "anulada_ok": "Cuota anulada: ese mes no se cobrará.",
+        "estados": {
+          "PENDIENTE": "Pendiente",
+          "REMESADA": "En remesa",
+          "COBRADA": "Cobrada",
+          "DEVUELTA": "Devuelta",
+          "ANULADA": "Anulada"
+        },
+        "medio": {
+          "DOMICILIACION": "por banco",
+          "TRANSFERENCIA": "por transferencia"
+        }
+      },
+      "mandato": {
+        "seccion": "Domiciliación y cuotas",
+        "sin_mandato": "Esta entidad no tiene mandato vigente: no entrará en las remesas hasta que lo registres.",
+        "titular": "Titular de la cuenta",
+        "iban": "IBAN de la entidad",
+        "cuenta": "Cuenta",
+        "referencia": "Referencia del mandato",
+        "referencia_ayuda": "Letras sin tilde, números y guiones, sin espacios.",
+        "fecha_firma": "Fecha de firma",
+        "ultimo_cobro": "Último cobro",
+        "caducado": "Mandato caducado: lleva 36 meses sin cobros. Pide a la entidad que firme uno nuevo.",
+        "registrar": "Registrar mandato",
+        "registrado": "Mandato registrado.",
+        "cancelar": "Cancelar mandato",
+        "confirmar_cancelar": "Cancelar el mandato",
+        "cancelado": "Mandato cancelado.",
+        "cambiar_cuenta": "Para cambiar de cuenta, cancela este mandato y registra uno nuevo firmado por la entidad.",
+        "historial": "Mandatos anteriores",
+        "cancelado_motivo": "cancelado: {{motivo}}"
+      },
+      "secuencia": {
+        "FRST": "Primer cobro",
+        "RCUR": "Recurrente"
+      },
+      "exclusion": {
+        "EN_PRUEBA": "en periodo de prueba",
+        "SUSPENDIDA": "suspendida",
+        "ANTES_DEL_PRIMER_MES": "todavía no le toca: paga desde {{desde}}",
+        "SIN_PLAN": "no tiene plan",
+        "CUOTA_CERO": "su cuota es de 0 €",
+        "SIN_MANDATO": "no tiene mandato vigente",
+        "MANDATO_CADUCADO": "su mandato ha caducado (36 meses sin cobros)",
+        "CUOTAS_DEVUELTAS": "tiene cuotas devueltas sin resolver",
+        "YA_INCLUIDA": "ya tiene la cuota de ese mes"
+      },
+      "col": {
+        "entidad": "Entidad",
+        "titular": "Titular",
+        "mes": "Mes",
+        "meses": "Meses",
+        "importe": "Importe",
+        "estado": "Estado",
+        "acciones": "Acciones",
+        "referencia": "Referencia",
+        "fecha_cobro": "Fecha de cobro",
+        "cargos": "Cargos",
+        "mandato": "Mandato",
+        "secuencia": "Secuencia",
+        "incluir": "Incluir"
+      }
     }
   },
   "entidad": {
@@ -611,7 +758,10 @@
     "limite_alcanzado": "Se ha llegado al máximo permitido. Borra o archiva alguno antes de añadir otro.",
     "ocupado": "El espacio ya está reservado en ese horario. Elige otra fecha o franja.",
     "reserva_no_aprobable": "Esta solicitud ya no se puede aprobar (la fecha pasó, el espacio está archivado o el hermano ya no está de alta). Recházala indicando el motivo.",
-    "gestionado_por_reserva": "Este evento es de una reserva aprobada: cancélala desde Reservas."
+    "gestionado_por_reserva": "Este evento es de una reserva aprobada: cancélala desde Reservas.",
+    "sin_cuotas_cobrables": "Ninguna entidad tiene cuotas que se puedan cobrar en esa remesa.",
+    "cuotas_cambiadas": "Las cuotas han cambiado desde la vista previa. Vuelve a verla antes de generar la remesa.",
+    "cuota_no_modificable": "Esta cuota ya no admite ese cambio. Recarga la página para ver su estado."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -2834,6 +2984,21 @@
     "tramo_sin_limite": "Desde {{desde}} hermanos: {{importe}} al mes",
     "tramo_actual": "tramo de hoy",
     "ayuda": "La cuota cambia con el número de hermanos activos. Para cualquier duda sobre el plan, escribe a Mananta.",
-    "error": "No se ha podido cargar la suscripción."
+    "error": "No se ha podido cargar la suscripción.",
+    "domiciliacion": "Domiciliación de la cuota",
+    "titular": "Titular",
+    "cuenta": "Cuenta",
+    "mandato": "Mandato",
+    "mandato_cancelado": "cancelado",
+    "acreedor": "Cobra",
+    "sin_domiciliacion": "Todavía no hay domiciliación. Mananta te pedirá que firmes el mandato SEPA.",
+    "cuotas": "Últimas cuotas",
+    "estados_cuota": {
+      "PENDIENTE": "Pendiente",
+      "REMESADA": "Enviada al banco",
+      "COBRADA": "Cobrada",
+      "DEVUELTA": "Devuelta por el banco",
+      "ANULADA": "Anulada"
+    }
   }
 }

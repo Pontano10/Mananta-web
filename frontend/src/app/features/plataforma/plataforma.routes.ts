@@ -30,6 +30,21 @@ export const RUTAS_PLATAFORMA: Routes = [
     loadComponent: () => import('./planes/suscripciones').then((m) => m.SuscripcionesPagina),
   },
   {
+    path: 'cobros',
+    title: 'plataforma.cobros.titulo',
+    loadComponent: () => import('./cobros/cobros').then((m) => m.CobrosPagina),
+  },
+  {
+    path: 'cobros/nueva',
+    title: 'plataforma.cobros.nueva.titulo',
+    loadComponent: () => import('./cobros/nueva-remesa').then((m) => m.NuevaRemesaCobroPagina),
+  },
+  {
+    path: 'cobros/remesas/:id',
+    title: 'plataforma.cobros.remesa.titulo_pagina',
+    loadComponent: () => import('./cobros/remesa-cobro').then((m) => m.RemesaCobroPagina),
+  },
+  {
     path: 'entidades/:id/editar',
     title: 'plataforma.entidades.editar_titulo',
     loadComponent: () =>

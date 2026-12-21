@@ -30,14 +30,14 @@
 mananta-web/
 ├── backend/                 Spring Boot 4.1.x, Java 25, Maven Wrapper
 │   └── src/main/java/es/mananta/
-│       ├── comun/           seguridad, contexto de entidad, auditoría, cifrado, errores, outbox, PDF
+│       ├── comun/           seguridad, contexto de entidad, auditoría, cifrado, errores, outbox, PDF, SEPA (generador pain.008 compartido)
 │       ├── plataforma/      SuperAdmin: entidades, planes, estados
 │       ├── entidad/         configuración de la entidad, terminología por tipo
 │       ├── acceso/          usuarios, membresías, perfiles, matriz de permisos, invitaciones
 │       ├── censo/           hermanos, altas/bajas, pagador, mandatos, importación, listados
 │       ├── tablon/  calendario/  documentos/  secretaria/
 │       ├── tesoreria/       cuotas, recibos, cobros, remesas SEPA, devoluciones, ingresos/gastos, proveedores
-│       ├── suscripcion/     planes por tramos, plan de cada entidad, fin automático de la prueba (S38)
+│       ├── suscripcion/     planes por tramos, plan de cada entidad, fin automático de la prueba (S38), cobro mensual por remesa SEPA (S39)
 │       ├── reservas/  donativos/  facturacion/
 ├── frontend/                Angular 22, PWA
 ├── deploy/

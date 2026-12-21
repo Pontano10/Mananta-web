@@ -60,6 +60,24 @@ async function simularApi(page: Page) {
     await ruta.fulfill({ json: configuracion(estado) });
   });
   await page.route('**/api/reservas/espacios?*', (ruta) => ruta.fulfill({ json: [] }));
+  await page.route('**/api/entidad/suscripcion/cobros', (ruta) =>
+    ruta.fulfill({
+      json: {
+        mandato: {
+          referencia: 'MNT-CORP-01',
+          titular: 'Corporación de prueba',
+          ibanFinal: '6789',
+          fechaFirma: '2026-11-02',
+          estado: 'VIGENTE',
+        },
+        acreedorNombre: 'Mananta',
+        acreedorIdentificador: 'ES12000B12345678',
+        cuotas: [
+          { id: 'q1', mes: '2027-01', importe: 15, estado: 'COBRADA', fechaCobro: '2027-01-05' },
+        ],
+      },
+    }),
+  );
   await page.route('**/api/entidad/suscripcion', (ruta) =>
     ruta.fulfill({
       json: {

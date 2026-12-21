@@ -220,6 +220,12 @@ public enum CodigoError {
             "La factura está pagada: su fichero es el justificante del gasto. Deshaz antes el pago para sustituirlo."),
     LIMITE_ALCANZADO("limite_alcanzado", HttpStatus.CONFLICT,
             "Se ha llegado al máximo permitido. Borra o archiva alguno antes de añadir otro."),
+    SIN_CUOTAS_COBRABLES("sin_cuotas_cobrables", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Ninguna entidad tiene cuotas que se puedan cobrar en esa remesa."),
+    CUOTAS_CAMBIADAS("cuotas_cambiadas", HttpStatus.CONFLICT,
+            "Las cuotas han cambiado desde la vista previa. Revísala de nuevo antes de generar la remesa."),
+    CUOTA_NO_MODIFICABLE("cuota_no_modificable", HttpStatus.CONFLICT,
+            "Esta cuota ya no admite ese cambio. Recarga la página para ver su estado."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

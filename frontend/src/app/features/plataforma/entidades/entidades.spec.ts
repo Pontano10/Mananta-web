@@ -266,9 +266,18 @@ describe('Plataforma: entidades', () => {
       fixture.detectChanges();
       backend.expectOne(`${API}/e1`).flush(FICHA);
       await estable(fixture);
-      // La ficha incluye la suscripción (S38) y las invitaciones de la entidad (S09).
+      // La ficha incluye la suscripción (S38), la domiciliación y cuotas (S39) y las invitaciones (S09).
       backend.expectOne(`${API}/e1/suscripcion`).flush(SUSCRIPCION);
       backend.expectOne('/api/plataforma/planes').flush([]);
+      backend.expectOne(`${API}/e1/mandatos`).flush({
+        vigente: null,
+        historial: [],
+        referenciaSugerida: 'MNT-E1-01',
+        titularSugerido: 'X',
+      });
+      backend
+        .expectOne((r) => r.url === '/api/plataforma/cobros/cuotas')
+        .flush({ elementos: [], total: 0, pagina: 0, tamano: 50 });
       backend.expectOne(`${API}/e1/invitaciones`).flush([]);
       await estable(fixture);
       return fixture;

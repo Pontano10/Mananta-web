@@ -28,6 +28,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.mananta.comun.sepa.MotivosDevolucion;
 import es.mananta.censo.ContactosCensoService;
 import es.mananta.censo.RemesasCensoService;
 import es.mananta.censo.api.HermanoReferencia;
@@ -39,6 +40,7 @@ import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.comun.sepa.CalendarioTarget;
 import es.mananta.comun.sepa.CaracteresSepa;
+import es.mananta.comun.sepa.GeneradorPain008;
 import es.mananta.comun.validacion.Identificadores;
 import es.mananta.entidad.EntidadService;
 import es.mananta.entidad.api.DatosEntidad;
@@ -56,7 +58,7 @@ import es.mananta.tesoreria.api.MotivoExclusion;
 import es.mananta.tesoreria.api.PaginaRemesas;
 import es.mananta.tesoreria.api.ReciboAdeudo;
 import es.mananta.tesoreria.api.RemesaResumen;
-import es.mananta.tesoreria.api.SecuenciaAdeudo;
+import es.mananta.comun.sepa.SecuenciaAdeudo;
 import es.mananta.tesoreria.api.VistaPreviaRemesa;
 
 /**

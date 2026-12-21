@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- S39: cobro mensual de Mananta a las entidades por remesa SEPA (E9). Migración `V35` (datos del acreedor en
+  `suscripcion_configuracion`, `suscripcion_mandato`, `suscripcion_remesa`, `suscripcion_adeudo`, `suscripcion_cuota`).
+  En `/plataforma/cobros` el SuperAdmin guarda los datos de Mananta como acreedor (IBAN cifrado), genera la remesa de
+  un mes (vista previa con un cargo por entidad y las que no entran y por qué; se pueden desmarcar), descarga el
+  pain.008 validado contra el XSD, la marca como cargada o la anula, marca devoluciones y resuelve las cuotas
+  pendientes o devueltas (volver a cobrar, cobrada por transferencia, anular). En la ficha de cada entidad registra y
+  cancela su mandato. Una cuota por entidad y mes, con el importe del plan al generarla (IVA incluido), sin prorrateo
+  y desde el primer mes completo activa. La entidad ve su domiciliación y sus cuotas en Configuración
+  (`GET /api/entidad/suscripcion/cobros`). `GeneradorPain008`, `SecuenciaAdeudo` y `MotivosDevolucion` pasan a
+  `comun.sepa` para compartirlos con tesorería.
 - S38: planes y periodo de prueba (E9). Migración `V34` (`plan`, `plan_tramo`, `suscripcion_configuracion`,
   `suscripcion_entidad`). El SuperAdmin crea planes con tramos por número de hermanos activos («hasta N hermanos →
   X € al mes», el último sin límite), elige el plan por defecto y los días de prueba de las altas nuevas

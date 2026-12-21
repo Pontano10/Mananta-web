@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import es.mananta.comun.sepa.GeneradorPain008;
 import es.mananta.Navegador;
 import es.mananta.PruebaAccesoCruzado;
 import es.mananta.ServidorOidcSimulado.Persona;

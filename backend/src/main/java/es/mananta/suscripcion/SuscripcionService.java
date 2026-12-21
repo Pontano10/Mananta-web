@@ -166,6 +166,14 @@ public class SuscripcionService {
                 .flatMap(Optional::ofNullable);
     }
 
+    /**
+     * Cuota de hoy de una entidad, para generar su cuota mensual (S39). Cuenta los hermanos dentro de la entidad: no
+     * llamar desde dentro de una transacción ya abierta.
+     */
+    CuotaMensual cuotaActual(UUID entidadId) {
+        return cuota(entidadId, planDe(entidadId).orElse(null));
+    }
+
     private SuscripcionEntidad componer(EntidadDetalle entidad) {
         UUID plan = planDe(entidad.id()).orElse(null);
         List<TramoPlan> tramos = plan == null ? List.of() : planes.tramos(plan);

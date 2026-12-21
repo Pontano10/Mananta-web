@@ -16,6 +16,7 @@ import {
 } from './entidades.service';
 import { textoONulo } from '../../../shared/formulario/formulario';
 import { InvitacionesEntidad } from './invitaciones-entidad';
+import { DomiciliacionEntidadBloque } from '../cobros/domiciliacion-entidad';
 import { SuscripcionEntidadBloque } from '../planes/suscripcion-entidad';
 import { NavegacionPlataforma } from '../navegacion-plataforma';
 
@@ -29,6 +30,7 @@ const ESTADOS_RESTRICTIVOS = new Set<EstadoEntidad>(['SUSPENDIDA', 'SOLO_LECTURA
     EstadoContenido,
     InvitacionesEntidad,
     SuscripcionEntidadBloque,
+    DomiciliacionEntidadBloque,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,

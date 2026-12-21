@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { TramoPlan, TramosPlan, euros } from '../../../shared/tramos-plan/tramos-plan';
+import { fechaCorta, nombreMes } from '../../plataforma/cobros/cobros.service';
 
 /** Suscripción de la entidad activa tal como la devuelve `GET /api/entidad/suscripcion` (S38). */
 export interface SuscripcionPropia {
@@ -18,9 +19,30 @@ export interface SuscripcionPropia {
   };
 }
 
+/** Domiciliación y cuotas de la entidad activa, `GET /api/entidad/suscripcion/cobros` (S39). */
+export interface CobrosPropios {
+  mandato: {
+    referencia: string;
+    titular: string;
+    ibanFinal: string;
+    fechaFirma: string;
+    estado: 'VIGENTE' | 'CANCELADO';
+  } | null;
+  acreedorNombre: string | null;
+  acreedorIdentificador: string | null;
+  cuotas: {
+    id: string;
+    mes: string;
+    importe: number;
+    estado: 'PENDIENTE' | 'REMESADA' | 'COBRADA' | 'DEVUELTA' | 'ANULADA';
+    fechaCobro: string | null;
+  }[];
+}
+
 /**
  * Bloque de solo lectura «Suscripción a Mananta» en la configuración de la entidad (S38): estado, fin de la prueba,
- * plan, hermanos activos y cuota mensual. Si falla, no molesta al resto de la página: solo avisa aquí.
+ * plan, hermanos activos y cuota mensual; y su domiciliación con Mananta y sus últimas cuotas (S39). Si falla, no
+ * molesta al resto de la página: solo avisa aquí.
  */
 @Component({
   selector: 'mn-suscripcion-propia',
@@ -34,7 +56,10 @@ export class SuscripcionPropiaBloque implements OnInit {
 
   protected readonly suscripcion = signal<SuscripcionPropia | null>(null);
   protected readonly error = signal(false);
+  protected readonly cobros = signal<CobrosPropios | null>(null);
   protected readonly euros = euros;
+  protected readonly nombreMes = nombreMes;
+  protected readonly fechaCorta = fechaCorta;
 
   ngOnInit(): void {
     void this.cargar();
@@ -42,9 +67,14 @@ export class SuscripcionPropiaBloque implements OnInit {
 
   private async cargar(): Promise<void> {
     try {
+      // La domiciliación es un añadido: si falla, se sigue viendo la suscripción.
+      const cobros = firstValueFrom(
+        this.http.get<CobrosPropios>('/api/entidad/suscripcion/cobros'),
+      ).catch(() => null);
       this.suscripcion.set(
         await firstValueFrom(this.http.get<SuscripcionPropia>('/api/entidad/suscripcion')),
       );
+      this.cobros.set(await cobros);
     } catch {
       this.error.set(true);
     }

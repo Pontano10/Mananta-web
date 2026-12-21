@@ -1,0 +1,126 @@
+<mn-estado-contenido
+  [estado]="estado()"
+  [mensaje]="
+    entidad() ? 'plataforma.cobros.cuotas.vacio_entidad' : 'plataforma.cobros.cuotas.vacio'
+  "
+  (reintentar)="cargar()"
+>
+  <div class="tabla-contenedor">
+    <table class="tabla">
+      <caption class="cdk-visually-hidden">
+        {{
+          'plataforma.cobros.cuotas.titulo' | translate
+        }}
+      </caption>
+      <thead>
+        <tr>
+          @if (!entidad()) {
+            <th scope="col">{{ 'plataforma.cobros.col.entidad' | translate }}</th>
+          }
+          <th scope="col">{{ 'plataforma.cobros.col.mes' | translate }}</th>
+          <th scope="col" class="numero">{{ 'plataforma.cobros.col.importe' | translate }}</th>
+          <th scope="col">{{ 'plataforma.cobros.col.estado' | translate }}</th>
+          <th scope="col">{{ 'plataforma.cobros.col.acciones' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of cuotas(); track c.id) {
+          <tr>
+            @if (!entidad()) {
+              <td>{{ c.entidad }}</td>
+            }
+            <td>{{ nombreMes(c.mes) }}</td>
+            <td class="numero">{{ euros(c.importe) }}</td>
+            <td>
+              {{ 'plataforma.cobros.cuotas.estados.' + c.estado | translate }}
+              @if (c.estado === 'COBRADA' && c.fechaCobro) {
+                <span class="secundario">
+                  · {{ 'plataforma.cobros.cuotas.medio.' + c.medioCobro | translate }}
+                  {{ fechaCorta(c.fechaCobro) }}</span
+                >
+              }
+              @if (c.estado === 'DEVUELTA' && c.motivo) {
+                <span class="secundario">
+                  · {{ 'tesoreria.devoluciones.motivos.' + c.motivo | translate }}</span
+                >
+              }
+              @if (c.estado === 'ANULADA' && c.motivo) {
+                <span class="secundario"> · {{ c.motivo }}</span>
+              }
+            </td>
+            <td>
+              @if (resoluble(c)) {
+                @if (c.estado === 'DEVUELTA') {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="ocupado()"
+                    (click)="reintentar(c)"
+                  >
+                    {{ 'plataforma.cobros.cuotas.reintentar' | translate }}
+                  </button>
+                }
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="abrir(c, 'cobrar')"
+                >
+                  {{ 'plataforma.cobros.cuotas.cobrar' | translate }}
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="abrir(c, 'anular')"
+                >
+                  {{ 'plataforma.cobros.cuotas.anular' | translate }}
+                </button>
+              }
+            </td>
+          </tr>
+          @if (abierta()?.id === c.id) {
+            <tr>
+              <td colspan="5">
+                <form class="campos" [formGroup]="formulario" (ngSubmit)="confirmar(c)" novalidate>
+                  @if (abierta()?.accion === 'cobrar') {
+                    <mat-form-field>
+                      <mat-label>{{
+                        'plataforma.cobros.cuotas.fecha_cobro' | translate
+                      }}</mat-label>
+                      <input matInput type="date" formControlName="fecha" />
+                    </mat-form-field>
+                  } @else {
+                    <mat-form-field>
+                      <mat-label>{{ 'plataforma.cobros.motivo' | translate }}</mat-label>
+                      <input matInput formControlName="motivo" maxlength="300" />
+                    </mat-form-field>
+                  }
+                  <div class="acciones">
+                    <button mat-flat-button type="submit" [disabled]="ocupado()">
+                      {{
+                        (abierta()?.accion === 'cobrar'
+                          ? 'plataforma.cobros.cuotas.confirmar_cobro'
+                          : 'plataforma.cobros.cuotas.confirmar_anulacion'
+                        ) | translate
+                      }}
+                    </button>
+                    <button mat-button type="button" (click)="cerrar()">
+                      {{ 'plataforma.cobros.cancelar' | translate }}
+                    </button>
+                  </div>
+                </form>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</mn-estado-contenido>
+@if (aviso(); as clave) {
+  <p class="ok" role="status">{{ clave | translate }}</p>
+}
+@if (error(); as clave) {
+  <p class="error" role="alert">{{ clave | translate }}</p>
+}

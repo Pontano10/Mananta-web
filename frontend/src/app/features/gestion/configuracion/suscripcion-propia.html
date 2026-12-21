@@ -19,6 +19,44 @@
       <mn-tramos-plan [tramos]="s.tramos" [aplicado]="s.cuota.tramo" />
     }
     <p class="secundario">{{ 'suscripcion.ayuda' | translate }}</p>
+    @if (cobros(); as c) {
+      <h3>{{ 'suscripcion.domiciliacion' | translate }}</h3>
+      @if (c.mandato; as m) {
+        <dl>
+          <dt>{{ 'suscripcion.titular' | translate }}</dt>
+          <dd>{{ m.titular }}</dd>
+          <dt>{{ 'suscripcion.cuenta' | translate }}</dt>
+          <dd>****{{ m.ibanFinal }}</dd>
+          <dt>{{ 'suscripcion.mandato' | translate }}</dt>
+          <dd>
+            {{ m.referencia }} · {{ fechaCorta(m.fechaFirma) }}
+            @if (m.estado === 'CANCELADO') {
+              ({{ 'suscripcion.mandato_cancelado' | translate }})
+            }
+          </dd>
+          @if (c.acreedorNombre) {
+            <dt>{{ 'suscripcion.acreedor' | translate }}</dt>
+            <dd>{{ c.acreedorNombre }} · {{ c.acreedorIdentificador }}</dd>
+          }
+        </dl>
+      } @else {
+        <p>{{ 'suscripcion.sin_domiciliacion' | translate }}</p>
+      }
+      @if (c.cuotas.length > 0) {
+        <h3>{{ 'suscripcion.cuotas' | translate }}</h3>
+        <ul>
+          @for (q of c.cuotas; track q.id) {
+            <li>
+              {{ nombreMes(q.mes) }}: {{ euros(q.importe) }} ·
+              {{ 'suscripcion.estados_cuota.' + q.estado | translate }}
+              @if (q.estado === 'COBRADA' && q.fechaCobro) {
+                {{ fechaCorta(q.fechaCobro) }}
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
   } @else if (error()) {
     <p class="error" role="alert">{{ 'suscripcion.error' | translate }}</p>
   }

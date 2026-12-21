@@ -1,4 +1,4 @@
-package es.mananta.tesoreria;
+package es.mananta.comun.sepa;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -22,29 +22,27 @@ import javax.xml.validation.Validator;
 
 import org.xml.sax.SAXException;
 
-import es.mananta.comun.sepa.CaracteresSepa;
-import es.mananta.tesoreria.api.SecuenciaAdeudo;
 
 /**
  * Genera el fichero de adeudos SEPA esquema básico (CORE) en formato ISO 20022 {@code pain.008.001.08}, según las
  * guías de implementación cliente-banco del EPC (EPC130-08) y el folleto de la AEB (octubre 2025), y lo valida
- * contra el XSD oficial (S30). No accede a datos: recibe todo hecho, para reutilizarlo en la remesa de Mananta (S39).
+ * contra el XSD oficial (S30). No accede a datos: recibe todo hecho, compartido por la remesa de las entidades (tesoreria) y la de Mananta (suscripcion, S39).
  * Un bloque {@code PmtInf} por secuencia; sin BIC (IBAN-only) y sin direcciones (cuentas del EEE).
  */
-final class GeneradorPain008 {
+public final class GeneradorPain008 {
 
-    static final String ESPACIO_NOMBRES = "urn:iso:std:iso:20022:tech:xsd:pain.008.001.08";
+    public static final String ESPACIO_NOMBRES = "urn:iso:std:iso:20022:tech:xsd:pain.008.001.08";
     private static final String XSD = "/sepa/pain.008.001.08.xsd";
     private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
     private static final Schema ESQUEMA = cargarEsquema();
 
     /** Datos comunes del fichero. {@code acreedorId} es el identificador de acreedor SEPA (AT-02). */
-    record Cabecera(String msgId, LocalDateTime creado, String acreedorNombre, String acreedorIban,
+    public record Cabecera(String msgId, LocalDateTime creado, String acreedorNombre, String acreedorIban,
             String acreedorId, LocalDate fechaCobro, String prefijoBloque) {
     }
 
     /** Un adeudo. Los textos se adaptan aquí al juego de caracteres SEPA. */
-    record Adeudo(String endToEndId, BigDecimal importe, String mandatoReferencia, LocalDate mandatoFechaFirma,
+    public record Adeudo(String endToEndId, BigDecimal importe, String mandatoReferencia, LocalDate mandatoFechaFirma,
             String deudorNombre, String deudorIban, String concepto, SecuenciaAdeudo secuencia) {
 
         @Override
@@ -57,7 +55,7 @@ final class GeneradorPain008 {
     }
 
     /** Genera el XML (UTF-8) y lo valida; lanza {@link IllegalStateException} si no valida. */
-    static byte[] generar(Cabecera cabecera, List<Adeudo> adeudos) {
+    public static byte[] generar(Cabecera cabecera, List<Adeudo> adeudos) {
         if (adeudos.isEmpty()) {
             throw new IllegalArgumentException("Una remesa necesita al menos un adeudo");
         }
@@ -107,7 +105,7 @@ final class GeneradorPain008 {
     }
 
     /** Valida un XML contra el XSD oficial pain.008.001.08; {@link IllegalStateException} si no cumple. */
-    static void validar(byte[] xml) {
+    public static void validar(byte[] xml) {
         try {
             Validator v = ESQUEMA.newValidator();
             v.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
@@ -123,7 +121,7 @@ final class GeneradorPain008 {
         }
     }
 
-    static BigDecimal suma(List<Adeudo> adeudos) {
+    public static BigDecimal suma(List<Adeudo> adeudos) {
         return adeudos.stream().map(Adeudo::importe).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2);
     }
 

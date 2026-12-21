@@ -21,6 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.mananta.comun.sepa.MotivosDevolucion;
 import es.mananta.censo.ContactosCensoService;
 import es.mananta.censo.api.HermanoReferencia;
 import es.mananta.comun.auditoria.Auditor;

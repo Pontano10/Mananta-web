@@ -97,6 +97,7 @@ async function simularApi(page: Page) {
   });
   await page.route('**/api/plataforma/entidades/e9', (ruta) => ruta.fulfill({ json: FICHA }));
   await simularPlanes(page);
+  await simularCobros(page);
   const invitaciones: object[] = [];
   await page.route('**/api/plataforma/entidades/e9/invitaciones', async (ruta) => {
     if (ruta.request().method() === 'POST') {
@@ -189,6 +190,145 @@ async function simularPlanes(page: Page) {
       planEntidad = (ruta.request().postDataJSON() as { planId: string | null }).planId;
     }
     await ruta.fulfill({ json: suscripcion() });
+  });
+}
+
+/** Acreedor, mandato de e9, remesa de enero y cuotas (S39). */
+async function simularCobros(page: Page) {
+  let acreedor = {
+    nombre: null as string | null,
+    ibanFinal: null as string | null,
+    identificador: null as string | null,
+    completo: false,
+  };
+  let estadoRemesa = 'GENERADA';
+  const mandato = {
+    id: 'm1',
+    referencia: 'MNT-COFRADIA-DE-LA-HUMILDA-01',
+    titular: 'Cofradia de la Humildad',
+    ibanFinal: '6789',
+    fechaFirma: '2026-12-01',
+    estado: 'VIGENTE',
+    fechaUltimoCobro: null,
+    caducado: false,
+    motivoCancelacion: null,
+    creado: '2026-12-21T10:00:00Z',
+  };
+  let vigente: object | null = null;
+  const remesa = () => ({
+    remesa: {
+      id: 'r1',
+      referencia: 'MAN-2027-0001',
+      mes: '2027-01',
+      fechaCobro: '2027-01-05',
+      estado: estadoRemesa,
+      adeudos: 1,
+      cuotas: 1,
+      total: 25,
+      devueltos: 0,
+      importeDevuelto: 0,
+      creado: '2026-12-28T10:00:00Z',
+    },
+    descargada: null,
+    cargada: null,
+    anulada: null,
+    motivoAnulacion: null,
+    adeudos: [
+      {
+        id: 'ad1',
+        entidadId: 'e9',
+        titular: 'Cofradia de la Humildad',
+        secuencia: 'FRST',
+        mandatoReferencia: mandato.referencia,
+        ibanFinal: '6789',
+        concepto: 'Cuota Mananta Cofradia de la Humildad 01/2027',
+        importe: 25,
+        meses: ['2027-01'],
+        devueltoFecha: null,
+        devueltoMotivo: null,
+      },
+    ],
+  });
+  await page.route('**/api/plataforma/cobros/acreedor', async (ruta) => {
+    if (ruta.request().method() === 'PUT') {
+      const cuerpo = ruta.request().postDataJSON() as { nombre: string; identificador: string };
+      acreedor = {
+        nombre: cuerpo.nombre,
+        ibanFinal: '1332',
+        identificador: cuerpo.identificador,
+        completo: true,
+      };
+    }
+    await ruta.fulfill({ json: acreedor });
+  });
+  await page.route('**/api/plataforma/cobros/configuracion', (ruta) =>
+    ruta.fulfill({
+      json: {
+        mesSugerido: '2027-01',
+        mesMaximo: '2027-01',
+        fechaMinima: '2026-12-30',
+        fechaSugerida: '2027-01-05',
+        acreedorCompleto: acreedor.completo,
+      },
+    }),
+  );
+  await page.route('**/api/plataforma/cobros/remesas?*', (ruta) =>
+    ruta.fulfill({ json: { elementos: [], total: 0, pagina: 0, tamano: 20 } }),
+  );
+  await page.route('**/api/plataforma/cobros/remesas/vista-previa', (ruta) =>
+    ruta.fulfill({
+      json: {
+        mes: '2027-01',
+        fechaCobro: '2027-01-05',
+        cargos: [
+          {
+            entidadId: 'e9',
+            entidad: 'Cofradía de la Humildad',
+            secuencia: 'FRST',
+            mandatoReferencia: mandato.referencia,
+            ibanFinal: '6789',
+            cuotas: [
+              { mes: '2027-01', importe: 25, plan: 'Plan general', hermanos: 40, nueva: true },
+            ],
+            importe: 25,
+          },
+        ],
+        excluidas: [
+          { entidadId: 'e8', entidad: 'Corporación Nueva', motivo: 'SIN_MANDATO', desde: null },
+        ],
+        cuotas: 1,
+        total: 25,
+      },
+    }),
+  );
+  await page.route('**/api/plataforma/cobros/remesas', async (ruta) => {
+    expect(ruta.request().postDataJSON()).toMatchObject({ mes: '2027-01', totalEsperado: 25 });
+    await ruta.fulfill({ status: 201, json: remesa() });
+  });
+  await page.route('**/api/plataforma/cobros/remesas/r1', (ruta) =>
+    ruta.fulfill({ json: remesa() }),
+  );
+  await page.route('**/api/plataforma/cobros/remesas/r1/carga', async (ruta) => {
+    estadoRemesa = 'CARGADA';
+    await ruta.fulfill({ json: remesa() });
+  });
+  await page.route('**/api/plataforma/cobros/cuotas?*', (ruta) =>
+    ruta.fulfill({ json: { elementos: [], total: 0, pagina: 0, tamano: 50 } }),
+  );
+  await page.route('**/api/plataforma/entidades/e9/mandatos', async (ruta) => {
+    if (ruta.request().method() === 'POST') {
+      vigente = mandato;
+      await ruta.fulfill({ status: 201, json: mandato });
+      return;
+    }
+    await ruta.fulfill({
+      json: {
+        vigente,
+        historial: vigente ? [vigente] : [],
+        referenciaSugerida: mandato.referencia,
+        titularSugerido: mandato.titular,
+      },
+    });
   });
 }
 
@@ -289,6 +429,67 @@ for (const [nombre, tamano] of [
       await expect(page.getByRole('heading', { level: 1, name: 'Suscripciones' })).toBeVisible();
       await expect(page.getByRole('cell', { name: '15,00 €' })).toBeVisible();
       await sinDesplazamientoHorizontal(page);
+      await sinErroresAccesibilidad(page);
+    });
+
+    test('el SuperAdmin registra el mandato de una entidad y genera la remesa del mes', async ({
+      page,
+    }) => {
+      await simularApi(page);
+      await page.goto('/plataforma/entidades/e9');
+      await expect(
+        page.getByRole('heading', { level: 2, name: 'Domiciliación y cuotas' }),
+      ).toBeVisible();
+      await page
+        .getByRole('textbox', { name: 'IBAN de la entidad' })
+        .fill('ES7921000813610123456789');
+      await page.getByRole('textbox', { name: 'Fecha de firma' }).fill('2026-12-01');
+      await page.getByRole('button', { name: 'Registrar mandato' }).click();
+      await expect(page.getByText('Mandato registrado.')).toBeVisible();
+      await expect(page.getByText('****6789')).toBeVisible();
+      await sinDesplazamientoHorizontal(page);
+      await sinErroresAccesibilidad(page);
+
+      await page.getByRole('link', { name: 'Cobros' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Cobros' })).toBeVisible();
+      await expect(page.getByText('Faltan los datos de Mananta como acreedor')).toBeVisible();
+      await page.getByRole('textbox', { name: 'Titular de la cuenta de Mananta' }).fill('Mananta');
+      await page
+        .getByRole('textbox', { name: 'IBAN de la cuenta de Mananta' })
+        .fill('ES9121000418450200051332');
+      await page
+        .getByRole('textbox', { name: 'Identificador de acreedor SEPA' })
+        .fill('ES12000B12345678');
+      await page.getByRole('button', { name: 'Guardar datos del acreedor' }).click();
+      await expect(page.getByText('Datos del acreedor guardados.')).toBeVisible();
+      await sinDesplazamientoHorizontal(page);
+      await sinErroresAccesibilidad(page);
+
+      await page.getByRole('link', { name: 'Nueva remesa' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Nueva remesa de cuotas' }),
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Ver vista previa' }).click();
+      await expect(
+        page.getByRole('cell', { name: 'Cofradía de la Humildad', exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText('Corporación Nueva: no tiene mandato vigente')).toBeVisible();
+      await expect(page.getByText('1 cargos, en total 25,00 €')).toBeVisible();
+      await sinDesplazamientoHorizontal(page);
+      await sinErroresAccesibilidad(page);
+
+      await page.getByRole('button', { name: 'Generar remesa' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Remesa MAN-2027-0001' }),
+      ).toBeVisible();
+      await expect(page.getByText('Remesa generada.')).toBeVisible();
+      await sinDesplazamientoHorizontal(page);
+      await sinErroresAccesibilidad(page);
+
+      page.once('dialog', (dialogo) => void dialogo.accept());
+      await page.getByRole('button', { name: 'Marcar como cargada' }).click();
+      await expect(page.getByText('Remesa marcada como cargada.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Marcar devuelto' })).toBeVisible();
       await sinErroresAccesibilidad(page);
     });
   });

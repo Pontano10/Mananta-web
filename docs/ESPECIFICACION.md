@@ -59,8 +59,13 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   límite), configurables por el SuperAdmin. Cada entidad tiene un plan (el de por defecto al darla de alta) y ve en
   Configuración su plan, sus tramos y su cuota de hoy. Importes con IVA incluido. Días de prueba por defecto
   configurables (30); al día siguiente del fin de la prueba la entidad pasa sola a `ACTIVA`.
-- **Cobro mensual:** remesa SEPA generada por Mananta contra la cuenta de cada entidad (mandato SEPA
-  de la entidad con Mananta). Las facturas de Mananta se emiten fuera de la aplicación.
+- **Cobro mensual** (S39): remesa SEPA (pain.008, CORE) generada por Mananta contra la cuenta de cada entidad, con
+  el mandato SEPA que la entidad firma con Mananta (uno vigente; caduca a los 36 meses sin cobros). Una cuota por
+  entidad y mes con el importe del plan al generarla, sin prorrateo y desde el primer mes completo en que está
+  activa. Se cobra a entidades `ACTIVA` y `SOLO_LECTURA`. La remesa se marca como cargada o se anula; las
+  devoluciones se marcan a mano y cada cuota devuelta se vuelve a cobrar, se da por cobrada por transferencia o se
+  anula. La entidad ve en Configuración su domiciliación y sus últimas cuotas. Las facturas de Mananta se emiten
+  fuera de la aplicación.
 - **Impago:** aviso al Administrador; tras el periodo de gracia configurable, solo lectura; el
   SuperAdmin puede cortar el acceso a todos los miembros.
 
