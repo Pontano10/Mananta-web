@@ -36,6 +36,7 @@ import es.mananta.entidad.api.EntidadListada;
 import es.mananta.entidad.api.EstadoEntidad;
 import es.mananta.entidad.api.FiltroEntidades;
 import es.mananta.entidad.api.Logotipo;
+import es.mananta.suscripcion.SuscripcionService;
 
 /**
  * Alta y gestión de entidades por el SuperAdmin (S08). Todo lo que se hace sobre una entidad (sus
@@ -51,9 +52,6 @@ class GestionEntidades {
 
     private static final String RECURSO = "entidad";
 
-    /** Periodo de prueba por defecto (ESPECIFICACION §4). */
-    static final int DIAS_DE_PRUEBA = 30;
-
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
 
     private final EntidadService entidades;
@@ -61,10 +59,13 @@ class GestionEntidades {
     private final TiposActoService actos;
     private final CategoriasCuotaService categoriasCuota;
     private final ServicioFicheros ficheros;
+    private final SuscripcionService suscripciones;
     private final Auditor auditor;
 
     GestionEntidades(EntidadService entidades, PerfilService perfiles, TiposActoService actos,
-            CategoriasCuotaService categoriasCuota, ServicioFicheros ficheros, Auditor auditor) {
+            CategoriasCuotaService categoriasCuota, ServicioFicheros ficheros, SuscripcionService suscripciones,
+            Auditor auditor) {
+        this.suscripciones = suscripciones;
         this.categoriasCuota = categoriasCuota;
         this.entidades = entidades;
         this.perfiles = perfiles;
@@ -83,13 +84,15 @@ class GestionEntidades {
         return new FichaEntidad(detalle, ContextoEntidad.ejecutarPara(id, perfiles::perfiles));
     }
 
-    /** Alta con sus perfiles base, cargos y actos del tipo, todo en la misma transacción. */
+    /**
+     * Alta con sus perfiles base, cargos y actos del tipo y el plan por defecto (S38), todo en la misma transacción.
+     * Sin fecha de fin de prueba, hoy más los días de prueba configurados.
+     */
     @Transactional
     public FichaEntidad crear(AltaEntidad alta) {
-        LocalDate finPrueba = alta.finPrueba() != null
-                ? alta.finPrueba()
-                : LocalDate.now(MADRID).plusDays(DIAS_DE_PRUEBA);
+        LocalDate finPrueba = alta.finPrueba() != null ? alta.finPrueba() : suscripciones.finPruebaPorDefecto();
         EntidadDetalle detalle = entidades.crear(alta.tipo(), alta.datos().datos(), finPrueba);
+        suscripciones.darDeAlta(detalle.id());
         return ContextoEntidad.ejecutarPara(detalle.id(), () -> {
             var creados = perfiles.crearPerfilesIniciales(alta.tipo());
             var actosCreados = actos.crearIniciales(alta.tipo());
@@ -120,6 +123,7 @@ class GestionEntidades {
         EntidadDetalle antes = obligatoria(id);
         String motivo = cambio.motivo().strip();
         EntidadDetalle despues = entidades.cambiarEstado(id, cambio.estado(), motivo, cambio.finPrueba());
+        suscripciones.registrarCambioEstado(id, antes.estado(), despues.estado(), LocalDate.now(MADRID));
         return ContextoEntidad.ejecutarPara(id, () -> {
             Map<String, Object> detalle = new LinkedHashMap<>();
             detalle.put("anterior", antes.estado());
