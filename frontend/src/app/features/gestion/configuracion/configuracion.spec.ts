@@ -105,6 +105,32 @@ describe('ConfiguracionPagina', () => {
     cuota: { planNombre: 'Plan general', hermanosActivos: 60, tramo: 2, importe: 25 },
   };
 
+  const COBROS = {
+    mandato: {
+      referencia: 'MNT-CORP-01',
+      titular: 'Corporación de prueba',
+      ibanFinal: '6789',
+      fechaFirma: '2026-11-02',
+      estado: 'VIGENTE',
+    },
+    acreedorNombre: 'Mananta',
+    acreedorIdentificador: 'ES12000B12345678',
+    cuotas: [
+      { id: 'c1', mes: '2027-01', importe: 25, estado: 'COBRADA', fechaCobro: '2027-01-05' },
+      { id: 'c2', mes: '2027-02', importe: 25, estado: 'DEVUELTA', fechaCobro: null },
+    ],
+  };
+
+  it('muestra la domiciliación con Mananta y las últimas cuotas, con la cuenta enmascarada (S39)', async () => {
+    const fixture = await abrir();
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('MNT-CORP-01');
+    expect(texto).toContain('****6789');
+    expect(texto).toContain('suscripcion.estados_cuota.COBRADA');
+    expect(texto).toContain('suscripcion.estados_cuota.DEVUELTA');
+    expect(texto).toContain('05/01/2027');
+  });
+
   it('muestra la suscripción a Mananta con el tramo de hoy', async () => {
     const fixture = await abrir();
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -123,6 +149,7 @@ describe('ConfiguracionPagina', () => {
     fixture.detectChanges();
     // Bloque de la suscripción a Mananta (S38), que se carga aparte.
     backend.expectOne('/api/entidad/suscripcion').flush(SUSCRIPCION);
+    backend.expectOne('/api/entidad/suscripcion/cobros').flush(COBROS);
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
     fixture.detectChanges();

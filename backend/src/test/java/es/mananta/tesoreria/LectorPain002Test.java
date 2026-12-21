@@ -9,6 +9,7 @@ import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 
+import es.mananta.comun.sepa.MotivosDevolucion;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.tesoreria.Pain002.Tx;

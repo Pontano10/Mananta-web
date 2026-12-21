@@ -1,0 +1,130 @@
+<mn-navegacion-plataforma />
+
+<p>
+  <a routerLink="/plataforma/cobros">{{ 'plataforma.cobros.volver' | translate }}</a>
+</p>
+<h1>{{ 'plataforma.cobros.nueva.titulo' | translate }}</h1>
+<p>{{ 'plataforma.cobros.nueva.ayuda' | translate }}</p>
+
+@if (configuracion(); as c) {
+  @if (!c.acreedorCompleto) {
+    <p class="error" role="alert">{{ 'plataforma.cobros.acreedor.incompleto' | translate }}</p>
+  }
+  <form class="campos" [formGroup]="formulario" (ngSubmit)="verVistaPrevia()" novalidate>
+    <mat-form-field>
+      <mat-label>{{ 'plataforma.cobros.nueva.mes' | translate }}</mat-label>
+      <input matInput type="month" formControlName="mes" [max]="c.mesMaximo" />
+      <mat-hint>{{ 'plataforma.cobros.nueva.mes_ayuda' | translate }}</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'plataforma.cobros.nueva.fecha' | translate }}</mat-label>
+      <input matInput type="date" formControlName="fechaCobro" [min]="c.fechaMinima" />
+      <mat-hint>{{
+        'plataforma.cobros.nueva.fecha_ayuda' | translate: { minima: fechaCorta(c.fechaMinima) }
+      }}</mat-hint>
+    </mat-form-field>
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="ocupado()">
+        {{ 'plataforma.cobros.nueva.ver' | translate }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (error(); as clave) {
+  <p class="error" role="alert">{{ clave | translate }}</p>
+}
+
+@if (vista(); as v) {
+  <section aria-labelledby="titulo-vista">
+    <h2 id="titulo-vista">
+      {{
+        'plataforma.cobros.nueva.vista'
+          | translate: { mes: nombreMes(v.mes), fecha: fechaCorta(v.fechaCobro) }
+      }}
+    </h2>
+    @if (v.cargos.length === 0) {
+      <p role="status">{{ 'plataforma.cobros.nueva.sin_cargos' | translate }}</p>
+    } @else {
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <caption class="cdk-visually-hidden">
+            {{
+              'plataforma.cobros.nueva.cargos' | translate
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'plataforma.cobros.col.incluir' | translate }}</th>
+              <th scope="col">{{ 'plataforma.cobros.col.entidad' | translate }}</th>
+              <th scope="col">{{ 'plataforma.cobros.col.meses' | translate }}</th>
+              <th scope="col">{{ 'plataforma.cobros.col.mandato' | translate }}</th>
+              <th scope="col">{{ 'plataforma.cobros.col.secuencia' | translate }}</th>
+              <th scope="col" class="numero">{{ 'plataforma.cobros.col.importe' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of v.cargos; track c.entidadId) {
+              <tr>
+                <td>
+                  <mat-checkbox
+                    [checked]="!excluidas().has(c.entidadId)"
+                    (change)="alternar(c.entidadId, $event.checked)"
+                    [aria-label]="
+                      'plataforma.cobros.nueva.incluir' | translate: { entidad: c.entidad }
+                    "
+                  />
+                </td>
+                <td>{{ c.entidad }}</td>
+                <td>
+                  @for (q of c.cuotas; track q.mes; let ultimo = $last) {
+                    {{ nombreMes(q.mes) }}
+                    @if (!q.nueva) {
+                      ({{ 'plataforma.cobros.nueva.pendiente' | translate }})
+                    }
+                    @if (!ultimo) {
+                      ,
+                    }
+                  }
+                </td>
+                <td>{{ c.mandatoReferencia }} · ****{{ c.ibanFinal }}</td>
+                <td>{{ 'plataforma.cobros.secuencia.' + c.secuencia | translate }}</td>
+                <td class="numero">{{ euros(c.importe) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>{{
+          'plataforma.cobros.nueva.total' | translate: { n: marcados(), total: euros(total()) }
+        }}</strong>
+      </p>
+      <div class="acciones">
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="ocupado() || marcados() === 0"
+          (click)="generar()"
+        >
+          {{ 'plataforma.cobros.nueva.generar' | translate }}
+        </button>
+      </div>
+    }
+
+    @if (v.excluidas.length > 0) {
+      <h3>{{ 'plataforma.cobros.nueva.excluidas' | translate }}</h3>
+      <ul>
+        @for (e of v.excluidas; track e.entidadId) {
+          <li>
+            {{ e.entidad }}:
+            {{
+              'plataforma.cobros.exclusion.' + e.motivo
+                | translate: { desde: e.desde ? nombreMes(e.desde) : '' }
+            }}
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

@@ -348,7 +348,7 @@ Depende de: S08
 Planes por tramos de hermanos activos, periodo de prueba configurable, cálculo de la cuota mensual de
 cada entidad y paso automático de `PRUEBA` a `ACTIVA`.
 
-### S39 · Cobro mensual por remesa SEPA — `pendiente`
+### S39 · Cobro mensual por remesa SEPA — `hecho` — ficha ✔
 Depende de: S38, S30
 Datos de acreedor de Mananta, mandato de cada entidad, generación mensual de la remesa de Mananta
 reutilizando el generador SEPA, registro de cobros y devoluciones. Decidido (2026-12-22): importe del plan con IVA
