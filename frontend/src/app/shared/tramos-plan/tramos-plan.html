@@ -1,0 +1,10 @@
+<ul class="tramos">
+  @for (l of lineas(); track $index) {
+    <li [class.aplicado]="l.aplicado">
+      {{ l.clave | translate: { desde: l.desde, hasta: l.hasta, importe: l.importe } }}
+      @if (l.aplicado) {
+        <strong> · {{ 'suscripcion.tramo_actual' | translate }}</strong>
+      }
+    </li>
+  }
+</ul>

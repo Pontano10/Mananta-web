@@ -16,6 +16,8 @@ import {
 } from './entidades.service';
 import { textoONulo } from '../../../shared/formulario/formulario';
 import { InvitacionesEntidad } from './invitaciones-entidad';
+import { SuscripcionEntidadBloque } from '../planes/suscripcion-entidad';
+import { NavegacionPlataforma } from '../navegacion-plataforma';
 
 /** Estados que dejan a los miembros sin poder trabajar: piden confirmación. */
 const ESTADOS_RESTRICTIVOS = new Set<EstadoEntidad>(['SUSPENDIDA', 'SOLO_LECTURA']);
@@ -26,10 +28,12 @@ const ESTADOS_RESTRICTIVOS = new Set<EstadoEntidad>(['SUSPENDIDA', 'SOLO_LECTURA
   imports: [
     EstadoContenido,
     InvitacionesEntidad,
+    SuscripcionEntidadBloque,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    NavegacionPlataforma,
     ReactiveFormsModule,
     RouterLink,
     TranslatePipe,

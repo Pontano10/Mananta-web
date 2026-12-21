@@ -1,3 +1,5 @@
+<mn-navegacion-plataforma />
+
 <p>
   <a routerLink="/plataforma/entidades">{{ 'plataforma.entidades.volver' | translate }}</a>
 </p>
@@ -154,6 +156,8 @@
         }
       </form>
     </section>
+
+    <mn-suscripcion-entidad [entidad]="e.id" />
 
     <mn-invitaciones-entidad [entidad]="e.id" />
 

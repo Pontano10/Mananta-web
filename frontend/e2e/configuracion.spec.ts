@@ -60,6 +60,20 @@ async function simularApi(page: Page) {
     await ruta.fulfill({ json: configuracion(estado) });
   });
   await page.route('**/api/reservas/espacios?*', (ruta) => ruta.fulfill({ json: [] }));
+  await page.route('**/api/entidad/suscripcion', (ruta) =>
+    ruta.fulfill({
+      json: {
+        estado: 'PRUEBA',
+        finPrueba: '2027-01-20',
+        activaDesde: null,
+        tramos: [
+          { hastaHermanos: 50, importe: 15 },
+          { hastaHermanos: null, importe: 25 },
+        ],
+        cuota: { planNombre: 'Plan general', hermanosActivos: 12, tramo: 1, importe: 15 },
+      },
+    }),
+  );
   await page.route('**/api/entidad/configuracion/modulos/RESERVAS', async (ruta) => {
     estado.reservas = ruta.request().postDataJSON().activo;
     await ruta.fulfill({ json: configuracion(estado) });

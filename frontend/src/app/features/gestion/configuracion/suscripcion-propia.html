@@ -1,0 +1,25 @@
+<section aria-labelledby="titulo-suscripcion">
+  <h2 id="titulo-suscripcion">{{ 'configuracion.seccion.suscripcion' | translate }}</h2>
+  @if (suscripcion(); as s) {
+    <dl>
+      <dt>{{ 'suscripcion.estado' | translate }}</dt>
+      <dd>{{ 'suscripcion.estados.' + s.estado | translate }}</dd>
+      @if (s.finPrueba) {
+        <dt>{{ 'suscripcion.fin_prueba' | translate }}</dt>
+        <dd>{{ s.finPrueba }}</dd>
+      }
+      <dt>{{ 'suscripcion.plan' | translate }}</dt>
+      <dd>{{ s.cuota.planNombre ?? ('suscripcion.sin_plan' | translate) }}</dd>
+      <dt>{{ 'suscripcion.hermanos_activos' | translate }}</dt>
+      <dd>{{ s.cuota.hermanosActivos }}</dd>
+      <dt>{{ 'suscripcion.cuota' | translate }}</dt>
+      <dd>{{ euros(s.cuota.importe) }}</dd>
+    </dl>
+    @if (s.tramos.length > 0) {
+      <mn-tramos-plan [tramos]="s.tramos" [aplicado]="s.cuota.tramo" />
+    }
+    <p class="secundario">{{ 'suscripcion.ayuda' | translate }}</p>
+  } @else if (error()) {
+    <p class="error" role="alert">{{ 'suscripcion.error' | translate }}</p>
+  }
+</section>

@@ -1,0 +1,11 @@
+<nav class="pestanas" [attr.aria-label]="'plataforma.navegacion' | translate">
+  @for (p of pestanas; track p.ruta) {
+    <a
+      [routerLink]="p.ruta"
+      routerLinkActive="activa"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="{ exact: false }"
+      >{{ p.clave | translate }}</a
+    >
+  }
+</nav>
