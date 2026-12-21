@@ -21,7 +21,7 @@
 | E3 Censo de hermanos | S15–S19 | Sí |
 | E4 Portal del hermano | S20–S23 | Sí |
 | E5 Secretaría | S24–S26 | Sí |
-| E6 Tesorería I: cuotas, recibos y remesas | S27–S32 | Sí |
+| E6 Tesorería I: cuotas, recibos y remesas | S27–S32, S49 | Sí (S49 no) |
 | E7 Tesorería II: contabilidad y proveedores | S33–S35 | No |
 | E8 Reservas | S36–S37 | No |
 | E9 Suscripción de Mananta | S38–S40 | Sí |
@@ -282,6 +282,14 @@ Reservas: límite de pendientes y de espacios/franjas con peticiones simultánea
 o de un hermano de baja, cambio de hora, avisos que no tumban la resolución, «recibo por revisar» guardado y
 portal más claro y accesible. Migración `V33`.
 **Hecho cuando:** suite completa verde y revisores sin hallazgos graves abiertos.
+
+### S49 · Cobro por asistencia a actos — `pendiente`
+Depende de: S24, S28
+Pedido por el responsable (2026-12-21) para los hermanos a prueba, a los que Presidencia puede poner una cuota propia
+(ya posible con una categoría de cuota) o cobrar solo lo que consumen. Un acto o convocatoria con precio por asistente
+(por ejemplo, una comida) genera un recibo a cada hermano que asistió, a partir de la asistencia registrada. Antes de
+la ficha hay que decidir cómo se confirma la asistencia (inscripción previa o lista del día), quién fija el precio y
+si se aplica a todos los hermanos o solo a algunas categorías.
 
 ## E7 · Tesorería II: contabilidad y proveedores
 
