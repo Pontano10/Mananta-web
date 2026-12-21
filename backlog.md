@@ -295,15 +295,18 @@ si se aplica a todos los hermanos o solo a algunas categorías.
 Depende de: S16, S28
 Pedido por el responsable (2026-12-22): cobrar al hermano que ingresa una cuota especial (por ejemplo, «derecho de
 propiedad») y poder pagarla en más de 12 meses.
-- **Plazos largos:** el máximo de plazos mensuales de una cuota extraordinaria (hoy fijo en 12) pasa a ser un
-  parámetro de cada entidad. Hay que revisar también el límite de ejercicio (hoy solo el actual y los contiguos), para
+- **Plazos largos:** la duración máxima del pago de una cuota extraordinaria (hoy, 12 plazos mensuales fijos) pasa a
+  ser un parámetro de cada entidad, medido en meses. Hay que revisar también el límite de ejercicio (hoy solo el actual y los contiguos), para
   que quepan los recibos de años posteriores.
 - **Cuota de ingreso:** la entidad fija nombre, importe y plazos por defecto; al dar de alta a un hermano se ofrece
   cobrársela y en cada caso se puede cambiar o no cobrar. Se apoya en las cuotas extraordinarias, sin otro tipo de
   recibo.
+- **Frecuencia:** los plazos pueden ser mensuales, trimestrales, semestrales o anuales (las mismas opciones que la cuota
+  ordinaria); la entidad fija una por defecto y se puede cambiar en cada caso.
 - **Fecha del primer cobro:** se propone la de ingreso y se puede elegir otra para casos especiales.
 
-Decidido por el responsable (2026-12-22): máximo de 12 plazos al principio, que cada entidad puede subir hasta 60; si el
+Decidido por el responsable (2026-12-22): duración máxima de 12 meses al principio, que cada entidad puede subir hasta 60
+(5 años), sea cual sea la frecuencia; si el
 hermano causa baja, los plazos pendientes no se anulan solos (decide Tesorería); en un reingreso no se cobra otra vez
 salvo que se marque a mano.
 
