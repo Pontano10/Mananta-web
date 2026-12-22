@@ -6,7 +6,7 @@
 **S01–S39** y las estabilizaciones (antes de S10, de E6, E7 y E8), todo en `main` (#8–#47). Épicas E3–E8 completas.
 
 **En curso:** S40 impago y suspensión (migración `V36`, cierra E9), en PR pendiente de revisión; decisiones por
-defecto de S40 sin confirmar.
+defecto de S40 confirmadas.
 **Siguiente:** S50 cuota de ingreso (definido), /estabilizar E9 o S41 donativos. S49 cobro por asistencia: faltan
 decisiones.
 

@@ -76,7 +76,7 @@ destinatarios. Plantilla de correo `impago` con cinco variantes.
 - **Repudio:** cada paso queda en la auditoría.
 - **Denegación:** una revisión que falla en una entidad no para las demás.
 
-## Decisiones por defecto (pendientes de confirmar)
+## Decisiones por defecto (confirmadas por el responsable el 2026-12-22)
 1. Impago = cuota devuelta sin resolver; empieza en la primera devolución. Sin mandato no hay impago automático.
 2. Gracia 30 días y recordatorio cada 7 días (los cambia el SuperAdmin).
 3. Avisos solo a los Administradores, por correo y en Configuración → Suscripción.
