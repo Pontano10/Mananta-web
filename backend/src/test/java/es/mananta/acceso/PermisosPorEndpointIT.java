@@ -101,6 +101,14 @@ class PermisosPorEndpointIT extends PruebaAccesoCruzado {
                 AND detalle->>'ruta' = ?""", Long.class, entidadA, RUTA_SIN_DECLARACION)).isEqualTo(1);
     }
 
+    /**
+     * Endpoints que, además de su {@code @RequierePermiso}, exigen un permiso de otro módulo en el servicio (E10:
+     * copiar datos del censo desde Donativos exige ver el censo).
+     */
+    private static final Map<String, String> PERMISOS_ADICIONALES = Map.of(
+            "GET /api/donativos/hermanos", "CENSO:VER",
+            "POST /api/donativos/donantes/desde-hermano/{hermanoId}", "CENSO:VER");
+
     @Test
     void cadaEndpointConPermisoExigeExactamenteSuNivel() throws Exception {
         List<String> fallos = new ArrayList<>();
@@ -110,13 +118,19 @@ class PermisosPorEndpointIT extends PruebaAccesoCruzado {
             String exacto = requisito.nivel().de(requisito.modulo());
 
             esperarSinPermiso(fallos, endpoint, "sin permisos", hacer(sinPermisos, endpoint));
-            esperarAutorizado(fallos, endpoint, "con " + exacto, hacer(personaCon(exacto), endpoint));
+            // Algunos endpoints exigen además un permiso de otro módulo (comprobado en el servicio).
+            String adicional = PERMISOS_ADICIONALES.get(endpoint.metodo().name() + " " + endpoint.ruta());
+            esperarAutorizado(fallos, endpoint, "con " + exacto, hacer(personaCon(exacto, adicional), endpoint));
+            if (adicional != null) {
+                esperarSinPermiso(fallos, endpoint, "con " + exacto + " sin " + adicional,
+                        hacer(personaCon(exacto), endpoint));
+            }
             if (requisito.nivel() == NivelPermiso.EDITAR) {
                 String ver = NivelPermiso.VER.de(requisito.modulo());
-                esperarSinPermiso(fallos, endpoint, "con solo " + ver, hacer(personaCon(ver), endpoint));
+                esperarSinPermiso(fallos, endpoint, "con solo " + ver, hacer(personaCon(ver, adicional), endpoint));
             } else {
                 String editar = NivelPermiso.EDITAR.de(requisito.modulo());
-                esperarAutorizado(fallos, endpoint, "con " + editar, hacer(personaCon(editar), endpoint));
+                esperarAutorizado(fallos, endpoint, "con " + editar, hacer(personaCon(editar, adicional), endpoint));
             }
             String otroModulo = otroModulo(requisito.modulo());
             esperarSinPermiso(fallos, endpoint, "con " + otroModulo, hacer(personaCon(otroModulo), endpoint));
@@ -208,6 +222,17 @@ class PermisosPorEndpointIT extends PruebaAccesoCruzado {
     // --- Preparación ---------------------------------------------------------------------------------
 
     /** Persona de la entidad A con un perfil personalizado que solo tiene los permisos indicados. */
+    private Navegador personaCon(String permiso, String adicional) throws Exception {
+        return adicional == null ? personaCon(permiso) : personaCon(permiso, new String[] {adicional});
+    }
+
+    private Navegador personaCon(String permiso, String[] adicionales) throws Exception {
+        String[] todos = new String[adicionales.length + 1];
+        todos[0] = permiso;
+        System.arraycopy(adicionales, 0, todos, 1, adicionales.length);
+        return personaCon(todos);
+    }
+
     private Navegador personaCon(String... permisos) throws Exception {
         String codigo = "P_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         UUID perfil = UUID.randomUUID();
