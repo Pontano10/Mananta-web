@@ -68,3 +68,6 @@ quedar aquí antes de un despliegue con datos reales.
 | 2026-12-22 | E10 | Donantes no residentes en el modelo 182 | Baja | La provincia `99` no se admite: un donante con domicilio fuera de España sale como error. Al backlog si alguna entidad lo necesita. |
 | 2026-12-22 | E10 | Migración `V38` con una categoría «Donativos» previa sin `sistema` | Baja | La conversión se prueba por el camino del servicio (`laCategoriaDonativosDeAntesPasaASerLaDeSistema`), no con Flyway `target`. |
 | 2026-12-22 | E10 | Recurrencia con donativos en especie y anulados de años anteriores | Baja | La consulta suma solo vigentes de todos los tipos; sin IT específico. |
+| 2026-12-22 | S50 | Compilación y pruebas de S50 con JDK 25 | Alta | Probado aquí con JDK 21 (`-Djava.version=21`); lo cubre el job `verificar` de la CI. |
+| 2026-12-22 | S15/S50 | Fecha de alta «hoy» entre las 0:00 y las 2:00 de Madrid | Media | `@PastOrPresent` valida con la fecha UTC, así que de madrugada el servidor rechaza la fecha de hoy de Madrid. Fallo previo del censo, encontrado en S50; `CuotaIngresoIT` lo esquiva sin enviar la fecha. Arreglo: `ClockProvider` de validación en `Europe/Madrid`. |
+| 2026-12-22 | S50 | Cobro de un plazo de otro ejercicio dentro de una remesa real | Baja | Los recibos son los mismos que en S28 y S30; no hay prueba que los una con un plazo de varios años después. |

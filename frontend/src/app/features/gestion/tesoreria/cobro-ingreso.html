@@ -1,0 +1,81 @@
+<div class="campo">
+  <label [attr.for]="id + '-concepto'">{{ 'tesoreria.extra.campo.concepto' | translate }}</label>
+  <input
+    #c
+    [id]="id + '-concepto'"
+    type="text"
+    maxlength="150"
+    autocomplete="off"
+    [value]="concepto()"
+    [attr.aria-invalid]="errorConcepto()"
+    [attr.aria-describedby]="errorConcepto() ? id + '-concepto-error' : null"
+    (input)="concepto.set(c.value)"
+  />
+  @if (errorConcepto()) {
+    <span class="error" role="alert" [id]="id + '-concepto-error'">{{
+      'tesoreria.extra.error.concepto' | translate
+    }}</span>
+  }
+</div>
+<div class="campo">
+  <label [attr.for]="id + '-importe'">{{ 'tesoreria.ingreso.importe' | translate }}</label>
+  <input
+    #i
+    [id]="id + '-importe'"
+    type="text"
+    inputmode="decimal"
+    autocomplete="off"
+    [value]="importe()"
+    [attr.aria-invalid]="errorImporte()"
+    [attr.aria-describedby]="errorImporte() ? id + '-importe-error' : null"
+    (input)="importe.set(i.value)"
+  />
+  @if (errorImporte()) {
+    <span class="error" role="alert" [id]="id + '-importe-error'">{{
+      'tesoreria.extra.error.importe' | translate
+    }}</span>
+  }
+</div>
+<mn-plazos-pago
+  [(frecuencia)]="frecuencia"
+  [(plazos)]="plazos"
+  [maximo]="configuracion().duracionMaxima"
+/>
+<div class="campo">
+  <label [attr.for]="id + '-fecha'">{{ 'tesoreria.ingreso.primer_cobro' | translate }}</label>
+  <input
+    #f
+    [id]="id + '-fecha'"
+    type="date"
+    [value]="primerCobro()"
+    [attr.aria-invalid]="errorFecha()"
+    [attr.aria-describedby]="errorFecha() ? id + '-fecha-error' : null"
+    (input)="fechaElegida.set(f.value)"
+  />
+  @if (errorFecha()) {
+    <span class="error" role="alert" [id]="id + '-fecha-error'">{{
+      'tesoreria.ingreso.error_fecha' | translate
+    }}</span>
+  }
+</div>
+<fieldset class="opciones-fracc">
+  <legend>{{ 'tesoreria.ingreso.forma' | translate }}</legend>
+  @for (o of formas; track o) {
+    <label>
+      <input
+        type="radio"
+        [name]="id + '-forma'"
+        [value]="o"
+        [checked]="formaPago() === o"
+        (change)="formaElegida.set(o)"
+      />
+      {{ 'tesoreria.ingreso.forma_pago.' + o | translate }}
+    </label>
+  }
+</fieldset>
+@if (formaPago() === 'DOMICILIACION' && !porBanco()) {
+  <p class="secundario">{{ 'tesoreria.ingreso.falta_mandato' | translate }}</p>
+}
+@if (resumen(); as r) {
+  <p class="previa" role="status">{{ r.clave | translate: r.datos }}</p>
+}

@@ -53,7 +53,8 @@ public class RecibosPortalService {
         this.recibos = recibos;
     }
 
-    /** Recibos de un ejercicio (por defecto el más reciente con recibos), los más recientes primero. */
+    /** Recibos de un ejercicio (por defecto el más reciente con recibos cuya fecha haya llegado; los plazos de años
+     * futuros no lo adelantan), los más recientes primero. */
     @Transactional(readOnly = true)
     public PaginaRecibosPortal listar(Integer ejercicio, boolean soloPendientes, int pagina) {
         if (pagina < 0 || (ejercicio != null && (ejercicio < 2000 || ejercicio > 2100))) {
@@ -64,7 +65,7 @@ public class RecibosPortalService {
         List<Integer> ejercicios = jdbc.sql("SELECT DISTINCT ejercicio FROM recibo WHERE" + VISIBLES
                 + " ORDER BY ejercicio DESC").param("e", entidad).param("yo", yo).query(Integer.class).list();
         int elegido = ejercicio != null ? ejercicio
-                : ejercicios.isEmpty() ? LocalDate.now(MADRID).getYear() : ejercicios.get(0);
+                : ejercicioPorDefecto(entidad, yo, ejercicios);
         String donde = VISIBLES + " AND ejercicio = :j" + (soloPendientes ? PENDIENTES : "");
         long total = jdbc.sql("SELECT count(*) FROM recibo WHERE" + donde).param("e", entidad).param("yo", yo)
                 .param("j", elegido).query(Long.class).single();
@@ -120,9 +121,24 @@ public class RecibosPortalService {
     }
 
     private ResumenRecibosPortal resumen(UUID yo) {
-        return jdbc.sql("SELECT count(*), coalesce(sum(importe - importe_cobrado), 0) FROM recibo WHERE" + VISIBLES
-                + PENDIENTES).param("e", ContextoEntidad.entidadActivaObligatoria()).param("yo", yo)
-                .query((rs, n) -> new ResumenRecibosPortal(rs.getLong(1), rs.getBigDecimal(2))).single();
+        return jdbc.sql("SELECT count(*), coalesce(sum(importe - importe_cobrado), 0), "
+                + "count(*) FILTER (WHERE fecha_inicio > :hoy), "
+                + "coalesce(sum(importe - importe_cobrado) FILTER (WHERE fecha_inicio > :hoy), 0) FROM recibo WHERE"
+                + VISIBLES + PENDIENTES).param("e", ContextoEntidad.entidadActivaObligatoria()).param("yo", yo)
+                .param("hoy", LocalDate.now(MADRID))
+                .query((rs, n) -> new ResumenRecibosPortal(rs.getLong(1), rs.getBigDecimal(2), rs.getLong(3),
+                        rs.getBigDecimal(4))).single();
+    }
+
+    /** El último ejercicio con algún recibo ya vencido; si todos son futuros, el primero de ellos (S50). */
+    private int ejercicioPorDefecto(UUID entidad, UUID yo, List<Integer> ejercicios) {
+        LocalDate hoy = LocalDate.now(MADRID);
+        if (ejercicios.isEmpty()) {
+            return hoy.getYear();
+        }
+        return jdbc.sql("SELECT coalesce(max(ejercicio), :primero) FROM recibo WHERE" + VISIBLES
+                + " AND fecha_inicio <= :hoy").param("e", entidad).param("yo", yo).param("hoy", hoy)
+                .param("primero", ejercicios.get(ejercicios.size() - 1)).query(Integer.class).single();
     }
 
     private static ReciboPortal vista(ReciboVista r, UUID yo) {

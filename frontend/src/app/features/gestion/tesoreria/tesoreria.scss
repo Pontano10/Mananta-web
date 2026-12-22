@@ -208,8 +208,10 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+  text-decoration: none;
 
-  &[aria-selected='true'] {
+  &[aria-selected='true'],
+  &[aria-current='page'] {
     border-bottom-color: var(--mat-sys-primary);
     font-weight: 700;
   }

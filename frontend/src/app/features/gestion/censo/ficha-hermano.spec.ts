@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { erroresInterceptor } from '../../../core/api/interceptores';
 import { SesionService } from '../../../core/sesion/sesion.service';
+import { hoyIso, sumarMeses } from '../tesoreria/tesoreria.service';
 import { FichaHermano } from './censo.service';
 import { FichaHermanoPagina } from './ficha-hermano';
 
@@ -148,6 +149,87 @@ describe('FichaHermanoPagina', () => {
     alta.flush({ ...FICHA, id: 'h-nuevo' });
     await estabilizar(f);
     expect(navegar).toHaveBeenCalledWith(['/gestion/censo', 'h-nuevo']);
+  });
+
+  // --- Cuota de ingreso en el alta (S50)
+
+  const CUOTAS = {
+    inicio: '2020-01-01',
+    ingreso: {
+      activa: true,
+      concepto: 'Cuota de ingreso',
+      importe: 100,
+      frecuencia: 'MENSUAL',
+      plazos: 10,
+      duracionMaxima: 12,
+    },
+  };
+
+  async function abrirAlta(cuotas: object = CUOTAS): Promise<ComponentFixture<FichaHermanoPagina>> {
+    permisos = ['CENSO:EDITAR', 'TESORERIA:EDITAR'];
+    const f = await abrir(null);
+    backend.expectOne('/api/tesoreria/cuotas').flush(cuotas);
+    await estabilizar(f);
+    escribir(f, 'nombre', 'Luis');
+    escribir(f, 'apellido1', 'García');
+    f.detectChanges();
+    return f;
+  }
+
+  it('en el alta cobra la cuota de ingreso con la fecha de alta y abre la ficha avisando', async () => {
+    const f = await abrirAlta();
+    escribir(f, 'fechaAlta', sumarMeses(hoyIso(), -1));
+    f.detectChanges();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    boton(f, 'censo.ficha.dar_de_alta')!.click();
+    backend.expectOne(HERMANOS).flush({ ...FICHA, id: 'h-nuevo' });
+    await new Promise((r) => setTimeout(r));
+    const cobro = backend.expectOne('/api/tesoreria/cuota-ingreso/hermanos/h-nuevo');
+    expect(cobro.request.body).toMatchObject({
+      importe: 100,
+      plazos: 10,
+      primerCobro: sumarMeses(hoyIso(), -1),
+      formaPago: 'VENTANILLA',
+      previas: 0,
+    });
+    cobro.flush({ hermanos: 1, recibos: 10, total: 100, yaExistian: 0 });
+    await estabilizar(f);
+    expect(navegar).toHaveBeenCalledWith(['/gestion/censo', 'h-nuevo'], {
+      state: { ingreso: 'cobrada' },
+    });
+  });
+
+  it('si el cobro falla, el alta queda hecha y la ficha se abre avisando', async () => {
+    const f = await abrirAlta();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    boton(f, 'censo.ficha.dar_de_alta')!.click();
+    backend.expectOne(HERMANOS).flush({ ...FICHA, id: 'h-nuevo' });
+    await new Promise((r) => setTimeout(r));
+    backend
+      .expectOne('/api/tesoreria/cuota-ingreso/hermanos/h-nuevo')
+      .flush({ error: 'periodo_no_valido' }, { status: 400, statusText: 'Bad Request' });
+    await estabilizar(f);
+    expect(navegar).toHaveBeenCalledWith(['/gestion/censo', 'h-nuevo'], {
+      state: { ingreso: 'fallo' },
+    });
+  });
+
+  it('desmarcada o con un alta antigua no se cobra nada', async () => {
+    const f = await abrirAlta();
+    escribir(f, 'fechaAlta', '2001-02-03');
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('mn-cobro-ingreso')).toBeNull();
+    expect(f.nativeElement.textContent).toContain('censo.ingreso.despues');
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    boton(f, 'censo.ficha.dar_de_alta')!.click();
+    backend.expectOne(HERMANOS).flush({ ...FICHA, id: 'h-nuevo' });
+    await estabilizar(f);
+    expect(navegar).toHaveBeenCalledWith(['/gestion/censo', 'h-nuevo']);
+  });
+
+  it('con la cuota de ingreso apagada el alta no la menciona', async () => {
+    const f = await abrirAlta({ ...CUOTAS, ingreso: { ...CUOTAS.ingreso, activa: false } });
+    expect(f.nativeElement.textContent).not.toContain('censo.ingreso.cobrar');
   });
 
   it('en el alta propone la categoría por defecto y no ofrece las desactivadas', async () => {

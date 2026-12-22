@@ -307,7 +307,7 @@ Pedido por el responsable (2026-12-21) para los hermanos a prueba, a los que Pre
 la ficha hay que decidir cómo se confirma la asistencia (inscripción previa o lista del día), quién fija el precio y
 si se aplica a todos los hermanos o solo a algunas categorías.
 
-### S50 · Cuota de ingreso y plazos largos — `pendiente`
+### S50 · Cuota de ingreso y plazos largos — `hecho` — ficha ✔
 Depende de: S16, S28
 Pedido por el responsable (2026-12-22): cobrar al hermano que ingresa una cuota especial (por ejemplo, «derecho de
 propiedad») y poder pagarla en más de 12 meses.

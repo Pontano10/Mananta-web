@@ -42,7 +42,7 @@ function pagina(elementos: ReciboPortal[], ejercicios = [2026, 2025]) {
     total: elementos.length,
     ejercicio: 2026,
     ejercicios,
-    resumen: { pendientes: 1, importePendiente: 60 },
+    resumen: { pendientes: 1, importePendiente: 60, futuros: 0, importeFuturo: 0 },
   };
 }
 

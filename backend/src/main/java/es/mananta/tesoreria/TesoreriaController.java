@@ -18,6 +18,7 @@ import es.mananta.comun.seguridad.RequierePermiso;
 import es.mananta.tesoreria.api.CuotaHermano;
 import es.mananta.tesoreria.api.CuotasVista;
 import es.mananta.tesoreria.api.DatosConfiguracionCuota;
+import es.mananta.tesoreria.api.DatosCuotaIngreso;
 import es.mananta.tesoreria.api.DatosFraccionamientoHermano;
 import es.mananta.tesoreria.api.DatosGeneracion;
 import es.mananta.tesoreria.api.DatosImportes;
@@ -56,6 +57,14 @@ class TesoreriaController {
     @Operation(summary = "Fraccionamiento por defecto y prorrateo de altas")
     public CuotasVista configurar(@Valid @RequestBody DatosConfiguracionCuota datos) {
         return cuotas.configurar(datos);
+    }
+
+    @PutMapping("/cuotas/ingreso")
+    @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Cuota de ingreso y duración máxima de los plazos",
+            description = "422 si falta el importe estando activa o si los plazos pasan de la duración máxima (12–60 meses).")
+    public CuotasVista configurarIngreso(@Valid @RequestBody DatosCuotaIngreso datos) {
+        return cuotas.configurarIngreso(datos);
     }
 
     @PutMapping("/cuotas/{ejercicio}/importes")

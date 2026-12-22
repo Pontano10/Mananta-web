@@ -40,6 +40,14 @@ async function simularApi(page: Page, estado: Estado) {
     fraccionamiento: 'ANUAL',
     prorrateoAltas: false,
     conRecibos: estado.recibos > 0,
+    ingreso: {
+      activa: false,
+      concepto: 'Cuota de ingreso',
+      importe: null,
+      frecuencia: 'MENSUAL',
+      plazos: 1,
+      duracionMaxima: 12,
+    },
     importes: [{ categoriaId: 'c1', nombre: 'Adulto', activa: true, importeAnual: estado.importe }],
   });
   await page.route('**/api/tesoreria/cuotas**', async (ruta) => {

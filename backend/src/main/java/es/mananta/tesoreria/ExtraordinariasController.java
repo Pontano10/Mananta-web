@@ -42,9 +42,10 @@ class ExtraordinariasController {
 
     @GetMapping
     @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.VER)
-    @Operation(summary = "Listar las cuotas extraordinarias", description = "25 por página.")
-    public PaginaCuotasExtra listar(@RequestParam(defaultValue = "0") int pagina) {
-        return servicio.listar(pagina);
+    @Operation(summary = "Listar las cuotas extraordinarias", description = "25 por página. Con ingreso=true, las cuotas de ingreso; si no, las demás.")
+    public PaginaCuotasExtra listar(@RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "false") boolean ingreso) {
+        return servicio.listar(pagina, ingreso);
     }
 
     @GetMapping("/buscar-hermanos")

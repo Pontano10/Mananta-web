@@ -280,6 +280,24 @@
       }
     </section>
 
+    @if (cuotas(); as c) {
+      <section aria-labelledby="titulo-ingreso-alta">
+        <h2 id="titulo-ingreso-alta">{{ 'tesoreria.ingreso.titulo' | translate }}</h2>
+        <mat-checkbox [checked]="cobrarIngreso()" (change)="decidirIngreso($event.checked)">{{
+          'censo.ingreso.cobrar' | translate
+        }}</mat-checkbox>
+        @if (cobrarIngreso()) {
+          <mn-cobro-ingreso
+            [configuracion]="c.ingreso"
+            [fecha]="fechaIngreso()"
+            [porBanco]="ingresoPorBanco()"
+          />
+        } @else {
+          <p class="secundario">{{ 'censo.ingreso.despues' | translate }}</p>
+        }
+      </section>
+    }
+
     <section aria-labelledby="titulo-observaciones">
       <h2 id="titulo-observaciones">{{ 'censo.ficha.seccion.observaciones' | translate }}</h2>
       <mat-form-field class="completo">

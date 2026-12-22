@@ -6,7 +6,9 @@ import {
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -32,7 +34,9 @@ import {
   nombreCompleto,
 } from './censo.service';
 import { HistorialHermano } from './historial-hermano';
+import { CobroIngreso } from '../tesoreria/cobro-ingreso';
 import { CuotaHermanoSeccion } from '../tesoreria/cuota-hermano';
+import { CuotasVista, TesoreriaService, hoyIso, sumarMeses } from '../tesoreria/tesoreria.service';
 import { MandatoHermano } from './mandato-hermano';
 import { dniValido, ibanValido } from './validadores';
 
@@ -51,6 +55,7 @@ const SEXOS: readonly Sexo[] = ['MUJER', 'HOMBRE', 'OTRO'];
     EstadoContenido,
     HistorialHermano,
     MandatoHermano,
+    CobroIngreso,
     CuotaHermanoSeccion,
     MatButtonModule,
     MatCheckboxModule,
@@ -69,6 +74,7 @@ export class FichaHermanoPagina implements OnInit {
   private readonly servicio = inject(CensoService);
   private readonly usuarios = inject(UsuariosService);
   private readonly sesion = inject(SesionService);
+  private readonly tesoreria = inject(TesoreriaService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
 
@@ -131,6 +137,26 @@ export class FichaHermanoPagina implements OnInit {
   protected readonly candidatosPagador = signal<HermanoReferencia[] | null>(null);
   protected readonly textoPagador = this.fb.control('', [Validators.maxLength(100)]);
 
+  // --- Cuota de ingreso en el alta (S50)
+  /** Cuotas de la entidad, solo en un alta con `TESORERIA:EDITAR` y la cuota de ingreso activada. */
+  protected readonly cuotas = signal<CuotasVista | null>(null);
+  private readonly camposIngreso = viewChild(CobroIngreso);
+  private readonly valores = toSignal(this.formulario.valueChanges);
+  private readonly fechaAlta = computed(() => this.valores()?.fechaAlta || hoyIso());
+  private readonly decidido = signal<boolean | null>(null);
+  /** Se ofrece marcada en un alta de los últimos tres meses; al pasar al censo a alguien antiguo, no. */
+  protected readonly cobrarIngreso = computed(
+    () => this.decidido() ?? sumarMeses(this.fechaAlta(), 3) >= hoyIso(),
+  );
+  /** La del alta, salvo que quede fuera de los ejercicios en los que se puede cobrar. */
+  protected readonly fechaIngreso = computed(() => {
+    const c = this.cuotas();
+    return c && this.fechaAlta() < sumarMeses(c.inicio, -12) ? hoyIso() : this.fechaAlta();
+  });
+  protected readonly ingresoPorBanco = computed(
+    () => !!this.valores()?.iban?.trim() || !!this.valores()?.pagadorId,
+  );
+
   // --- Acceso
   protected readonly ocupadoAcceso = signal(false);
   protected readonly errorAcceso = signal<string | null>(null);
@@ -141,6 +167,10 @@ export class FichaHermanoPagina implements OnInit {
   protected readonly confirmandoDesvincular = signal(false);
 
   ngOnInit(): void {
+    // Viene de dar de alta: cómo fue el cobro de la cuota de ingreso.
+    const ingreso: unknown = (history.state as { ingreso?: unknown } | null)?.ingreso;
+    if (this.id() && ingreso === 'cobrada') this.aviso.set('censo.ingreso.cobrada');
+    if (this.id() && ingreso === 'fallo') this.error.set('censo.ingreso.fallo');
     void this.cargar();
   }
 
@@ -160,11 +190,27 @@ export class FichaHermanoPagina implements OnInit {
           this.categorias().find((c) => c.porDefecto)?.id ?? '',
         );
         this.pagadorElegido.set(null);
+        await this.cargarIngreso();
       }
       this.estado.set('listo');
     } catch {
       this.estado.set('error');
     }
+  }
+
+  private async cargarIngreso(): Promise<void> {
+    if (!this.sesion.tienePermiso('TESORERIA:EDITAR')) return;
+    try {
+      const cuotas = await this.tesoreria.cuotas();
+      this.cuotas.set(cuotas.ingreso.activa ? cuotas : null);
+    } catch {
+      // Sin ella se puede dar de alta igual y cobrarla después desde la ficha.
+      this.cuotas.set(null);
+    }
+  }
+
+  protected decidirIngreso(cobrar: boolean): void {
+    this.decidido.set(cobrar);
   }
 
   protected async guardar(): Promise<void> {
@@ -177,6 +223,12 @@ export class FichaHermanoPagina implements OnInit {
       this.error.set('censo.ficha.revisar');
       return;
     }
+    const conIngreso = this.esAlta() && this.cuotas() !== null && this.cobrarIngreso();
+    const ingreso = conIngreso ? (this.camposIngreso()?.leer() ?? null) : null;
+    if (conIngreso && !ingreso) {
+      this.error.set('censo.ficha.revisar');
+      return;
+    }
     this.enviando.set(true);
     try {
       const id = this.id();
@@ -185,7 +237,18 @@ export class FichaHermanoPagina implements OnInit {
         this.aviso.set('censo.ficha.guardada');
       } else {
         const creada = await this.servicio.crear(this.datos());
-        await this.router.navigate(['/gestion/censo', creada.id]);
+        if (ingreso) {
+          // La ficha ya está creada: si el cobro falla, se abre igual y se avisa para cobrarla desde allí.
+          const resultado = await this.tesoreria
+            .cobrarIngreso(creada.id, { ...ingreso, previas: 0 })
+            .then(() => 'cobrada')
+            .catch(() => 'fallo');
+          await this.router.navigate(['/gestion/censo', creada.id], {
+            state: { ingreso: resultado },
+          });
+        } else {
+          await this.router.navigate(['/gestion/censo', creada.id]);
+        }
       }
     } catch (e) {
       this.mostrarError(e);

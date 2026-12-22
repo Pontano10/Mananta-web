@@ -19,6 +19,9 @@ interface Cuota {
   importe: number;
   fechaCargo: string;
   plazos: number;
+  frecuencia: string;
+  ingreso: boolean;
+  hermano: string | null;
   alcance: string;
   estado: 'BORRADOR' | 'EMITIDA';
   hermanos: number;
@@ -50,6 +53,14 @@ async function simularApi(page: Page, cuotas: Cuota[]) {
         fraccionamiento: 'ANUAL',
         prorrateoAltas: false,
         conRecibos: false,
+        ingreso: {
+          activa: false,
+          concepto: 'Cuota de ingreso',
+          importe: null,
+          frecuencia: 'MENSUAL',
+          plazos: 1,
+          duracionMaxima: 12,
+        },
         importes: [{ categoriaId: 'c1', nombre: 'Adulto', activa: true, importeAnual: 120 }],
       },
     }),
@@ -74,6 +85,9 @@ async function simularApi(page: Page, cuotas: Cuota[]) {
         importe: datos.importe,
         fechaCargo: datos.fechaCargo,
         plazos: datos.plazos,
+        frecuencia: datos.frecuencia,
+        ingreso: false,
+        hermano: null,
         alcance: datos.alcance,
         estado: 'BORRADOR',
         hermanos: 0,

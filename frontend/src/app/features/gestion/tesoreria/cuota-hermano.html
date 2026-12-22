@@ -61,6 +61,7 @@
         }}
       </p>
     }
+    <mn-ingreso-hermano [hermanoId]="hermanoId()" (cobrada)="cargar(hermanoId())" />
     @if (c.recibos.length) {
       <h3>{{ 'tesoreria.hermano.recibos' | translate }}</h3>
       <ul class="recibos">

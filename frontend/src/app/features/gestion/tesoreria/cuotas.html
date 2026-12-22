@@ -140,5 +140,11 @@
         </div>
       }
     </section>
+
+    <mn-config-ingreso
+      [ingreso]="v.ingreso"
+      [puedeEditar]="puedeEditar()"
+      (guardada)="ingresoGuardado($event)"
+    />
   }
 </mn-estado-contenido>

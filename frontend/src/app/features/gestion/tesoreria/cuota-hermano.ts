@@ -12,6 +12,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
+import { IngresoHermanoSeccion } from './ingreso-hermano';
 import {
   CuotaHermano,
   FRACCIONAMIENTOS,
@@ -26,7 +27,7 @@ import {
  */
 @Component({
   selector: 'mn-cuota-hermano',
-  imports: [MatButtonModule, TranslatePipe],
+  imports: [IngresoHermanoSeccion, MatButtonModule, TranslatePipe],
   templateUrl: './cuota-hermano.html',
   styleUrls: ['../tablon/tablon.scss', './tesoreria.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,7 +110,7 @@ export class CuotaHermanoSeccion {
     }
   }
 
-  private async cargar(id: string): Promise<void> {
+  protected async cargar(id: string): Promise<void> {
     try {
       this.cuota.set(await this.servicio.deHermano(id));
     } catch {

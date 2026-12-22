@@ -6,13 +6,69 @@
   <a routerLink="/gestion/tesoreria/cuotas">{{ 'tesoreria.recibos.ir_a_cuotas' | translate }}</a>
 </p>
 
-@if (puedeEditar()) {
+<nav class="pestanas" [attr.aria-label]="'tesoreria.ingreso.vistas' | translate">
+  <a class="pestana" routerLink="." [attr.aria-current]="ingreso() ? null : 'page'">{{
+    'tesoreria.ingreso.vista_puntuales' | translate
+  }}</a>
+  <a
+    class="pestana"
+    routerLink="."
+    [queryParams]="{ ingreso: 1 }"
+    [attr.aria-current]="ingreso() ? 'page' : null"
+    >{{ 'tesoreria.ingreso.vista_ingreso' | translate }}</a
+  >
+</nav>
+
+@if (ingreso()) {
+  <p class="secundario">
+    {{ 'tesoreria.ingreso.lista_ayuda' | translate }}
+    <a routerLink="/gestion/tesoreria/cuotas">{{ 'tesoreria.ingreso.ir_a_config' | translate }}</a>
+  </p>
+  @if (altas().length) {
+    <section class="bloque" aria-labelledby="titulo-altas">
+      <h2 id="titulo-altas">{{ 'tesoreria.ingreso.altas' | translate }}</h2>
+      <p class="secundario">{{ 'tesoreria.ingreso.altas_ayuda' | translate }}</p>
+      <ul class="recibos">
+        @for (h of altas(); track h.id) {
+          <li>
+            <span>
+              <strong>{{ h.numero }} {{ h.nombre }}</strong>
+              · {{ 'tesoreria.ingreso.alta_el' | translate: { fecha: fecha(h.fechaAlta) } }}
+            </span>
+            @if (puedeEditar()) {
+              @if (cobrando() === h.id) {
+                <mn-ingreso-hermano [hermanoId]="h.id" (cobrada)="alCobrar()" />
+              } @else {
+                <div>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [attr.aria-label]="
+                      'tesoreria.ingreso.preparar_de' | translate: { nombre: h.nombre }
+                    "
+                    (click)="cobrando.set(h.id)"
+                  >
+                    {{ 'tesoreria.ingreso.preparar' | translate }}
+                  </button>
+                </div>
+              }
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else if (puedeEditar()) {
   <div class="acciones">
     <a mat-flat-button routerLink="nueva">{{ 'tesoreria.extra.nueva' | translate }}</a>
   </div>
 }
 
-<mn-estado-contenido [estado]="estado()" mensaje="tesoreria.extra.vacio" (reintentar)="cargar()">
+<mn-estado-contenido
+  [estado]="estado()"
+  [mensaje]="ingreso() ? 'tesoreria.ingreso.vacio' : 'tesoreria.extra.vacio'"
+  (reintentar)="cargar()"
+>
   @if (pagina(); as p) {
     <ul class="recibos">
       @for (c of p.elementos; track c.id) {
@@ -21,19 +77,25 @@
             <a [routerLink]="[c.id]"
               ><strong>{{ c.concepto }}</strong></a
             >
+            @if (c.hermano) {
+              · {{ c.hermano }}
+            }
             · {{ 'tesoreria.extra.estado.' + c.estado | translate }}
           </span>
           <span>
             {{ euros(c.importe) }}
             @if (c.plazos > 1) {
-              · {{ 'tesoreria.extra.en_plazos' | translate: { plazos: c.plazos } }}
+              · {{ 'tesoreria.extra.en_plazos' | translate: { plazos: c.plazos } }} ({{
+                'tesoreria.fraccionamiento.' + c.frecuencia | translate
+              }})
             }
             · {{ 'tesoreria.extra.cargo' | translate: { fecha: fecha(c.fechaCargo) } }}
           </span>
           <span>
-            {{ 'tesoreria.extra.alcance.' + c.alcance | translate }}
-            @if (c.estado === 'EMITIDA') {
-              ·
+            @if (!c.ingreso) {
+              {{ 'tesoreria.extra.alcance.' + c.alcance | translate }}
+            }
+            @if (c.estado === 'EMITIDA' && !c.ingreso) {
               {{
                 'tesoreria.extra.emitido'
                   | translate: { recibos: c.recibos, total: euros(c.total), hermanos: c.hermanos }

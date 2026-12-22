@@ -2,8 +2,9 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { Observable, of } from 'rxjs';
 import { vi } from 'vitest';
 import { erroresInterceptor } from '../../../core/api/interceptores';
 import { SesionService } from '../../../core/sesion/sesion.service';
@@ -31,6 +32,9 @@ function resumen(cambios: Partial<ResumenCuotaExtra> = {}): ResumenCuotaExtra {
     hermanos: 0,
     recibos: 0,
     total: 0,
+    frecuencia: 'MENSUAL',
+    ingreso: false,
+    hermano: null,
     ...cambios,
   };
 }
@@ -40,6 +44,14 @@ function vista(cambios: Partial<ResumenCuotaExtra> = {}): VistaCuotaExtra {
 }
 
 const CUOTAS: Partial<CuotasVista> = {
+  ingreso: {
+    activa: false,
+    concepto: 'Cuota de ingreso',
+    importe: null,
+    frecuencia: 'MENSUAL',
+    plazos: 1,
+    duracionMaxima: 12,
+  },
   importes: [
     { categoriaId: 'c-1', nombre: 'Adulto', activa: true, importeAnual: 120 },
     { categoriaId: 'c-2', nombre: 'Menor', activa: true, importeAnual: 60 },
@@ -76,11 +88,17 @@ describe('Funciones de cuotas extraordinarias (S28)', () => {
 describe('Pantallas de cuotas extraordinarias (S28)', () => {
   let backend: HttpTestingController;
   let permisos: string[];
-  let ruta: { snapshot: { paramMap: ReturnType<typeof convertToParamMap> } };
+  let ruta: {
+    snapshot: { paramMap: ReturnType<typeof convertToParamMap> };
+    queryParamMap: Observable<ParamMap>;
+  };
 
   beforeEach(() => {
     permisos = ['TESORERIA:EDITAR'];
-    ruta = { snapshot: { paramMap: convertToParamMap({ id: 'nueva' }) } };
+    ruta = {
+      snapshot: { paramMap: convertToParamMap({ id: 'nueva' }) },
+      queryParamMap: of(convertToParamMap({})),
+    };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([erroresInterceptor])),
@@ -192,6 +210,7 @@ describe('Pantallas de cuotas extraordinarias (S28)', () => {
       importe: 100.5,
       fechaCargo: '2030-06-15',
       plazos: 1,
+      frecuencia: 'MENSUAL',
       alcance: 'TODOS',
       categorias: [],
       hermanos: [],

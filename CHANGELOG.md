@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- S50: cuota de ingreso y plazos largos. Migración `V41` (duración máxima y cuota de ingreso en
+  `cuota_configuracion`; frecuencia, marca de ingreso y forma de pago en `cuota_extraordinaria`). Las cuotas
+  extraordinarias se pueden pagar en plazos mensuales, trimestrales, semestrales o anuales hasta la duración máxima de
+  la entidad (12 meses, ampliable a 60). Cuota de ingreso opcional que se ofrece al dar de alta y se puede cobrar
+  después desde la cuota del hermano o desde «Altas recientes sin cuota de ingreso», sin cobrarla dos veces
+  (`409 ingreso_ya_cobrado`). «Mis recibos» abre el año en curso y separa los plazos futuros.
+
 - Estabilización de los donativos (E10). Migración `V40` (código postal del donante cifrado y provincia aparte; los
   donantes anteriores se cifran al arrancar). Buscar hermanos y dar de alta un donante desde el censo exigen además
   `CENSO:VER`. Con solo `VER` en Donativos, la ficha del donante sale con el NIF enmascarado y sin domicilio, y los

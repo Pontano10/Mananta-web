@@ -129,6 +129,14 @@ const CUOTAS: CuotasVista = {
   fraccionamiento: 'ANUAL',
   prorrateoAltas: false,
   conRecibos: true,
+  ingreso: {
+    activa: false,
+    concepto: 'Cuota de ingreso',
+    importe: null,
+    frecuencia: 'MENSUAL',
+    plazos: 1,
+    duracionMaxima: 12,
+  },
   importes: [],
 };
 

@@ -1,0 +1,61 @@
+@if (visible() && datos(); as d) {
+  <h3>{{ 'tesoreria.ingreso.titulo' | translate }}</h3>
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (recibos(); as n) {
+      {{
+        (n === 1 ? 'tesoreria.ingreso.cobrada_uno' : 'tesoreria.ingreso.cobrada')
+          | translate: { recibos: n }
+      }}
+    }
+  </p>
+  @if (d.cobradas.length) {
+    <ul class="recibos">
+      @for (c of d.cobradas; track c.id) {
+        <li>
+          <a [routerLink]="['/gestion/tesoreria/extraordinarias', c.id]">{{ c.concepto }}</a>
+          <span>
+            <span class="importe">{{ euros(c.importe) }}</span>
+            @if (c.plazos > 1) {
+              · {{ 'tesoreria.extra.en_plazos' | translate: { plazos: c.plazos } }} ({{
+                'tesoreria.fraccionamiento.' + c.frecuencia | translate
+              }})
+            }
+            · {{ 'tesoreria.extra.cargo' | translate: { fecha: fecha(c.fechaCargo) } }}
+          </span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="secundario">{{ 'tesoreria.ingreso.sin_cobrar' | translate }}</p>
+  }
+  @if (puedeCobrar()) {
+    @if (abierto()) {
+      @if (d.cobradas.length) {
+        <p class="confirmacion">{{ 'tesoreria.ingreso.aviso_repetida' | translate }}</p>
+      }
+      <mn-cobro-ingreso
+        [configuracion]="d.configuracion"
+        [fecha]="d.fechaPropuesta"
+        [porBanco]="d.conMandato"
+      />
+      <div class="acciones">
+        <button mat-flat-button type="button" [disabled]="ocupado()" (click)="cobrar()">
+          {{ 'tesoreria.ingreso.crear_recibos' | translate }}
+        </button>
+        <button mat-button type="button" [disabled]="ocupado()" (click)="abierto.set(false)">
+          {{ 'plataforma.entidades.cancelar' | translate }}
+        </button>
+      </div>
+    } @else {
+      <button mat-stroked-button type="button" (click)="abrir()">
+        {{
+          (d.cobradas.length ? 'tesoreria.ingreso.cobrar_otra' : 'tesoreria.ingreso.cobrar')
+            | translate
+        }}
+      </button>
+    }
+  }
+}

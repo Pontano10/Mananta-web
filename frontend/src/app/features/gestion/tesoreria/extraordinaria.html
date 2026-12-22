@@ -42,7 +42,12 @@
       }
     </p>
     @if (emitida()) {
-      <p class="secundario">{{ 'tesoreria.extra.emitida_ayuda' | translate }}</p>
+      <p class="secundario">
+        {{
+          (esIngreso() ? 'tesoreria.ingreso.emitida_ayuda' : 'tesoreria.extra.emitida_ayuda')
+            | translate
+        }}
+      </p>
     }
   }
 
@@ -77,20 +82,12 @@
       <mat-hint>{{ 'tesoreria.extra.campo.fecha_ayuda' | translate }}</mat-hint>
     </mat-form-field>
 
-    <label class="filtros">
-      <span>{{ 'tesoreria.extra.campo.plazos' | translate }}</span>
-      <select #plazosSel [disabled]="emitida()" (change)="elegirPlazos(plazosSel.value)">
-        @for (n of plazosPosibles; track n) {
-          <option [value]="n" [selected]="n === plazosElegidos()">
-            {{
-              n === 1
-                ? ('tesoreria.extra.un_plazo' | translate)
-                : ('tesoreria.extra.n_plazos' | translate: { plazos: n })
-            }}
-          </option>
-        }
-      </select>
-    </label>
+    <mn-plazos-pago
+      [(frecuencia)]="frecuencia"
+      [(plazos)]="plazosElegidos"
+      [maximo]="duracionMaxima()"
+      [desactivado]="emitida()"
+    />
     @if (reparto(); as r) {
       <p class="secundario" role="status">
         {{
@@ -106,21 +103,23 @@
       <mat-hint>{{ 'tesoreria.extra.campo.descripcion_ayuda' | translate }}</mat-hint>
     </mat-form-field>
 
-    <fieldset class="opciones-fracc" [disabled]="emitida()">
-      <legend>{{ 'tesoreria.extra.campo.alcance' | translate }}</legend>
-      @for (a of alcances; track a) {
-        <label>
-          <input
-            type="radio"
-            name="alcance"
-            [value]="a"
-            [checked]="alcance() === a"
-            (change)="cambiarAlcance(a)"
-          />
-          {{ 'tesoreria.extra.alcance.' + a | translate }}
-        </label>
-      }
-    </fieldset>
+    @if (!esIngreso()) {
+      <fieldset class="opciones-fracc" [disabled]="emitida()">
+        <legend>{{ 'tesoreria.extra.campo.alcance' | translate }}</legend>
+        @for (a of alcances; track a) {
+          <label>
+            <input
+              type="radio"
+              name="alcance"
+              [value]="a"
+              [checked]="alcance() === a"
+              (change)="cambiarAlcance(a)"
+            />
+            {{ 'tesoreria.extra.alcance.' + a | translate }}
+          </label>
+        }
+      </fieldset>
+    }
 
     @if (alcance() === 'CATEGORIAS') {
       <fieldset class="opciones-fracc" [disabled]="emitida()">
@@ -143,7 +142,7 @@
         <h2 id="titulo-hermanos">
           {{ 'tesoreria.extra.hermanos' | translate: { total: hermanosElegidos().length } }}
         </h2>
-        @if (puedeEditar()) {
+        @if (puedeEditar() && !esIngreso()) {
           <mat-form-field>
             <mat-label>{{ 'tesoreria.extra.buscar' | translate }}</mat-label>
             <input
@@ -181,7 +180,7 @@
             @for (h of hermanosElegidos(); track h.id) {
               <li>
                 <span>{{ h.numero }} {{ h.nombre }}</span>
-                @if (puedeEditar()) {
+                @if (puedeEditar() && !esIngreso()) {
                   <button
                     mat-stroked-button
                     class="peligro"
