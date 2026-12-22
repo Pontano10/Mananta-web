@@ -67,6 +67,8 @@ function configuracion(cambios: Partial<ConfiguracionDonativos> = {}): Configura
     localidadFirma: null,
     firmanteNombre: null,
     firmanteCargo: null,
+    contactoNombre: null,
+    contactoTelefono: null,
     cifEntidad: true,
     completa: false,
     version: 0,
@@ -372,6 +374,8 @@ describe('Donativos (S41)', () => {
       localidadFirma: 'Puente Genil',
       firmanteNombre: 'Juan',
       firmanteCargo: 'Secretario',
+      contactoNombre: null,
+      contactoTelefono: null,
       version: 0,
     });
     const guardada = configuracion({

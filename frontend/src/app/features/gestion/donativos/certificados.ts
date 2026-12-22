@@ -85,6 +85,14 @@ export class CertificadosDonativosPagina implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(100)],
     }),
+    contactoNombre: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(40)],
+    }),
+    contactoTelefono: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.pattern(/^[0-9]{9}$/)],
+    }),
   });
 
   async ngOnInit(): Promise<void> {
@@ -125,6 +133,8 @@ export class CertificadosDonativosPagina implements OnInit {
       localidadFirma: c?.localidadFirma ?? '',
       firmanteNombre: c?.firmanteNombre ?? '',
       firmanteCargo: c?.firmanteCargo ?? '',
+      contactoNombre: c?.contactoNombre ?? '',
+      contactoTelefono: c?.contactoTelefono ?? '',
     });
     this.editandoConfiguracion.set(true);
   }
@@ -146,6 +156,8 @@ export class CertificadosDonativosPagina implements OnInit {
         localidadFirma: v.localidadFirma.trim(),
         firmanteNombre: v.firmanteNombre.trim(),
         firmanteCargo: v.firmanteCargo.trim(),
+        contactoNombre: v.contactoNombre.trim() || null,
+        contactoTelefono: v.contactoTelefono.trim() || null,
         version: this.configuracion()?.version ?? 0,
       });
       this.configuracion.set(guardada);

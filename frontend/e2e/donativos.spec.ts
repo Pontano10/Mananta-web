@@ -2,9 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { Page, expect, test } from '@playwright/test';
 
 /**
- * Donativos (S41), con la API simulada: Tesorería registra un donativo en efectivo eligiendo el
- * donante, da de alta un hermano como donante y configura el certificado. Sin errores de
- * accesibilidad.
+ * Donativos (S41 y S42), con la API simulada: Tesorería registra un donativo en efectivo eligiendo
+ * el donante, da de alta un hermano como donante, configura el certificado y genera el modelo 182.
+ * Sin errores de accesibilidad.
  */
 
 const ENTIDAD = { id: 'e1', nombre: 'Corporación de prueba', tipo: 'CORPORACION' };
@@ -40,6 +40,8 @@ async function simularApi(page: Page) {
     localidadFirma: null,
     firmanteNombre: null,
     firmanteCargo: null,
+    contactoNombre: null,
+    contactoTelefono: null,
     cifEntidad: true,
     completa: false,
     version: 0,
@@ -133,6 +135,60 @@ async function simularApi(page: Page) {
   );
 }
 
+async function simularModelo182(page: Page) {
+  let generados = 0;
+  const revision = () => ({
+    anio: ANIO - 1,
+    regimen: 'IGLESIA_CATOLICA',
+    nifDeclarante: 'G14000001',
+    denominacion: ENTIDAD.nombre,
+    declarados: [
+      {
+        donanteId: 'd1',
+        nombre: 'Luis Gómez',
+        nif: '*****321X',
+        naturaleza: 'FISICA',
+        provincia: '14',
+        dinerario: 300,
+        especie: 0,
+        porcentaje: 45,
+        recurrente: true,
+      },
+    ],
+    totalDinerario: 300,
+    totalEspecie: 0,
+    registros: 1,
+    errores: [],
+    avisos: generados ? [{ codigo: 'ya_generado', donanteId: null, nombre: null }] : [],
+    generable: true,
+    justificantePropuesto: `182${ANIO - 1}00000${generados + 1}`,
+    historial: generados
+      ? [
+          {
+            generado: new Date().toISOString(),
+            justificante: `182${ANIO - 1}000001`,
+            tipo: 'ORDINARIA',
+            justificanteAnterior: null,
+            registros: 1,
+            importe: 300,
+          },
+        ]
+      : [],
+  });
+  await page.route('**/api/donativos/modelo-182?*', (ruta) => ruta.fulfill({ json: revision() }));
+  await page.route('**/api/donativos/modelo-182/*/fichero', async (ruta) => {
+    expect(ruta.request().postDataJSON()).toMatchObject({ tipo: 'ORDINARIA' });
+    generados++;
+    await ruta.fulfill({
+      body: '1182',
+      headers: {
+        'Content-Type': 'text/plain;charset=ISO-8859-1',
+        'Content-Disposition': 'attachment; filename="modelo182.txt"',
+      },
+    });
+  });
+}
+
 async function sinErroresAccesibilidad(page: Page) {
   const resultado = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -194,6 +250,26 @@ for (const [nombre, tamano] of [
       await expect(
         page.getByRole('button', { name: 'Descargar PDF del certificado de Luis Gómez' }),
       ).toBeVisible();
+      await sinErroresAccesibilidad(page);
+    });
+
+    test('revisa y genera el modelo 182 del año anterior', async ({ page }) => {
+      await simularApi(page);
+      await simularModelo182(page);
+      await page.goto('/gestion/donativos/modelo-182');
+
+      await expect(page.getByRole('heading', { level: 1, name: 'Donativos' })).toBeVisible();
+      await expect(page.getByText('No hay errores ni avisos.')).toBeVisible();
+      await expect(page.getByText('Luis Gómez')).toBeVisible();
+      await sinErroresAccesibilidad(page);
+      const descarga = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Generar fichero' }).click();
+      await descarga;
+      await expect(page.getByText('Fichero generado.', { exact: false })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Ficheros generados' })).toBeVisible();
+      await expect(page.getByRole('radio', { name: /Sustitutiva/ })).toBeChecked();
+      // Los textos de ayuda del formulario reaparecen con una transición: se espera a que termine.
+      await page.waitForFunction(() => document.getAnimations().length === 0);
       await sinErroresAccesibilidad(page);
     });
   });

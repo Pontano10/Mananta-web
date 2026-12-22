@@ -808,7 +808,8 @@
     "ya_es_donante": "Este hermano ya está dado de alta como donante.",
     "sin_dni": "La ficha del hermano no tiene un DNI o NIE válido. Añádelo en su ficha o da de alta el donante a mano.",
     "donativo_anulado": "Este donativo ya está anulado.",
-    "configuracion_incompleta": "Falta configurar el certificado (régimen, firmante y localidad) o el CIF de la entidad en Configuración."
+    "configuracion_incompleta": "Falta configurar el certificado (régimen, firmante y localidad) o el CIF de la entidad en Configuración.",
+    "modelo182_con_errores": "El modelo 182 tiene errores. Corrígelos (aparecen en la revisión) y vuelve a generar el fichero."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -3207,7 +3208,68 @@
       "resumen": "{{n}} donantes en {{anio}} · {{importe}} en total",
       "descargar_todos": "Descargar todos (ZIP)",
       "descargar": "Descargar PDF",
-      "descargar_de": "Descargar PDF del certificado de {{nombre}}"
+      "descargar_de": "Descargar PDF del certificado de {{nombre}}",
+      "contacto": "Contacto para el modelo 182",
+      "contacto_ayuda": "Para el modelo 182: la persona a la que puede llamar Hacienda si tiene dudas sobre la declaración.",
+      "contacto_nombre": "Persona de contacto",
+      "contacto_nombre_ayuda": "Apellidos y nombre, como mucho 40 caracteres.",
+      "contacto_telefono": "Teléfono de contacto",
+      "contacto_telefono_ayuda": "9 cifras, sin espacios ni prefijo.",
+      "sin_contacto": "Sin indicar (hace falta para el modelo 182)."
+    },
+    "modelo182": {
+      "titulo": "Modelo 182",
+      "ayuda": "Declaración informativa de los donativos recibidos en un año natural. Se presenta en enero en la Sede Electrónica de la Agencia Tributaria con el fichero que genera Mananta.",
+      "pasos": "Cómo presentarlo: entra en la Sede Electrónica de la Agencia Tributaria con el certificado digital de la entidad, busca «Modelo 182», elige «Presentación mediante fichero», sube el fichero y revisa los avisos que te muestre antes de firmar y enviar.",
+      "aviso_gestoria": "Los porcentajes y la recurrencia los calcula Mananta con los donativos registrados aquí. Si la entidad recibió donativos de los mismos donantes en años anteriores y no están registrados, regístralos para que la recurrencia salga bien. Ante cualquier duda, consulta con vuestra gestoría.",
+      "vacio": "No hay donativos en este año.",
+      "revision": "Revisión previa",
+      "errores": "Hay que corregir esto antes de generar el fichero",
+      "avisos": "Revisa estos avisos",
+      "sin_incidencias": "No hay errores ni avisos.",
+      "resumen": "{{n}} donantes · {{registros}} registros · {{dinerario}} en dinero y {{especie}} en especie",
+      "declarante": "Declarante: {{nombre}} ({{nif}})",
+      "declarados": "Donantes que se declaran",
+      "col_donante": "Donante",
+      "col_provincia": "Provincia",
+      "col_dinerario": "En dinero",
+      "col_especie": "En especie",
+      "col_porcentaje": "Deducción",
+      "col_recurrente": "Recurrente",
+      "si": "Sí",
+      "no": "No",
+      "porcentaje": "{{p}} %",
+      "naturaleza": {
+        "FISICA": "Persona física",
+        "JURIDICA": "Persona jurídica"
+      },
+      "generar_titulo": "Generar el fichero",
+      "justificante": "Número de justificante",
+      "justificante_ayuda": "13 cifras que empiezan por 182. Puedes usar el que se propone.",
+      "tipo": "Tipo de declaración",
+      "tipo_ORDINARIA": "Primera declaración del año",
+      "tipo_SUSTITUTIVA": "Sustitutiva (reemplaza entera una declaración ya presentada)",
+      "anterior": "Justificante de la declaración que se sustituye",
+      "generar": "Generar fichero",
+      "generado": "Fichero generado. Súbelo en la Sede Electrónica de la Agencia Tributaria.",
+      "justificante_no_valido": "El justificante tiene 13 cifras y empieza por 182.",
+      "sin_permiso_generar": "Para generar el fichero hace falta permiso de edición en Donativos.",
+      "historial": "Ficheros generados",
+      "historial_linea": "{{fecha}} · {{justificante}} · {{tipo}} · {{registros}} registros · {{importe}}",
+      "incidencia": {
+        "sin_regimen": "Falta elegir el régimen fiscal de la entidad en Certificados.",
+        "no_acogida": "La entidad está marcada como no acogida a la Ley 49/2002: no presenta el modelo 182. Si es un error, cámbialo en Certificados.",
+        "sin_cif": "La entidad no tiene un CIF válido. Añádelo en Configuración.",
+        "sin_contacto": "Falta la persona de contacto o el teléfono. Añádelos en Certificados.",
+        "sin_donativos": "No hay donativos vigentes en este año.",
+        "sin_codigo_postal": "{{nombre}}: falta el código postal (de él sale la provincia).",
+        "provincia_no_valida": "{{nombre}}: el código postal no corresponde a ninguna provincia.",
+        "nif_no_valido": "{{nombre}}: el NIF no es válido.",
+        "anio_en_curso": "El año todavía no ha terminado: el fichero no incluiría los donativos que falten por registrar.",
+        "menor_14": "{{nombre}} tenía menos de 14 años: Hacienda pide el NIF de su representante legal, que hay que añadir a mano en el programa de la Agencia Tributaria.",
+        "naturaleza_nif": "{{nombre}}: el NIF no encaja con persona física o jurídica. Revisa la ficha del donante.",
+        "ya_generado": "Ya se generó un fichero de este año. Si ya lo presentaste y quieres corregirlo, genera una sustitutiva."
+      }
     }
   }
 }

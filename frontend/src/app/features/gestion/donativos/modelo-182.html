@@ -1,0 +1,178 @@
+<h1>{{ 'donativos.titulo' | translate }}</h1>
+<mn-navegacion-donativos />
+<p class="secundario">{{ 'donativos.modelo182.ayuda' | translate }}</p>
+
+<div class="mensajes">
+  @if (error(); as clave) {
+    <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+<div class="filtros">
+  <div class="campo">
+    <label for="m182-anio">{{ 'donativos.anio' | translate }}</label>
+    <select id="m182-anio" #a [value]="anio()" (change)="elegirAnio(a.value)">
+      @for (x of anios; track x) {
+        <option [value]="x">{{ x }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+@if (revision(); as r) {
+  @if (estado() !== 'cargando' && estado() !== 'error') {
+    <section class="bloque" aria-labelledby="m182-incidencias">
+      <h2 id="m182-incidencias">{{ 'donativos.modelo182.revision' | translate }}</h2>
+      @if (r.errores.length) {
+        <h3>{{ 'donativos.modelo182.errores' | translate }}</h3>
+        <ul class="error">
+          @for (i of r.errores; track $index) {
+            <li>
+              {{ 'donativos.modelo182.incidencia.' + i.codigo | translate: { nombre: i.nombre } }}
+            </li>
+          }
+        </ul>
+      }
+      @if (r.avisos.length) {
+        <h3>{{ 'donativos.modelo182.avisos' | translate }}</h3>
+        <ul>
+          @for (i of r.avisos; track $index) {
+            <li>
+              {{ 'donativos.modelo182.incidencia.' + i.codigo | translate: { nombre: i.nombre } }}
+            </li>
+          }
+        </ul>
+      }
+      @if (!r.errores.length && !r.avisos.length) {
+        <p>{{ 'donativos.modelo182.sin_incidencias' | translate }}</p>
+      }
+    </section>
+  }
+}
+
+<mn-estado-contenido
+  [estado]="estado()"
+  mensaje="donativos.modelo182.vacio"
+  (reintentar)="cargar()"
+>
+  @if (revision(); as r) {
+    @if (r.nifDeclarante) {
+      <p class="secundario">
+        {{
+          'donativos.modelo182.declarante'
+            | translate: { nombre: r.denominacion, nif: r.nifDeclarante }
+        }}
+      </p>
+    }
+    <p>
+      {{
+        'donativos.modelo182.resumen'
+          | translate
+            : {
+                n: r.declarados.length,
+                registros: r.registros,
+                dinerario: euros(r.totalDinerario),
+                especie: euros(r.totalEspecie),
+              }
+      }}
+    </p>
+
+    @if (puedeEditar()) {
+      <section class="bloque" aria-labelledby="m182-generar">
+        <h2 id="m182-generar">{{ 'donativos.modelo182.generar_titulo' | translate }}</h2>
+        <form [formGroup]="formulario" (ngSubmit)="generar()" aria-labelledby="m182-generar">
+          <mat-form-field>
+            <mat-label>{{ 'donativos.modelo182.justificante' | translate }}</mat-label>
+            <input
+              matInput
+              formControlName="justificante"
+              maxlength="13"
+              inputmode="numeric"
+              autocomplete="off"
+            />
+            <mat-hint>{{ 'donativos.modelo182.justificante_ayuda' | translate }}</mat-hint>
+          </mat-form-field>
+          <fieldset class="opciones-fracc">
+            <legend>{{ 'donativos.modelo182.tipo' | translate }}</legend>
+            @for (t of tipos; track t) {
+              <label>
+                <input type="radio" formControlName="tipo" [value]="t" />
+                {{ 'donativos.modelo182.tipo_' + t | translate }}
+              </label>
+            }
+          </fieldset>
+          @if (esSustitutiva()) {
+            <mat-form-field>
+              <mat-label>{{ 'donativos.modelo182.anterior' | translate }}</mat-label>
+              <input
+                matInput
+                formControlName="justificanteAnterior"
+                maxlength="13"
+                inputmode="numeric"
+                autocomplete="off"
+              />
+            </mat-form-field>
+          }
+          <div class="acciones">
+            <button mat-flat-button type="submit" [disabled]="ocupado() || !r.generable">
+              {{ 'donativos.modelo182.generar' | translate }}
+            </button>
+          </div>
+        </form>
+        <p class="secundario">{{ 'donativos.modelo182.pasos' | translate }}</p>
+      </section>
+    } @else {
+      <p class="secundario">{{ 'donativos.modelo182.sin_permiso_generar' | translate }}</p>
+    }
+
+    <h2>{{ 'donativos.modelo182.declarados' | translate }}</h2>
+    <p class="secundario">{{ 'donativos.modelo182.aviso_gestoria' | translate }}</p>
+    <ul class="recibos">
+      @for (f of r.declarados; track f.donanteId) {
+        <li>
+          <span
+            ><strong>{{ f.nombre }}</strong> · {{ f.nif }} ·
+            {{ 'donativos.modelo182.naturaleza.' + f.naturaleza | translate }}</span
+          >
+          <span class="secundario">
+            {{ 'donativos.modelo182.col_provincia' | translate }}: {{ f.provincia ?? '—' }} ·
+            {{ 'donativos.modelo182.col_dinerario' | translate }}: {{ euros(f.dinerario) }} ·
+            {{ 'donativos.modelo182.col_especie' | translate }}: {{ euros(f.especie) }}
+          </span>
+          <span class="secundario">
+            {{ 'donativos.modelo182.col_porcentaje' | translate }}:
+            {{ 'donativos.modelo182.porcentaje' | translate: { p: f.porcentaje } }} ·
+            {{ 'donativos.modelo182.col_recurrente' | translate }}:
+            {{ (f.recurrente ? 'donativos.modelo182.si' : 'donativos.modelo182.no') | translate }}
+          </span>
+        </li>
+      }
+    </ul>
+
+    @if (r.historial.length) {
+      <h2>{{ 'donativos.modelo182.historial' | translate }}</h2>
+      <ul class="recibos">
+        @for (g of r.historial; track g.justificante + g.generado) {
+          <li>
+            {{
+              'donativos.modelo182.historial_linea'
+                | translate
+                  : {
+                      fecha: fechaHora(g.generado),
+                      justificante: g.justificante,
+                      tipo: ('donativos.modelo182.tipo_' + g.tipo | translate),
+                      registros: g.registros,
+                      importe: euros(g.importe),
+                    }
+            }}
+          </li>
+        }
+      </ul>
+    }
+  }
+</mn-estado-contenido>

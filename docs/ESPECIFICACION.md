@@ -163,6 +163,9 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   jurídicas; donativos en dinero (apunte automático en el libro, salvo que ya esté apuntado) o en especie
   (descripción, valoración y documento de entrega); anulación con motivo; certificado por año natural según el
   régimen de la entidad (Iglesia Católica, Ley 49/2002 o justificante sin mención fiscal si no está acogida).
+  S42: revisión previa del modelo 182 por año natural (errores que impiden presentarlo y avisos), porcentaje de
+  deducción y recurrencia calculados (80/40/45 % persona física, 40/50 % jurídica), fichero de texto de la AEAT
+  (ordinaria o sustitutiva) con historial; persona de contacto y teléfono en la configuración del certificado.
 - **Facturas emitidas a terceros** (activable por entidad, fase posterior): con **VeriFactu**.
 
 ## 8. Censo de hermanos

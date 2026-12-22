@@ -74,17 +74,19 @@ public class CertificadosService {
 
     // --- Configuración ----------------------------------------------------------------------------
 
-    private record Config(RegimenDonativos regimen, String destino, String localidad, String firmante, String cargo,
-            long version) {
+    record Config(RegimenDonativos regimen, String destino, String localidad, String firmante, String cargo,
+            String contactoNombre, String contactoTelefono, long version) {
     }
 
-    private Optional<Config> config(UUID entidad) {
+    Optional<Config> config(UUID entidad) {
         return jdbc.sql("""
-                SELECT regimen, destino, localidad_firma, firmante_nombre, firmante_cargo, version
+                SELECT regimen, destino, localidad_firma, firmante_nombre, firmante_cargo, contacto_nombre,
+                       contacto_telefono, version
                   FROM donativos_configuracion WHERE entidad_id = :e""")
                 .param("e", entidad)
                 .query((rs, n) -> new Config(RegimenDonativos.valueOf(rs.getString(1)), rs.getString(2),
-                        rs.getString(3), rs.getString(4), rs.getString(5), rs.getLong(6)))
+                        rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7),
+                        rs.getLong(8)))
                 .optional();
     }
 
@@ -94,9 +96,9 @@ public class CertificadosService {
         boolean cif = tieneCif(entidad);
         return config(entidad)
                 .map(c -> new ConfiguracionDonativos(c.regimen(), c.destino(), c.localidad(), c.firmante(), c.cargo(),
-                        cif, cif, c.version()))
+                        c.contactoNombre(), c.contactoTelefono(), cif, cif, c.version()))
                 .orElseGet(() -> new ConfiguracionDonativos(null, TextosDonativos.texto("destino.defecto"), null, null,
-                        null, cif, false, 0));
+                        null, null, null, cif, false, 0));
     }
 
     private boolean tieneCif(UUID entidad) {
@@ -118,22 +120,25 @@ public class CertificadosService {
             try {
                 filas = jdbc.sql("""
                         INSERT INTO donativos_configuracion (entidad_id, regimen, destino, localidad_firma,
-                               firmante_nombre, firmante_cargo)
-                        VALUES (:e, :r, :d, :l, :f, :c)""")
+                               firmante_nombre, firmante_cargo, contacto_nombre, contacto_telefono)
+                        VALUES (:e, :r, :d, :l, :f, :c, :cn, :ct)""")
                         .param("e", entidad).param("r", datos.regimen().name()).param("d", datos.destino().strip())
                         .param("l", datos.localidadFirma().strip()).param("f", datos.firmanteNombre().strip())
-                        .param("c", datos.firmanteCargo().strip()).update();
+                        .param("c", datos.firmanteCargo().strip()).param("cn", opcional(datos.contactoNombre()))
+                        .param("ct", opcional(datos.contactoTelefono())).update();
             } catch (DuplicateKeyException e) {
                 filas = 0;
             }
         } else {
             filas = jdbc.sql("""
                     UPDATE donativos_configuracion SET regimen = :r, destino = :d, localidad_firma = :l,
-                           firmante_nombre = :f, firmante_cargo = :c, version = version + 1
+                           firmante_nombre = :f, firmante_cargo = :c, contacto_nombre = :cn,
+                           contacto_telefono = :ct, version = version + 1
                      WHERE entidad_id = :e AND version = :v""")
                     .param("e", entidad).param("r", datos.regimen().name()).param("d", datos.destino().strip())
                     .param("l", datos.localidadFirma().strip()).param("f", datos.firmanteNombre().strip())
-                    .param("c", datos.firmanteCargo().strip()).param("v", version).update();
+                    .param("c", datos.firmanteCargo().strip()).param("cn", opcional(datos.contactoNombre()))
+                    .param("ct", opcional(datos.contactoTelefono())).param("v", version).update();
         }
         if (filas == 0) {
             throw new ExcepcionNegocio(CodigoError.CONFLICTO,
@@ -142,6 +147,10 @@ public class CertificadosService {
         auditor.registrar("donativos.configurar", "donativos_configuracion", entidad,
                 Map.of("regimen", datos.regimen().name()));
         return configuracion();
+    }
+
+    private static String opcional(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.strip();
     }
 
     // --- Resumen del año ----------------------------------------------------------------------------
