@@ -109,7 +109,7 @@ la revisión basta con `VER` (NIF enmascarados). Límite de 10 generaciones por 
 - **Repudio:** historial y auditoría de cada fichero generado.
 - **Manipulación:** el fichero se genera siempre desde los datos; no se edita en la aplicación.
 
-## Decisiones por defecto (pendientes de confirmar)
+## Decisiones por defecto (confirmadas el 2026-12-22)
 1. Clave `A` y naturaleza del declarante `1` para todas las entidades acogidas (Iglesia Católica o Ley 49/2002);
    con `NO_ACOGIDA` no se genera.
 2. Porcentajes calculados por la aplicación (80/40/45 y 40/50) y recurrencia con la regla de arriba, contando los

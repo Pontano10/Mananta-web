@@ -6,7 +6,7 @@
 **S01–S41** y las estabilizaciones (antes de S10, de E6, E7, E8 y E9), todo en `main` (#8–#50). Épicas E3–E9 completas.
 
 **En curso:** S42 modelo 182 (migración `V39`, ficha `docs/slices/S42-modelo-182.md`), en PR pendiente de revisión;
-cierra E10. Sus decisiones por defecto están pendientes de confirmar.
+cierra E10. Sus decisiones por defecto están confirmadas.
 **Siguiente:** S50 cuota de ingreso (definido), `/estabilizar` E10 o S43 VeriFactu (requiere análisis). S49 cobro por
 asistencia: faltan decisiones.
 
