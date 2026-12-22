@@ -7,7 +7,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
-import { textoONulo } from '../../../shared/formulario/formulario';
+import { textoONulo, errorDe } from '../../../shared/formulario/formulario';
 import { TramosPlan } from '../../../shared/tramos-plan/tramos-plan';
 import { NavegacionPlataforma } from '../navegacion-plataforma';
 import { FormularioPlan, Plan, PlanesService, TramoPlan, importeDeTexto } from './planes.service';
@@ -55,6 +55,7 @@ export function errorTramos(filas: { hasta: string; importe: string }[]): string
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlanesPagina implements OnInit {
+  protected readonly errorDe = errorDe;
   private readonly servicio = inject(PlanesService);
 
   protected readonly estado = signal<Estado>('cargando');

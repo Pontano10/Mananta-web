@@ -70,10 +70,12 @@ class FinDePrueba {
     }
 
     private boolean activar(UUID id, LocalDate hoy) {
-        if (!entidades.activarPruebaVencida(id, hoy, MOTIVO)) {
+        LocalDate fin = entidades.activarPruebaVencida(id, hoy, MOTIVO).orElse(null);
+        if (fin == null) {
             return false;
         }
-        suscripciones.registrarCambioEstado(id, EstadoEntidad.PRUEBA, EstadoEntidad.ACTIVA, hoy);
+        // Activa desde el día siguiente al fin de la prueba, aunque la tarea corra más tarde (servidor parado, fallo).
+        suscripciones.registrarCambioEstado(id, EstadoEntidad.PRUEBA, EstadoEntidad.ACTIVA, fin.plusDays(1));
         Map<String, Object> detalle = new LinkedHashMap<>();
         detalle.put("anterior", EstadoEntidad.PRUEBA);
         detalle.put("nuevo", EstadoEntidad.ACTIVA);

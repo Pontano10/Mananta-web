@@ -62,15 +62,18 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 - **Cobro mensual** (S39): remesa SEPA (pain.008, CORE) generada por Mananta contra la cuenta de cada entidad, con
   el mandato SEPA que la entidad firma con Mananta (uno vigente; caduca a los 36 meses sin cobros). Una cuota por
   entidad y mes con el importe del plan al generarla, sin prorrateo y desde el primer mes completo en que está
-  activa. Se cobra a entidades `ACTIVA` y `SOLO_LECTURA`. La remesa se marca como cargada o se anula; las
+  activa. Se cobra a entidades `ACTIVA` y `SOLO_LECTURA`. Si una de ellas queda fuera de la remesa de un mes (sin
+  mandato, mandato caducado, cuotas devueltas o desmarcada), su cuota de ese mes queda pendiente y entra en la
+  siguiente (E9). La remesa se marca como cargada o se anula; las
   devoluciones se marcan a mano y cada cuota devuelta se vuelve a cobrar, se da por cobrada por transferencia o se
   anula. La entidad ve en Configuración su domiciliación y sus últimas cuotas. Las facturas de Mananta se emiten
   fuera de la aplicación.
 - **Impago** (S40): una cuota devuelta por el banco sin cobrar abre el impago, desde la primera devolución. Se avisa
   por correo a los Administradores (y en Configuración → Suscripción), con recordatorio cada N días (7 por defecto;
-  0 los apaga). Tras el periodo de gracia configurable (30 días por defecto) la entidad pasa sola a solo lectura, una
-  vez por impago. El SuperAdmin puede suspenderla desde el panel de impagos. Al cobrar o anular las cuotas, el impago
-  se cierra y la entidad vuelve sola a `ACTIVA` si el bloqueo vino del impago.
+  0 los apaga). Tras el periodo de gracia configurable (30 días por defecto, contados desde que se anota la
+  devolución) la entidad pasa sola a solo lectura, una vez por impago, y todas sus pantallas lo avisan. El SuperAdmin
+  puede suspenderla desde el panel de impagos. Al cobrar o anular las cuotas, el impago se cierra y la entidad vuelve
+  sola a `ACTIVA` si el bloqueo vino del impago; un cambio de estado manual posterior del SuperAdmin no se deshace.
 
 ## 5. Portal del hermano
 

@@ -6,7 +6,7 @@
         <dt>{{ 'plataforma.cobros.mandato.titular' | translate }}</dt>
         <dd>{{ v.titular }}</dd>
         <dt>{{ 'plataforma.cobros.mandato.cuenta' | translate }}</dt>
-        <dd>****{{ v.ibanFinal }}</dd>
+        <dd>{{ 'plataforma.cobros.cuenta_terminada' | translate: { final: v.ibanFinal } }}</dd>
         <dt>{{ 'plataforma.cobros.mandato.referencia' | translate }}</dt>
         <dd>{{ v.referencia }}</dd>
         <dt>{{ 'plataforma.cobros.mandato.fecha_firma' | translate }}</dt>
@@ -24,6 +24,10 @@
           <mat-form-field>
             <mat-label>{{ 'plataforma.cobros.motivo' | translate }}</mat-label>
             <input matInput formControlName="motivo" maxlength="300" required />
+            <mat-hint>{{ 'plataforma.cobros.motivo_visible' | translate }}</mat-hint>
+            @if (errorDe(cancelacion.get('motivo')); as e) {
+              <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+            }
           </mat-form-field>
           <div class="acciones">
             <button mat-flat-button type="submit" [disabled]="ocupado()">
@@ -48,19 +52,31 @@
         <mat-form-field>
           <mat-label>{{ 'plataforma.cobros.mandato.titular' | translate }}</mat-label>
           <input matInput formControlName="titular" maxlength="70" required />
+          @if (errorDe(alta.get('titular')); as e) {
+            <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+          }
         </mat-form-field>
         <mat-form-field>
           <mat-label>{{ 'plataforma.cobros.mandato.iban' | translate }}</mat-label>
           <input matInput formControlName="iban" maxlength="50" autocomplete="off" required />
+          @if (errorDe(alta.get('iban')); as e) {
+            <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+          }
         </mat-form-field>
         <mat-form-field>
           <mat-label>{{ 'plataforma.cobros.mandato.referencia' | translate }}</mat-label>
           <input matInput formControlName="referencia" maxlength="35" required />
+          @if (errorDe(alta.get('referencia')); as e) {
+            <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+          }
           <mat-hint>{{ 'plataforma.cobros.mandato.referencia_ayuda' | translate }}</mat-hint>
         </mat-form-field>
         <mat-form-field>
           <mat-label>{{ 'plataforma.cobros.mandato.fecha_firma' | translate }}</mat-label>
           <input matInput type="date" formControlName="fechaFirma" required />
+          @if (errorDe(alta.get('fechaFirma')); as e) {
+            <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+          }
         </mat-form-field>
         <div class="acciones">
           <button mat-flat-button type="submit" [disabled]="ocupado()">
@@ -75,7 +91,11 @@
         @for (h of m.historial; track h.id) {
           @if (h.estado === 'CANCELADO') {
             <li>
-              {{ h.referencia }} · ****{{ h.ibanFinal }} ·
+              {{
+                'plataforma.cobros.terminada_en'
+                  | translate: { referencia: h.referencia, final: h.ibanFinal }
+              }}
+              ·
               {{
                 'plataforma.cobros.mandato.cancelado_motivo'
                   | translate: { motivo: h.motivoCancelacion }

@@ -5,7 +5,12 @@
   "
   (reintentar)="cargar()"
 >
-  <div class="tabla-contenedor">
+  <div
+    class="tabla-contenedor"
+    tabindex="0"
+    role="region"
+    [attr.aria-label]="'plataforma.tabla_desplazable' | translate"
+  >
     <table class="tabla">
       <caption class="cdk-visually-hidden">
         {{
@@ -54,8 +59,9 @@
                   <button
                     mat-stroked-button
                     type="button"
+                    [id]="'reintentar-' + c.id"
                     [disabled]="ocupado()"
-                    (click)="reintentar(c)"
+                    (click)="abrir(c, 'reintentar')"
                   >
                     {{ 'plataforma.cobros.cuotas.reintentar' | translate }}
                   </button>
@@ -63,6 +69,7 @@
                 <button
                   mat-stroked-button
                   type="button"
+                  [id]="'cobrar-' + c.id"
                   [disabled]="ocupado()"
                   (click)="abrir(c, 'cobrar')"
                 >
@@ -71,6 +78,7 @@
                 <button
                   mat-stroked-button
                   type="button"
+                  [id]="'anular-' + c.id"
                   [disabled]="ocupado()"
                   (click)="abrir(c, 'anular')"
                 >
@@ -83,30 +91,35 @@
             <tr>
               <td colspan="5">
                 <form class="campos" [formGroup]="formulario" (ngSubmit)="confirmar(c)" novalidate>
+                  <p tabindex="-1" mnEnfocar>
+                    {{ 'plataforma.cobros.cuotas.pregunta_' + abierta()?.accion | translate }}
+                  </p>
                   @if (abierta()?.accion === 'cobrar') {
                     <mat-form-field>
                       <mat-label>{{
                         'plataforma.cobros.cuotas.fecha_cobro' | translate
                       }}</mat-label>
                       <input matInput type="date" formControlName="fecha" />
+                      @if (errorDe(formulario.get('fecha')); as e) {
+                        <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+                      }
                     </mat-form-field>
-                  } @else {
+                  } @else if (abierta()?.accion === 'anular') {
                     <mat-form-field>
                       <mat-label>{{ 'plataforma.cobros.motivo' | translate }}</mat-label>
                       <input matInput formControlName="motivo" maxlength="300" />
+                      <mat-hint>{{ 'plataforma.cobros.motivo_visible' | translate }}</mat-hint>
+                      @if (errorDe(formulario.get('motivo')); as e) {
+                        <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+                      }
                     </mat-form-field>
                   }
                   <div class="acciones">
                     <button mat-flat-button type="submit" [disabled]="ocupado()">
-                      {{
-                        (abierta()?.accion === 'cobrar'
-                          ? 'plataforma.cobros.cuotas.confirmar_cobro'
-                          : 'plataforma.cobros.cuotas.confirmar_anulacion'
-                        ) | translate
-                      }}
+                      {{ 'plataforma.cobros.cuotas.si_' + abierta()?.accion | translate }}
                     </button>
                     <button mat-button type="button" (click)="cerrar()">
-                      {{ 'plataforma.cobros.cancelar' | translate }}
+                      {{ 'plataforma.cobros.no_volver' | translate }}
                     </button>
                   </div>
                 </form>
@@ -118,9 +131,11 @@
     </table>
   </div>
 </mn-estado-contenido>
-@if (aviso(); as clave) {
-  <p class="ok" role="status">{{ clave | translate }}</p>
-}
+<p id="aviso-cuotas" class="ok" role="status" tabindex="-1">
+  @if (aviso(); as clave) {
+    {{ clave | translate }}
+  }
+</p>
 @if (error(); as clave) {
   <p class="error" role="alert">{{ clave | translate }}</p>
 }

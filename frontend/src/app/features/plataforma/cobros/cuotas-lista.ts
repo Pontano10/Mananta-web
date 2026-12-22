@@ -3,12 +3,12 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { CobrosService, CuotaEntidad, euros, fechaCorta, nombreMes } from './cobros.service';
 
-type Accion = 'cobrar' | 'anular';
+type Accion = 'cobrar' | 'anular' | 'reintentar';
 
 /** Hoy en Madrid, «2027-01-05». */
 export function hoyMadrid(): string {
@@ -19,9 +19,12 @@ export function hoyMadrid(): string {
  * Cuotas mensuales de Mananta (S39): sin entidad, las de todas que hay que resolver (pendientes y devueltas); con
  * entidad, todas las suyas. Acciones: volver a cobrar una devuelta, cobrada por transferencia y anular.
  */
+import { errorDe } from '../../../shared/formulario/formulario';
+import { Enfocar, enfocarPorId } from '../../../shared/enfocar/enfocar';
 @Component({
   selector: 'mn-cuotas-lista',
   imports: [
+    Enfocar,
     EstadoContenido,
     MatButtonModule,
     MatFormFieldModule,
@@ -34,8 +37,8 @@ export function hoyMadrid(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CuotasLista implements OnInit {
+  protected readonly errorDe = errorDe;
   private readonly servicio = inject(CobrosService);
-  private readonly traductor = inject(TranslateService);
 
   /** Entidad de la ficha; sin ella, las cuotas por resolver de todas. */
   readonly entidad = input<string | null>(null);
@@ -81,12 +84,12 @@ export class CuotasLista implements OnInit {
   }
 
   protected cerrar(): void {
+    const abierta = this.abierta();
     this.abierta.set(null);
+    if (abierta) enfocarPorId(abierta.accion + '-' + abierta.id);
   }
 
   protected async reintentar(c: CuotaEntidad): Promise<void> {
-    if (!window.confirm(this.traductor.instant('plataforma.cobros.cuotas.confirmar_reintento')))
-      return;
     await this.hacer(() => this.servicio.reintentar(c.id), 'plataforma.cobros.cuotas.reintento_ok');
   }
 
@@ -94,9 +97,12 @@ export class CuotasLista implements OnInit {
     const abierta = this.abierta();
     if (!abierta) return;
     const v = this.formulario.getRawValue();
-    if (abierta.accion === 'cobrar') {
+    if (abierta.accion === 'reintentar') {
+      await this.reintentar(c);
+    } else if (abierta.accion === 'cobrar') {
       if (!v.fecha) {
-        this.error.set('plataforma.cobros.cuotas.falta_fecha');
+        this.formulario.controls.fecha.setErrors({ required: true });
+        this.formulario.controls.fecha.markAsTouched();
         return;
       }
       await this.hacer(
@@ -105,7 +111,8 @@ export class CuotasLista implements OnInit {
       );
     } else {
       if (!v.motivo.trim()) {
-        this.error.set('plataforma.cobros.falta_motivo');
+        this.formulario.controls.motivo.setErrors({ required: true });
+        this.formulario.controls.motivo.markAsTouched();
         return;
       }
       await this.hacer(
@@ -124,6 +131,7 @@ export class CuotasLista implements OnInit {
       this.cuotas.update((lista) => lista.map((c) => (c.id === nueva.id ? nueva : c)));
       this.abierta.set(null);
       this.aviso.set(ok);
+      enfocarPorId('aviso-cuotas');
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
     } finally {

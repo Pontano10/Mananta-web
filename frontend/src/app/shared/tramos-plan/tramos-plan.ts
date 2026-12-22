@@ -42,8 +42,15 @@ export class TramosPlan {
     let desde = 0;
     return this.tramos().map((t, i) => {
       const linea: LineaTramo = {
+        // El primer tramo empieza en 0 hermanos (una entidad sin hermanos activos también paga el primero): «Hasta N».
         clave:
-          t.hastaHermanos === null ? 'suscripcion.tramo_sin_limite' : 'suscripcion.tramo_hasta',
+          i === 0
+            ? t.hastaHermanos === null
+              ? 'suscripcion.tramo_unico'
+              : 'suscripcion.tramo_primero'
+            : t.hastaHermanos === null
+              ? 'suscripcion.tramo_sin_limite'
+              : 'suscripcion.tramo_hasta',
         desde,
         hasta: t.hastaHermanos,
         importe: euros(t.importe),

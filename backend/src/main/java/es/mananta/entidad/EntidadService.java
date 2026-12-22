@@ -82,6 +82,15 @@ public class EntidadService {
         return entidades.findById(id).map(Entidad::resumen);
     }
 
+    /**
+     * La entidad con su fila bloqueada hasta el final de la transacción en curso, para decidir un cambio de estado con
+     * el estado de verdad (revisión de impagos, E9). Llamar dentro de una transacción.
+     */
+    @Transactional
+    public Optional<EntidadResumen> bloquear(UUID id) {
+        return entidades.bloquear(id).map(Entidad::resumen);
+    }
+
     /** Las entidades indicadas que existen, ordenadas por nombre. */
     @Transactional(readOnly = true)
     public List<EntidadResumen> buscar(Collection<UUID> ids) {
@@ -130,7 +139,8 @@ public class EntidadService {
     /** Cambia el estado; la fecha de fin de prueba solo se conserva en {@code PRUEBA}. */
     @Transactional
     public EntidadDetalle cambiarEstado(UUID id, EstadoEntidad estado, String motivo, LocalDate finPrueba) {
-        Entidad entidad = obligatoria(id);
+        // Con la fila bloqueada: no pisa un cambio de estado a la vez (revisión de impagos, fin de prueba).
+        Entidad entidad = entidades.bloquear(id).orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
         entidad.cambiarEstado(estado, motivo, finPrueba);
         return entidades.saveAndFlush(entidad).detalle();
     }
@@ -145,18 +155,19 @@ public class EntidadService {
      * Pasa a {@code ACTIVA} una entidad cuya prueba terminó antes de {@code hoy}, con la fila bloqueada. No hace nada
      * si entretanto cambió de estado o de fecha (S38).
      *
-     * @return {@code true} si la ha activado
+     * @return el último día de la prueba si la ha activado; vacío si no
      */
     @Transactional
-    public boolean activarPruebaVencida(UUID id, LocalDate hoy, String motivo) {
+    public Optional<LocalDate> activarPruebaVencida(UUID id, LocalDate hoy, String motivo) {
         Entidad entidad = entidades.bloquear(id).orElse(null);
         if (entidad == null || entidad.getEstado() != EstadoEntidad.PRUEBA || entidad.getFinPrueba() == null
                 || !entidad.getFinPrueba().isBefore(hoy)) {
-            return false;
+            return Optional.empty();
         }
+        LocalDate fin = entidad.getFinPrueba();
         entidad.cambiarEstado(EstadoEntidad.ACTIVA, motivo, null);
         entidades.saveAndFlush(entidad);
-        return true;
+        return Optional.of(fin);
     }
 
     /** Asigna el fichero de logotipo y devuelve el anterior, para que quien llama lo borre. */

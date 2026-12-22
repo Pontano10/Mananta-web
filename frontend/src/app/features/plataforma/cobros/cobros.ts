@@ -22,6 +22,7 @@ import { ImpagosLista } from './impagos-lista';
 /**
  * Cobro mensual a las entidades (S39): datos de Mananta como acreedor, remesas generadas y cuotas por resolver.
  */
+import { errorDe } from '../../../shared/formulario/formulario';
 @Component({
   selector: 'mn-cobros',
   imports: [
@@ -41,6 +42,7 @@ import { ImpagosLista } from './impagos-lista';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CobrosPagina implements OnInit {
+  protected readonly errorDe = errorDe;
   private readonly servicio = inject(CobrosService);
 
   protected readonly acreedor = signal<AcreedorMananta | null>(null);

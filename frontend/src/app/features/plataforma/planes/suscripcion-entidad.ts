@@ -9,6 +9,8 @@ import { TramosPlan } from '../../../shared/tramos-plan/tramos-plan';
 import { Plan, PlanesService, SuscripcionEntidad, euros } from './planes.service';
 
 /** Bloque «Suscripción» de la ficha de una entidad: plan, hermanos activos, cuota y cambio de plan (S38). */
+import { errorDe } from '../../../shared/formulario/formulario';
+import { fechaCorta } from '../cobros/cobros.service';
 @Component({
   selector: 'mn-suscripcion-entidad',
   imports: [
@@ -24,6 +26,7 @@ import { Plan, PlanesService, SuscripcionEntidad, euros } from './planes.service
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SuscripcionEntidadBloque implements OnInit {
+  protected readonly errorDe = errorDe;
   private readonly servicio = inject(PlanesService);
 
   readonly entidad = input.required<string>();
@@ -35,6 +38,7 @@ export class SuscripcionEntidadBloque implements OnInit {
   protected readonly guardando = signal(false);
   protected readonly formulario = new FormGroup({ plan: new FormControl<string | null>(null) });
   protected readonly euros = euros;
+  protected readonly fechaCorta = fechaCorta;
 
   ngOnInit(): void {
     void this.cargar();

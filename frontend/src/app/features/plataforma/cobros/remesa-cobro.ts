@@ -5,7 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { MOTIVOS_DEVOLUCION } from '../../gestion/tesoreria/tesoreria.service';
@@ -24,9 +24,12 @@ import { hoyMadrid } from './cuotas-lista';
  * Remesa de Mananta (S39): cargos por entidad, descargar el fichero, marcarla como cargada, anularla y marcar un cargo
  * como devuelto.
  */
+import { errorDe } from '../../../shared/formulario/formulario';
+import { Enfocar, enfocarPorId } from '../../../shared/enfocar/enfocar';
 @Component({
   selector: 'mn-remesa-cobro',
   imports: [
+    Enfocar,
     EstadoContenido,
     MatButtonModule,
     MatFormFieldModule,
@@ -42,8 +45,8 @@ import { hoyMadrid } from './cuotas-lista';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RemesaCobroPagina implements OnInit {
+  protected readonly errorDe = errorDe;
   private readonly servicio = inject(CobrosService);
-  private readonly traductor = inject(TranslateService);
 
   /** Id de la remesa, de la ruta. */
   readonly id = input.required<string>();
@@ -52,6 +55,9 @@ export class RemesaCobroPagina implements OnInit {
   protected readonly detalle = signal<DetalleRemesaCobro | null>(null);
   protected readonly ocupado = signal(false);
   protected readonly anulando = signal(false);
+  /** Confirmación en la página (E9): cargar en el banco, o anular una remesa ya descargada (con su motivo). */
+  protected readonly confirmandoCarga = signal(false);
+  protected readonly anulacionDescargada = signal<string | null>(null);
   protected readonly devolviendo = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
@@ -96,20 +102,38 @@ export class RemesaCobroPagina implements OnInit {
     });
   }
 
+  protected pedirCarga(): void {
+    this.anulando.set(false);
+    this.confirmandoCarga.set(true);
+  }
+
+  protected cancelarCarga(): void {
+    this.confirmandoCarga.set(false);
+    enfocarPorId('boton-cargar');
+  }
+
   protected async cargarEnBanco(): Promise<void> {
     const d = this.detalle();
     if (!d) return;
-    if (!window.confirm(this.traductor.instant('plataforma.cobros.remesa.confirmar_cargar')))
-      return;
     await this.hacer(async () => {
       this.detalle.set(await this.servicio.cargar(d.remesa.id));
+      this.confirmandoCarga.set(false);
       this.aviso.set('plataforma.cobros.remesa.cargada_ok');
+      enfocarPorId('aviso-remesa');
     });
   }
 
   protected abrirAnulacion(): void {
     this.anulacion.reset();
+    this.confirmandoCarga.set(false);
+    this.anulacionDescargada.set(null);
     this.anulando.set(true);
+  }
+
+  protected cerrarAnulacion(): void {
+    this.anulando.set(false);
+    this.anulacionDescargada.set(null);
+    enfocarPorId('boton-anular');
   }
 
   protected async anular(): Promise<void> {
@@ -125,17 +149,29 @@ export class RemesaCobroPagina implements OnInit {
         this.detalle.set(await this.servicio.anular(d.remesa.id, motivo));
       } catch (e) {
         if (!esErrorApi(e) || e.codigo !== 'remesa_descargada') throw e;
-        if (
-          !window.confirm(
-            this.traductor.instant('plataforma.cobros.remesa.confirmar_anular_descargada'),
-          )
-        )
-          return;
-        this.detalle.set(await this.servicio.anular(d.remesa.id, motivo, true));
+        // Ya descargada o con la fecha pasada: se pide confirmación expresa en la página.
+        this.anulacionDescargada.set(motivo);
+        return;
       }
-      this.anulando.set(false);
-      this.aviso.set('plataforma.cobros.remesa.anulada_ok');
+      this.anulada();
     });
+  }
+
+  protected async anularDescargada(): Promise<void> {
+    const d = this.detalle();
+    const motivo = this.anulacionDescargada();
+    if (!d || !motivo) return;
+    await this.hacer(async () => {
+      this.detalle.set(await this.servicio.anular(d.remesa.id, motivo, true));
+      this.anulada();
+    });
+  }
+
+  private anulada(): void {
+    this.anulando.set(false);
+    this.anulacionDescargada.set(null);
+    this.aviso.set('plataforma.cobros.remesa.anulada_ok');
+    enfocarPorId('aviso-remesa');
   }
 
   protected abrirDevolucion(a: AdeudoCobro): void {

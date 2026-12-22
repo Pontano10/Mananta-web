@@ -241,9 +241,18 @@ public class CobroEntidadesService {
                 }
             }
         }
+        for (Map.Entry<UUID, Cuota> p : plan.pendientesNuevas().entrySet()) {
+            Cuota q = p.getValue();
+            jdbc.sql("""
+                    INSERT INTO suscripcion_cuota (id, entidad_id, mes, importe, plan_nombre, tramo, hermanos, estado)
+                    VALUES (:id, :e, :m, :i, :p, :t, :h, 'PENDIENTE') ON CONFLICT (entidad_id, mes) DO NOTHING""")
+                    .param("id", UUID.randomUUID()).param("e", p.getKey()).param("m", q.mes().atDay(1))
+                    .param("i", q.importe()).param("p", q.plan()).param("t", q.tramo()).param("h", q.hermanos())
+                    .update();
+        }
         auditor.registrar("suscripcion_remesa.generar", RECURSO, id, Map.of("referencia", referencia, "mes",
                 mes.toString(), "adeudos", plan.cargos().size(), "cuotas", plan.cuotas(), "importe",
-                plan.total().toPlainString()));
+                plan.total().toPlainString(), "pendientes", plan.pendientesNuevas().size()));
         return id;
     }
 
@@ -293,8 +302,16 @@ public class CobroEntidadesService {
         }
     }
 
-    private record Plan(List<Cargo> cargos, List<EntidadExcluida> excluidas, int cuotas, BigDecimal total) {
+    private record Plan(List<Cargo> cargos, List<EntidadExcluida> excluidas, int cuotas, BigDecimal total,
+            Map<UUID, Cuota> pendientesNuevas) {
     }
+
+    /**
+     * Motivos de exclusión con los que la cuota del mes se crea igualmente como {@code PENDIENTE} (estabilización E9):
+     * la entidad es cobrable y su mes no se pierde; entra en la siguiente remesa o se marca cobrada a mano.
+     */
+    private static final Set<MotivoExclusionCobro> QUEDA_PENDIENTE = Set.of(MotivoExclusionCobro.SIN_MANDATO,
+            MotivoExclusionCobro.MANDATO_CADUCADO, MotivoExclusionCobro.CUOTAS_DEVUELTAS);
 
     /** Cuota de hoy de las entidades que se pueden cobrar (fuera de transacción: cuenta hermanos en cada una). */
     private Map<UUID, CuotaMensual> cuotasDeHoy() {
@@ -323,33 +340,43 @@ public class CobroEntidadesService {
                 .param("m", mes.atDay(1)).query(UUID.class).list());
         Set<UUID> conDevueltas = new HashSet<>(jdbc.sql(
                 "SELECT DISTINCT entidad_id FROM suscripcion_cuota WHERE estado = 'DEVUELTA'").query(UUID.class).list());
+        // Lecturas en bloque (antes, varias consultas por entidad con el cerrojo global tomado).
+        Map<UUID, LocalDate> activasDesde = suscripciones.activasDesde();
+        Map<UUID, MandatoParaCobro> vigentes = mandatos.vigentes();
         Set<UUID> mandatosUsados = new HashSet<>(jdbc.sql("""
-                SELECT DISTINCT a.mandato_id FROM suscripcion_adeudo a JOIN suscripcion_remesa r ON r.id = a.remesa_id
-                 WHERE r.estado <> 'ANULADA'""").query(UUID.class).list());
+                SELECT DISTINCT a.mandato_id FROM suscripcion_adeudo a
+                  JOIN suscripcion_remesa r ON r.id = a.remesa_id
+                  JOIN suscripcion_mandato m ON m.id = a.mandato_id
+                 WHERE r.estado <> 'ANULADA' AND m.estado = 'VIGENTE'""").query(UUID.class).list());
 
         List<Cargo> cargos = new ArrayList<>();
         List<EntidadExcluida> excluidas = new ArrayList<>();
+        Map<UUID, Cuota> pendientesNuevas = new HashMap<>();
         int numeroCuotas = 0;
         BigDecimal total = BigDecimal.ZERO.setScale(2);
         for (EntidadListada e : todas()) {
-            if (excluidasAMano.contains(e.id())) {
-                continue;
-            }
             if (e.estado() == EstadoEntidad.PRUEBA) {
-                excluidas.add(new EntidadExcluida(e.id(), e.nombre(), MotivoExclusionCobro.EN_PRUEBA, null));
+                if (!excluidasAMano.contains(e.id())) {
+                    excluidas.add(new EntidadExcluida(e.id(), e.nombre(), MotivoExclusionCobro.EN_PRUEBA, null));
+                }
                 continue;
             }
             if (e.estado() == EstadoEntidad.SUSPENDIDA) {
-                excluidas.add(new EntidadExcluida(e.id(), e.nombre(), MotivoExclusionCobro.SUSPENDIDA, null));
+                if (!excluidasAMano.contains(e.id())) {
+                    excluidas.add(new EntidadExcluida(e.id(), e.nombre(), MotivoExclusionCobro.SUSPENDIDA, null));
+                }
                 continue;
             }
-            LocalDate activaDesde = suscripciones.activaDesde(e.id()).orElse(null);
+            LocalDate activaDesde = activasDesde.get(e.id());
             if (activaDesde == null) {
-                excluidas.add(new EntidadExcluida(e.id(), e.nombre(), MotivoExclusionCobro.EN_PRUEBA, null));
+                if (!excluidasAMano.contains(e.id())) {
+                    excluidas.add(new EntidadExcluida(e.id(), e.nombre(), MotivoExclusionCobro.EN_PRUEBA, null));
+                }
                 continue;
             }
             YearMonth primero = primerMes(activaDesde);
             List<Cuota> suyas = new ArrayList<>(pendientes.getOrDefault(e.id(), List.of()));
+            Cuota nueva = null;
             MotivoExclusionCobro motivo = null;
             if (!conCuotaDelMes.contains(e.id())) {
                 if (mes.isBefore(primero)) {
@@ -361,29 +388,40 @@ public class CobroEntidadesService {
                     } else if (c.importe().signum() <= 0) {
                         motivo = MotivoExclusionCobro.CUOTA_CERO;
                     } else {
-                        suyas.add(new Cuota(null, mes, c.importe().setScale(2), c.planNombre(), c.tramo(),
-                                c.hermanosActivos()));
+                        nueva = new Cuota(null, mes, c.importe().setScale(2), c.planNombre(), c.tramo(),
+                                c.hermanosActivos());
+                        suyas.add(nueva);
                     }
                 }
             } else if (suyas.isEmpty()) {
                 motivo = MotivoExclusionCobro.YA_INCLUIDA;
             }
+            if (excluidasAMano.contains(e.id())) {
+                // Desmarcada en la vista previa: su mes queda pendiente para otra remesa (no se pierde).
+                if (nueva != null) {
+                    pendientesNuevas.put(e.id(), nueva);
+                }
+                continue;
+            }
+            MandatoParaCobro mandato = vigentes.get(e.id());
+            MotivoExclusionCobro bloqueo = null;
             if (conDevueltas.contains(e.id())) {
-                excluidas.add(new EntidadExcluida(e.id(), e.nombre(), MotivoExclusionCobro.CUOTAS_DEVUELTAS, null));
+                bloqueo = MotivoExclusionCobro.CUOTAS_DEVUELTAS;
+            } else if (!suyas.isEmpty() && mandato == null) {
+                bloqueo = MotivoExclusionCobro.SIN_MANDATO;
+            } else if (!suyas.isEmpty() && mandato.caducado(fecha)) {
+                bloqueo = MotivoExclusionCobro.MANDATO_CADUCADO;
+            }
+            if (bloqueo != null) {
+                if (nueva != null && QUEDA_PENDIENTE.contains(bloqueo)) {
+                    pendientesNuevas.put(e.id(), nueva);
+                }
+                excluidas.add(new EntidadExcluida(e.id(), e.nombre(), bloqueo, null));
                 continue;
             }
             if (suyas.isEmpty()) {
                 excluidas.add(new EntidadExcluida(e.id(), e.nombre(), motivo,
                         motivo == MotivoExclusionCobro.ANTES_DEL_PRIMER_MES ? primero : null));
-                continue;
-            }
-            MandatoParaCobro mandato = mandatos.vigente(e.id()).orElse(null);
-            if (mandato == null) {
-                excluidas.add(new EntidadExcluida(e.id(), e.nombre(), MotivoExclusionCobro.SIN_MANDATO, null));
-                continue;
-            }
-            if (mandato.caducado(fecha)) {
-                excluidas.add(new EntidadExcluida(e.id(), e.nombre(), MotivoExclusionCobro.MANDATO_CADUCADO, null));
                 continue;
             }
             SecuenciaAdeudo secuencia = mandato.fechaUltimoCobro() != null || mandatosUsados.contains(mandato.id())
@@ -395,7 +433,7 @@ public class CobroEntidadesService {
             numeroCuotas += suyas.size();
             total = total.add(cargo.importe());
         }
-        return new Plan(cargos, excluidas, numeroCuotas, total);
+        return new Plan(cargos, excluidas, numeroCuotas, total, pendientesNuevas);
     }
 
     /** «Cuota Mananta Corporación X 12/2026, 01/2027», adaptado al juego SEPA y a 140 caracteres. */
@@ -409,9 +447,14 @@ public class CobroEntidadesService {
         return CaracteresSepa.texto(completo, 140);
     }
 
+    /** Todas las entidades; con más de {@link #MAX_ENTIDADES} falla en vez de dejar fuera a las últimas sin avisar. */
     private List<EntidadListada> todas() {
-        return entidades.listar(new FiltroEntidades(null, null, null),
-                PageRequest.of(0, MAX_ENTIDADES, Sort.by("nombre").ascending().and(Sort.by("id")))).getContent();
+        List<EntidadListada> todas = entidades.listar(new FiltroEntidades(null, null, null),
+                PageRequest.of(0, MAX_ENTIDADES + 1, Sort.by("nombre").ascending().and(Sort.by("id")))).getContent();
+        if (todas.size() > MAX_ENTIDADES) {
+            throw new ExcepcionNegocio(CodigoError.DEMASIADAS_ENTIDADES);
+        }
+        return todas;
     }
 
     static boolean cobrable(EstadoEntidad estado) {

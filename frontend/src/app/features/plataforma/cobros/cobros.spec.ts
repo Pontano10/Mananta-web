@@ -165,7 +165,7 @@ describe('Plataforma: cobro a las entidades (S39)', () => {
       peticion.flush(VISTA);
       await estable(fixture);
       expect(texto(fixture)).toContain('Corporación A');
-      expect(texto(fixture)).toContain('****5416');
+      expect(texto(fixture)).toContain('plataforma.cobros.terminada_en');
       expect(texto(fixture)).toContain('plataforma.cobros.exclusion.ANTES_DEL_PRIMER_MES');
       expect(texto(fixture)).not.toContain('ES79');
     });
@@ -220,13 +220,64 @@ describe('Plataforma: cobro a las entidades (S39)', () => {
   });
 
   describe('RemesaCobroPagina', () => {
+    const GENERADA = {
+      ...DETALLE,
+      remesa: { ...DETALLE.remesa, estado: 'GENERADA' },
+      cargada: null,
+    };
+
+    it('cargar y anular una descargada se confirman en la página, sin aviso del navegador (E9)', async () => {
+      const nativo = vi.spyOn(window, 'confirm');
+      const fixture = TestBed.createComponent(RemesaCobroPagina);
+      fixture.componentRef.setInput('id', 'r1');
+      fixture.detectChanges();
+      backend.expectOne(`${REMESAS}/r1`).flush(GENERADA);
+      await estable(fixture);
+      const pagina = fixture.componentInstance as unknown as {
+        pedirCarga(): void;
+        cancelarCarga(): void;
+        abrirAnulacion(): void;
+        anular(): Promise<void>;
+        anularDescargada(): Promise<void>;
+        anulacion: { setValue(v: { motivo: string }): void };
+      };
+
+      pagina.pedirCarga();
+      await estable(fixture);
+      expect(texto(fixture)).toContain('plataforma.cobros.remesa.confirmar_cargar_si');
+      pagina.cancelarCarga();
+      await estable(fixture);
+      expect(texto(fixture)).not.toContain('plataforma.cobros.remesa.confirmar_cargar_si');
+      backend.expectNone(`${REMESAS}/r1/carga`);
+
+      pagina.abrirAnulacion();
+      pagina.anulacion.setValue({ motivo: 'Error' });
+      void pagina.anular();
+      const primera = backend.expectOne(`${REMESAS}/r1/anulacion`);
+      expect(primera.request.body).toEqual({ motivo: 'Error', confirmado: false });
+      primera.flush(
+        { error: 'remesa_descargada', status: 409 },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await estable(fixture);
+      expect(texto(fixture)).toContain('plataforma.cobros.remesa.confirmar_anular_descargada_si');
+
+      void pagina.anularDescargada();
+      const segunda = backend.expectOne(`${REMESAS}/r1/anulacion`);
+      expect(segunda.request.body).toEqual({ motivo: 'Error', confirmado: true });
+      segunda.flush({ ...GENERADA, remesa: { ...GENERADA.remesa, estado: 'ANULADA' } });
+      await estable(fixture);
+      expect(texto(fixture)).toContain('plataforma.cobros.remesa.anulada_ok');
+      expect(nativo).not.toHaveBeenCalled();
+    });
+
     it('marca un cargo como devuelto con motivo y fecha', async () => {
       const fixture = TestBed.createComponent(RemesaCobroPagina);
       fixture.componentRef.setInput('id', 'r1');
       fixture.detectChanges();
       backend.expectOne(`${REMESAS}/r1`).flush(DETALLE);
       await estable(fixture);
-      expect(texto(fixture)).toContain('MNT-A-01');
+      expect(texto(fixture)).toContain('plataforma.cobros.terminada_en');
       expect(texto(fixture)).toContain('plataforma.cobros.remesa.marcar_devuelto');
 
       const pagina = fixture.componentInstance as unknown as {
@@ -307,7 +358,7 @@ describe('Plataforma: cobro a las entidades (S39)', () => {
         .expectOne((r) => r.method === 'GET' && r.url === '/api/plataforma/entidades/a/mandatos')
         .flush({ ...SIN_MANDATO, vigente, historial: [vigente] });
       await estable(fixture);
-      expect(texto(fixture)).toContain('****6789');
+      expect(texto(fixture)).toContain('plataforma.cobros.cuenta_terminada');
       expect(texto(fixture)).toContain('plataforma.cobros.mandato.registrado');
     });
   });
@@ -322,7 +373,6 @@ describe('Plataforma: cobro a las entidades (S39)', () => {
       await estable(fixture);
       expect(texto(fixture)).toContain('tesoreria.devoluciones.motivos.AM04');
 
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
       const lista = fixture.componentInstance as unknown as {
         reintentar(c: CuotaEntidad): Promise<void>;
       };
@@ -344,11 +394,38 @@ describe('Plataforma: cobro a las entidades (S39)', () => {
       const lista = fixture.componentInstance as unknown as {
         abrir(c: CuotaEntidad, accion: string): void;
         confirmar(c: CuotaEntidad): Promise<void>;
-        error(): string | null;
+        formulario: { controls: { motivo: { hasError(e: string): boolean; touched: boolean } } };
       };
       lista.abrir(CUOTA, 'anular');
       await lista.confirmar(CUOTA);
-      expect(lista.error()).toBe('plataforma.cobros.falta_motivo');
+      // El error va en el propio campo (E9), no en un aviso general.
+      expect(lista.formulario.controls.motivo.hasError('required')).toBe(true);
+      expect(lista.formulario.controls.motivo.touched).toBe(true);
+      backend.expectNone('/api/plataforma/cobros/cuotas/q1/anulacion');
+    });
+
+    it('volver a cobrar pide confirmación en la página y no en el navegador', async () => {
+      const fixture = TestBed.createComponent(CuotasLista);
+      fixture.detectChanges();
+      backend
+        .expectOne((r) => r.url === '/api/plataforma/cobros/cuotas')
+        .flush({ elementos: [CUOTA], total: 1, pagina: 0, tamano: 50 });
+      await estable(fixture);
+      const nativo = vi.spyOn(window, 'confirm');
+      const lista = fixture.componentInstance as unknown as {
+        abrir(c: CuotaEntidad, accion: string): void;
+        confirmar(c: CuotaEntidad): Promise<void>;
+      };
+      lista.abrir(CUOTA, 'reintentar');
+      await estable(fixture);
+      expect(texto(fixture)).toContain('plataforma.cobros.cuotas.pregunta_reintentar');
+      expect(texto(fixture)).toContain('plataforma.cobros.cuotas.si_reintentar');
+      void lista.confirmar(CUOTA);
+      backend
+        .expectOne('/api/plataforma/cobros/cuotas/q1/reintento')
+        .flush({ ...CUOTA, estado: 'PENDIENTE', motivo: null });
+      await estable(fixture);
+      expect(nativo).not.toHaveBeenCalled();
     });
   });
 
@@ -391,7 +468,6 @@ describe('Plataforma: cobro a las entidades (S39)', () => {
       };
       lista.abrir(IMPAGO);
       lista.suspension.setValue({ motivo: 'Sin respuesta' });
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
       void lista.suspender(IMPAGO);
       const peticion = backend.expectOne('/api/plataforma/impagos/i1/suspension');
       expect(peticion.request.body).toEqual({ motivo: 'Sin respuesta' });
@@ -405,20 +481,19 @@ describe('Plataforma: cobro a las entidades (S39)', () => {
       expect(texto(fixture)).toContain('plataforma.cobros.impagos.suspendida_ok');
     });
 
-    it('sin motivo o sin confirmar no suspende', async () => {
+    it('sin motivo no suspende y el error va en el campo', async () => {
       const fixture = await crear();
       const lista = fixture.componentInstance as unknown as {
         abrir(i: ImpagoEntidad): void;
         suspender(i: ImpagoEntidad): Promise<void>;
-        suspension: { setValue(v: { motivo: string }): void };
-        error(): string | null;
+        suspension: { controls: { motivo: { hasError(e: string): boolean } } };
       };
       lista.abrir(IMPAGO);
+      await estable(fixture);
+      // La pregunta con el nombre de la entidad está en el formulario: no hay un segundo aviso del navegador.
+      expect(texto(fixture)).toContain('plataforma.cobros.impagos.confirmar_suspension');
       await lista.suspender(IMPAGO);
-      expect(lista.error()).toBe('plataforma.cobros.falta_motivo');
-      lista.suspension.setValue({ motivo: 'x' });
-      vi.spyOn(window, 'confirm').mockReturnValue(false);
-      await lista.suspender(IMPAGO);
+      expect(lista.suspension.controls.motivo.hasError('required')).toBe(true);
       backend.expectNone('/api/plataforma/impagos/i1/suspension');
     });
 

@@ -65,8 +65,8 @@ public class ImpagosService {
     private record Deuda(int cuotas, BigDecimal importe, LocalDate primera) {
     }
 
-    private record Abierto(UUID id, LocalDate inicio, LocalDate ultimoAviso, OffsetDateTime soloLectura,
-            boolean bloqueoAutomatico, OffsetDateTime suspendida) {
+    private record Abierto(UUID id, LocalDate graciaDesde, LocalDate ultimoAviso, OffsetDateTime soloLectura,
+            boolean bloqueoAutomatico, OffsetDateTime suspendida, OffsetDateTime cambioManual) {
     }
 
     private final JdbcClient jdbc;
@@ -179,25 +179,25 @@ public class ImpagosService {
     }
 
     private void revisarEn(UUID entidadId, LocalDate hoy) {
-        jdbc.sql("SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtext(:k))) x")
-                .param("k", "impago:" + entidadId).query(Long.class).single();
-        EntidadResumen entidad = entidades.buscar(entidadId).orElse(null);
+        bloquearImpago(entidadId);
+        // Estado leído con la fila bloqueada: un cambio manual a la vez espera y no se pisa (E9).
+        EntidadResumen entidad = entidades.bloquear(entidadId).orElse(null);
         if (entidad == null) {
             return;
         }
         Deuda deuda = deuda(entidadId);
         Abierto abierto = jdbc.sql("""
-                SELECT id, inicio, ultimo_aviso, solo_lectura, bloqueo_automatico, suspendida FROM suscripcion_impago
-                 WHERE entidad_id = :e AND estado = 'ABIERTO' FOR UPDATE""")
+                SELECT id, gracia_desde, ultimo_aviso, solo_lectura, bloqueo_automatico, suspendida, cambio_manual
+                  FROM suscripcion_impago WHERE entidad_id = :e AND estado = 'ABIERTO' FOR UPDATE""")
                 .param("e", entidadId)
                 .query((rs, n) -> new Abierto(rs.getObject(1, UUID.class), rs.getObject(2, LocalDate.class),
                         rs.getObject(3, LocalDate.class), rs.getObject(4, OffsetDateTime.class), rs.getBoolean(5),
-                        rs.getObject(6, OffsetDateTime.class)))
+                        rs.getObject(6, OffsetDateTime.class), rs.getObject(7, OffsetDateTime.class)))
                 .optional().orElse(null);
         EstadoEntidad estado = entidad.estado();
         if (deuda.cuotas() == 0) {
             if (abierto != null) {
-                resolver(entidadId, abierto, estado, deuda);
+                resolver(entidadId, abierto, estado, deuda, hoy);
             }
             return;
         }
@@ -205,19 +205,26 @@ public class ImpagosService {
         boolean nuevo = abierto == null;
         if (nuevo) {
             UUID id = UUID.randomUUID();
-            jdbc.sql("INSERT INTO suscripcion_impago (id, entidad_id, inicio) VALUES (:id, :e, :i)")
-                    .param("id", id).param("e", entidadId).param("i", deuda.primera()).update();
+            // La gracia cuenta desde hoy si la devolución se anota tarde: nunca se bloquea sin el aviso previo (E9).
+            LocalDate graciaDesde = deuda.primera().isAfter(hoy) ? deuda.primera() : hoy;
+            jdbc.sql("""
+                    INSERT INTO suscripcion_impago (id, entidad_id, inicio, gracia_desde) VALUES (:id, :e, :i, :g)""")
+                    .param("id", id).param("e", entidadId).param("i", deuda.primera()).param("g", graciaDesde).update();
             auditor.registrar("suscripcion_impago.abrir", RECURSO, id, Map.of("inicio", deuda.primera().toString(),
-                    "cuotas", deuda.cuotas(), "importe", deuda.importe().toPlainString()));
-            abierto = new Abierto(id, deuda.primera(), null, null, false, null);
+                    "graciaDesde", graciaDesde.toString(), "cuotas", deuda.cuotas(), "importe",
+                    deuda.importe().toPlainString()));
+            abierto = new Abierto(id, graciaDesde, null, null, false, null, null);
         }
-        LocalDate limite = abierto.inicio().plusDays(config.diasGracia());
+        LocalDate limite = abierto.graciaDesde().plusDays(config.diasGracia());
         if (abierto.soloLectura() == null && abierto.suspendida() == null && !hoy.isBefore(limite)) {
             boolean bloquea = estado == EstadoEntidad.ACTIVA;
             if (bloquea) {
                 cambiarEstado(entidadId, estado, EstadoEntidad.SOLO_LECTURA, MOTIVO_SOLO_LECTURA);
             }
-            jdbc.sql("UPDATE suscripcion_impago SET solo_lectura = now(), bloqueo_automatico = :b WHERE id = :id")
+            // Si bloquea, el estado vuelve a ser cosa del impago: se olvida un cambio manual anterior.
+            jdbc.sql("""
+                    UPDATE suscripcion_impago SET solo_lectura = now(), bloqueo_automatico = :b,
+                           cambio_manual = CASE WHEN :b THEN NULL ELSE cambio_manual END WHERE id = :id""")
                     .param("b", bloquea).param("id", abierto.id()).update();
             auditor.registrar("suscripcion_impago.solo_lectura", RECURSO, abierto.id(),
                     Map.of("bloqueada", bloquea, "estadoEntidad", estado.name()));
@@ -238,9 +245,11 @@ public class ImpagosService {
         }
     }
 
-    private void resolver(UUID entidadId, Abierto abierto, EstadoEntidad estado, Deuda deuda) {
-        boolean reactivar = (estado == EstadoEntidad.SOLO_LECTURA && abierto.bloqueoAutomatico())
-                || (estado == EstadoEntidad.SUSPENDIDA && abierto.suspendida() != null);
+    private void resolver(UUID entidadId, Abierto abierto, EstadoEntidad estado, Deuda deuda, LocalDate hoy) {
+        // Si el SuperAdmin cambió el estado a mano después del bloqueo, ese cambio manda y no se deshace solo (E9).
+        boolean reactivar = abierto.cambioManual() == null
+                && ((estado == EstadoEntidad.SOLO_LECTURA && abierto.bloqueoAutomatico())
+                        || (estado == EstadoEntidad.SUSPENDIDA && abierto.suspendida() != null));
         if (reactivar) {
             cambiarEstado(entidadId, estado, EstadoEntidad.ACTIVA, MOTIVO_REACTIVACION);
         }
@@ -248,8 +257,7 @@ public class ImpagosService {
                 .param("r", reactivar).param("id", abierto.id()).update();
         auditor.registrar("suscripcion_impago.resolver", RECURSO, abierto.id(),
                 Map.of("reactivada", reactivar, "estadoEntidad", estado.name()));
-        avisar(abierto.id(), reactivar ? TipoAviso.REACTIVADA : TipoAviso.RESUELTO, deuda, null,
-                SuscripcionService.hoy());
+        avisar(abierto.id(), reactivar ? TipoAviso.REACTIVADA : TipoAviso.RESUELTO, deuda, null, hoy);
     }
 
     // --- Suspensión -----------------------------------------------------------------------------------------------
@@ -260,22 +268,21 @@ public class ImpagosService {
                 .query(UUID.class).optional().orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
         String texto = motivo.strip();
         ContextoEntidad.ejecutarPara(entidadId, () -> transaccion.execute(s -> {
-            jdbc.sql("SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtext(:k))) x")
-                    .param("k", "impago:" + entidadId).query(Long.class).single();
+            bloquearImpago(entidadId);
             String estadoImpago = jdbc.sql("SELECT estado FROM suscripcion_impago WHERE id = :id FOR UPDATE")
                     .param("id", impagoId).query(String.class).single();
             if (!"ABIERTO".equals(estadoImpago)) {
                 throw new ExcepcionNegocio(CodigoError.IMPAGO_NO_ABIERTO);
             }
-            EstadoEntidad estado = entidades.buscar(entidadId).map(EntidadResumen::estado)
+            EstadoEntidad estado = entidades.bloquear(entidadId).map(EntidadResumen::estado)
                     .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
             if (estado == EstadoEntidad.SUSPENDIDA) {
                 throw new ExcepcionNegocio(CodigoError.ENTIDAD_YA_SUSPENDIDA);
             }
             cambiarEstado(entidadId, estado, EstadoEntidad.SUSPENDIDA, texto, false);
             jdbc.sql("""
-                    UPDATE suscripcion_impago SET suspendida = now(), suspendida_por = :u, suspension_motivo = :m
-                     WHERE id = :id""")
+                    UPDATE suscripcion_impago SET suspendida = now(), suspendida_por = :u, suspension_motivo = :m,
+                           cambio_manual = NULL WHERE id = :id""")
                     .param("u", ContextoEntidad.usuario().orElse(null)).param("m", texto).param("id", impagoId).update();
             auditor.registrar("suscripcion_impago.suspender", RECURSO, impagoId,
                     Map.of("motivo", texto, "estadoAnterior", estado.name()));
@@ -285,7 +292,28 @@ public class ImpagosService {
         return abierto(entidadId).orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
     }
 
+    /**
+     * Anota que el SuperAdmin ha cambiado a mano el estado de una entidad (desde su ficha, no desde el panel de
+     * impagos). Comparte cerrojo con la revisión para que esta no pise el cambio, y el impago abierto ya no deshará
+     * ese estado al resolverse ni volverá a bloquear. Llamar dentro de la transacción del cambio y antes de él.
+     */
+    @Transactional
+    public void registrarCambioManual(UUID entidadId) {
+        bloquearImpago(entidadId);
+        int marcados = jdbc.sql("""
+                UPDATE suscripcion_impago SET cambio_manual = now() WHERE entidad_id = :e AND estado = 'ABIERTO'""")
+                .param("e", entidadId).update();
+        if (marcados > 0) {
+            LOG.info("Cambio de estado manual con un impago abierto (entidad={})", entidadId);
+        }
+    }
+
     // --- Auxiliares -----------------------------------------------------------------------------------------------
+
+    private void bloquearImpago(UUID entidadId) {
+        jdbc.sql("SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtext(:k))) x")
+                .param("k", "impago:" + entidadId).query(Long.class).single();
+    }
 
     private Deuda deuda(UUID entidadId) {
         return jdbc.sql("""
@@ -323,7 +351,10 @@ public class ImpagosService {
                 }
             }
         }
-        String asunto = correo.texto("impago.asunto." + tipo.name());
+        // El nombre de la entidad en el asunto: quien administra varias sabe cuál es (E9).
+        String nombreEntidad = entidades.buscar(ContextoEntidad.entidadActivaObligatoria())
+                .map(EntidadResumen::nombre).orElse("");
+        String asunto = correo.texto("impago.asunto." + tipo.name(), nombreEntidad);
         String enlace = urlPublica.isEmpty() ? "" : urlPublica + "/gestion/configuracion";
         destinatarios.forEach((email, nombre) -> {
             Map<String, Object> variables = new HashMap<>();
@@ -347,7 +378,8 @@ public class ImpagosService {
                        AND c.devuelta_el IS NOT NULL AND c.estado IN ('DEVUELTA', 'PENDIENTE', 'REMESADA')) AS cuotas,
                    (SELECT COALESCE(sum(c.importe), 0) FROM suscripcion_cuota c WHERE c.entidad_id = i.entidad_id
                        AND c.devuelta_el IS NOT NULL AND c.estado IN ('DEVUELTA', 'PENDIENTE', 'REMESADA')) AS importe,
-                   i.inicio + (SELECT COALESCE(max(impago_dias_gracia), :gracia) FROM suscripcion_configuracion) AS limite
+                   i.gracia_desde + (SELECT COALESCE(max(impago_dias_gracia), :gracia) FROM suscripcion_configuracion)
+                       AS limite
               FROM suscripcion_impago i""";
 
     private ImpagoEntidad impago(ResultSet rs, int n) throws SQLException {

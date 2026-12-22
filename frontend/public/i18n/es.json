@@ -473,7 +473,6 @@
       "volver": "Volver a cobros",
       "cancelar": "Cancelar",
       "motivo": "Motivo",
-      "falta_motivo": "Escribe el motivo.",
       "acreedor": {
         "titulo": "Datos de Mananta como acreedor",
         "incompleto": "Faltan los datos de Mananta como acreedor (titular, cuenta e identificador). Sin ellos no se pueden generar remesas.",
@@ -511,7 +510,9 @@
         "pendiente": "pendiente",
         "total": "{{n}} cargos, en total {{total}}",
         "generar": "Generar remesa",
-        "excluidas": "Entidades que no entran"
+        "excluidas": "Entidades que no entran",
+        "desmarcar_ayuda": "Si desmarcas una entidad, su cuota del mes queda pendiente y entrará en la remesa siguiente. Para no cobrarla nunca, anúlala en «Cuotas por resolver».",
+        "total_uno": "1 cargo, en total {{total}}"
       },
       "remesa": {
         "titulo": "Remesa {{referencia}}",
@@ -522,8 +523,8 @@
         "confirmar_cargar": "¿El banco ya ha cobrado esta remesa? Las cuotas quedarán cobradas.",
         "cargada_ok": "Remesa marcada como cargada.",
         "anular": "Anular remesa",
-        "confirmar_anulacion": "Anular la remesa",
-        "confirmar_anular_descargada": "Esta remesa ya se descargó o ha llegado su fecha. Anúlala solo si estás seguro de que el banco no la ha cobrado. ¿Anularla?",
+        "confirmar_anulacion": "Sí, anular la remesa",
+        "confirmar_anular_descargada": "Esta remesa ya se descargó o ha llegado su fecha. Anúlala solo si estás seguro de que el banco no la ha cobrado.",
         "anulada_ok": "Remesa anulada. Sus cuotas entrarán en la remesa siguiente.",
         "motivo_anulacion": "Motivo de la anulación",
         "devuelto": "Importe devuelto",
@@ -532,7 +533,11 @@
         "motivo_devolucion": "Motivo de la devolución",
         "fecha_devolucion": "Fecha de la devolución",
         "confirmar_devolucion": "Marcar como devuelto",
-        "devuelto_ok": "Cargo marcado como devuelto. Decide qué hacer con sus cuotas en «Cuotas por resolver»."
+        "devuelto_ok": "Cargo marcado como devuelto. Decide qué hacer con sus cuotas en «Cuotas por resolver».",
+        "confirmar_cargar_si": "Sí, el banco la ha cobrado",
+        "confirmar_no": "No, volver",
+        "confirmar_anular_descargada_si": "Sí, anular: el banco no la ha cobrado",
+        "pregunta_anulacion": "Sus cuotas volverán a pendientes y entrarán en la remesa siguiente. Escribe el motivo."
       },
       "cuotas": {
         "titulo": "Cuotas por resolver",
@@ -541,15 +546,11 @@
         "vacio": "No hay cuotas pendientes ni devueltas.",
         "vacio_entidad": "Esta entidad aún no tiene cuotas.",
         "reintentar": "Volver a cobrar",
-        "confirmar_reintento": "La cuota entrará en la próxima remesa. ¿Seguir?",
         "reintento_ok": "La cuota entrará en la próxima remesa.",
         "cobrar": "Cobrada por transferencia",
         "fecha_cobro": "Fecha del cobro",
-        "falta_fecha": "Indica la fecha del cobro.",
-        "confirmar_cobro": "Marcar como cobrada",
         "cobro_ok": "Cuota marcada como cobrada.",
         "anular": "Anular",
-        "confirmar_anulacion": "Anular la cuota",
         "anulada_ok": "Cuota anulada: ese mes no se cobrará.",
         "estados": {
           "PENDIENTE": "Pendiente",
@@ -561,7 +562,13 @@
         "medio": {
           "DOMICILIACION": "por banco",
           "TRANSFERENCIA": "por transferencia"
-        }
+        },
+        "pregunta_reintentar": "La cuota volverá a pendiente y entrará en la próxima remesa.",
+        "pregunta_cobrar": "Indica la fecha en que llegó la transferencia.",
+        "pregunta_anular": "Ese mes no se cobrará nunca. Escribe el motivo.",
+        "si_reintentar": "Sí, volver a cobrar",
+        "si_cobrar": "Sí, marcar como cobrada",
+        "si_anular": "Sí, anular la cuota"
       },
       "mandato": {
         "seccion": "Domiciliación y cuotas",
@@ -593,9 +600,9 @@
         "ANTES_DEL_PRIMER_MES": "todavía no le toca: paga desde {{desde}}",
         "SIN_PLAN": "no tiene plan",
         "CUOTA_CERO": "su cuota es de 0 €",
-        "SIN_MANDATO": "no tiene mandato vigente",
-        "MANDATO_CADUCADO": "su mandato ha caducado (36 meses sin cobros)",
-        "CUOTAS_DEVUELTAS": "tiene cuotas devueltas sin resolver",
+        "SIN_MANDATO": "no tiene mandato vigente (su cuota del mes queda pendiente)",
+        "MANDATO_CADUCADO": "su mandato ha caducado, 36 meses sin cobros (su cuota del mes queda pendiente)",
+        "CUOTAS_DEVUELTAS": "tiene cuotas devueltas sin resolver (su cuota del mes queda pendiente)",
         "YA_INCLUIDA": "ya tiene la cuota de ese mes"
       },
       "col": {
@@ -638,11 +645,16 @@
         },
         "suspender": "Suspender",
         "ayuda_suspension": "Nadie de la entidad podrá entrar. Los datos no se borran y la entidad vuelve a estar activa sola cuando pague.",
-        "confirmar": "Suspender la entidad",
+        "confirmar": "Sí, suspender la entidad",
         "confirmar_suspension": "¿Suspender {{entidad}}? Nadie podrá entrar hasta que pague.",
         "suspendida_ok": "Entidad suspendida. Se reactivará sola cuando pague."
-      }
-    }
+      },
+      "no_volver": "No, volver",
+      "motivo_visible": "La entidad verá este motivo.",
+      "terminada_en": "{{referencia}} · cuenta terminada en {{final}}",
+      "cuenta_terminada": "Terminada en {{final}}"
+    },
+    "tabla_desplazable": "Tabla (en pantallas pequeñas se desplaza a los lados)"
   },
   "entidad": {
     "elegir_titulo": "Elige tu entidad",
@@ -3032,10 +3044,29 @@
       "ANULADA": "Anulada"
     },
     "impago": {
-      "titulo": "Hay {{cuotas}} cuota(s) de Mananta sin pagar, por un total de {{importe}}.",
+      "titulo": "Hay cuotas de Mananta sin pagar: {{cuotas}}, por un total de {{importe}}.",
       "limite": "Si no se resuelve antes del {{fecha}}, la entidad pasará a solo lectura: se podrán consultar los datos, pero no cambiarlos.",
       "solo_lectura": "La entidad está en solo lectura hasta que se paguen. Los datos no se borran.",
-      "pagar": "Para pagar o aclarar cualquier duda, ponte en contacto con Mananta. Al pagar, la entidad vuelve a funcionar con normalidad."
+      "pagar": "Para pagar o aclarar cualquier duda, ponte en contacto con Mananta. Al pagar, la entidad vuelve a funcionar con normalidad.",
+      "titulo_una": "Hay 1 cuota de Mananta sin pagar, por un total de {{importe}}."
+    },
+    "cuenta_terminada": "Terminada en {{final}}",
+    "aviso_global": {
+      "SOLO_LECTURA": "La entidad está en solo lectura: se pueden consultar los datos, pero no cambiarlos.",
+      "ver": "Ver por qué en la suscripción",
+      "administradores": "Los Administradores de la entidad saben por qué y cómo resolverlo."
+    },
+    "tramo_primero": "Hasta {{hasta}} hermanos: {{importe}} al mes",
+    "tramo_unico": "Cualquier número de hermanos: {{importe}} al mes"
+  },
+  "formulario": {
+    "error": {
+      "obligatorio": "Este dato es obligatorio.",
+      "minimo": "Tiene que ser como mínimo {{min}}.",
+      "maximo": "Tiene que ser como mucho {{max}}.",
+      "longitud": "Como mucho {{n}} caracteres.",
+      "formato": "El formato no es válido.",
+      "servidor": "{{mensaje}}"
     }
   }
 }
