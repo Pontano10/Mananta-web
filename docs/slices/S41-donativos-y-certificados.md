@@ -123,7 +123,7 @@ La entidad sale siempre de la sesión; un donante o donativo de otra entidad da 
 - **Repudio:** auditoría de altas, cambios, anulaciones y descargas.
 - **Abuso:** paginación, ZIP limitado a 2.000 donantes.
 
-## Decisiones por defecto (a confirmar)
+## Decisiones por defecto (confirmadas el 2026-12-22)
 1. NIF obligatorio en todo donante (lo piden el certificado y el modelo 182).
 2. Datos del hermano **copiados** al crear el donante (editables); no se sincronizan después.
 3. Donativo dinerario → apunte automático en el libro, salvo «ya está en el libro».

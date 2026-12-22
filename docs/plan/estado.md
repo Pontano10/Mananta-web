@@ -6,7 +6,7 @@
 **S01–S40** y las estabilizaciones (antes de S10, de E6, E7, E8 y E9), todo en `main` (#8–#49). Épicas E3–E9 completas.
 
 **En curso:** S41 donativos y certificados (migración `V38`, ficha `docs/slices/S41-donativos-y-certificados.md`), en
-PR pendiente de revisión; sus decisiones por defecto están por confirmar.
+PR pendiente de revisión; sus decisiones por defecto están confirmadas.
 **Siguiente:** S42 modelo 182 (cierra E10) o S50 cuota de ingreso (definido). S49 cobro por asistencia: faltan decisiones.
 
 **Pendiente del responsable:** poner los datos de Mananta como
