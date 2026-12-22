@@ -373,6 +373,11 @@ export const RUTAS_GESTION: Routes = [
         loadComponent: () =>
           import('./donativos/certificados').then((m) => m.CertificadosDonativosPagina),
       },
+      {
+        path: 'modelo-182',
+        title: 'donativos.modelo182.titulo',
+        loadComponent: () => import('./donativos/modelo-182').then((m) => m.Modelo182Pagina),
+      },
     ],
   },
   // Módulos opcionales (S10): solo existen si la entidad los ha activado. Sus pantallas llegan con

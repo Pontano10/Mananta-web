@@ -108,6 +108,8 @@ export interface ConfiguracionDonativos {
   localidadFirma: string | null;
   firmanteNombre: string | null;
   firmanteCargo: string | null;
+  contactoNombre: string | null;
+  contactoTelefono: string | null;
   cifEntidad: boolean;
   completa: boolean;
   version: number;
@@ -119,6 +121,8 @@ export interface DatosConfiguracionDonativos {
   localidadFirma: string;
   firmanteNombre: string;
   firmanteCargo: string;
+  contactoNombre: string | null;
+  contactoTelefono: string | null;
   version: number;
 }
 
@@ -137,7 +141,60 @@ export interface ResumenCertificados {
   total: number;
 }
 
-/** API de Donativos (S41): donantes, donativos y certificados. */
+export type TipoDeclaracion182 = 'ORDINARIA' | 'SUSTITUTIVA';
+
+/** Un declarado en la revisión del modelo 182 (S42), con el NIF enmascarado. */
+export interface FilaModelo182 {
+  donanteId: string;
+  nombre: string;
+  nif: string;
+  naturaleza: NaturalezaDonante;
+  provincia: string | null;
+  dinerario: number;
+  especie: number;
+  porcentaje: number;
+  recurrente: boolean;
+}
+
+/** Error o aviso de la revisión: código estable y, si es de un donante, su nombre. */
+export interface IncidenciaModelo182 {
+  codigo: string;
+  donanteId: string | null;
+  nombre: string | null;
+}
+
+export interface GeneracionModelo182 {
+  generado: string;
+  justificante: string;
+  tipo: TipoDeclaracion182;
+  justificanteAnterior: string | null;
+  registros: number;
+  importe: number;
+}
+
+export interface RevisionModelo182 {
+  anio: number;
+  regimen: RegimenDonativos | null;
+  nifDeclarante: string | null;
+  denominacion: string;
+  declarados: FilaModelo182[];
+  totalDinerario: number;
+  totalEspecie: number;
+  registros: number;
+  errores: IncidenciaModelo182[];
+  avisos: IncidenciaModelo182[];
+  generable: boolean;
+  justificantePropuesto: string;
+  historial: GeneracionModelo182[];
+}
+
+export interface DatosFicheroModelo182 {
+  justificante: string;
+  tipo: TipoDeclaracion182;
+  justificanteAnterior: string | null;
+}
+
+/** API de Donativos (S41 y S42): donantes, donativos, certificados y modelo 182. */
 @Injectable({ providedIn: 'root' })
 export class DonativosService {
   private readonly http = inject(HttpClient);
@@ -219,6 +276,26 @@ export class DonativosService {
   /** Descarga todos los certificados del año en un ZIP y lo guarda. */
   descargarZip(anio: number): Promise<void> {
     return this.descargar(`${API}/certificados/${anio}/zip`, `certificados-donativos-${anio}.zip`);
+  }
+
+  /** Revisión previa del modelo 182 de un año (S42). */
+  revisionModelo182(anio: number): Promise<RevisionModelo182> {
+    const params = new HttpParams().set('anio', anio);
+    return firstValueFrom(this.http.get<RevisionModelo182>(`${API}/modelo-182`, { params }));
+  }
+
+  /** Genera el fichero del modelo 182 y lo guarda. */
+  async generarModelo182(anio: number, datos: DatosFicheroModelo182): Promise<void> {
+    const respuesta = await firstValueFrom(
+      this.http.post(`${API}/modelo-182/${anio}/fichero`, datos, {
+        observe: 'response',
+        responseType: 'blob',
+      }),
+    );
+    guardarFichero(
+      respuesta.body ?? new Blob(),
+      nombreDeDescarga(respuesta, `modelo182-${anio}-${datos.justificante}.txt`),
+    );
   }
 
   private async descargar(url: string, porDefecto: string): Promise<void> {

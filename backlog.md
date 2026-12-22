@@ -373,7 +373,7 @@ decisión del SuperAdmin y reactivación al pagar. Los datos nunca se borran.
 Depende de: S33
 Módulo activable: donantes (hermanos o terceros, con NIF), donativos, certificado anual en PDF.
 
-### S42 · Modelo 182 — `pendiente`
+### S42 · Modelo 182 — `hecho` — ficha ✔
 Depende de: S41
 Generación del fichero del modelo 182 en el formato de la AEAT vigente, con validaciones previas.
 

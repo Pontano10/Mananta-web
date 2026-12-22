@@ -272,6 +272,14 @@ membresia_perfil (membresia_id, perfil_id)
   en un ZIP, hasta 2.000), con el texto según el régimen de la entidad (`IGLESIA_CATOLICA`, `LEY_49_2002` o
   `NO_ACOGIDA`, que da un justificante sin mención fiscal); exige el CIF de la entidad, se audita y se limita a 10
   descargas por minuto y usuario.
+- **Modelo 182 (S42):** `donativos.FicheroModelo182` (sin dependencias, probado de forma unitaria) escribe el diseño
+  de registro de la AEAT: ISO-8859-1, registros de 250 posiciones con CR LF, tipo 1 (declarante) y un tipo 2 por
+  donante y tipo de donativo; también calcula porcentaje y recurrencia. `Modelo182Service` reúne en una consulta lo
+  donado por cada donante en el año y los dos anteriores, valida (régimen, CIF, contacto, CP/provincia, NIF; avisos de
+  año en curso, menores de 14 con `censo.ContactosCensoService.fechasNacimiento` y naturaleza) y genera el fichero
+  solo sin errores (`422 modelo182_con_errores`), con `DONATIVOS:EDITAR`, 10 por minuto. El fichero no se guarda:
+  `modelo182_generacion` (`V39`) solo guarda justificante, tipo, totales y su SHA-256; contacto y teléfono del
+  declarante van en `donativos_configuracion`.
 - **Usuarios de la entidad (S13):** `acceso.UsuariosEntidadService` sobre `membresia` (tabla de
   plataforma: cada consulta filtra por la entidad activa de forma explícita; otra entidad → `404`).
   Estados: `ACTIVA`, `BLOQUEADA` (no entra, conserva perfiles) y `BAJA` (acceso retirado, sin

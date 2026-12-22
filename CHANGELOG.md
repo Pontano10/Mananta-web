@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- S42: modelo 182 (cierra E10). Migración `V39` (contacto y teléfono del declarante en `donativos_configuracion` e
+  historial `modelo182_generacion`). Pestaña «Modelo 182» en Donativos con revisión previa por año (errores y avisos),
+  porcentaje de deducción y recurrencia calculados, y fichero de texto de la AEAT (ordinaria o sustitutiva) que solo
+  se genera sin errores y con permiso de edición; queda en el historial con su huella.
 - S41: donativos y certificados (abre E10). Migración `V38` (`donante`, `donativo`, `donativos_configuracion`, origen
   `DONATIVO` en el libro y categoría de sistema «Donativos»). Donantes hermanos o terceros con NIF obligatorio (NIF y
   domicilio cifrados), alta desde la ficha de un hermano, archivo y borrado sin donativos. Donativos en dinero (se

@@ -237,6 +237,8 @@ public enum CodigoError {
     DONATIVO_ANULADO("donativo_anulado", HttpStatus.CONFLICT, "Este donativo ya está anulado."),
     CONFIGURACION_INCOMPLETA("configuracion_incompleta", HttpStatus.UNPROCESSABLE_CONTENT,
             "Falta configurar el certificado de donativos (régimen, firmante y localidad) o el CIF de la entidad."),
+    MODELO182_CON_ERRORES("modelo182_con_errores", HttpStatus.UNPROCESSABLE_CONTENT,
+            "El modelo 182 tiene errores. Corrígelos en la revisión antes de generar el fichero."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

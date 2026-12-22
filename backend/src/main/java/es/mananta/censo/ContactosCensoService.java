@@ -99,6 +99,17 @@ public class ContactosCensoService {
                         h.getDni(), h.getDireccion(), h.getCodigoPostal(), h.getLocalidad(), h.getEmail()));
     }
 
+    /** Fecha de nacimiento de los indicados que son de la entidad activa y la tienen (S42, menores en el 182). */
+    @Transactional(readOnly = true)
+    public java.util.Map<UUID, java.time.LocalDate> fechasNacimiento(Collection<UUID> ids) {
+        ContextoEntidad.entidadActivaObligatoria();
+        if (ids.isEmpty()) {
+            return java.util.Map.of();
+        }
+        return hermanos.findByIdIn(ids).stream().filter(h -> h.getFechaNacimiento() != null)
+                .collect(Collectors.toUnmodifiableMap(Hermano::getId, Hermano::getFechaNacimiento));
+    }
+
     /** Número de hermanos activos de la entidad activa. */
     @Transactional(readOnly = true)
     public long contarActivos() {

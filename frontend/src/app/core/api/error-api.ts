@@ -134,6 +134,7 @@ const CODIGOS_CONOCIDOS = new Set([
   'sin_dni',
   'donativo_anulado',
   'configuracion_incompleta',
+  'modelo182_con_errores',
   'proveedor_no_valido',
   'factura_repetida',
   'factura_no_pendiente',
