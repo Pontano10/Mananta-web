@@ -1,19 +1,30 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
-import { Enfocar } from '../../../shared/enfocar/enfocar';
+import { Enfocar, enfocarPorId } from '../../../shared/enfocar/enfocar';
+import { errorDe } from '../../../shared/formulario/formulario';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { hoyMadrid, importeDeTexto } from '../tesoreria/cobro-form';
 import { euros, fechaCorta } from '../tesoreria/tesoreria.service';
@@ -33,6 +44,14 @@ export function aniosRecientes(hoy: string = hoyMadrid()): number[] {
   return Array.from({ length: 6 }, (_, i) => actual - i);
 }
 
+/** Importe en euros con hasta dos decimales («50», «12,50»); vacío lo controla `required` (E10). */
+export function importeValido(control: AbstractControl): ValidationErrors | null {
+  const valor = String(control.value ?? '').trim();
+  if (!valor) return null;
+  const importe = importeDeTexto(valor);
+  return importe !== null && importe > 0 ? null : { importe: true };
+}
+
 /** Registro de donativos (S41): lista por año, alta y anulación. */
 @Component({
   selector: 'mn-donativos',
@@ -44,6 +63,7 @@ export function aniosRecientes(hoy: string = hoyMadrid()): number[] {
     MatInputModule,
     NavegacionDonativos,
     ReactiveFormsModule,
+    RouterLink,
     TranslatePipe,
   ],
   templateUrl: './donativos.html',
@@ -56,6 +76,9 @@ export class DonativosPagina implements OnInit {
 
   protected readonly euros = euros;
   protected readonly fechaCorta = fechaCorta;
+  protected readonly errorDe = errorDe;
+  /** La API respondió `anio_declarado`: se pide confirmar antes de repetir (E10). */
+  protected readonly pideConfirmarDeclarado = signal(false);
   protected readonly hoy = hoyMadrid();
   protected readonly anios = aniosRecientes(this.hoy);
   protected readonly estado = signal<Estado>('cargando');
@@ -84,7 +107,10 @@ export class DonativosPagina implements OnInit {
     buscar: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100)] }),
     fecha: new FormControl(this.hoy, { nonNullable: true, validators: [Validators.required] }),
     tipo: new FormControl<TipoDonativo>('DINERARIO', { nonNullable: true }),
-    importe: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    importe: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, importeValido],
+    }),
     medio: new FormControl<MedioDonativo>('EFECTIVO', { nonNullable: true }),
     yaEnLibro: new FormControl(false, { nonNullable: true }),
     descripcion: new FormControl('', {
@@ -103,7 +129,18 @@ export class DonativosPagina implements OnInit {
   protected readonly tipo = signal<TipoDonativo>('DINERARIO');
 
   constructor() {
-    this.formulario.controls.tipo.valueChanges.subscribe((t) => this.tipo.set(t));
+    const descripcion = this.formulario.controls.descripcion;
+    this.formulario.controls.tipo.valueChanges
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe((t) => {
+        this.tipo.set(t);
+        descripcion.setValidators(
+          t === 'ESPECIE'
+            ? [Validators.required, Validators.maxLength(500)]
+            : [Validators.maxLength(500)],
+        );
+        descripcion.updateValueAndValidity();
+      });
   }
 
   async ngOnInit(): Promise<void> {
@@ -143,7 +180,19 @@ export class DonativosPagina implements OnInit {
     this.error.set(null);
     this.aviso.set(null);
     this.anulando.set(null);
+    this.pideConfirmarDeclarado.set(false);
     this.nuevo.set(true);
+  }
+
+  protected cancelarNuevo(): void {
+    this.nuevo.set(false);
+    enfocarPorId('don-nuevo');
+  }
+
+  protected cancelarAnular(): void {
+    const d = this.anulando();
+    this.anulando.set(null);
+    if (d) enfocarPorId('anular-' + d.id);
   }
 
   protected async buscarDonantes(): Promise<void> {
@@ -162,7 +211,7 @@ export class DonativosPagina implements OnInit {
     this.candidatos.set(null);
   }
 
-  protected async registrar(): Promise<void> {
+  protected async registrar(confirmarDeclarado = false): Promise<void> {
     if (this.ocupado()) return;
     const v = this.formulario.getRawValue();
     const donante = this.donante();
@@ -173,13 +222,7 @@ export class DonativosPagina implements OnInit {
     }
     if (this.formulario.invalid || importe === null) {
       this.formulario.markAllAsTouched();
-      this.error.set(
-        importe === null ? 'donativos.registro.importe_invalido' : 'tesoreria.comun.revisa',
-      );
-      return;
-    }
-    if (v.tipo === 'ESPECIE' && !v.descripcion.trim()) {
-      this.error.set('donativos.registro.falta_descripcion');
+      this.error.set('tesoreria.comun.revisa');
       return;
     }
     const dinerario = v.tipo === 'DINERARIO';
@@ -196,14 +239,17 @@ export class DonativosPagina implements OnInit {
         descripcion: dinerario ? null : v.descripcion.trim(),
         documento: dinerario ? null : v.documento.trim() || null,
         concepto: v.concepto.trim() || null,
+        confirmarDeclarado,
       });
       this.nuevo.set(false);
+      this.pideConfirmarDeclarado.set(false);
       this.aviso.set(
         dinerario && !v.yaEnLibro ? 'donativos.registro.creado_libro' : 'donativos.registro.creado',
       );
+      enfocarPorId('don-aviso');
       await this.cargar();
     } catch (err) {
-      this.error.set(esErrorApi(err) ? err.clave : 'errores.desconocido');
+      this.tratarError(err);
     } finally {
       this.ocupado.set(false);
     }
@@ -214,10 +260,11 @@ export class DonativosPagina implements OnInit {
     this.error.set(null);
     this.aviso.set(null);
     this.nuevo.set(false);
+    this.pideConfirmarDeclarado.set(false);
     this.anulando.set(d);
   }
 
-  protected async anular(): Promise<void> {
+  protected async anular(confirmarDeclarado = false): Promise<void> {
     const d = this.anulando();
     if (!d || this.ocupado()) return;
     if (this.motivo.invalid) {
@@ -228,14 +275,25 @@ export class DonativosPagina implements OnInit {
     this.ocupado.set(true);
     this.error.set(null);
     try {
-      await this.servicio.anular(d.id, this.motivo.getRawValue().motivo.trim());
+      await this.servicio.anular(d.id, this.motivo.getRawValue().motivo.trim(), confirmarDeclarado);
       this.anulando.set(null);
+      this.pideConfirmarDeclarado.set(false);
       this.aviso.set('donativos.registro.anulado_ok');
+      enfocarPorId('don-aviso');
       await this.cargar();
     } catch (err) {
-      this.error.set(esErrorApi(err) ? err.clave : 'errores.desconocido');
+      this.tratarError(err);
     } finally {
       this.ocupado.set(false);
     }
+  }
+
+  private tratarError(err: unknown): void {
+    if (esErrorApi(err) && err.codigo === 'anio_declarado') {
+      this.error.set(null);
+      this.pideConfirmarDeclarado.set(true);
+      return;
+    }
+    this.error.set(esErrorApi(err) ? err.clave : 'errores.desconocido');
   }
 }

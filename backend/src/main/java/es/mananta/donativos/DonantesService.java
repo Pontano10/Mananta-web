@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,9 @@ import es.mananta.comun.cifrado.HuellaBusqueda;
 import es.mananta.comun.error.CodigoError;
 import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
+import es.mananta.comun.seguridad.InterceptorPermisos;
+import es.mananta.comun.seguridad.Modulo;
+import es.mananta.comun.seguridad.NivelPermiso;
 import es.mananta.comun.validacion.Identificadores;
 import es.mananta.donativos.api.DatosDonante;
 import es.mananta.donativos.api.DonanteVista;
@@ -61,22 +65,50 @@ public class DonantesService {
             String codigoPostal, String localidad, boolean archivado) {
     }
 
+    private static final String SELECT_DONANTE = """
+            SELECT id, naturaleza, nombre, apellido1, apellido2, nif_cifrado, domicilio_cifrado, codigo_postal_cifrado,
+                   localidad, archivado
+              FROM donante WHERE entidad_id = :e""";
+
+    private Donante donante(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new Donante(rs.getObject("id", UUID.class), NaturalezaDonante.valueOf(rs.getString("naturaleza")),
+                nombreCompleto(rs.getString("nombre"), rs.getString("apellido1"), rs.getString("apellido2")),
+                cifrador.descifrar(rs.getString("nif_cifrado")), descifrar(rs.getString("domicilio_cifrado")),
+                descifrar(rs.getString("codigo_postal_cifrado")), rs.getString("localidad"), rs.getBoolean("archivado"));
+    }
+
     Optional<Donante> buscar(UUID entidad, UUID id) {
-        return jdbc.sql("""
-                SELECT id, naturaleza, nombre, apellido1, apellido2, nif_cifrado, domicilio_cifrado, codigo_postal,
-                       localidad, archivado
-                  FROM donante WHERE entidad_id = :e AND id = :id""")
-                .param("e", entidad).param("id", id)
-                .query((rs, n) -> {
-                    String domicilio = rs.getString("domicilio_cifrado");
-                    return new Donante(rs.getObject("id", UUID.class),
-                            NaturalezaDonante.valueOf(rs.getString("naturaleza")),
-                            nombreCompleto(rs.getString("nombre"), rs.getString("apellido1"), rs.getString("apellido2")),
-                            cifrador.descifrar(rs.getString("nif_cifrado")),
-                            domicilio == null ? null : cifrador.descifrar(domicilio), rs.getString("codigo_postal"),
-                            rs.getString("localidad"), rs.getBoolean("archivado"));
-                })
-                .optional();
+        return jdbc.sql(SELECT_DONANTE + " AND id = :id").param("e", entidad).param("id", id)
+                .query((rs, n) -> donante(rs)).optional();
+    }
+
+    /** Varios donantes de la entidad en una sola consulta (para el ZIP de certificados). */
+    Map<UUID, Donante> buscarVarios(UUID entidad, java.util.Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, Donante> resultado = new HashMap<>();
+        jdbc.sql(SELECT_DONANTE + " AND id IN (:ids)").param("e", entidad).param("ids", ids)
+                .query((rs, n) -> donante(rs)).list().forEach(d -> resultado.put(d.id(), d));
+        return resultado;
+    }
+
+    /**
+     * Los donantes guardados antes de {@code V40} llevan el código postal en claro: al arrancar se cifra y se borra la
+     * columna en claro (la provincia ya la rellenó la migración). Idempotente y seguro con varias instancias.
+     */
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    @Transactional
+    public void cifrarCodigosPostalesAntiguos() {
+        List<Map.Entry<UUID, String>> pendientes = jdbc
+                .sql("SELECT id, codigo_postal FROM donante WHERE codigo_postal IS NOT NULL")
+                .query((rs, n) -> Map.entry(rs.getObject("id", UUID.class), rs.getString("codigo_postal"))).list();
+        for (Map.Entry<UUID, String> p : pendientes) {
+            jdbc.sql("""
+                    UPDATE donante SET codigo_postal_cifrado = :c, codigo_postal = NULL
+                     WHERE id = :id AND codigo_postal IS NOT NULL""")
+                    .param("c", cifrador.cifrar(p.getValue())).param("id", p.getKey()).update();
+        }
     }
 
     String descifrar(String cifrado) {
@@ -98,7 +130,7 @@ public class DonantesService {
 
     private static final String SELECT = """
             SELECT d.id, d.hermano_id, d.naturaleza, d.nombre, d.apellido1, d.apellido2, d.nif_cifrado,
-                   d.domicilio_cifrado, d.codigo_postal, d.localidad, d.correo, d.nota, d.archivado, d.version,
+                   d.domicilio_cifrado, d.codigo_postal_cifrado, d.localidad, d.correo, d.nota, d.archivado, d.version,
                    (SELECT count(*) FROM donativo x WHERE x.entidad_id = d.entidad_id AND x.donante_id = d.id) AS donativos
               FROM donante d
             """;
@@ -112,8 +144,8 @@ public class DonantesService {
         return new DonanteVista(rs.getObject("id", UUID.class), rs.getObject("hermano_id", UUID.class),
                 NaturalezaDonante.valueOf(rs.getString("naturaleza")), nombre, apellido1, apellido2,
                 nombreCompleto(nombre, apellido1, apellido2), completo ? nif : enmascarar(nif),
-                completo && domicilio != null ? cifrador.descifrar(domicilio) : null, rs.getString("codigo_postal"),
-                rs.getString("localidad"), rs.getString("correo"), rs.getString("nota"), rs.getBoolean("archivado"),
+                completo && domicilio != null ? cifrador.descifrar(domicilio) : null,
+                completo ? descifrar(rs.getString("codigo_postal_cifrado")) : null, rs.getString("localidad"), rs.getString("correo"), rs.getString("nota"), rs.getBoolean("archivado"),
                 rs.getLong("donativos"), rs.getLong("version"));
     }
 
@@ -147,14 +179,23 @@ public class DonantesService {
         return new PaginaDonantes(elementos, pagina, TAMANO_PAGINA, total);
     }
 
+    /**
+     * Un donante. Con EDITAR, con NIF y domicilio completos; con solo VER, NIF enmascarado y sin domicilio (E10): los
+     * datos fiscales completos son para quien gestiona.
+     */
     @Transactional(readOnly = true)
     public DonanteVista detalle(UUID id) {
-        return leer(ContextoEntidad.entidadActivaObligatoria(), id);
+        boolean completo = InterceptorPermisos.cumple(ContextoEntidad.permisos(), Modulo.DONATIVOS, NivelPermiso.EDITAR);
+        return leer(ContextoEntidad.entidadActivaObligatoria(), id, completo);
     }
 
     private DonanteVista leer(UUID entidad, UUID id) {
+        return leer(entidad, id, true);
+    }
+
+    private DonanteVista leer(UUID entidad, UUID id, boolean completo) {
         return jdbc.sql(SELECT + " WHERE d.entidad_id = :e AND d.id = :id").param("e", entidad).param("id", id)
-                .query((rs, n) -> vista(rs, true)).optional()
+                .query((rs, n) -> vista(rs, completo)).optional()
                 .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
     }
 
@@ -167,6 +208,7 @@ public class DonantesService {
     /** Hermanos activos para elegir al crear un donante desde el censo (número y nombre, como mucho 20). */
     @Transactional(readOnly = true)
     public List<HermanoReferencia> buscarHermanos(String texto) {
+        exigirCenso("buscar hermanos");
         return censo.buscarActivos(texto);
     }
 
@@ -176,6 +218,7 @@ public class DonantesService {
      */
     @Transactional
     public DonanteVista crearDesdeHermano(UUID hermanoId) {
+        exigirCenso("dar de alta un donante desde el censo");
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         DatosFiscalesHermano h = censo.datosFiscales(hermanoId)
                 .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
@@ -195,18 +238,27 @@ public class DonantesService {
         return insertar(entidad, normalizar(entidad, datos, null), hermanoId);
     }
 
+    /** Copiar datos del censo exige poder verlo: sin CENSO:VER, 403 (E10). */
+    private static void exigirCenso(String accion) {
+        if (!InterceptorPermisos.cumple(ContextoEntidad.permisos(), Modulo.CENSO, NivelPermiso.VER)) {
+            throw new AccessDeniedException("Sin permiso " + NivelPermiso.VER.de(Modulo.CENSO) + " para " + accion);
+        }
+    }
+
     private DonanteVista insertar(UUID entidad, Normalizado n, UUID hermanoId) {
         UUID id = UUID.randomUUID();
         try {
             jdbc.sql("""
                     INSERT INTO donante (id, entidad_id, hermano_id, naturaleza, nombre, apellido1, apellido2, nif_cifrado,
-                           nif_huella, domicilio_cifrado, codigo_postal, localidad, correo, nota)
-                    VALUES (:id, :e, :h, :nat, :n, :a1, :a2, :nc, :nh, :dc, :cp, :loc, :c, :nota)""")
+                           nif_huella, domicilio_cifrado, codigo_postal_cifrado, provincia, localidad, correo, nota)
+                    VALUES (:id, :e, :h, :nat, :n, :a1, :a2, :nc, :nh, :dc, :cp, :prov, :loc, :c, :nota)""")
                     .param("id", id).param("e", entidad).param("h", hermanoId).param("nat", n.naturaleza().name())
                     .param("n", n.nombre()).param("a1", n.apellido1()).param("a2", n.apellido2())
                     .param("nc", cifrador.cifrar(n.nif())).param("nh", n.huella())
                     .param("dc", n.domicilio() == null ? null : cifrador.cifrar(n.domicilio()))
-                    .param("cp", n.codigoPostal()).param("loc", n.localidad()).param("c", n.correo())
+                    .param("cp", n.codigoPostal() == null ? null : cifrador.cifrar(n.codigoPostal()))
+                    .param("prov", n.codigoPostal() == null ? null : n.codigoPostal().substring(0, 2))
+                    .param("loc", n.localidad()).param("c", n.correo())
                     .param("nota", n.nota()).update();
         } catch (DuplicateKeyException e) {
             throw duplicado(e);
@@ -243,13 +295,16 @@ public class DonantesService {
         try {
             jdbc.sql("""
                     UPDATE donante SET naturaleza = :nat, nombre = :n, apellido1 = :a1, apellido2 = :a2,
-                           nif_cifrado = :nc, nif_huella = :nh, domicilio_cifrado = :dc, codigo_postal = :cp,
+                           nif_cifrado = :nc, nif_huella = :nh, domicilio_cifrado = :dc, codigo_postal_cifrado = :cp,
+                           provincia = :prov, codigo_postal = NULL,
                            localidad = :loc, correo = :c, nota = :nota, version = version + 1
                      WHERE entidad_id = :e AND id = :id""")
                     .param("nat", n.naturaleza().name()).param("n", n.nombre()).param("a1", n.apellido1())
                     .param("a2", n.apellido2()).param("nc", cifrador.cifrar(n.nif())).param("nh", n.huella())
                     .param("dc", n.domicilio() == null ? null : cifrador.cifrar(n.domicilio()))
-                    .param("cp", n.codigoPostal()).param("loc", n.localidad()).param("c", n.correo())
+                    .param("cp", n.codigoPostal() == null ? null : cifrador.cifrar(n.codigoPostal()))
+                    .param("prov", n.codigoPostal() == null ? null : n.codigoPostal().substring(0, 2))
+                    .param("loc", n.localidad()).param("c", n.correo())
                     .param("nota", n.nota()).param("e", entidad).param("id", id).update();
         } catch (DuplicateKeyException e) {
             throw duplicado(e);

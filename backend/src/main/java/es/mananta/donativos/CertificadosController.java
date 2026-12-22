@@ -62,18 +62,18 @@ class CertificadosController {
     }
 
     @GetMapping("/certificados/{anio}/donantes/{donante}")
-    @RequierePermiso(modulo = Modulo.DONATIVOS, nivel = NivelPermiso.VER)
+    @RequierePermiso(modulo = Modulo.DONATIVOS, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Certificado de un donante en PDF",
-            description = "422 configuracion_incompleta; 10 descargas por minuto y usuario. Queda auditado.")
+            description = "Lleva NIF y domicilio: exige EDITAR. 422 configuracion_incompleta; 10 descargas por minuto y usuario. Queda auditado.")
     public ResponseEntity<byte[]> certificado(@PathVariable int anio, @PathVariable UUID donante) {
         CertificadosService.Descarga d = certificados.certificado(anio, donante);
         return descarga(d, MediaType.APPLICATION_PDF);
     }
 
     @GetMapping("/certificados/{anio}/zip")
-    @RequierePermiso(modulo = Modulo.DONATIVOS, nivel = NivelPermiso.VER)
+    @RequierePermiso(modulo = Modulo.DONATIVOS, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Todos los certificados de un año en un ZIP",
-            description = "Hasta 2.000 donantes. 422 configuracion_incompleta; 10 descargas por minuto. Queda auditado.")
+            description = "Hasta 2.000 donantes; exige EDITAR. 422 configuracion_incompleta; 2 por minuto y entidad. Queda auditado.")
     public ResponseEntity<byte[]> zip(@PathVariable int anio) {
         return descarga(certificados.zip(anio), ZIP);
     }

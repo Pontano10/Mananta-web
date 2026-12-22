@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- Estabilización de los donativos (E10). Migración `V40` (código postal del donante cifrado y provincia aparte; los
+  donantes anteriores se cifran al arrancar). Buscar hermanos y dar de alta un donante desde el censo exigen además
+  `CENSO:VER`. Con solo `VER` en Donativos, la ficha del donante sale con el NIF enmascarado y sin domicilio, y los
+  certificados (uno o el ZIP) exigen `EDITAR`. El ZIP limita antes de leer nada (2 por minuto y entidad) y lee las
+  líneas en una sola consulta. Un donativo igual registrado en los 30 segundos siguientes da `409 donativo_duplicado`.
+  Registrar o anular un donativo de un año con el 182 ya generado pide confirmar (`409 anio_declarado`) y queda en la
+  auditoría. Un importe que no cabe en el 182 es un error de la revisión; un justificante usado para otro año se
+  rechaza. Interfaz: errores junto a cada campo, foco al abrir y cerrar, plurales, confirmaciones con verbo, botón
+  «Buscar» en donantes, motivo junto a «Generar fichero», enlaces de las incidencias a la ficha del donante y
+  «Generar otra vez» en el historial del 182.
+
 - S42: modelo 182 (cierra E10). Migración `V39` (contacto y teléfono del declarante en `donativos_configuracion` e
   historial `modelo182_generacion`). Pestaña «Modelo 182» en Donativos con revisión previa por año (errores y avisos),
   porcentaje de deducción y recurrencia calculados, y fichero de texto de la AEAT (ordinaria o sustitutiva) que solo

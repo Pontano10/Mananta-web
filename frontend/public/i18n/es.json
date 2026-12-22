@@ -809,7 +809,9 @@
     "sin_dni": "La ficha del hermano no tiene un DNI o NIE válido. Añádelo en su ficha o da de alta el donante a mano.",
     "donativo_anulado": "Este donativo ya está anulado.",
     "configuracion_incompleta": "Falta configurar el certificado (régimen, firmante y localidad) o el CIF de la entidad en Configuración.",
-    "modelo182_con_errores": "El modelo 182 tiene errores. Corrígelos (aparecen en la revisión) y vuelve a generar el fichero."
+    "modelo182_con_errores": "El modelo 182 tiene errores. Corrígelos (aparecen en la revisión) y vuelve a generar el fichero.",
+    "donativo_duplicado": "Acabas de registrar un donativo igual. Si de verdad son dos, espera unos segundos y vuelve a guardarlo.",
+    "anio_declarado": "El modelo 182 de ese año ya se generó. Si sigues, habrá que presentar una declaración sustitutiva."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -3072,7 +3074,9 @@
       "maximo": "Tiene que ser como mucho {{max}}.",
       "longitud": "Como mucho {{n}} caracteres.",
       "formato": "El formato no es válido.",
-      "servidor": "{{mensaje}}"
+      "servidor": "{{mensaje}}",
+      "importe": "Escribe un importe válido, por ejemplo 50 o 12,50.",
+      "correo": "Escribe un correo válido, por ejemplo nombre@ejemplo.es."
     }
   },
   "donativos": {
@@ -3107,7 +3111,7 @@
       "elegir": "Elegir",
       "elegir_de": "Elegir a {{nombre}}",
       "cambiar_donante": "Cambiar",
-      "sin_candidatos": "No hay ningún donante con ese nombre o NIF. Dalo de alta en la pestaña Donantes.",
+      "sin_candidatos": "No hay ningún donante con ese nombre o NIF.",
       "tipo": "Tipo de donativo",
       "fecha": "Fecha",
       "importe": "Importe",
@@ -3132,12 +3136,18 @@
       "anulado": "Anulado: {{motivo}}",
       "anular": "Anular",
       "anular_de": "Anular el donativo de {{nombre}} ({{importe}})",
-      "confirmar_anular": "¿Anular este donativo? Seguirá en la lista, pero no saldrá en el certificado.",
-      "confirmar_anular_libro": "¿Anular este donativo? Seguirá en la lista, no saldrá en el certificado y se descontará hoy en el libro de Tesorería.",
+      "confirmar_anular": "¿Anular este donativo? Seguirá en la lista, pero no saldrá en el certificado. No se puede deshacer.",
+      "confirmar_anular_libro": "¿Anular este donativo? Seguirá en la lista, no saldrá en el certificado y se descontará hoy en el libro de Tesorería. No se puede deshacer.",
       "motivo": "Motivo",
       "anular_si": "Sí, anular",
       "anulado_ok": "Donativo anulado.",
-      "paginacion": "Páginas de donativos"
+      "paginacion": "Páginas de donativos",
+      "ir_a_donantes": "Dar de alta un donante nuevo",
+      "importe_ayuda": "Por ejemplo, 50 o 12,50.",
+      "anio_declarado": "El modelo 182 de ese año ya se generó. Si sigues, la declaración presentada dejará de cuadrar y habrá que presentar una sustitutiva.",
+      "registrar_igualmente": "Sí, registrarlo igualmente",
+      "anular_igualmente": "Sí, anularlo igualmente",
+      "resumen_uno": "1 donativo en {{anio}} · {{importe}} vigentes"
     },
     "donantes": {
       "titulo": "Donantes",
@@ -3186,7 +3196,13 @@
       "borrado": "Donante borrado.",
       "nif_repetido": "Ya hay otro donante con ese NIF.",
       "en_uso": "Este donante tiene donativos y no se puede borrar. Puedes archivarlo.",
-      "paginacion": "Páginas de donantes"
+      "paginacion": "Páginas de donantes",
+      "codigo_postal_error": "El código postal tiene 5 cifras.",
+      "num_donativos_uno": "1 donativo",
+      "si_borrar": "Sí, borrar el donante",
+      "si_archivar": "Sí, archivar",
+      "si_recuperar": "Sí, recuperar",
+      "buscar_boton": "Buscar donantes"
     },
     "certificados": {
       "titulo": "Certificados",
@@ -3215,7 +3231,12 @@
       "contacto_nombre_ayuda": "Apellidos y nombre, como mucho 40 caracteres.",
       "contacto_telefono": "Teléfono de contacto",
       "contacto_telefono_ayuda": "9 cifras, sin espacios ni prefijo.",
-      "sin_contacto": "Sin indicar (hace falta para el modelo 182)."
+      "sin_contacto": "Sin indicar (hace falta para el modelo 182).",
+      "falta_regimen": "Elige el régimen fiscal de la entidad.",
+      "preparando": "Preparando los certificados. Con muchos donantes puede tardar un poco…",
+      "resumen_uno": "1 donante en {{anio}} · {{importe}} en total",
+      "sin_permiso_descargar": "Los certificados llevan el NIF y el domicilio de cada donante: para descargarlos hace falta permiso de edición en Donativos.",
+      "configura_para_descargar": "Configura arriba los datos del certificado para poder descargarlos."
     },
     "modelo182": {
       "titulo": "Modelo 182",
@@ -3268,8 +3289,16 @@
         "anio_en_curso": "El año todavía no ha terminado: el fichero no incluiría los donativos que falten por registrar.",
         "menor_14": "{{nombre}} tenía menos de 14 años: Hacienda pide el NIF de su representante legal, que hay que añadir a mano en el programa de la Agencia Tributaria.",
         "naturaleza_nif": "{{nombre}}: el NIF no encaja con persona física o jurídica. Revisa la ficha del donante.",
-        "ya_generado": "Ya se generó un fichero de este año. Si ya lo presentaste y quieres corregirlo, genera una sustitutiva."
-      }
+        "ya_generado": "Ya se generó un fichero de este año. Si ya lo presentaste y quieres corregirlo, genera una sustitutiva.",
+        "importe_excesivo": "{{nombre}}: lo donado en el año no cabe en el fichero (más de 99.999.999.999,99 €). Revisa los importes."
+      },
+      "corregir_donante": "Corregir la ficha de {{nombre}}",
+      "resumen_uno": "1 donante · {{registros}} registros · {{dinerario}} en dinero y {{especie}} en especie",
+      "no_generable": "Corrige primero los errores de la revisión previa (arriba) para poder generar el fichero.",
+      "historial_linea_uno": "{{fecha}} · {{justificante}} · {{tipo}} · 1 registro · {{importe}}",
+      "historial_ayuda": "Mananta no guarda los ficheros. Si perdiste uno sin presentarlo, pulsa «Generar otra vez» para repetirlo con el mismo justificante.",
+      "repetir": "Generar otra vez",
+      "repetir_de": "Generar otra vez el fichero {{justificante}}"
     }
   }
 }

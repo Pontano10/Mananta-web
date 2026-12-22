@@ -158,7 +158,8 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   un único gasto en el libro; deshacer un pago deja un apunte negativo y la factura vuelve a pendiente. Aviso de
   vencimientos en Tesorería y por correo diario a quien puede editar la tesorería: una vez al entrar en el plazo
   (7 días por defecto, configurable; 0 lo apaga) y otra al vencer.
-- **Donativos** (activable por entidad): registro con NIF del donante, certificado anual en PDF y
+- **Donativos** (activable por entidad; con solo permiso de consulta el NIF va enmascarado y los certificados exigen
+  permiso de edición): registro con NIF del donante, certificado anual en PDF y
   fichero del **modelo 182**. S41: donantes hermanos (datos copiados de su ficha) o terceros, personas físicas o
   jurídicas; donativos en dinero (apunte automático en el libro, salvo que ya esté apuntado) o en especie
   (descripción, valoración y documento de entrega); anulación con motivo; certificado por año natural según el

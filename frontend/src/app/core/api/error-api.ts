@@ -133,6 +133,8 @@ const CODIGOS_CONOCIDOS = new Set([
   'ya_es_donante',
   'sin_dni',
   'donativo_anulado',
+  'donativo_duplicado',
+  'anio_declarado',
   'configuracion_incompleta',
   'modelo182_con_errores',
   'proveedor_no_valido',

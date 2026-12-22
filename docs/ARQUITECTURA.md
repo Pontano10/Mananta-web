@@ -271,7 +271,12 @@ membresia_perfil (membresia_id, perfil_id)
   (migración y `asegurarIniciales`). El certificado es por año natural, en PDF con `comun.pdf.DocumentoPdf` (o todos
   en un ZIP, hasta 2.000), con el texto según el régimen de la entidad (`IGLESIA_CATOLICA`, `LEY_49_2002` o
   `NO_ACOGIDA`, que da un justificante sin mención fiscal); exige el CIF de la entidad, se audita y se limita a 10
-  descargas por minuto y usuario.
+  descargas por minuto y usuario (el ZIP, además, a 2 por minuto y entidad). Desde E10: el código postal del donante
+  va cifrado y la provincia aparte (`V40`; los anteriores se cifran al arrancar con
+  `DonantesService.cifrarCodigosPostalesAntiguos`); buscar hermanos y copiar sus datos exige también `CENSO:VER`; con
+  solo `VER` la ficha va enmascarada y los certificados exigen `EDITAR`; un donativo igual del mismo usuario en 30 s
+  es un doble envío (`409 donativo_duplicado`, con bloqueo de la fila del donante) y tocar un año con
+  `modelo182_generacion` exige confirmar (`409 anio_declarado`).
 - **Modelo 182 (S42):** `donativos.FicheroModelo182` (sin dependencias, probado de forma unitaria) escribe el diseño
   de registro de la AEAT: ISO-8859-1, registros de 250 posiciones con CR LF, tipo 1 (declarante) y un tipo 2 por
   donante y tipo de donativo; también calcula porcentaje y recurrencia. `Modelo182Service` reúne en una consulta lo

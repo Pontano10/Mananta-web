@@ -6,7 +6,7 @@
   @if (editandoConfiguracion() ? null : error(); as clave) {
     <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
   }
-  <p class="ok" role="status">
+  <p id="cert-aviso" class="ok" role="status" tabindex="-1">
     @if (aviso(); as clave) {
       {{ clave | translate }}
     }
@@ -33,30 +33,48 @@
               {{ 'donativos.regimen.' + r | translate }}
             </label>
           }
+          @if (formulario.controls.regimen.touched && formulario.controls.regimen.invalid) {
+            <p class="error">{{ 'donativos.certificados.falta_regimen' | translate }}</p>
+          }
         </fieldset>
         <p class="secundario">{{ 'donativos.certificados.regimen_ayuda' | translate }}</p>
         <mat-form-field>
           <mat-label>{{ 'donativos.certificados.destino' | translate }}</mat-label>
           <input matInput formControlName="destino" maxlength="300" autocomplete="off" />
           <mat-hint>{{ 'donativos.certificados.destino_ayuda' | translate }}</mat-hint>
+          @if (errorDe(formulario.controls.destino); as e) {
+            <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+          }
         </mat-form-field>
         <mat-form-field>
           <mat-label>{{ 'donativos.certificados.firmante_nombre' | translate }}</mat-label>
           <input matInput formControlName="firmanteNombre" maxlength="150" autocomplete="off" />
+          @if (errorDe(formulario.controls.firmanteNombre); as e) {
+            <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+          }
         </mat-form-field>
         <mat-form-field>
           <mat-label>{{ 'donativos.certificados.firmante_cargo' | translate }}</mat-label>
           <input matInput formControlName="firmanteCargo" maxlength="100" autocomplete="off" />
+          @if (errorDe(formulario.controls.firmanteCargo); as e) {
+            <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+          }
         </mat-form-field>
         <mat-form-field>
           <mat-label>{{ 'donativos.certificados.localidad' | translate }}</mat-label>
           <input matInput formControlName="localidadFirma" maxlength="100" autocomplete="off" />
+          @if (errorDe(formulario.controls.localidadFirma); as e) {
+            <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+          }
         </mat-form-field>
         <p class="secundario">{{ 'donativos.certificados.contacto_ayuda' | translate }}</p>
         <mat-form-field>
           <mat-label>{{ 'donativos.certificados.contacto_nombre' | translate }}</mat-label>
           <input matInput formControlName="contactoNombre" maxlength="40" autocomplete="off" />
           <mat-hint>{{ 'donativos.certificados.contacto_nombre_ayuda' | translate }}</mat-hint>
+          @if (errorDe(formulario.controls.contactoNombre); as e) {
+            <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+          }
         </mat-form-field>
         <mat-form-field>
           <mat-label>{{ 'donativos.certificados.contacto_telefono' | translate }}</mat-label>
@@ -68,6 +86,11 @@
             autocomplete="off"
           />
           <mat-hint>{{ 'donativos.certificados.contacto_telefono_ayuda' | translate }}</mat-hint>
+          @if (formulario.controls.contactoTelefono.hasError('pattern')) {
+            <mat-error>{{
+              'donativos.certificados.contacto_telefono_ayuda' | translate
+            }}</mat-error>
+          }
         </mat-form-field>
         @if (error(); as clave) {
           <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
@@ -76,7 +99,7 @@
           <button mat-flat-button type="submit" [disabled]="ocupado()">
             {{ 'tesoreria.libro.guardar' | translate }}
           </button>
-          <button mat-button type="button" (click)="editandoConfiguracion.set(false)">
+          <button mat-button type="button" (click)="cerrarConfiguracion()">
             {{ 'plataforma.entidades.cancelar' | translate }}
           </button>
         </div>
@@ -87,7 +110,7 @@
           <dt>{{ 'donativos.certificados.regimen' | translate }}</dt>
           <dd>{{ 'donativos.regimen.' + c.regimen | translate }}</dd>
           <dt>{{ 'donativos.certificados.firma' | translate }}</dt>
-          <dd>{{ c.firmanteNombre }} · {{ c.firmanteCargo }} · {{ c.localidadFirma }}</dd>
+          <dd>{{ unir([c.firmanteNombre, c.firmanteCargo, c.localidadFirma]) }}</dd>
           <dt>{{ 'donativos.certificados.destino' | translate }}</dt>
           <dd>{{ c.destino }}</dd>
           <dt>{{ 'donativos.certificados.contacto' | translate }}</dt>
@@ -104,7 +127,12 @@
       }
       @if (puedeEditar()) {
         <div class="acciones">
-          <button mat-stroked-button type="button" (click)="abrirConfiguracion()">
+          <button
+            id="cert-configurar"
+            mat-stroked-button
+            type="button"
+            (click)="abrirConfiguracion()"
+          >
             {{ 'donativos.certificados.configurar' | translate }}
           </button>
         </div>
@@ -124,6 +152,12 @@
   </div>
 </div>
 
+<p class="ok" role="status">
+  @if (preparando()) {
+    {{ 'donativos.certificados.preparando' | translate }}
+  }
+</p>
+
 <mn-estado-contenido
   [estado]="estado()"
   mensaje="donativos.certificados.vacio"
@@ -132,16 +166,22 @@
   @if (resumen(); as r) {
     <p>
       {{
-        'donativos.certificados.resumen'
-          | translate: { n: r.donantes.length, importe: euros(r.total), anio: r.anio }
+        (r.donantes.length === 1
+          ? 'donativos.certificados.resumen_uno'
+          : 'donativos.certificados.resumen'
+        ) | translate: { n: r.donantes.length, importe: euros(r.total), anio: r.anio }
       }}
     </p>
-    @if (r.configurada) {
+    @if (!puedeEditar()) {
+      <p class="secundario">{{ 'donativos.certificados.sin_permiso_descargar' | translate }}</p>
+    } @else if (r.configurada) {
       <div class="acciones">
         <button mat-flat-button type="button" [disabled]="ocupado()" (click)="descargar(null)">
           {{ 'donativos.certificados.descargar_todos' | translate }}
         </button>
       </div>
+    } @else {
+      <p class="error">{{ 'donativos.certificados.configura_para_descargar' | translate }}</p>
     }
     <ul class="recibos">
       @for (f of r.donantes; track f.donanteId) {
@@ -150,9 +190,15 @@
             ><strong>{{ f.nombre }}</strong> · {{ euros(f.total) }}</span
           >
           <span class="secundario">
-            {{ f.nif }} · {{ 'donativos.donantes.num_donativos' | translate: { n: f.donativos } }}
+            {{ f.nif }} ·
+            {{
+              (f.donativos === 1
+                ? 'donativos.donantes.num_donativos_uno'
+                : 'donativos.donantes.num_donativos'
+              ) | translate: { n: f.donativos }
+            }}
           </span>
-          @if (r.configurada) {
+          @if (r.configurada && puedeEditar()) {
             <div class="acciones">
               <button
                 mat-stroked-button

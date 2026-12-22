@@ -100,6 +100,8 @@ export interface DatosDonativo {
   descripcion: string | null;
   documento: string | null;
   concepto: string | null;
+  /** Confirma registrarlo en un año cuyo modelo 182 ya se generó (E10). */
+  confirmarDeclarado?: boolean;
 }
 
 export interface ConfiguracionDonativos {
@@ -248,8 +250,10 @@ export class DonativosService {
     return firstValueFrom(this.http.post<Donativo>(`${API}/donativos`, datos));
   }
 
-  anular(id: string, motivo: string): Promise<Donativo> {
-    return firstValueFrom(this.http.post<Donativo>(`${API}/donativos/${id}/anular`, { motivo }));
+  anular(id: string, motivo: string, confirmarDeclarado = false): Promise<Donativo> {
+    return firstValueFrom(
+      this.http.post<Donativo>(`${API}/donativos/${id}/anular`, { motivo, confirmarDeclarado }),
+    );
   }
 
   configuracion(): Promise<ConfiguracionDonativos> {

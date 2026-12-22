@@ -113,8 +113,9 @@ public class CategoriasMovimientoService {
         asegurarIniciales(entidad);
         return jdbc.sql("SELECT id FROM categoria_movimiento WHERE entidad_id = :e AND sistema = :s")
                 .param("e", entidad).param("s", sistema).query(UUID.class).optional()
-                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.CATEGORIA_NO_VALIDA,
-                        "Falta la categoría de los cobros de recibos: renombra la que tenga ese nombre y vuelve a intentarlo."));
+                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.CATEGORIA_NO_VALIDA, DONATIVOS.equals(sistema)
+                        ? "Falta la categoría de los donativos: renombra la que tenga ese nombre y vuelve a intentarlo."
+                        : "Falta la categoría de los cobros de recibos: renombra la que tenga ese nombre y vuelve a intentarlo."));
     }
 
     Optional<Categoria> buscar(UUID entidad, UUID id) {

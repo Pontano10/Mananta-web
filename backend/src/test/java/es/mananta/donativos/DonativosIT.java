@@ -34,8 +34,12 @@ import es.mananta.ServidorOidcSimulado.Persona;
 class DonativosIT extends PruebaAccesoCruzado {
 
     private static final String BASE = "/api/donativos";
-    private static final LocalDate HOY = LocalDate.now(ZoneId.of("Europe/Madrid"));
-    private static final int ANIO = HOY.getYear();
+    // Se calculan en cada prueba (no al cargar la clase): una suite que cruza la medianoche no falla por ello.
+    private LocalDate HOY;
+    private int ANIO;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private DonantesService donantesService;
 
     private Navegador tesorero;
     private Navegador tesoreroB;
@@ -43,6 +47,8 @@ class DonativosIT extends PruebaAccesoCruzado {
 
     @BeforeEach
     void preparar() throws Exception {
+        HOY = LocalDate.now(ZoneId.of("Europe/Madrid"));
+        ANIO = HOY.getYear();
         AUTH.olvidarFallos();
         activar(entidadA);
         activar(entidadB);
@@ -189,16 +195,23 @@ class DonativosIT extends PruebaAccesoCruzado {
     // --- Autorización ----------------------------------------------------------------------------
 
     @Test
-    void conVerSeLeeYDescargaPeroNoSeEscribe() throws Exception {
-        String donante = crear(tesorero, BASE + "/donantes", fisica("Luis", "Gómez", "87654321X"));
+    void conVerSeLeeConNifEnmascaradoPeroNiSeDescargaNiSeEscribe() throws Exception {
+        String donante = crear(tesorero, BASE + "/donantes", """
+                {"naturaleza": "FISICA", "nombre": "Luis", "apellido1": "Gómez", "nif": "87654321X",
+                 "domicilio": "Calle Ancha 5", "codigoPostal": "14500", "localidad": "Puente Genil"}""");
         String donativo = crear(tesorero, BASE + "/donativos", dinerario(donante, "20", "EFECTIVO", false));
         configurar(tesorero, "IGLESIA_CATOLICA", 0);
         Navegador lector = personaCon(entidadA, "DONATIVOS:VER");
         assertThat(estado(lector.hacer(get(BASE + "/donantes")))).isEqualTo(200);
-        assertThat(estado(lector.hacer(get(BASE + "/donantes/" + donante)))).isEqualTo(200);
+        // E10: con VER, la ficha va con el NIF enmascarado y sin domicilio; los certificados exigen EDITAR.
+        String ficha = cuerpo(lector.hacer(get(BASE + "/donantes/" + donante)));
+        assertThat((String) JsonPath.read(ficha, "$.nif")).isEqualTo("*****321X");
+        assertThat(ficha).doesNotContain("Ancha").doesNotContain("14500").contains("Puente Genil");
         assertThat(estado(lector.hacer(get(BASE + "/donativos")))).isEqualTo(200);
         assertThat(estado(lector.hacer(get(BASE + "/configuracion")))).isEqualTo(200);
-        assertThat(estado(lector.hacer(get(certificado(donante))))).isEqualTo(200);
+        assertThat(estado(lector.hacer(get(BASE + "/certificados")))).isEqualTo(200);
+        assertThat(estado(lector.hacer(get(certificado(donante))))).isEqualTo(403);
+        assertThat(estado(lector.hacer(get(BASE + "/certificados/" + ANIO + "/zip")))).isEqualTo(403);
         assertThat(estado(lector.hacerConCsrf(json(post(BASE + "/donantes"), fisica("Eva", "Ruiz", "11111111H")))))
                 .isEqualTo(403);
         assertThat(estado(lector.hacerConCsrf(json(post(BASE + "/donativos"), dinerario(donante, "5", "EFECTIVO", false)))))
@@ -327,6 +340,160 @@ class DonativosIT extends PruebaAccesoCruzado {
         assertThat(estado(tesorero.hacerConCsrf(json(post(BASE + "/donativos"), yaApuntado)))).isEqualTo(201);
     }
 
+    // --- Estabilización E10 ------------------------------------------------------------------------
+
+    @Test
+    void sinPermisoDeCensoNoSeCopianDatosDelCenso() throws Exception {
+        String hermano = crear(tesorero, "/api/censo/hermanos", """
+                {"nombre": "Ana", "apellido1": "Pérez", "dni": "12345678Z", "direccion": "Calle Don Gonzalo 3"}""");
+        Navegador soloDonativos = personaCon(entidadA, "DONATIVOS:EDITAR");
+        assertThat(estado(soloDonativos.hacer(get(BASE + "/hermanos").param("buscar", "Ana")))).isEqualTo(403);
+        assertThat(estado(soloDonativos.hacerConCsrf(post(BASE + "/donantes/desde-hermano/" + hermano)))).isEqualTo(403);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM donante WHERE entidad_id = ?", Long.class, entidadA)).isZero();
+        // Con Censo:VER, sí.
+        Navegador conCenso = personaCon(entidadA, "DONATIVOS:EDITAR", "CENSO:VER");
+        assertThat(estado(conCenso.hacer(get(BASE + "/hermanos").param("buscar", "Ana")))).isEqualTo(200);
+        crear(conCenso, BASE + "/donantes/desde-hermano/" + hermano, "");
+    }
+
+    @Test
+    void elCodigoPostalDelDonanteSeGuardaCifradoConSuProvincia() throws Exception {
+        String donante = crear(tesorero, BASE + "/donantes", """
+                {"naturaleza": "FISICA", "nombre": "Eva", "apellido1": "Ruiz", "nif": "11111111H", "codigoPostal": "14500"}""");
+        var fila = jdbc.queryForMap("SELECT codigo_postal, codigo_postal_cifrado, provincia FROM donante WHERE id = ?",
+                UUID.fromString(donante));
+        assertThat(fila.get("codigo_postal")).isNull();
+        assertThat((String) fila.get("codigo_postal_cifrado")).isNotBlank().doesNotContain("14500");
+        assertThat(fila.get("provincia")).isEqualTo("14");
+        assertThat((String) JsonPath.read(cuerpo(tesorero.hacer(get(BASE + "/donantes/" + donante))), "$.codigoPostal"))
+                .isEqualTo("14500");
+
+        // Un donante guardado antes de V40 (código postal en claro) se cifra al arrancar.
+        jdbc.update("UPDATE donante SET codigo_postal = '41001', codigo_postal_cifrado = NULL, provincia = '41' WHERE id = ?",
+                UUID.fromString(donante));
+        donantesService.cifrarCodigosPostalesAntiguos();
+        fila = jdbc.queryForMap("SELECT codigo_postal, codigo_postal_cifrado FROM donante WHERE id = ?",
+                UUID.fromString(donante));
+        assertThat(fila.get("codigo_postal")).isNull();
+        assertThat((String) fila.get("codigo_postal_cifrado")).doesNotContain("41001");
+        assertThat((String) JsonPath.read(cuerpo(tesorero.hacer(get(BASE + "/donantes/" + donante))), "$.codigoPostal"))
+                .isEqualTo("41001");
+    }
+
+    @Test
+    void unDobleEnvioNoRegistraDosDonativos() throws Exception {
+        String donante = crear(tesorero, BASE + "/donantes", fisica("Luis", "Gómez", "87654321X"));
+        crear(tesorero, BASE + "/donativos", dinerario(donante, "20", "EFECTIVO", false));
+        assertThat(error(tesorero.hacerConCsrf(json(post(BASE + "/donativos"), dinerario(donante, "20", "EFECTIVO", false)))))
+                .isEqualTo("donativo_duplicado");
+        assertThat(libro()).containsExactly("Caja:DONATIVO:20.00");
+        // Otro importe sí; y pasado el plazo, el mismo también.
+        crear(tesorero, BASE + "/donativos", dinerario(donante, "25", "EFECTIVO", false));
+        jdbc.update("UPDATE donativo SET creado = now() - interval '1 minute' WHERE entidad_id = ?", entidadA);
+        crear(tesorero, BASE + "/donativos", dinerario(donante, "20", "EFECTIVO", false));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM donativo WHERE entidad_id = ?", Long.class, entidadA))
+                .isEqualTo(3L);
+    }
+
+    @Test
+    void unAnioYaDeclaradoPideConfirmarAlRegistrarYAlAnular() throws Exception {
+        String donante = crear(tesorero, BASE + "/donantes", fisica("Luis", "Gómez", "87654321X"));
+        String donativo = crear(tesorero, BASE + "/donativos", dinerario(donante, "20", "EFECTIVO", true));
+        jdbc.update("""
+                INSERT INTO modelo182_generacion (id, entidad_id, anio, justificante, tipo, registros, importe, sha256,
+                       generado_por)
+                SELECT ?, ?, ?, ?, 'ORDINARIA', 1, 20, repeat('a', 64), creado_por FROM donativo WHERE id = ?""",
+                UUID.randomUUID(), entidadA, ANIO, "182" + ANIO + "000001", UUID.fromString(donativo));
+
+        String otro = dinerario(donante, "30", "EFECTIVO", true);
+        assertThat(error(tesorero.hacerConCsrf(json(post(BASE + "/donativos"), otro)))).isEqualTo("anio_declarado");
+        assertThat(error(tesorero.hacerConCsrf(json(post(BASE + "/donativos/" + donativo + "/anular"),
+                "{\"motivo\": \"Error\"}")))).isEqualTo("anio_declarado");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM donativo WHERE entidad_id = ? AND estado = 'VIGENTE'",
+                Long.class, entidadA)).isEqualTo(1L);
+
+        crear(tesorero, BASE + "/donativos", otro.replace("}", ", \"confirmarDeclarado\": true}"));
+        MvcResult anular = tesorero.hacerConCsrf(json(post(BASE + "/donativos/" + donativo + "/anular"),
+                "{\"motivo\": \"Error\", \"confirmarDeclarado\": true}"));
+        assertThat(estado(anular)).as(cuerpo(anular)).isEqualTo(200);
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM auditoria WHERE entidad_id = ? AND accion IN ('donativo.registrar', 'donativo.anular')
+                   AND detalle::text LIKE '%anio_declarado%'""", Long.class, entidadA)).isEqualTo(2L);
+        // Un año sin 182 generado no pide nada.
+        crear(tesorero, BASE + "/donativos", """
+                {"donanteId": "%s", "fecha": "%s", "tipo": "DINERARIO", "importe": "5", "medio": "EFECTIVO",
+                 "yaEnLibro": true}""".formatted(donante, LocalDate.of(ANIO - 1, 12, 31)));
+    }
+
+    @Test
+    void anularConElEjercicioDeHoyCerradoNoTocaNada() throws Exception {
+        String donante = crear(tesorero, BASE + "/donantes", fisica("Luis", "Gómez", "87654321X"));
+        String donativo = crear(tesorero, BASE + "/donativos", dinerario(donante, "20", "EFECTIVO", false));
+        jdbc.update("UPDATE ejercicio_contable SET estado = 'CERRADO', cerrado = now(), ingresos = 0, gastos = 0 WHERE entidad_id = ? AND ejercicio = ?",
+                entidadA, ANIO);
+        MvcResult anular = tesorero.hacerConCsrf(json(post(BASE + "/donativos/" + donativo + "/anular"),
+                "{\"motivo\": \"Error\"}"));
+        assertThat(estado(anular)).as(cuerpo(anular)).isEqualTo(409);
+        assertThat(jdbc.queryForObject("SELECT estado FROM donativo WHERE id = ?", String.class, UUID.fromString(donativo)))
+                .isEqualTo("VIGENTE");
+        assertThat(libro()).containsExactly("Caja:DONATIVO:20.00");
+    }
+
+    @Test
+    void dosAnulacionesALaVezDejanUnaSolaRectificacion() throws Exception {
+        String donante = crear(tesorero, BASE + "/donantes", fisica("Luis", "Gómez", "87654321X"));
+        String donativo = crear(tesorero, BASE + "/donativos", dinerario(donante, "20", "EFECTIVO", false));
+        Navegador otro = personaCon(entidadA, "DONATIVOS:EDITAR");
+        var hilos = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var arranque = new java.util.concurrent.CountDownLatch(1);
+            List<java.util.concurrent.Future<Integer>> resultados = new ArrayList<>();
+            for (Navegador quien : List.of(tesorero, otro)) {
+                resultados.add(hilos.submit(() -> {
+                    arranque.await();
+                    return estado(quien.hacerConCsrf(json(post(BASE + "/donativos/" + donativo + "/anular"),
+                            "{\"motivo\": \"Duplicado\"}")));
+                }));
+            }
+            arranque.countDown();
+            List<Integer> estados = new ArrayList<>();
+            for (var r : resultados) {
+                estados.add(r.get());
+            }
+            assertThat(estados).containsExactlyInAnyOrder(200, 409);
+        } finally {
+            hilos.shutdownNow();
+        }
+        assertThat(libro()).containsExactlyInAnyOrder("Caja:DONATIVO:20.00", "Caja:RECTIFICACION:-20.00");
+    }
+
+    @Test
+    void elCertificadoDeUnAnioNoIncluyeElUnoDeEnero() throws Exception {
+        String donante = crear(tesorero, BASE + "/donantes", fisica("Luis", "Gómez", "87654321X"));
+        int anterior = ANIO - 1;
+        for (LocalDate fecha : List.of(LocalDate.of(anterior, 12, 31), LocalDate.of(ANIO, 1, 1))) {
+            crear(tesorero, BASE + "/donativos", """
+                    {"donanteId": "%s", "fecha": "%s", "tipo": "DINERARIO", "importe": "%s", "medio": "EFECTIVO",
+                     "yaEnLibro": true}""".formatted(donante, fecha, fecha.getYear() == anterior ? "11" : "22"));
+        }
+        configurar(tesorero, "IGLESIA_CATOLICA", 0);
+        String texto = texto(tesorero.hacer(get(BASE + "/certificados/" + anterior + "/donantes/" + donante))
+                .getResponse().getContentAsByteArray());
+        assertThat(texto).contains("11,00 €").doesNotContain("22,00");
+    }
+
+    @Test
+    void bNoBuscaHermanosNiDescargaElZipDeA() throws Exception {
+        crear(tesorero, "/api/censo/hermanos", "{\"nombre\": \"Ana\", \"apellido1\": \"Pérez\", \"dni\": \"12345678Z\"}");
+        String donante = crear(tesorero, BASE + "/donantes", fisica("Luis", "Gómez", "87654321X"));
+        crear(tesorero, BASE + "/donativos", dinerario(donante, "20", "EFECTIVO", true));
+        configurar(tesorero, "IGLESIA_CATOLICA", 0);
+        configurar(tesoreroB, "IGLESIA_CATOLICA", 0);
+        assertThat(JsonPath.<List<Object>>read(cuerpo(tesoreroB.hacer(get(BASE + "/hermanos").param("buscar", "Ana"))), "$"))
+                .isEmpty();
+        assertThat(estado(tesoreroB.hacer(get(BASE + "/certificados/" + ANIO + "/zip")))).isEqualTo(404);
+    }
+
     // --- Ayudas ----------------------------------------------------------------------------------
 
     private List<String> libro() {
@@ -336,7 +503,7 @@ class DonativosIT extends PruebaAccesoCruzado {
                 String.class, entidadA);
     }
 
-    private static String certificado(String donante) {
+    private String certificado(String donante) {
         return BASE + "/certificados/" + ANIO + "/donantes/" + donante;
     }
 
@@ -362,7 +529,7 @@ class DonativosIT extends PruebaAccesoCruzado {
                 {"naturaleza": "JURIDICA", "nombre": "%s", "nif": "%s"}""".formatted(nombre, nif);
     }
 
-    private static String dinerario(String donante, String importe, String medio, boolean yaEnLibro) {
+    private String dinerario(String donante, String importe, String medio, boolean yaEnLibro) {
         return """
                 {"donanteId": "%s", "fecha": "%s", "tipo": "DINERARIO", "importe": "%s", "medio": %s, "yaEnLibro": %s}"""
                 .formatted(donante, HOY, importe, medio == null ? "null" : "\"" + medio + "\"", yaEnLibro);

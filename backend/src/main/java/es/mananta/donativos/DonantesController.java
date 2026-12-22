@@ -51,7 +51,7 @@ class DonantesController {
 
     @GetMapping("/donantes/{id}")
     @RequierePermiso(modulo = Modulo.DONATIVOS, nivel = NivelPermiso.VER)
-    @Operation(summary = "Un donante", description = "Con NIF y domicilio completos.")
+    @Operation(summary = "Un donante", description = "Con EDITAR, NIF y domicilio completos; con VER, NIF enmascarado y sin domicilio.")
     public DonanteVista detalle(@PathVariable UUID id) {
         return donantes.detalle(id);
     }
@@ -68,7 +68,7 @@ class DonantesController {
     @ResponseStatus(HttpStatus.CREATED)
     @RequierePermiso(modulo = Modulo.DONATIVOS, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Dar de alta como donante a un hermano",
-            description = "Copia nombre, DNI y domicilio de su ficha. 409 ya_es_donante o nif_repetido; 422 sin_dni.")
+            description = "Exige además CENSO:VER. Copia nombre, DNI y domicilio de su ficha. 409 ya_es_donante o nif_repetido; 422 sin_dni.")
     public DonanteVista desdeHermano(@PathVariable UUID hermanoId) {
         return donantes.crearDesdeHermano(hermanoId);
     }
@@ -105,7 +105,7 @@ class DonantesController {
     @GetMapping("/hermanos")
     @RequierePermiso(modulo = Modulo.DONATIVOS, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Buscar hermanos activos para darlos de alta como donantes",
-            description = "Por número o parte del nombre; como mucho 20, solo número y nombre.")
+            description = "Exige además CENSO:VER. Por número o parte del nombre; como mucho 20, solo número y nombre.")
     public List<HermanoReferencia> buscarHermanos(@RequestParam(defaultValue = "") @Size(max = 100) String buscar) {
         return donantes.buscarHermanos(buscar);
     }

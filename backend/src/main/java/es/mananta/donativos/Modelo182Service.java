@@ -44,6 +44,8 @@ public class Modelo182Service {
 
     static final int GENERACIONES_POR_MINUTO = 10;
     private static final int EDAD_REPRESENTANTE = 14;
+    /** Lo más que cabe en el importe de un registro de tipo 2 (13 posiciones, 2 decimales). */
+    static final BigDecimal IMPORTE_MAXIMO = new BigDecimal("99999999999.99");
 
     private final JdbcClient jdbc;
     private final DonantesService donantes;
@@ -81,6 +83,7 @@ public class Modelo182Service {
         static final String MENOR_14 = "menor_14";
         static final String NATURALEZA_NIF = "naturaleza_nif";
         static final String YA_GENERADO = "ya_generado";
+        static final String IMPORTE_EXCESIVO = "importe_excesivo";
 
         private Codigos() {
         }
@@ -137,6 +140,15 @@ public class Modelo182Service {
         if (sustitutiva && anterior.equals(datos.justificante())) {
             throw ExcepcionNegocio.campoInvalido("justificanteAnterior",
                     "El justificante nuevo tiene que ser distinto del de la declaración que se sustituye.");
+        }
+        Integer otroAnio = jdbc.sql("""
+                SELECT anio FROM modelo182_generacion WHERE entidad_id = :e AND justificante = :j AND anio <> :a
+                 LIMIT 1""")
+                .param("e", entidad).param("j", datos.justificante()).param("a", anio).query(Integer.class)
+                .optional().orElse(null);
+        if (otroAnio != null) {
+            throw ExcepcionNegocio.campoInvalido("justificante",
+                    "Ese justificante ya se usó para el modelo 182 de " + otroAnio + ".");
         }
         Calculo c = calcular(entidad, anio, hoy);
         if (!c.errores().isEmpty()) {
@@ -215,6 +227,9 @@ public class Modelo182Service {
             } else if (!provinciaValida(d.provincia())) {
                 errores.add(deDonante(Codigos.PROVINCIA_NO_VALIDA, d));
             }
+            if (d.dinerario().compareTo(IMPORTE_MAXIMO) > 0 || d.especie().compareTo(IMPORTE_MAXIMO) > 0) {
+                errores.add(deDonante(Codigos.IMPORTE_EXCESIVO, d));
+            }
             LocalDate nacimiento = d.hermanoId() == null ? null : nacimientos.get(d.hermanoId());
             if (nacimiento != null && Period.between(nacimiento, finAnio).getYears() < EDAD_REPRESENTANTE) {
                 avisos.add(deDonante(Codigos.MENOR_14, d));
@@ -243,7 +258,7 @@ public class Modelo182Service {
     private List<Donante182> donantes(UUID entidad, int anio) {
         return jdbc.sql("""
                 SELECT d.id, d.hermano_id, d.naturaleza, d.nombre, d.apellido1, d.apellido2, d.nif_cifrado,
-                       d.codigo_postal,
+                       d.provincia,
                        SUM(CASE WHEN x.fecha >= :ini AND x.tipo = 'DINERARIO' THEN x.importe ELSE 0 END) AS dinerario,
                        SUM(CASE WHEN x.fecha >= :ini AND x.tipo = 'ESPECIE' THEN x.importe ELSE 0 END) AS especie,
                        SUM(CASE WHEN x.fecha BETWEEN :ini1 AND :fin1 THEN x.importe ELSE 0 END) AS anterior,
@@ -251,7 +266,7 @@ public class Modelo182Service {
                   FROM donativo x JOIN donante d ON d.entidad_id = x.entidad_id AND d.id = x.donante_id
                  WHERE x.entidad_id = :e AND x.estado = 'VIGENTE' AND x.fecha BETWEEN :ini2 AND :fin
                  GROUP BY d.id, d.hermano_id, d.naturaleza, d.nombre, d.apellido1, d.apellido2, d.nif_cifrado,
-                       d.codigo_postal
+                       d.provincia
                 HAVING SUM(CASE WHEN x.fecha >= :ini THEN x.importe ELSE 0 END) > 0
                  ORDER BY lower(concat_ws(' ', d.nombre, d.apellido1, d.apellido2)), d.id""")
                 .param("e", entidad).param("ini", LocalDate.of(anio, 1, 1)).param("fin", LocalDate.of(anio, 12, 31))
@@ -262,7 +277,7 @@ public class Modelo182Service {
                     String nombre = rs.getString("nombre");
                     String apellido1 = rs.getString("apellido1");
                     String apellido2 = rs.getString("apellido2");
-                    String cp = rs.getString("codigo_postal");
+                    String provincia = rs.getString("provincia");
                     BigDecimal dinerario = rs.getBigDecimal("dinerario");
                     BigDecimal especie = rs.getBigDecimal("especie");
                     BigDecimal total = dinerario.add(especie);
@@ -274,7 +289,7 @@ public class Modelo182Service {
                     return new Donante182(rs.getObject("id", UUID.class), rs.getObject("hermano_id", UUID.class),
                             naturaleza, DonantesService.nombreCompleto(nombre, apellido1, apellido2), nombre182,
                             donantes.descifrar(rs.getString("nif_cifrado")),
-                            cp == null || cp.isBlank() ? null : cp.substring(0, 2), dinerario, especie,
+                            provincia, dinerario, especie,
                             FicheroModelo182.porcentaje(naturaleza, total, recurrente), recurrente);
                 })
                 .list();

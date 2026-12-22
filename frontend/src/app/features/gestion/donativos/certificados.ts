@@ -13,7 +13,8 @@ import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
-import { Enfocar } from '../../../shared/enfocar/enfocar';
+import { Enfocar, enfocarPorId } from '../../../shared/enfocar/enfocar';
+import { errorDe } from '../../../shared/formulario/formulario';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { euros } from '../tesoreria/tesoreria.service';
 import { aniosRecientes } from './donativos';
@@ -48,6 +49,9 @@ export class CertificadosDonativosPagina implements OnInit {
   private readonly sesion = inject(SesionService);
 
   protected readonly euros = euros;
+  protected readonly errorDe = errorDe;
+  /** El ZIP puede tardar: se avisa mientras se prepara (E10). */
+  protected readonly preparando = signal(false);
   protected readonly regimenes = REGIMENES;
   protected readonly anios = aniosRecientes();
   protected readonly anio = signal(this.anios[0]);
@@ -139,6 +143,16 @@ export class CertificadosDonativosPagina implements OnInit {
     this.editandoConfiguracion.set(true);
   }
 
+  protected cerrarConfiguracion(): void {
+    this.editandoConfiguracion.set(false);
+    enfocarPorId('cert-configurar');
+  }
+
+  /** Une los datos presentes con « · » (sin separadores sueltos si falta alguno). */
+  protected unir(partes: (string | null | undefined)[]): string {
+    return partes.filter((p) => !!p && p.trim()).join(' · ');
+  }
+
   protected async guardarConfiguracion(): Promise<void> {
     if (this.ocupado()) return;
     const v = this.formulario.getRawValue();
@@ -163,6 +177,7 @@ export class CertificadosDonativosPagina implements OnInit {
       this.configuracion.set(guardada);
       this.editandoConfiguracion.set(false);
       this.aviso.set('donativos.certificados.configuracion_guardada');
+      enfocarPorId('cert-aviso');
       await this.cargar();
     } catch (err) {
       this.error.set(esErrorApi(err) ? err.clave : 'errores.desconocido');
@@ -180,11 +195,13 @@ export class CertificadosDonativosPagina implements OnInit {
       if (donanteId) {
         await this.servicio.descargarCertificado(this.anio(), donanteId);
       } else {
+        this.preparando.set(true);
         await this.servicio.descargarZip(this.anio());
       }
     } catch (err) {
       this.error.set(esErrorApi(err) ? err.clave : 'errores.desconocido');
     } finally {
+      this.preparando.set(false);
       this.ocupado.set(false);
     }
   }
