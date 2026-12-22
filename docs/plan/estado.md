@@ -6,7 +6,7 @@
 **S01–S42** y las estabilizaciones (antes de S10, de E6, E7, E8 y E9), todo en `main` (#8–#51). Épicas E3–E10 completas.
 
 **En curso:** estabilización de los donativos E10 (migración `V40`, ficha `docs/slices/E10-estabilizacion.md`), en PR
-pendiente de revisión; sus decisiones por defecto, pendientes de confirmar.
+pendiente de revisión. Confirmado qué ve quien solo tiene `VER` en Donativos; el resto de decisiones, por confirmar.
 **Siguiente:** S50 cuota de ingreso (definido) o S43 VeriFactu (requiere análisis). S49 cobro por asistencia: faltan
 decisiones.
 

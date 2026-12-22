@@ -19,7 +19,7 @@
 1. **Datos del censo sin permiso de Censo** (grave): con DONATIVOS:EDITAR y sin Censo se podía buscar hermanos, darlos
    de alta como donantes y leer así su DNI y domicilio. Buscar hermanos y dar de alta desde un hermano exigen además
    **CENSO:VER** (403 si falta).
-2. **Qué ve quien solo tiene VER** (medio, **la decide Víctor**): hoy VER ve el NIF y el domicilio completos en la
+2. **Qué ve quien solo tiene VER** (medio, **confirmado por Víctor el 2026-12-22**): hoy VER ve el NIF y el domicilio completos en la
    ficha del donante y puede descargar todos los certificados (con NIF) de golpe. **Propuesta:** con VER, la ficha
    muestra el NIF enmascarado y sin domicilio; descargar certificados (uno o el ZIP) exige EDITAR.
 3. **Código postal del donante en claro** (medio): en el hermano va cifrado. Se cifra también en el donante (como el
