@@ -58,6 +58,6 @@ class DonativosController {
     @Operation(summary = "Anular un donativo",
             description = "Con motivo; rectifica su apunte del libro con fecha de hoy. 409 donativo_anulado o ejercicio_cerrado.")
     public DonativoVista anular(@PathVariable UUID id, @Valid @RequestBody DatosAnulacionDonativo datos) {
-        return donativos.anular(id, datos.motivo());
+        return donativos.anular(id, datos.motivo(), Boolean.TRUE.equals(datos.confirmarDeclarado()));
     }
 }

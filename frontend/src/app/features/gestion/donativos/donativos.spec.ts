@@ -213,7 +213,9 @@ describe('Donativos (S41)', () => {
     await esperar(f);
     boton(f, 'donativos.registro.registrar')!.click();
     await esperar(f);
-    expect(texto(f)).toContain('donativos.registro.falta_descripcion');
+    // E10: error junto al campo, no solo el mensaje general.
+    expect(texto(f)).toContain('tesoreria.comun.revisa');
+    expect(texto(f)).toContain('formulario.error.obligatorio');
     escribir(f, 'textarea[formcontrolname="descripcion"]', 'Candelabros');
     await esperar(f);
     boton(f, 'donativos.registro.registrar')!.click();
@@ -244,7 +246,7 @@ describe('Donativos (S41)', () => {
     await esperar(f);
     boton(f, 'donativos.registro.anular_si')!.click();
     const anular = backend.expectOne(`${API}/donativos/x1/anular`);
-    expect(anular.request.body).toEqual({ motivo: 'Duplicado' });
+    expect(anular.request.body).toEqual({ motivo: 'Duplicado', confirmarDeclarado: false });
     anular.flush(
       { error: 'ejercicio_cerrado', status: 409 },
       { status: 409, statusText: 'Conflict' },
@@ -266,6 +268,7 @@ describe('Donativos (S41)', () => {
   });
 
   it('da de alta un donante desde un hermano y avisa si ya lo era', async () => {
+    permisos = ['DONATIVOS:EDITAR', 'CENSO:VER'];
     const f = TestBed.createComponent(DonantesPagina);
     f.detectChanges();
     backend
@@ -298,6 +301,87 @@ describe('Donativos (S41)', () => {
     await esperar(f);
     expect(texto(f)).toContain('donativos.donantes.creado_hermano');
     expect(texto(f)).toContain('donativos.donantes.es_hermano');
+  });
+
+  it('sin permiso de Censo no ofrece dar de alta a un hermano (E10)', async () => {
+    const f = TestBed.createComponent(DonantesPagina);
+    f.detectChanges();
+    backend
+      .expectOne((r) => r.url === `${API}/donantes`)
+      .flush({ elementos: [], pagina: 0, tamano: 50, total: 0 });
+    await esperar(f);
+    expect(boton(f, 'donativos.donantes.nuevo')).toBeDefined();
+    expect(boton(f, 'donativos.donantes.desde_hermano')).toBeUndefined();
+  });
+
+  it('en un año ya declarado pide confirmar y repite con la confirmación (E10)', async () => {
+    const f = TestBed.createComponent(DonativosPagina);
+    f.detectChanges();
+    pedirDonativos([donativo()], 50);
+    await esperar(f);
+    boton(f, 'donativos.registro.anular')!.click();
+    await esperar(f);
+    escribir(f, 'input[formcontrolname="motivo"]', 'Duplicado');
+    await esperar(f);
+    boton(f, 'donativos.registro.anular_si')!.click();
+    backend
+      .expectOne(`${API}/donativos/x1/anular`)
+      .flush({ error: 'anio_declarado', status: 409 }, { status: 409, statusText: 'Conflict' });
+    await esperar(f);
+    expect(texto(f)).toContain('donativos.registro.anio_declarado');
+    boton(f, 'donativos.registro.anular_igualmente')!.click();
+    const segunda = backend.expectOne(`${API}/donativos/x1/anular`);
+    expect(segunda.request.body).toEqual({ motivo: 'Duplicado', confirmarDeclarado: true });
+    segunda.flush(donativo({ estado: 'ANULADO', motivo: 'Duplicado' }));
+    await esperar(f);
+    pedirDonativos([donativo({ estado: 'ANULADO', motivo: 'Duplicado' })], 0);
+    await esperar(f);
+    expect(texto(f)).toContain('donativos.registro.anulado_ok');
+    expect(texto(f)).toContain('donativos.registro.resumen_uno');
+  });
+
+  it('el importe mal escrito se explica junto al campo (E10)', async () => {
+    const f = TestBed.createComponent(DonativosPagina);
+    f.detectChanges();
+    pedirDonativos([]);
+    await esperar(f);
+    boton(f, 'donativos.registro.nuevo')!.click();
+    await esperar(f);
+    escribir(f, '#don-buscar', 'Luis');
+    boton(f, 'donativos.registro.buscar')!.click();
+    backend
+      .expectOne((r) => r.url === `${API}/donantes`)
+      .flush({ elementos: [donante()], pagina: 0, tamano: 50, total: 1 });
+    await esperar(f);
+    boton(f, 'donativos.registro.elegir')!.click();
+    await esperar(f);
+    escribir(f, 'input[formcontrolname="importe"]', '12,345');
+    await esperar(f);
+    boton(f, 'donativos.registro.registrar')!.click();
+    await esperar(f);
+    backend.expectNone((r) => r.method === 'POST');
+    expect(texto(f)).toContain('formulario.error.importe');
+  });
+
+  it('con solo VER no se ofrece descargar certificados (E10)', async () => {
+    permisos = ['DONATIVOS:VER'];
+    const f = TestBed.createComponent(CertificadosDonativosPagina);
+    f.detectChanges();
+    backend.expectOne(`${API}/configuracion`).flush(configuracion());
+    backend
+      .expectOne((r) => r.url === `${API}/certificados`)
+      .flush({
+        anio,
+        configurada: true,
+        donantes: [
+          { donanteId: 'd1', nombre: 'Luis Gómez', nif: '*****321X', donativos: 1, total: 20 },
+        ],
+        total: 20,
+      });
+    await esperar(f);
+    expect(texto(f)).toContain('donativos.certificados.sin_permiso_descargar');
+    expect(boton(f, 'donativos.certificados.descargar')).toBeUndefined();
+    expect(texto(f)).toContain('donativos.donantes.num_donativos_uno');
   });
 
   it('una persona jurídica no envía apellidos y el NIF repetido se explica', async () => {

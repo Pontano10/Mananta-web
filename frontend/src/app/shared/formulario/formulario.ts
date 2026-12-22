@@ -68,6 +68,8 @@ export function errorDe(control: AbstractControl | null | undefined): ErrorCampo
       params: { n: errores['maxlength'].requiredLength },
     };
   }
+  if (errores['email']) return { clave: 'formulario.error.correo' };
+  if (errores['importe']) return { clave: 'formulario.error.importe' };
   if (errores['pattern']) return { clave: 'formulario.error.formato' };
   return { clave: 'formulario.error.formato' };
 }

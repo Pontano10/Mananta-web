@@ -6,7 +6,7 @@
   @if (error(); as clave) {
     <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
   }
-  <p class="ok" role="status">
+  <p id="m182-aviso" class="ok" role="status" tabindex="-1">
     @if (aviso(); as clave) {
       {{ clave | translate }}
     }
@@ -34,6 +34,11 @@
           @for (i of r.errores; track $index) {
             <li>
               {{ 'donativos.modelo182.incidencia.' + i.codigo | translate: { nombre: i.nombre } }}
+              @if (i.nombre && puedeEditar()) {
+                <a routerLink="/gestion/donativos/donantes" [queryParams]="{ buscar: i.nombre }">{{
+                  'donativos.modelo182.corregir_donante' | translate: { nombre: i.nombre }
+                }}</a>
+              }
             </li>
           }
         </ul>
@@ -44,6 +49,11 @@
           @for (i of r.avisos; track $index) {
             <li>
               {{ 'donativos.modelo182.incidencia.' + i.codigo | translate: { nombre: i.nombre } }}
+              @if (i.nombre && puedeEditar()) {
+                <a routerLink="/gestion/donativos/donantes" [queryParams]="{ buscar: i.nombre }">{{
+                  'donativos.modelo182.corregir_donante' | translate: { nombre: i.nombre }
+                }}</a>
+              }
             </li>
           }
         </ul>
@@ -71,7 +81,10 @@
     }
     <p>
       {{
-        'donativos.modelo182.resumen'
+        (r.declarados.length === 1
+          ? 'donativos.modelo182.resumen_uno'
+          : 'donativos.modelo182.resumen'
+        )
           | translate
             : {
                 n: r.declarados.length,
@@ -84,7 +97,9 @@
 
     @if (puedeEditar()) {
       <section class="bloque" aria-labelledby="m182-generar">
-        <h2 id="m182-generar">{{ 'donativos.modelo182.generar_titulo' | translate }}</h2>
+        <h2 id="m182-generar" tabindex="-1">
+          {{ 'donativos.modelo182.generar_titulo' | translate }}
+        </h2>
         <form [formGroup]="formulario" (ngSubmit)="generar()" aria-labelledby="m182-generar">
           <mat-form-field>
             <mat-label>{{ 'donativos.modelo182.justificante' | translate }}</mat-label>
@@ -96,6 +111,9 @@
               autocomplete="off"
             />
             <mat-hint>{{ 'donativos.modelo182.justificante_ayuda' | translate }}</mat-hint>
+            @if (errorJustificante(formulario.controls.justificante); as e) {
+              <mat-error>{{ e | translate }}</mat-error>
+            }
           </mat-form-field>
           <fieldset class="opciones-fracc">
             <legend>{{ 'donativos.modelo182.tipo' | translate }}</legend>
@@ -116,13 +134,26 @@
                 inputmode="numeric"
                 autocomplete="off"
               />
+              @if (errorJustificante(formulario.controls.justificanteAnterior); as e) {
+                <mat-error>{{ e | translate }}</mat-error>
+              }
             </mat-form-field>
           }
           <div class="acciones">
-            <button mat-flat-button type="submit" [disabled]="ocupado() || !r.generable">
+            <button
+              mat-flat-button
+              type="submit"
+              [disabled]="ocupado() || !r.generable"
+              [attr.aria-describedby]="r.generable ? null : 'm182-no-generable'"
+            >
               {{ 'donativos.modelo182.generar' | translate }}
             </button>
           </div>
+          @if (!r.generable) {
+            <p id="m182-no-generable" class="error">
+              {{ 'donativos.modelo182.no_generable' | translate }}
+            </p>
+          }
         </form>
         <p class="secundario">{{ 'donativos.modelo182.pasos' | translate }}</p>
       </section>
@@ -156,11 +187,15 @@
 
     @if (r.historial.length) {
       <h2>{{ 'donativos.modelo182.historial' | translate }}</h2>
+      <p class="secundario">{{ 'donativos.modelo182.historial_ayuda' | translate }}</p>
       <ul class="recibos">
         @for (g of r.historial; track g.justificante + g.generado) {
           <li>
             {{
-              'donativos.modelo182.historial_linea'
+              (g.registros === 1
+                ? 'donativos.modelo182.historial_linea_uno'
+                : 'donativos.modelo182.historial_linea'
+              )
                 | translate
                   : {
                       fecha: fechaHora(g.generado),
@@ -170,6 +205,20 @@
                       importe: euros(g.importe),
                     }
             }}
+            @if (puedeEditar()) {
+              <div class="acciones">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [attr.aria-label]="
+                    'donativos.modelo182.repetir_de' | translate: { justificante: g.justificante }
+                  "
+                  (click)="repetir(g)"
+                >
+                  {{ 'donativos.modelo182.repetir' | translate }}
+                </button>
+              </div>
+            }
           </li>
         }
       </ul>

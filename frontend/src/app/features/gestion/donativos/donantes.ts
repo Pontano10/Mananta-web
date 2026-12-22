@@ -1,20 +1,24 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { NgTemplateOutlet } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
-import { Enfocar } from '../../../shared/enfocar/enfocar';
+import { Enfocar, enfocarPorId } from '../../../shared/enfocar/enfocar';
+import { errorDe } from '../../../shared/formulario/formulario';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import {
   DatosDonante,
@@ -56,6 +60,7 @@ export class DonantesPagina implements OnInit {
   private readonly servicio = inject(DonativosService);
   private readonly sesion = inject(SesionService);
 
+  protected readonly errorDe = errorDe;
   protected readonly estado = signal<Estado>('cargando');
   protected readonly pagina = signal<PaginaDonantes | null>(null);
   protected readonly texto = signal('');
@@ -76,6 +81,11 @@ export class DonantesPagina implements OnInit {
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
     return this.sesion.tienePermiso('DONATIVOS:EDITAR');
+  });
+  /** Dar de alta desde el censo exige además ver el censo (E10). */
+  protected readonly puedeVerCenso = computed(() => {
+    this.sesion.yo();
+    return this.sesion.tienePermiso('CENSO:VER');
   });
   protected readonly hayAnterior = computed(() => this.numeroPagina() > 0);
   protected readonly haySiguiente = computed(() => {
@@ -112,10 +122,48 @@ export class DonantesPagina implements OnInit {
   });
 
   constructor() {
-    this.formulario.controls.naturaleza.valueChanges.subscribe((n) => this.naturaleza.set(n));
+    const apellido1 = this.formulario.controls.apellido1;
+    const aplicar = (n: NaturalezaDonante): void => {
+      this.naturaleza.set(n);
+      apellido1.setValidators(
+        n === 'FISICA'
+          ? [Validators.required, Validators.maxLength(80)]
+          : [Validators.maxLength(80)],
+      );
+      apellido1.updateValueAndValidity({ emitEvent: false });
+    };
+    aplicar('FISICA');
+    this.formulario.controls.naturaleza.valueChanges
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(aplicar);
   }
 
+  /** Cierra el formulario abierto y devuelve el foco al botón que lo abrió. */
+  protected cerrar(): void {
+    const e = this.editando();
+    this.editando.set(null);
+    if (e === 'nuevo') enfocarPorId('donantes-nuevo');
+    else if (e === 'hermano') enfocarPorId('donantes-hermano');
+    else if (e) enfocarPorId('donante-editar-' + e.id);
+  }
+
+  protected cancelarConfirmacion(): void {
+    const c = this.confirmando();
+    this.confirmando.set(null);
+    if (c) enfocarPorId(`donante-${c.accion}-${c.donante.id}`);
+  }
+
+  private avisar(clave: string): void {
+    this.aviso.set(clave);
+    enfocarPorId('donantes-aviso');
+  }
+
+  private readonly ruta = inject(ActivatedRoute);
+
   async ngOnInit(): Promise<void> {
+    // Desde una incidencia del modelo 182 se llega con ?buscar=nombre (E10).
+    const buscar = this.ruta.snapshot.queryParamMap.get('buscar');
+    if (buscar) this.texto.set(buscar.trim().slice(0, 100));
     await this.cargar();
   }
 
@@ -220,10 +268,10 @@ export class DonantesPagina implements OnInit {
     try {
       if (e === 'nuevo') {
         await this.servicio.crearDonante(datos);
-        this.aviso.set('donativos.donantes.creado');
+        this.avisar('donativos.donantes.creado');
       } else {
         await this.servicio.modificarDonante(e.id, { ...datos, version: e.version });
-        this.aviso.set('donativos.donantes.guardado');
+        this.avisar('donativos.donantes.guardado');
       }
       this.editando.set(null);
       await this.cargar();
@@ -256,7 +304,7 @@ export class DonantesPagina implements OnInit {
     try {
       await this.servicio.donanteDesdeHermano(h.id);
       this.editando.set(null);
-      this.aviso.set('donativos.donantes.creado_hermano');
+      this.avisar('donativos.donantes.creado_hermano');
       await this.cargar();
     } catch (err) {
       this.error.set(claveError(err));
@@ -280,10 +328,10 @@ export class DonantesPagina implements OnInit {
     try {
       if (c.accion === 'borrar') {
         await this.servicio.borrarDonante(c.donante.id);
-        this.aviso.set('donativos.donantes.borrado');
+        this.avisar('donativos.donantes.borrado');
       } else {
         await this.servicio.archivarDonante(c.donante.id, !c.donante.archivado);
-        this.aviso.set(
+        this.avisar(
           c.donante.archivado ? 'donativos.donantes.recuperado' : 'donativos.donantes.archivado',
         );
       }

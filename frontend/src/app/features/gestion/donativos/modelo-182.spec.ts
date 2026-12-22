@@ -125,6 +125,13 @@ describe('Modelo 182 (S42)', () => {
     expect(texto(f)).toContain('donativos.modelo182.incidencia.anio_en_curso');
     expect(texto(f)).toContain('Ana Pérez');
     expect(boton(f, 'donativos.modelo182.generar')!.disabled).toBe(true);
+    // E10: el motivo va junto al botón y la incidencia del donante enlaza con su ficha.
+    expect(texto(f)).toContain('donativos.modelo182.no_generable');
+    expect(boton(f, 'donativos.modelo182.generar')!.getAttribute('aria-describedby')).toBe(
+      'm182-no-generable',
+    );
+    const enlace = (f.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('ul.error a')!;
+    expect(enlace.getAttribute('href')).toContain('buscar=Ana');
   });
 
   it('genera el fichero con el justificante propuesto y recarga el historial', async () => {
@@ -169,6 +176,19 @@ describe('Modelo 182 (S42)', () => {
       'input[formcontrolname="justificanteAnterior"]',
     )!;
     expect(anterior.value).toBe('1822025000001');
+    // «Generar otra vez» rellena el formulario con esa línea (E10).
+    expect(texto(f)).toContain('donativos.modelo182.historial_linea_uno');
+    boton(f, 'donativos.modelo182.repetir')!.click();
+    await esperar(f);
+    const justificante = (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'input[formcontrolname="justificante"]',
+    )!;
+    expect(justificante.value).toBe('1822025000001');
+    expect(
+      (f.nativeElement as HTMLElement).querySelector(
+        'input[formcontrolname="justificanteAnterior"]',
+      ),
+    ).toBeNull();
   });
 
   it('valida el justificante antes de enviar', async () => {

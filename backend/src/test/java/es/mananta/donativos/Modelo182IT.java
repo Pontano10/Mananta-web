@@ -211,6 +211,40 @@ class Modelo182IT extends PruebaAccesoCruzado {
         assertThat(texto).doesNotContain("12345678Z").doesNotContain(cifA).contains("87654321X");
     }
 
+    // --- Estabilización E10 ------------------------------------------------------------------------
+
+    @Test
+    void unImporteQueNoCabeEnElFicheroEsUnErrorDeLaRevision() throws Exception {
+        String ana = crear(tesorero, BASE + "/donantes", fisica("Ana", "Pérez", "12345678Z", "14500"));
+        String primero = donativo(ana, ANIO, "9999999999.99");
+        // Diez donativos más del máximo (directamente en la base: la API no deja repetirlos tan seguidos).
+        for (int i = 0; i < 10; i++) {
+            jdbc.update("""
+                    INSERT INTO donativo (id, entidad_id, donante_id, fecha, tipo, importe, medio, creado_por)
+                    SELECT ?, entidad_id, donante_id, fecha, tipo, importe, medio, creado_por FROM donativo WHERE id = ?""",
+                    UUID.randomUUID(), UUID.fromString(primero));
+        }
+        configurar(tesorero, "IGLESIA_CATOLICA", "Ana", "957000000", 0);
+        String revision = cuerpo(tesorero.hacer(get(MODELO).param("anio", String.valueOf(ANIO))));
+        assertThat(JsonPath.<List<String>>read(revision, "$.errores[*].codigo")).containsExactly("importe_excesivo");
+        MvcResult fichero = generar(tesorero, "182" + ANIO + "000001", "ORDINARIA", null);
+        assertThat(error(fichero)).isEqualTo("modelo182_con_errores");
+    }
+
+    @Test
+    void unJustificanteDeOtroAnioNoSeReutiliza() throws Exception {
+        String ana = crear(tesorero, BASE + "/donantes", fisica("Ana", "Pérez", "12345678Z", "14500"));
+        donativo(ana, ANIO, "20");
+        donativo(ana, ANIO - 1, "20");
+        configurar(tesorero, "IGLESIA_CATOLICA", "Ana", "957000000", 0);
+        assertThat(estado(generar(tesorero, "182" + ANIO + "000001", "ORDINARIA", null))).isEqualTo(200);
+        // El mismo año sí (quien perdió el fichero sin presentarlo lo genera otra vez igual).
+        assertThat(estado(generar(tesorero, "182" + ANIO + "000001", "ORDINARIA", null))).isEqualTo(200);
+        MvcResult otroAnio = tesorero.hacerConCsrf(json(post(MODELO + "/" + (ANIO - 1) + "/fichero"), """
+                {"justificante": "182%d000001", "tipo": "ORDINARIA", "justificanteAnterior": null}""".formatted(ANIO)));
+        assertThat(campo(otroAnio)).isEqualTo("justificante");
+    }
+
     // --- Ayudas ----------------------------------------------------------------------------------
 
     private MvcResult generar(Navegador quien, String justificante, String tipo, String anterior) throws Exception {

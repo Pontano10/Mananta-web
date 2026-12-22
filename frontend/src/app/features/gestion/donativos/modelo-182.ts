@@ -6,18 +6,30 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
-import { Enfocar } from '../../../shared/enfocar/enfocar';
+import { Enfocar, enfocarPorId } from '../../../shared/enfocar/enfocar';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { hoyMadrid } from '../tesoreria/cobro-form';
 import { euros } from '../tesoreria/tesoreria.service';
-import { DonativosService, RevisionModelo182, TipoDeclaracion182 } from './donativos.service';
+import {
+  DonativosService,
+  GeneracionModelo182,
+  RevisionModelo182,
+  TipoDeclaracion182,
+} from './donativos.service';
 import { NavegacionDonativos } from './navegacion';
 
 /** Primer año con los porcentajes de deducción vigentes (RDL 6/2023). */
@@ -54,6 +66,7 @@ export function fechaHoraMadrid(iso: string): string {
     MatInputModule,
     NavegacionDonativos,
     ReactiveFormsModule,
+    RouterLink,
     TranslatePipe,
   ],
   templateUrl: './modelo-182.html',
@@ -92,6 +105,25 @@ export class Modelo182Pagina implements OnInit {
   });
 
   protected readonly tipos: readonly TipoDeclaracion182[] = ['ORDINARIA', 'SUSTITUTIVA'];
+
+  /** Error de un campo de justificante, para `<mat-error>` (E10). */
+  protected errorJustificante(control: AbstractControl): string | null {
+    if (control.hasError('required')) return 'formulario.error.obligatorio';
+    if (control.hasError('pattern')) return 'donativos.modelo182.justificante_no_valido';
+    return null;
+  }
+
+  /** Rellena el formulario con un fichero del historial: para generarlo otra vez si se perdió sin presentarlo. */
+  protected repetir(g: GeneracionModelo182): void {
+    this.formulario.reset({
+      justificante: g.justificante,
+      tipo: g.tipo,
+      justificanteAnterior: g.justificanteAnterior ?? '',
+    });
+    this.aviso.set(null);
+    this.error.set(null);
+    enfocarPorId('m182-generar');
+  }
 
   async ngOnInit(): Promise<void> {
     await this.cargar();
@@ -149,6 +181,7 @@ export class Modelo182Pagina implements OnInit {
         justificanteAnterior: sustitutiva ? v.justificanteAnterior : null,
       });
       this.aviso.set('donativos.modelo182.generado');
+      enfocarPorId('m182-aviso');
       await this.cargar(true);
     } catch (err) {
       this.error.set(esErrorApi(err) ? err.clave : 'errores.desconocido');

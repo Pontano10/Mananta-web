@@ -34,6 +34,8 @@ public class DonativosService {
     static final int TAMANO_PAGINA = 50;
     /** Primer año admitido en fechas y filtros. */
     static final int PRIMER_ANIO = 2000;
+    /** Segundos en los que un donativo igual del mismo usuario se toma por un doble envío (E10). */
+    static final int SEGUNDOS_DUPLICADO = 30;
 
     private final JdbcClient jdbc;
     private final DonantesService donantes;
@@ -143,8 +145,22 @@ public class DonativosService {
                 throw ExcepcionNegocio.campoInvalido("descripcion", "Describe el bien donado.");
             }
         }
-        UUID id = UUID.randomUUID();
         UUID usuario = ContextoEntidad.usuario().orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_AUTENTICADO));
+        boolean declarado = comprobarDeclarado(entidad, datos.fecha(), Boolean.TRUE.equals(datos.confirmarDeclarado()));
+        // Serializa los registros del mismo donante para detectar el doble envío (doble clic o reintento).
+        jdbc.sql("SELECT id FROM donante WHERE entidad_id = :e AND id = :d FOR UPDATE").param("e", entidad)
+                .param("d", donante.id()).query(UUID.class).single();
+        boolean repetido = jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM donativo WHERE entidad_id = :e AND donante_id = :d AND fecha = :f
+                   AND tipo = :t AND importe = :i AND estado = 'VIGENTE' AND creado_por = :u
+                   AND creado > clock_timestamp() - make_interval(secs => :s))""")
+                .param("e", entidad).param("d", donante.id()).param("f", datos.fecha()).param("t", datos.tipo().name())
+                .param("i", datos.importe()).param("u", usuario).param("s", SEGUNDOS_DUPLICADO)
+                .query(Boolean.class).single();
+        if (repetido) {
+            throw new ExcepcionNegocio(CodigoError.DONATIVO_DUPLICADO);
+        }
+        UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO donativo (id, entidad_id, donante_id, fecha, tipo, importe, medio, en_libro, descripcion,
                        documento, concepto, creado_por)
@@ -158,22 +174,29 @@ public class DonativosService {
             libro.apuntar(id, datos.fecha(), datos.medio() == MedioDonativo.EFECTIVO, datos.importe(),
                     donante.nombreCompleto());
         }
-        auditor.registrar("donativo.registrar", "donativo", id, Map.of("donante", donante.id(), "tipo",
-                datos.tipo().name(), "importe", datos.importe().toPlainString(), "fecha", datos.fecha().toString(),
-                "libro", apuntar));
+        Map<String, Object> detalle = new HashMap<>(Map.of("donante", donante.id(), "tipo", datos.tipo().name(),
+                "importe", datos.importe().toPlainString(), "fecha", datos.fecha().toString(), "libro", apuntar));
+        if (declarado) {
+            detalle.put("anio_declarado", true);
+        }
+        auditor.registrar("donativo.registrar", "donativo", id, detalle);
         return leer(entidad, id);
     }
 
     /** Anula un donativo con motivo; si tenía apunte en el libro, lo rectifica hoy. {@code 409 donativo_anulado}. */
     @Transactional
-    public DonativoVista anular(UUID id, String motivo) {
+    public DonativoVista anular(UUID id, String motivo, boolean confirmarDeclarado) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
-        String estado = jdbc.sql("SELECT estado FROM donativo WHERE entidad_id = :e AND id = :id FOR UPDATE")
-                .param("e", entidad).param("id", id).query(String.class).optional()
-                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
-        if (EstadoDonativo.ANULADO.name().equals(estado)) {
+        record Actual(String estado, LocalDate fecha) {
+        }
+        Actual actual = jdbc.sql("SELECT estado, fecha FROM donativo WHERE entidad_id = :e AND id = :id FOR UPDATE")
+                .param("e", entidad).param("id", id)
+                .query((rs, n) -> new Actual(rs.getString("estado"), rs.getObject("fecha", LocalDate.class)))
+                .optional().orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
+        if (EstadoDonativo.ANULADO.name().equals(actual.estado())) {
             throw new ExcepcionNegocio(CodigoError.DONATIVO_ANULADO);
         }
+        boolean declarado = comprobarDeclarado(entidad, actual.fecha(), confirmarDeclarado);
         String limpio = motivo.strip();
         UUID usuario = ContextoEntidad.usuario().orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_AUTENTICADO));
         jdbc.sql("""
@@ -183,7 +206,25 @@ public class DonativosService {
                 .param("u", usuario).param("m", limpio).param("e", entidad).param("id", id).update();
         DonativoVista d = leer(entidad, id);
         libro.rectificar(id, d.donante(), limpio);
-        auditor.registrar("donativo.anular", "donativo", id, Map.of("motivo", limpio));
+        Map<String, Object> detalle = new HashMap<>(Map.of("motivo", limpio));
+        if (declarado) {
+            detalle.put("anio_declarado", true);
+        }
+        auditor.registrar("donativo.anular", "donativo", id, detalle);
         return d;
+    }
+
+    /**
+     * Si el modelo 182 del año de {@code fecha} ya se generó, exige confirmación ({@code 409 anio_declarado}): el
+     * cambio obliga a presentar una sustitutiva. Devuelve si el año estaba declarado.
+     */
+    private boolean comprobarDeclarado(UUID entidad, LocalDate fecha, boolean confirmado) {
+        boolean declarado = jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM modelo182_generacion WHERE entidad_id = :e AND anio = :a)""")
+                .param("e", entidad).param("a", fecha.getYear()).query(Boolean.class).single();
+        if (declarado && !confirmado) {
+            throw new ExcepcionNegocio(CodigoError.ANIO_DECLARADO);
+        }
+        return declarado;
     }
 }

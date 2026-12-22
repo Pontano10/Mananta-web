@@ -53,7 +53,7 @@ async function simularApi(page: Page) {
         superAdmin: false,
         entidadActiva: ENTIDAD,
         entidades: [ENTIDAD],
-        permisos: ['DONATIVOS:EDITAR'],
+        permisos: ['DONATIVOS:EDITAR', 'CENSO:VER'],
         modulos: ['DONATIVOS'],
       },
     }),
@@ -222,7 +222,7 @@ for (const [nombre, tamano] of [
       await expect(
         page.getByText('Donativo registrado y apuntado en el libro de Tesorería.'),
       ).toBeVisible();
-      await expect(page.getByText(`1 donativos en ${ANIO}`)).toBeVisible();
+      await expect(page.getByText(`1 donativo en ${ANIO}`)).toBeVisible();
 
       await page.getByRole('link', { name: 'Donantes' }).click();
       await page.getByRole('button', { name: 'Dar de alta a un hermano' }).click();

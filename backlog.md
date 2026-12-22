@@ -291,6 +291,14 @@ entidades, lecturas en bloque, avisos con el nombre de la entidad e interfaz má
 confirmaciones con verbo, aviso de solo lectura en todas las pantallas). Migración `V37`.
 **Hecho cuando:** suite completa verde y revisores sin hallazgos graves abiertos.
 
+### Estabilización de E10 — `en revisión` — ficha ✔ (`docs/slices/E10-estabilizacion.md`)
+Donativos antes de los primeros certificados y del primer modelo 182: copiar datos del censo exige `CENSO:VER`, con
+solo `VER` el NIF va enmascarado y los certificados exigen `EDITAR`, código postal del donante cifrado (provincia
+aparte), ZIP con cuota propia y lectura en bloque, sin doble registro por doble envío, confirmación al cambiar un año
+ya declarado, importes que no caben en el 182 como error de la revisión e interfaz más clara (errores por campo, foco,
+plurales, confirmaciones con verbo, «Generar otra vez» en el historial). Migración `V40`.
+**Hecho cuando:** suite completa verde y revisores sin hallazgos graves abiertos.
+
 ### S49 · Cobro por asistencia a actos — `pendiente`
 Depende de: S24, S28
 Pedido por el responsable (2026-12-21) para los hermanos a prueba, a los que Presidencia puede poner una cuota propia

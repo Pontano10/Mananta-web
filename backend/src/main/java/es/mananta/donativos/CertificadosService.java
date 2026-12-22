@@ -48,6 +48,8 @@ public class CertificadosService {
 
     static final int DESCARGAS_POR_MINUTO = 10;
     static final int MAX_DONANTES_ZIP = 2000;
+    /** ZIP de certificados por minuto y entidad (cada uno puede llevar hasta 2.000 PDF). */
+    static final int ZIPS_POR_MINUTO = 2;
 
     private final JdbcClient jdbc;
     private final DonantesService donantes;
@@ -201,6 +203,7 @@ public class CertificadosService {
     public Descarga certificado(int anio, UUID donanteId) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         DonativosService.comprobarAnio(anio);
+        limitar();
         Preparado p = preparar(entidad);
         DonantesService.Donante donante = donantes.buscar(entidad, donanteId)
                 .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
@@ -208,7 +211,6 @@ public class CertificadosService {
         if (lineas.isEmpty()) {
             throw new ExcepcionNegocio(CodigoError.NO_ENCONTRADO, "Este donante no tiene donativos en ese año.");
         }
-        limitar();
         byte[] pdf = generar(p, anio, donante, lineas, libro.hoy());
         auditor.registrar("donativos.certificado", "donante", donanteId, Map.of("anio", String.valueOf(anio)));
         return new Descarga(pdf, nombrePdf(anio, donante));
@@ -219,6 +221,10 @@ public class CertificadosService {
     public Descarga zip(int anio) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         DonativosService.comprobarAnio(anio);
+        limitar();
+        if (!limitador.permitir("donativos-zip:" + entidad, ZIPS_POR_MINUTO)) {
+            throw new ExcepcionNegocio(CodigoError.DEMASIADAS_PETICIONES);
+        }
         Preparado p = preparar(entidad);
         List<Grupo> grupos = grupos(entidad, anio, null, MAX_DONANTES_ZIP + 1);
         if (grupos.isEmpty()) {
@@ -228,14 +234,16 @@ public class CertificadosService {
             throw new ExcepcionNegocio(CodigoError.LIMITE_ALCANZADO,
                     "Hay demasiados donantes para un solo fichero. Descarga los certificados uno a uno.");
         }
-        limitar();
         LocalDate hoy = libro.hoy();
+        List<UUID> ids = grupos.stream().map(Grupo::donante).toList();
+        Map<UUID, DonantesService.Donante> datos = donantes.buscarVarios(entidad, ids);
+        Map<UUID, List<Linea>> todas = lineasDelAnio(entidad, anio);
         try (ByteArrayOutputStream salida = new ByteArrayOutputStream();
                 ZipOutputStream zip = new ZipOutputStream(salida)) {
             Map<String, Integer> usados = new LinkedHashMap<>();
             for (Grupo g : grupos) {
-                DonantesService.Donante donante = donantes.buscar(entidad, g.donante()).orElseThrow();
-                byte[] pdf = generar(p, anio, donante, lineas(entidad, anio, g.donante()), hoy);
+                DonantesService.Donante donante = datos.get(g.donante());
+                byte[] pdf = generar(p, anio, donante, todas.getOrDefault(g.donante(), List.of()), hoy);
                 String nombre = nombrePdf(anio, donante);
                 int veces = usados.merge(nombre, 1, Integer::sum);
                 if (veces > 1) {
@@ -278,6 +286,28 @@ public class CertificadosService {
             String descripcion, String documento) {
     }
 
+    /** Líneas de todos los donantes de un año en una sola consulta (para el ZIP). */
+    private Map<UUID, List<Linea>> lineasDelAnio(UUID entidad, int anio) {
+        Map<UUID, List<Linea>> porDonante = new java.util.HashMap<>();
+        jdbc.sql("""
+                SELECT donante_id, fecha, tipo, importe, medio, descripcion, documento FROM donativo
+                 WHERE entidad_id = :e AND estado = 'VIGENTE' AND fecha BETWEEN :ini AND :fin
+                 ORDER BY fecha, creado, id""")
+                .param("e", entidad).param("ini", LocalDate.of(anio, 1, 1)).param("fin", LocalDate.of(anio, 12, 31))
+                .query(rs -> {
+                    porDonante.computeIfAbsent(rs.getObject("donante_id", UUID.class), k -> new java.util.ArrayList<>())
+                            .add(linea(rs));
+                });
+        return porDonante;
+    }
+
+    private static Linea linea(java.sql.ResultSet rs) throws java.sql.SQLException {
+        String medio = rs.getString("medio");
+        return new Linea(rs.getObject("fecha", LocalDate.class), TipoDonativo.valueOf(rs.getString("tipo")),
+                rs.getBigDecimal("importe"), medio == null ? null : MedioDonativo.valueOf(medio),
+                rs.getString("descripcion"), rs.getString("documento"));
+    }
+
     private List<Linea> lineas(UUID entidad, int anio, UUID donante) {
         return jdbc.sql("""
                 SELECT fecha, tipo, importe, medio, descripcion, documento FROM donativo
@@ -285,12 +315,7 @@ public class CertificadosService {
                  ORDER BY fecha, creado, id""")
                 .param("e", entidad).param("d", donante).param("ini", LocalDate.of(anio, 1, 1))
                 .param("fin", LocalDate.of(anio, 12, 31))
-                .query((rs, n) -> {
-                    String medio = rs.getString("medio");
-                    return new Linea(rs.getObject("fecha", LocalDate.class), TipoDonativo.valueOf(rs.getString("tipo")),
-                            rs.getBigDecimal("importe"), medio == null ? null : MedioDonativo.valueOf(medio),
-                            rs.getString("descripcion"), rs.getString("documento"));
-                })
+                .query((rs, n) -> linea(rs))
                 .list();
     }
 

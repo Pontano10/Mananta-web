@@ -6,7 +6,7 @@
   @if (editando() || confirmando() ? null : error(); as clave) {
     <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
   }
-  <p class="ok" role="status">
+  <p id="donantes-aviso" class="ok" role="status" tabindex="-1">
     @if (aviso(); as clave) {
       {{ clave | translate }}
     }
@@ -47,25 +47,40 @@
         }}
       </mat-label>
       <input matInput formControlName="nombre" maxlength="150" autocomplete="off" />
+      @if (errorDe(formulario.controls.nombre); as e) {
+        <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+      }
     </mat-form-field>
     @if (naturaleza() === 'FISICA') {
       <mat-form-field>
         <mat-label>{{ 'donativos.donantes.apellido1' | translate }}</mat-label>
         <input matInput formControlName="apellido1" maxlength="80" autocomplete="off" />
+        @if (errorDe(formulario.controls.apellido1); as e) {
+          <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+        }
       </mat-form-field>
       <mat-form-field>
         <mat-label>{{ 'donativos.donantes.apellido2' | translate }}</mat-label>
         <input matInput formControlName="apellido2" maxlength="80" autocomplete="off" />
+        @if (errorDe(formulario.controls.apellido2); as e) {
+          <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+        }
       </mat-form-field>
     }
     <mat-form-field>
       <mat-label>{{ 'donativos.donantes.nif' | translate }}</mat-label>
       <input matInput formControlName="nif" maxlength="20" autocomplete="off" />
       <mat-hint>{{ 'donativos.donantes.nif_ayuda' | translate }}</mat-hint>
+      @if (errorDe(formulario.controls.nif); as e) {
+        <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+      }
     </mat-form-field>
     <mat-form-field>
       <mat-label>{{ 'donativos.donantes.domicilio' | translate }}</mat-label>
       <input matInput formControlName="domicilio" maxlength="200" autocomplete="off" />
+      @if (errorDe(formulario.controls.domicilio); as e) {
+        <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+      }
     </mat-form-field>
     <mat-form-field>
       <mat-label>{{ 'donativos.donantes.codigo_postal' | translate }}</mat-label>
@@ -77,18 +92,30 @@
         autocomplete="off"
       />
       <mat-hint>{{ 'donativos.donantes.codigo_postal_ayuda' | translate }}</mat-hint>
+      @if (formulario.controls.codigoPostal.hasError('pattern')) {
+        <mat-error>{{ 'donativos.donantes.codigo_postal_error' | translate }}</mat-error>
+      }
     </mat-form-field>
     <mat-form-field>
       <mat-label>{{ 'donativos.donantes.localidad' | translate }}</mat-label>
       <input matInput formControlName="localidad" maxlength="100" autocomplete="off" />
+      @if (errorDe(formulario.controls.localidad); as e) {
+        <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+      }
     </mat-form-field>
     <mat-form-field>
       <mat-label>{{ 'donativos.donantes.correo' | translate }}</mat-label>
       <input matInput type="email" formControlName="correo" maxlength="254" autocomplete="off" />
+      @if (errorDe(formulario.controls.correo); as e) {
+        <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+      }
     </mat-form-field>
     <mat-form-field>
       <mat-label>{{ 'tesoreria.libro.nota' | translate }}</mat-label>
       <textarea matInput formControlName="nota" maxlength="500" rows="2"></textarea>
+      @if (errorDe(formulario.controls.nota); as e) {
+        <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+      }
     </mat-form-field>
     @if (error(); as clave) {
       <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
@@ -97,7 +124,7 @@
       <button mat-flat-button type="submit" [disabled]="ocupado()">
         {{ 'tesoreria.libro.guardar' | translate }}
       </button>
-      <button mat-button type="button" (click)="editando.set(null)">
+      <button mat-button type="button" (click)="cerrar()">
         {{ 'plataforma.entidades.cancelar' | translate }}
       </button>
     </div>
@@ -161,24 +188,26 @@
         <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
       }
       <div class="acciones">
-        <button mat-button type="button" (click)="editando.set(null)">
+        <button mat-button type="button" (click)="cerrar()">
           {{ 'plataforma.entidades.cancelar' | translate }}
         </button>
       </div>
     </form>
   } @else {
     <div class="acciones">
-      <button mat-flat-button type="button" (click)="abrirNuevo()">
+      <button id="donantes-nuevo" mat-flat-button type="button" (click)="abrirNuevo()">
         {{ 'donativos.donantes.nuevo' | translate }}
       </button>
-      <button mat-stroked-button type="button" (click)="abrirHermano()">
-        {{ 'donativos.donantes.desde_hermano' | translate }}
-      </button>
+      @if (puedeVerCenso()) {
+        <button id="donantes-hermano" mat-stroked-button type="button" (click)="abrirHermano()">
+          {{ 'donativos.donantes.desde_hermano' | translate }}
+        </button>
+      }
     </div>
   }
 }
 
-<div class="filtros">
+<form class="filtros" (submit)="$event.preventDefault(); buscar(q.value)">
   <div class="campo">
     <label for="don-buscar-donante">{{ 'donativos.donantes.buscar' | translate }}</label>
     <input
@@ -187,14 +216,17 @@
       type="search"
       maxlength="100"
       autocomplete="off"
-      (change)="buscar(q.value)"
+      [value]="texto()"
     />
   </div>
+  <button mat-stroked-button type="submit">
+    {{ 'donativos.donantes.buscar_boton' | translate }}
+  </button>
   <label class="casilla">
     <input #ar type="checkbox" [checked]="archivados()" (change)="verArchivados(ar.checked)" />
     {{ 'donativos.donantes.ver_archivados' | translate }}
   </label>
-</div>
+</form>
 
 <mn-estado-contenido [estado]="estado()" mensaje="donativos.donantes.vacio" (reintentar)="cargar()">
   @if (pagina(); as p) {
@@ -212,11 +244,18 @@
             @if (d.hermanoId) {
               · {{ 'donativos.donantes.es_hermano' | translate }}
             }
-            · {{ 'donativos.donantes.num_donativos' | translate: { n: d.donativos } }}
+            ·
+            {{
+              (d.donativos === 1
+                ? 'donativos.donantes.num_donativos_uno'
+                : 'donativos.donantes.num_donativos'
+              ) | translate: { n: d.donativos }
+            }}
           </span>
           @if (puedeEditar()) {
             <div class="acciones">
               <button
+                [id]="'donante-editar-' + d.id"
                 mat-stroked-button
                 type="button"
                 [attr.aria-label]="
@@ -227,6 +266,7 @@
                 {{ 'tesoreria.libro.editar_boton' | translate }}
               </button>
               <button
+                [id]="'donante-archivar-' + d.id"
                 mat-stroked-button
                 type="button"
                 [attr.aria-label]="
@@ -244,6 +284,7 @@
               </button>
               @if (!d.donativos) {
                 <button
+                  [id]="'donante-borrar-' + d.id"
                   mat-stroked-button
                   type="button"
                   [attr.aria-label]="
@@ -282,9 +323,16 @@
                     [disabled]="ocupado()"
                     (click)="confirmar()"
                   >
-                    {{ 'donativos.si' | translate }}
+                    {{
+                      (c.accion === 'borrar'
+                        ? 'donativos.donantes.si_borrar'
+                        : d.archivado
+                          ? 'donativos.donantes.si_recuperar'
+                          : 'donativos.donantes.si_archivar'
+                      ) | translate
+                    }}
                   </button>
-                  <button mat-stroked-button type="button" (click)="confirmando.set(null)">
+                  <button mat-stroked-button type="button" (click)="cancelarConfirmacion()">
                     {{ 'tesoreria.libro.no' | translate }}
                   </button>
                 </div>
