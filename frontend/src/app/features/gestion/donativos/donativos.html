@@ -1,0 +1,262 @@
+<h1>{{ 'donativos.titulo' | translate }}</h1>
+<mn-navegacion-donativos />
+<p class="secundario">{{ 'donativos.registro.ayuda' | translate }}</p>
+
+<div class="mensajes">
+  @if (nuevo() || anulando() ? null : error(); as clave) {
+    <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+@if (puedeEditar()) {
+  @if (nuevo()) {
+    <form
+      class="bloque"
+      [formGroup]="formulario"
+      (ngSubmit)="registrar()"
+      aria-labelledby="titulo-donativo"
+    >
+      <h2 id="titulo-donativo" tabindex="-1" mnEnfocar>
+        {{ 'donativos.registro.nuevo' | translate }}
+      </h2>
+      <fieldset class="opciones-fracc">
+        <legend>{{ 'donativos.registro.donante' | translate }}</legend>
+        @if (donante(); as d) {
+          <p>
+            <strong>{{ d.nombreCompleto }}</strong> · {{ d.nif }}
+            <button mat-button type="button" (click)="donante.set(null)">
+              {{ 'donativos.registro.cambiar_donante' | translate }}
+            </button>
+          </p>
+        } @else {
+          <div class="filtros">
+            <div class="campo">
+              <label for="don-buscar">{{ 'donativos.registro.buscar_donante' | translate }}</label>
+              <input
+                id="don-buscar"
+                type="search"
+                formControlName="buscar"
+                maxlength="100"
+                autocomplete="off"
+                (keydown.enter)="$event.preventDefault(); buscarDonantes()"
+              />
+            </div>
+            <button mat-stroked-button type="button" (click)="buscarDonantes()">
+              {{ 'donativos.registro.buscar' | translate }}
+            </button>
+          </div>
+          @if (candidatos(); as lista) {
+            @if (lista.length) {
+              <ul class="resultados-hermanos">
+                @for (c of lista; track c.id) {
+                  <li>
+                    <span>{{ c.nombreCompleto }} · {{ c.nif }}</span>
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [attr.aria-label]="
+                        'donativos.registro.elegir_de' | translate: { nombre: c.nombreCompleto }
+                      "
+                      (click)="elegir(c)"
+                    >
+                      {{ 'donativos.registro.elegir' | translate }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="secundario">{{ 'donativos.registro.sin_candidatos' | translate }}</p>
+            }
+          }
+        }
+      </fieldset>
+      <fieldset class="opciones-fracc">
+        <legend>{{ 'donativos.registro.tipo' | translate }}</legend>
+        <label>
+          <input type="radio" formControlName="tipo" value="DINERARIO" />
+          {{ 'donativos.tipo.DINERARIO' | translate }}
+        </label>
+        <label>
+          <input type="radio" formControlName="tipo" value="ESPECIE" />
+          {{ 'donativos.tipo.ESPECIE' | translate }}
+        </label>
+      </fieldset>
+      <mat-form-field>
+        <mat-label>{{ 'donativos.registro.fecha' | translate }}</mat-label>
+        <input matInput type="date" formControlName="fecha" [max]="hoy" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>
+          {{
+            (tipo() === 'ESPECIE' ? 'donativos.registro.valoracion' : 'donativos.registro.importe')
+              | translate
+          }}
+        </mat-label>
+        <input matInput formControlName="importe" inputmode="decimal" autocomplete="off" />
+        <span matTextSuffix>€</span>
+      </mat-form-field>
+      @if (tipo() === 'DINERARIO') {
+        <div class="campo">
+          <label for="don-medio">{{ 'donativos.registro.medio' | translate }}</label>
+          <select id="don-medio" formControlName="medio">
+            <option value="EFECTIVO">{{ 'donativos.medio.EFECTIVO' | translate }}</option>
+            <option value="TRANSFERENCIA">
+              {{ 'donativos.medio.TRANSFERENCIA' | translate }}
+            </option>
+          </select>
+        </div>
+        <label class="casilla">
+          <input type="checkbox" formControlName="yaEnLibro" aria-describedby="don-libro-ayuda" />
+          {{ 'donativos.registro.ya_en_libro' | translate }}
+        </label>
+        <p id="don-libro-ayuda" class="secundario">
+          {{ 'donativos.registro.ya_en_libro_ayuda' | translate }}
+        </p>
+      } @else {
+        <mat-form-field>
+          <mat-label>{{ 'donativos.registro.descripcion' | translate }}</mat-label>
+          <textarea matInput formControlName="descripcion" maxlength="500" rows="2"></textarea>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'donativos.registro.documento' | translate }}</mat-label>
+          <input matInput formControlName="documento" maxlength="200" autocomplete="off" />
+          <mat-hint>{{ 'donativos.registro.documento_ayuda' | translate }}</mat-hint>
+        </mat-form-field>
+      }
+      <mat-form-field>
+        <mat-label>{{ 'donativos.registro.concepto' | translate }}</mat-label>
+        <input matInput formControlName="concepto" maxlength="200" autocomplete="off" />
+      </mat-form-field>
+      @if (error(); as clave) {
+        <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+      }
+      <div class="acciones">
+        <button mat-flat-button type="submit" [disabled]="ocupado()">
+          {{ 'donativos.registro.registrar' | translate }}
+        </button>
+        <button mat-button type="button" (click)="nuevo.set(false)">
+          {{ 'plataforma.entidades.cancelar' | translate }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <div class="acciones">
+      <button mat-flat-button type="button" (click)="abrirNuevo()">
+        {{ 'donativos.registro.nuevo' | translate }}
+      </button>
+    </div>
+  }
+}
+
+<div class="filtros">
+  <div class="campo">
+    <label for="don-anio">{{ 'donativos.anio' | translate }}</label>
+    <select id="don-anio" #a [value]="anio()" (change)="elegirAnio(a.value)">
+      @for (x of anios; track x) {
+        <option [value]="x">{{ x }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<mn-estado-contenido [estado]="estado()" mensaje="donativos.registro.vacio" (reintentar)="cargar()">
+  @if (pagina(); as p) {
+    <p>
+      {{
+        'donativos.registro.resumen'
+          | translate: { n: p.total, importe: euros(p.importeVigente), anio: anio() }
+      }}
+    </p>
+    <ul class="recibos">
+      @for (d of p.elementos; track d.id) {
+        <li>
+          <span [class.anulado]="d.estado === 'ANULADO'">
+            <strong>{{ euros(d.importe) }}</strong> · {{ d.donante }} · {{ fechaCorta(d.fecha) }}
+          </span>
+          <span class="secundario">
+            {{ 'donativos.tipo.' + d.tipo | translate }}
+            @if (d.medio) {
+              · {{ 'donativos.medio.' + d.medio | translate }}
+            }
+            @if (d.descripcion) {
+              · {{ d.descripcion }}
+            }
+            @if (d.enLibro) {
+              · {{ 'donativos.registro.en_libro' | translate }}
+            }
+            @if (d.concepto) {
+              · {{ d.concepto }}
+            }
+          </span>
+          @if (d.estado === 'ANULADO') {
+            <span class="secundario">
+              {{ 'donativos.registro.anulado' | translate: { motivo: d.motivo } }}
+            </span>
+          } @else if (puedeEditar()) {
+            <div class="acciones">
+              <button
+                mat-stroked-button
+                type="button"
+                [attr.aria-label]="
+                  'donativos.registro.anular_de'
+                    | translate: { nombre: d.donante, importe: euros(d.importe) }
+                "
+                (click)="abrirAnular(d)"
+              >
+                {{ 'donativos.registro.anular' | translate }}
+              </button>
+            </div>
+          }
+          @if (anulando()?.id === d.id) {
+            <form
+              class="confirmacion"
+              [formGroup]="motivo"
+              (ngSubmit)="anular()"
+              aria-labelledby="pregunta-anular"
+            >
+              <p id="pregunta-anular" tabindex="-1" mnEnfocar>
+                {{
+                  (d.enLibro
+                    ? 'donativos.registro.confirmar_anular_libro'
+                    : 'donativos.registro.confirmar_anular'
+                  ) | translate
+                }}
+              </p>
+              <mat-form-field>
+                <mat-label>{{ 'donativos.registro.motivo' | translate }}</mat-label>
+                <input matInput formControlName="motivo" maxlength="500" autocomplete="off" />
+              </mat-form-field>
+              @if (error(); as clave) {
+                <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+              }
+              <div class="acciones">
+                <button mat-flat-button type="submit" [disabled]="ocupado()">
+                  {{ 'donativos.registro.anular_si' | translate }}
+                </button>
+                <button mat-stroked-button type="button" (click)="anulando.set(null)">
+                  {{ 'tesoreria.libro.no' | translate }}
+                </button>
+              </div>
+            </form>
+          }
+        </li>
+      }
+    </ul>
+    @if (hayAnterior() || haySiguiente()) {
+      <nav class="paginacion" [attr.aria-label]="'donativos.registro.paginacion' | translate">
+        <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+          {{ 'censo.anterior' | translate }}
+        </button>
+        <span>{{ 'censo.pagina' | translate: { pagina: numeroPagina() + 1 } }}</span>
+        <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+          {{ 'censo.siguiente' | translate }}
+        </button>
+      </nav>
+    }
+  }
+</mn-estado-contenido>

@@ -88,8 +88,8 @@ automáticos del libro, ejercicio abierto, rectificaciones) · S34 (patrón con 
 | `POST /donativos` | `DONATIVOS:EDITAR` | 422, 409 `ejercicio_cerrado`, 422 `cuenta_no_valida` |
 | `POST /donativos/{id}/anular` (motivo) | `DONATIVOS:EDITAR` | 404, 409 `donativo_anulado`/`ejercicio_cerrado` |
 | `GET /certificados?anio=` | `DONATIVOS:VER` | — |
-| `GET /certificados/{anio}/donantes/{id}.pdf` | `DONATIVOS:VER` | 404, 422 `configuracion_incompleta`, 429 |
-| `GET /certificados/{anio}.zip` | `DONATIVOS:VER` | 422, 429 |
+| `GET /certificados/{anio}/donantes/{id}` (PDF) | `DONATIVOS:VER` | 404, 422 `configuracion_incompleta`, 429 |
+| `GET /certificados/{anio}/zip` | `DONATIVOS:VER` | 422, 429 |
 | `GET` · `PUT /configuracion` | `VER` · `EDITAR` | 409 `conflicto`, 422 |
 
 La entidad sale siempre de la sesión; un donante o donativo de otra entidad da 404, igual que uno que no existe.

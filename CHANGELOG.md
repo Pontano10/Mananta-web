@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- S41: donativos y certificados (abre E10). Migración `V38` (`donante`, `donativo`, `donativos_configuracion`, origen
+  `DONATIVO` en el libro y categoría de sistema «Donativos»). Donantes hermanos o terceros con NIF obligatorio (NIF y
+  domicilio cifrados), alta desde la ficha de un hermano, archivo y borrado sin donativos. Donativos en dinero (se
+  apuntan solos en el libro, salvo «ya está en el libro») o en especie; se anulan con motivo y se rectifica el
+  apunte. Certificado anual por donante en PDF o todos en ZIP, según el régimen de la entidad (Iglesia Católica, Ley
+  49/2002 o justificante sin mención fiscal). Pantallas `/gestion/donativos` (registro, donantes y certificados).
+  Marcada como confirmada la decisión de la estabilización de E9.
+
 - Estabilización de la suscripción (E9). Migración `V37` (`suscripcion_impago.gracia_desde` y `cambio_manual`, índice
   por mes de las cuotas). El mes de una entidad que queda fuera de la remesa (sin mandato, mandato caducado, cuotas
   devueltas o desmarcada) queda pendiente para la siguiente en vez de perderse. La gracia del impago cuenta desde que se

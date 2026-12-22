@@ -1,0 +1,149 @@
+<h1>{{ 'donativos.titulo' | translate }}</h1>
+<mn-navegacion-donativos />
+<p class="secundario">{{ 'donativos.certificados.ayuda' | translate }}</p>
+
+<div class="mensajes">
+  @if (editandoConfiguracion() ? null : error(); as clave) {
+    <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+<section class="bloque" aria-labelledby="titulo-configuracion">
+  <h2 id="titulo-configuracion">{{ 'donativos.certificados.configuracion' | translate }}</h2>
+  @if (configuracion(); as c) {
+    @if (!c.cifEntidad) {
+      <p class="error">{{ 'donativos.certificados.falta_cif' | translate }}</p>
+    }
+    @if (editandoConfiguracion()) {
+      <form
+        [formGroup]="formulario"
+        (ngSubmit)="guardarConfiguracion()"
+        aria-labelledby="titulo-configuracion"
+      >
+        <fieldset class="opciones-fracc regimenes">
+          <legend>{{ 'donativos.certificados.regimen' | translate }}</legend>
+          @for (r of regimenes; track r) {
+            <label>
+              <input type="radio" formControlName="regimen" [value]="r" />
+              {{ 'donativos.regimen.' + r | translate }}
+            </label>
+          }
+        </fieldset>
+        <p class="secundario">{{ 'donativos.certificados.regimen_ayuda' | translate }}</p>
+        <mat-form-field>
+          <mat-label>{{ 'donativos.certificados.destino' | translate }}</mat-label>
+          <input matInput formControlName="destino" maxlength="300" autocomplete="off" />
+          <mat-hint>{{ 'donativos.certificados.destino_ayuda' | translate }}</mat-hint>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'donativos.certificados.firmante_nombre' | translate }}</mat-label>
+          <input matInput formControlName="firmanteNombre" maxlength="150" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'donativos.certificados.firmante_cargo' | translate }}</mat-label>
+          <input matInput formControlName="firmanteCargo" maxlength="100" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'donativos.certificados.localidad' | translate }}</mat-label>
+          <input matInput formControlName="localidadFirma" maxlength="100" autocomplete="off" />
+        </mat-form-field>
+        @if (error(); as clave) {
+          <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+        }
+        <div class="acciones">
+          <button mat-flat-button type="submit" [disabled]="ocupado()">
+            {{ 'tesoreria.libro.guardar' | translate }}
+          </button>
+          <button mat-button type="button" (click)="editandoConfiguracion.set(false)">
+            {{ 'plataforma.entidades.cancelar' | translate }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      @if (c.regimen) {
+        <dl class="datos">
+          <dt>{{ 'donativos.certificados.regimen' | translate }}</dt>
+          <dd>{{ 'donativos.regimen.' + c.regimen | translate }}</dd>
+          <dt>{{ 'donativos.certificados.firma' | translate }}</dt>
+          <dd>{{ c.firmanteNombre }} · {{ c.firmanteCargo }} · {{ c.localidadFirma }}</dd>
+          <dt>{{ 'donativos.certificados.destino' | translate }}</dt>
+          <dd>{{ c.destino }}</dd>
+        </dl>
+      } @else {
+        <p>{{ 'donativos.certificados.sin_configurar' | translate }}</p>
+      }
+      @if (puedeEditar()) {
+        <div class="acciones">
+          <button mat-stroked-button type="button" (click)="abrirConfiguracion()">
+            {{ 'donativos.certificados.configurar' | translate }}
+          </button>
+        </div>
+      }
+    }
+  }
+</section>
+
+<div class="filtros">
+  <div class="campo">
+    <label for="cert-anio">{{ 'donativos.anio' | translate }}</label>
+    <select id="cert-anio" #a [value]="anio()" (change)="elegirAnio(a.value)">
+      @for (x of anios; track x) {
+        <option [value]="x">{{ x }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<mn-estado-contenido
+  [estado]="estado()"
+  mensaje="donativos.certificados.vacio"
+  (reintentar)="cargar()"
+>
+  @if (resumen(); as r) {
+    <p>
+      {{
+        'donativos.certificados.resumen'
+          | translate: { n: r.donantes.length, importe: euros(r.total), anio: r.anio }
+      }}
+    </p>
+    @if (r.configurada) {
+      <div class="acciones">
+        <button mat-flat-button type="button" [disabled]="ocupado()" (click)="descargar(null)">
+          {{ 'donativos.certificados.descargar_todos' | translate }}
+        </button>
+      </div>
+    }
+    <ul class="recibos">
+      @for (f of r.donantes; track f.donanteId) {
+        <li>
+          <span
+            ><strong>{{ f.nombre }}</strong> · {{ euros(f.total) }}</span
+          >
+          <span class="secundario">
+            {{ f.nif }} · {{ 'donativos.donantes.num_donativos' | translate: { n: f.donativos } }}
+          </span>
+          @if (r.configurada) {
+            <div class="acciones">
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="ocupado()"
+                [attr.aria-label]="
+                  'donativos.certificados.descargar_de' | translate: { nombre: f.nombre }
+                "
+                (click)="descargar(f.donanteId)"
+              >
+                {{ 'donativos.certificados.descargar' | translate }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</mn-estado-contenido>

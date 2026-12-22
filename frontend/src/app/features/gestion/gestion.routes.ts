@@ -352,9 +352,32 @@ export const RUTAS_GESTION: Routes = [
       },
     ],
   },
+  // Donativos (S41): módulo opcional (la guarda pide además DONATIVOS:VER).
+  {
+    path: 'donativos',
+    canActivate: [moduloGuard('DONATIVOS')],
+    children: [
+      {
+        path: '',
+        title: 'donativos.titulo',
+        loadComponent: () => import('./donativos/donativos').then((m) => m.DonativosPagina),
+      },
+      {
+        path: 'donantes',
+        title: 'donativos.donantes.titulo',
+        loadComponent: () => import('./donativos/donantes').then((m) => m.DonantesPagina),
+      },
+      {
+        path: 'certificados',
+        title: 'donativos.certificados.titulo',
+        loadComponent: () =>
+          import('./donativos/certificados').then((m) => m.CertificadosDonativosPagina),
+      },
+    ],
+  },
   // Módulos opcionales (S10): solo existen si la entidad los ha activado. Sus pantallas llegan con
   // sus épicas; hasta entonces muestran que están en preparación.
-  ...(['DONATIVOS', 'FACTURACION'] as const).map((modulo) => ({
+  ...(['FACTURACION'] as const).map((modulo) => ({
     path: modulo.toLowerCase(),
     title: `menu.${modulo.toLowerCase()}`,
     canActivate: [moduloGuard(modulo)],
