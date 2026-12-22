@@ -8,12 +8,14 @@ import { erroresInterceptor } from '../../../core/api/interceptores';
 import {
   CuotaEntidad,
   DetalleRemesaCobro,
+  ImpagoEntidad,
   MandatosEntidad,
   VistaPreviaCobro,
   fechaCorta,
   nombreMes,
 } from './cobros.service';
 import { CuotasLista } from './cuotas-lista';
+import { ImpagosLista } from './impagos-lista';
 import { DomiciliacionEntidadBloque } from './domiciliacion-entidad';
 import { NuevaRemesaCobroPagina } from './nueva-remesa';
 import { RemesaCobroPagina } from './remesa-cobro';
@@ -347,6 +349,101 @@ describe('Plataforma: cobro a las entidades (S39)', () => {
       lista.abrir(CUOTA, 'anular');
       await lista.confirmar(CUOTA);
       expect(lista.error()).toBe('plataforma.cobros.falta_motivo');
+    });
+  });
+
+  describe('ImpagosLista (S40)', () => {
+    const IMPAGO: ImpagoEntidad = {
+      id: 'i1',
+      entidadId: 'a',
+      entidad: 'Corporación A',
+      estadoEntidad: 'ACTIVA',
+      inicio: '2027-01-08',
+      dias: 5,
+      cuotas: 1,
+      importe: 25,
+      limite: '2027-02-07',
+      soloLectura: null,
+      suspendida: null,
+      avisos: 1,
+      ultimoAviso: '2027-01-08',
+    };
+
+    async function crear(): Promise<ComponentFixture<ImpagosLista>> {
+      const fixture = TestBed.createComponent(ImpagosLista);
+      fixture.detectChanges();
+      backend
+        .expectOne('/api/plataforma/impagos/configuracion')
+        .flush({ diasGracia: 30, diasAviso: 7 });
+      backend.expectOne('/api/plataforma/impagos').flush([IMPAGO]);
+      await estable(fixture);
+      return fixture;
+    }
+
+    it('muestra el impago con la fecha prevista de solo lectura y suspende tras confirmar', async () => {
+      const fixture = await crear();
+      expect(texto(fixture)).toContain('Corporación A');
+      expect(texto(fixture)).toContain('plataforma.cobros.impagos.limite');
+      const lista = fixture.componentInstance as unknown as {
+        abrir(i: ImpagoEntidad): void;
+        suspender(i: ImpagoEntidad): Promise<void>;
+        suspension: { setValue(v: { motivo: string }): void };
+      };
+      lista.abrir(IMPAGO);
+      lista.suspension.setValue({ motivo: 'Sin respuesta' });
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      void lista.suspender(IMPAGO);
+      const peticion = backend.expectOne('/api/plataforma/impagos/i1/suspension');
+      expect(peticion.request.body).toEqual({ motivo: 'Sin respuesta' });
+      peticion.flush({
+        ...IMPAGO,
+        estadoEntidad: 'SUSPENDIDA',
+        suspendida: '2027-01-13T10:00:00Z',
+      });
+      await estable(fixture);
+      expect(texto(fixture)).toContain('plataforma.cobros.impagos.estados.SUSPENDIDA');
+      expect(texto(fixture)).toContain('plataforma.cobros.impagos.suspendida_ok');
+    });
+
+    it('sin motivo o sin confirmar no suspende', async () => {
+      const fixture = await crear();
+      const lista = fixture.componentInstance as unknown as {
+        abrir(i: ImpagoEntidad): void;
+        suspender(i: ImpagoEntidad): Promise<void>;
+        suspension: { setValue(v: { motivo: string }): void };
+        error(): string | null;
+      };
+      lista.abrir(IMPAGO);
+      await lista.suspender(IMPAGO);
+      expect(lista.error()).toBe('plataforma.cobros.falta_motivo');
+      lista.suspension.setValue({ motivo: 'x' });
+      vi.spyOn(window, 'confirm').mockReturnValue(false);
+      await lista.suspender(IMPAGO);
+      backend.expectNone('/api/plataforma/impagos/i1/suspension');
+    });
+
+    it('guarda los días y rechaza valores fuera de rango sin llamar al servidor', async () => {
+      const fixture = await crear();
+      const lista = fixture.componentInstance as unknown as {
+        configuracion: { setValue(v: { diasGracia: number; diasAviso: number }): void };
+        guardarConfiguracion(): Promise<void>;
+        error(): string | null;
+      };
+      lista.configuracion.setValue({ diasGracia: 0, diasAviso: 7 });
+      await lista.guardarConfiguracion();
+      expect(lista.error()).toBe('plataforma.cobros.impagos.dias_invalidos');
+
+      lista.configuracion.setValue({ diasGracia: 45, diasAviso: 0 });
+      void lista.guardarConfiguracion();
+      const put = backend.expectOne(
+        (r) => r.method === 'PUT' && r.url === '/api/plataforma/impagos/configuracion',
+      );
+      expect(put.request.body).toEqual({ diasGracia: 45, diasAviso: 0 });
+      put.flush({ diasGracia: 45, diasAviso: 0 });
+      await estable(fixture);
+      backend.expectOne('/api/plataforma/impagos').flush([]);
+      await estable(fixture);
+      expect(texto(fixture)).toContain('plataforma.cobros.impagos.vacio');
     });
   });
 });

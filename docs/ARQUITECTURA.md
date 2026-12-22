@@ -37,7 +37,7 @@ mananta-web/
 │       ├── censo/           hermanos, altas/bajas, pagador, mandatos, importación, listados
 │       ├── tablon/  calendario/  documentos/  secretaria/
 │       ├── tesoreria/       cuotas, recibos, cobros, remesas SEPA, devoluciones, ingresos/gastos, proveedores
-│       ├── suscripcion/     planes por tramos, plan de cada entidad, fin automático de la prueba (S38), cobro mensual por remesa SEPA (S39)
+│       ├── suscripcion/     planes por tramos, plan de cada entidad, fin automático de la prueba (S38), cobro mensual por remesa SEPA (S39), impagos (S40)
 │       ├── reservas/  donativos/  facturacion/
 ├── frontend/                Angular 22, PWA
 ├── deploy/

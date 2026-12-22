@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import es.mananta.comun.seguridad.SoloSuperAdmin;
 import es.mananta.suscripcion.CobroEntidadesService;
 import es.mananta.suscripcion.CuotasService;
+import es.mananta.suscripcion.ImpagosService;
 import es.mananta.suscripcion.MandatosEntidadService;
 import es.mananta.suscripcion.api.AcreedorMananta;
 import es.mananta.suscripcion.api.ConfiguracionCobros;
@@ -58,8 +59,11 @@ class CobrosPlataformaController {
     private final CobroEntidadesService cobros;
     private final CuotasService cuotas;
     private final MandatosEntidadService mandatos;
+    private final ImpagosService impagos;
 
-    CobrosPlataformaController(CobroEntidadesService cobros, CuotasService cuotas, MandatosEntidadService mandatos) {
+    CobrosPlataformaController(CobroEntidadesService cobros, CuotasService cuotas, MandatosEntidadService mandatos,
+            ImpagosService impagos) {
+        this.impagos = impagos;
         this.cobros = cobros;
         this.cuotas = cuotas;
         this.mandatos = mandatos;
@@ -141,7 +145,10 @@ class CobrosPlataformaController {
     @PostMapping(REMESAS + "/{id}/carga")
     @Operation(summary = "Marcar la remesa como cargada")
     public DetalleRemesaCobro cargar(@PathVariable UUID id) {
-        return cobros.cargar(id);
+        DetalleRemesaCobro detalle = cobros.cargar(id);
+        // Las cuotas devueltas que se vuelven a cobrar quedan cobradas: puede resolver impagos (S40).
+        impagos.revisarTodas();
+        return detalle;
     }
 
     @PostMapping(REMESAS + "/{id}/anulacion")
@@ -154,7 +161,10 @@ class CobrosPlataformaController {
     @Operation(summary = "Marcar un cargo como devuelto")
     public DetalleRemesaCobro devolver(@PathVariable UUID id, @PathVariable UUID adeudo,
             @Valid @RequestBody DatosDevolucionCobro datos) {
-        return cobros.devolver(id, adeudo, datos.motivo(), datos.fecha());
+        DetalleRemesaCobro detalle = cobros.devolver(id, adeudo, datos.motivo(), datos.fecha());
+        detalle.adeudos().stream().filter(a -> a.id().equals(adeudo)).findFirst()
+                .ifPresent(a -> impagos.revisar(a.entidadId()));
+        return detalle;
     }
 
     @GetMapping(CUOTAS)
@@ -167,18 +177,24 @@ class CobrosPlataformaController {
     @PostMapping(CUOTAS + "/{id}/reintento")
     @Operation(summary = "Volver a cobrar una cuota devuelta", description = "Entra en la remesa siguiente.")
     public CuotaEntidad reintentar(@PathVariable UUID id) {
-        return cuotas.reintentar(id);
+        return revisado(cuotas.reintentar(id));
     }
 
     @PostMapping(CUOTAS + "/{id}/cobro")
     @Operation(summary = "Marcar una cuota como cobrada por transferencia")
     public CuotaEntidad cobrar(@PathVariable UUID id, @Valid @RequestBody DatosCobroCuota datos) {
-        return cuotas.cobrar(id, datos.fecha());
+        return revisado(cuotas.cobrar(id, datos.fecha()));
     }
 
     @PostMapping(CUOTAS + "/{id}/anulacion")
     @Operation(summary = "Anular una cuota", description = "Ese mes no se cobra.")
     public CuotaEntidad anularCuota(@PathVariable UUID id, @Valid @RequestBody DatosMotivo datos) {
-        return cuotas.anular(id, datos.motivo());
+        return revisado(cuotas.anular(id, datos.motivo()));
+    }
+
+    /** Tras cambiar una cuota, revisa al momento el impago de su entidad (S40). */
+    private CuotaEntidad revisado(CuotaEntidad cuota) {
+        impagos.revisar(cuota.entidadId());
+        return cuota;
     }
 }

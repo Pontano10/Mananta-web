@@ -345,6 +345,11 @@ class CobroEntidadesIT extends PruebaAccesoCruzado {
                 .isEqualTo("adeudo_ya_devuelto");
         assertThat(jdbc.queryForList("SELECT estado FROM suscripcion_cuota WHERE entidad_id = ? ORDER BY mes",
                 String.class, entidadA)).containsExactly("DEVUELTA", "DEVUELTA");
+        // La devolución abre el impago de la entidad (S40).
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM suscripcion_cuota WHERE entidad_id = ? AND devuelta_el IS NOT NULL",
+                Long.class, entidadA)).isEqualTo(2);
+        assertThat(jdbc.queryForList("SELECT estado FROM suscripcion_impago WHERE entidad_id = ?", String.class,
+                entidadA)).containsExactly("ABIERTO");
 
         // Con cuotas devueltas sin resolver, la entidad no entra.
         String otra = cuerpo(superAdmin.hacerConCsrf(json(post(REMESAS + "/vista-previa"),
@@ -371,6 +376,10 @@ class CobroEntidadesIT extends PruebaAccesoCruzado {
                 "{\"motivo\": \"Otra\"}")))).isEqualTo("cuota_no_modificable");
         assertThat(superAdmin.hacerConCsrf(post(CUOTAS + "/" + UUID.randomUUID() + "/reintento")).getResponse()
                 .getStatus()).isEqualTo(404);
+
+        // Cobrada una y anulada la otra, el impago queda resuelto (S40).
+        assertThat(jdbc.queryForList("SELECT estado FROM suscripcion_impago WHERE entidad_id = ?", String.class,
+                entidadA)).containsExactly("RESUELTO");
 
         // Una cuota anulada no se vuelve a generar.
         String ultima = cuerpo(superAdmin.hacerConCsrf(json(post(REMESAS + "/vista-previa"),

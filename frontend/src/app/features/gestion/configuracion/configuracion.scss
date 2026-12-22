@@ -137,3 +137,17 @@ dl {
 p.ok:empty {
   margin: 0;
 }
+
+/* Aviso de impago de la cuota de Mananta (S40). */
+.aviso-impago {
+  border-left: 4px solid var(--mat-sys-error);
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  padding: 0.75rem 1rem;
+  margin: 0 0 1rem 0;
+  border-radius: 4px;
+
+  p {
+    margin: 0 0 0.5rem 0;
+  }
+}

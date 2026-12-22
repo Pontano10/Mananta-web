@@ -103,6 +103,7 @@ describe('ConfiguracionPagina', () => {
       { hastaHermanos: null, importe: 25 },
     ],
     cuota: { planNombre: 'Plan general', hermanosActivos: 60, tramo: 2, importe: 25 },
+    impago: null as null | Record<string, unknown>,
   };
 
   const COBROS = {
@@ -141,14 +142,40 @@ describe('ConfiguracionPagina', () => {
     expect(aplicado?.textContent).toContain('tramo_sin_limite');
   });
 
-  async function abrir(config = CONFIG): Promise<ComponentFixture<ConfiguracionPagina>> {
+  it('avisa del impago con la fecha de solo lectura (S40)', async () => {
+    const fixture = await abrir(CONFIG, {
+      ...SUSCRIPCION,
+      impago: {
+        inicio: '2027-01-08',
+        cuotas: 1,
+        importe: 25,
+        limite: '2027-02-07',
+        soloLectura: null,
+        suspendida: null,
+      },
+    });
+    const aviso = (fixture.nativeElement as HTMLElement).querySelector('.aviso-impago');
+    expect(aviso?.getAttribute('role')).toBe('alert');
+    expect(aviso?.textContent).toContain('suscripcion.impago.titulo');
+    expect(aviso?.textContent).toContain('suscripcion.impago.limite');
+  });
+
+  it('sin impago no hay aviso', async () => {
+    const fixture = await abrir();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.aviso-impago')).toBeNull();
+  });
+
+  async function abrir(
+    config = CONFIG,
+    suscripcion = SUSCRIPCION,
+  ): Promise<ComponentFixture<ConfiguracionPagina>> {
     const fixture = TestBed.createComponent(ConfiguracionPagina);
     fixture.detectChanges();
     backend.expectOne(API).flush(config);
     await fixture.whenStable();
     fixture.detectChanges();
     // Bloque de la suscripción a Mananta (S38), que se carga aparte.
-    backend.expectOne('/api/entidad/suscripcion').flush(SUSCRIPCION);
+    backend.expectOne('/api/entidad/suscripcion').flush(suscripcion);
     backend.expectOne('/api/entidad/suscripcion/cobros').flush(COBROS);
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();

@@ -612,6 +612,35 @@
         "mandato": "Mandato",
         "secuencia": "Secuencia",
         "incluir": "Incluir"
+      },
+      "impagos": {
+        "titulo": "Impagos",
+        "ayuda": "Entidades con cuotas devueltas por el banco sin cobrar. Se avisa a sus Administradores; al acabar la gracia pasan solas a solo lectura y, al pagar, vuelven a estar activas. Suspender del todo lo decides tú.",
+        "dias_gracia": "Días de gracia",
+        "dias_gracia_ayuda": "Desde la primera devolución hasta pasar a solo lectura (1 a 180).",
+        "dias_aviso": "Repetir el aviso cada (días)",
+        "dias_aviso_ayuda": "0 para no repetirlo (0 a 30).",
+        "dias_invalidos": "Revisa los días: gracia de 1 a 180 y aviso de 0 a 30.",
+        "guardar": "Guardar días",
+        "guardado": "Configuración de impagos guardada.",
+        "vacio": "Ninguna entidad tiene cuotas sin pagar.",
+        "col": {
+          "desde": "Desde",
+          "cuotas": "Cuotas"
+        },
+        "dias": "{{n}} días",
+        "limite": "solo lectura el {{fecha}}",
+        "estados": {
+          "PRUEBA": "En prueba",
+          "ACTIVA": "Activa",
+          "SOLO_LECTURA": "Solo lectura",
+          "SUSPENDIDA": "Suspendida"
+        },
+        "suspender": "Suspender",
+        "ayuda_suspension": "Nadie de la entidad podrá entrar. Los datos no se borran y la entidad vuelve a estar activa sola cuando pague.",
+        "confirmar": "Suspender la entidad",
+        "confirmar_suspension": "¿Suspender {{entidad}}? Nadie podrá entrar hasta que pague.",
+        "suspendida_ok": "Entidad suspendida. Se reactivará sola cuando pague."
       }
     }
   },
@@ -761,7 +790,9 @@
     "gestionado_por_reserva": "Este evento es de una reserva aprobada: cancélala desde Reservas.",
     "sin_cuotas_cobrables": "Ninguna entidad tiene cuotas que se puedan cobrar en esa remesa.",
     "cuotas_cambiadas": "Las cuotas han cambiado desde la vista previa. Vuelve a verla antes de generar la remesa.",
-    "cuota_no_modificable": "Esta cuota ya no admite ese cambio. Recarga la página para ver su estado."
+    "cuota_no_modificable": "Esta cuota ya no admite ese cambio. Recarga la página para ver su estado.",
+    "impago_no_abierto": "Este impago ya está resuelto. Recarga la página para ver su estado.",
+    "entidad_ya_suspendida": "La entidad ya está suspendida."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -2999,6 +3030,12 @@
       "COBRADA": "Cobrada",
       "DEVUELTA": "Devuelta por el banco",
       "ANULADA": "Anulada"
+    },
+    "impago": {
+      "titulo": "Hay {{cuotas}} cuota(s) de Mananta sin pagar, por un total de {{importe}}.",
+      "limite": "Si no se resuelve antes del {{fecha}}, la entidad pasará a solo lectura: se podrán consultar los datos, pero no cambiarlos.",
+      "solo_lectura": "La entidad está en solo lectura hasta que se paguen. Los datos no se borran.",
+      "pagar": "Para pagar o aclarar cualquier duda, ponte en contacto con Mananta. Al pagar, la entidad vuelve a funcionar con normalidad."
     }
   }
 }
