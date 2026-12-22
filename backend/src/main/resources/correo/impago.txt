@@ -1,0 +1,9 @@
+[# th:if="${nombrePersona != ''}"][(#{impago.saludo(${nombrePersona})})]
+
+[/][# th:if="${tipo == 'INICIO'}"][(#{impago.INICIO(${cuotas}, ${importe})})][/][# th:if="${tipo == 'RECORDATORIO'}"][(#{impago.RECORDATORIO(${cuotas}, ${importe})})][/][# th:if="${tipo == 'SOLO_LECTURA'}"][(#{impago.SOLO_LECTURA(${cuotas}, ${importe})})][/][# th:if="${tipo == 'SUSPENDIDA'}"][(#{impago.SUSPENDIDA(${cuotas}, ${importe})})][/][# th:if="${tipo == 'RESUELTO'}"][(#{impago.RESUELTO})][/][# th:if="${tipo == 'REACTIVADA'}"][(#{impago.REACTIVADA})][/]
+[# th:if="${limite != ''}"]
+[(#{impago.limite(${limite})})]
+[/][# th:if="${tipo != 'RESUELTO' and tipo != 'REACTIVADA'}"]
+[(#{impago.pagar})]
+[/][# th:if="${tipo != 'SUSPENDIDA'}"]
+[# th:if="${enlace != ''}"][(#{impago.ver})]: [(${enlace})][/][# th:if="${enlace == ''}"][(#{impago.en_gestion})][/][/]

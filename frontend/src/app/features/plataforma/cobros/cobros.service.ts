@@ -183,6 +183,7 @@ export interface CobrosDeLaEntidad {
 const COBROS = '/api/plataforma/cobros';
 const REMESAS = `${COBROS}/remesas`;
 const CUOTAS = `${COBROS}/cuotas`;
+const IMPAGOS = '/api/plataforma/impagos';
 
 /** «2027-01» → «enero de 2027». */
 export function nombreMes(mes: string): string {
@@ -199,6 +200,32 @@ export function fechaCorta(fecha: string | null): string {
   if (!fecha) return '';
   const [a, m, d] = fecha.split('-');
   return `${d}/${m}/${a}`;
+}
+
+/** Días de gracia hasta solo lectura y cada cuántos días se repite el aviso de impago (S40). */
+export interface ConfiguracionImpagos {
+  diasGracia: number;
+  diasAviso: number;
+}
+
+export type EstadoEntidadImpago = 'PRUEBA' | 'ACTIVA' | 'SOLO_LECTURA' | 'SUSPENDIDA';
+
+/** Impago abierto de una entidad (S40): cuotas devueltas sin cobrar. */
+export interface ImpagoEntidad {
+  id: string;
+  entidadId: string;
+  entidad: string | null;
+  estadoEntidad: EstadoEntidadImpago | null;
+  inicio: string;
+  dias: number;
+  cuotas: number;
+  importe: number;
+  /** Fecha prevista de solo lectura. */
+  limite: string;
+  soloLectura: string | null;
+  suspendida: string | null;
+  avisos: number;
+  ultimoAviso: string | null;
 }
 
 /** Cobro mensual de Mananta a las entidades (S39; solo SuperAdmin, lo comprueba el backend). */
@@ -328,6 +355,26 @@ export class CobrosService {
   anularCuota(id: string, motivo: string): Promise<CuotaEntidad> {
     return firstValueFrom(
       this.http.post<CuotaEntidad>(`${CUOTAS}/${encodeURIComponent(id)}/anulacion`, { motivo }),
+    );
+  }
+
+  impagos(): Promise<ImpagoEntidad[]> {
+    return firstValueFrom(this.http.get<ImpagoEntidad[]>(IMPAGOS));
+  }
+
+  configuracionImpagos(): Promise<ConfiguracionImpagos> {
+    return firstValueFrom(this.http.get<ConfiguracionImpagos>(`${IMPAGOS}/configuracion`));
+  }
+
+  guardarConfiguracionImpagos(datos: ConfiguracionImpagos): Promise<ConfiguracionImpagos> {
+    return firstValueFrom(this.http.put<ConfiguracionImpagos>(`${IMPAGOS}/configuracion`, datos));
+  }
+
+  suspender(impago: string, motivo: string): Promise<ImpagoEntidad> {
+    return firstValueFrom(
+      this.http.post<ImpagoEntidad>(`${IMPAGOS}/${encodeURIComponent(impago)}/suspension`, {
+        motivo,
+      }),
     );
   }
 

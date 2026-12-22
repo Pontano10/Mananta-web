@@ -226,6 +226,9 @@ public enum CodigoError {
             "Las cuotas han cambiado desde la vista previa. Revísala de nuevo antes de generar la remesa."),
     CUOTA_NO_MODIFICABLE("cuota_no_modificable", HttpStatus.CONFLICT,
             "Esta cuota ya no admite ese cambio. Recarga la página para ver su estado."),
+    IMPAGO_NO_ABIERTO("impago_no_abierto", HttpStatus.CONFLICT,
+            "Este impago ya está resuelto. Recarga la página para ver su estado."),
+    ENTIDAD_YA_SUSPENDIDA("entidad_ya_suspendida", HttpStatus.CONFLICT, "La entidad ya está suspendida."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

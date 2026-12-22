@@ -1,0 +1,11 @@
+<p style="margin:0 0 12px 0;" th:if="${nombrePersona != ''}" th:text="#{impago.saludo(${nombrePersona})}">Saludo</p>
+<p style="margin:0 0 12px 0;" th:if="${tipo == 'INICIO'}" th:text="#{impago.INICIO(${cuotas}, ${importe})}">Inicio</p>
+<p style="margin:0 0 12px 0;" th:if="${tipo == 'RECORDATORIO'}" th:text="#{impago.RECORDATORIO(${cuotas}, ${importe})}">Recordatorio</p>
+<p style="margin:0 0 12px 0;" th:if="${tipo == 'SOLO_LECTURA'}" th:text="#{impago.SOLO_LECTURA(${cuotas}, ${importe})}">Solo lectura</p>
+<p style="margin:0 0 12px 0;" th:if="${tipo == 'SUSPENDIDA'}" th:text="#{impago.SUSPENDIDA(${cuotas}, ${importe})}">Suspendida</p>
+<p style="margin:0 0 12px 0;" th:if="${tipo == 'RESUELTO'}" th:text="#{impago.RESUELTO}">Resuelto</p>
+<p style="margin:0 0 12px 0;" th:if="${tipo == 'REACTIVADA'}" th:text="#{impago.REACTIVADA}">Reactivada</p>
+<p style="margin:0 0 12px 0;font-weight:bold;" th:if="${limite != ''}" th:text="#{impago.limite(${limite})}">Límite</p>
+<p style="margin:0 0 12px 0;" th:if="${tipo != 'RESUELTO' and tipo != 'REACTIVADA'}" th:text="#{impago.pagar}">Pagar</p>
+<p style="margin:0;" th:if="${tipo != 'SUSPENDIDA' and enlace != ''}"><a th:href="${enlace}" style="color:#6b1d2e;font-weight:bold;" th:text="#{impago.ver}">Ver</a></p>
+<p style="margin:0;" th:if="${tipo != 'SUSPENDIDA' and enlace == ''}" th:text="#{impago.en_gestion}">En Configuración</p>

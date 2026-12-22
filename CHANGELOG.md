@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- S40: impago y suspensión de las entidades (cierra E9). Migración `V36` (días de gracia y de aviso en
+  `suscripcion_configuracion`, `suscripcion_cuota.devuelta_el`, `suscripcion_impago`). Una cuota devuelta sin cobrar
+  abre el impago y avisa por correo a los Administradores, con recordatorio cada N días; al acabar la gracia la
+  entidad pasa sola a `SOLO_LECTURA` (una vez por impago) y, al cobrar o anular las cuotas, vuelve sola a `ACTIVA` si
+  el bloqueo vino del impago. Panel «Impagos» en `/plataforma/cobros` (días de gracia y de aviso, entidades con
+  impago, suspender). La entidad ve el aviso en Configuración → Suscripción. Revisión cada hora y al momento tras
+  devolver, cargar o resolver una cuota. Los datos nunca se borran.
+
 - S39: cobro mensual de Mananta a las entidades por remesa SEPA (E9). Migración `V35` (datos del acreedor en
   `suscripcion_configuracion`, `suscripcion_mandato`, `suscripcion_remesa`, `suscripcion_adeudo`, `suscripcion_cuota`).
   En `/plataforma/cobros` el SuperAdmin guarda los datos de Mananta como acreedor (IBAN cifrado), genera la remesa de

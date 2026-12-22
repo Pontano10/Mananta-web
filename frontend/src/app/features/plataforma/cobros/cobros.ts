@@ -17,6 +17,7 @@ import {
   nombreMes,
 } from './cobros.service';
 import { CuotasLista } from './cuotas-lista';
+import { ImpagosLista } from './impagos-lista';
 
 /**
  * Cobro mensual a las entidades (S39): datos de Mananta como acreedor, remesas generadas y cuotas por resolver.
@@ -26,6 +27,7 @@ import { CuotasLista } from './cuotas-lista';
   imports: [
     CuotasLista,
     EstadoContenido,
+    ImpagosLista,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,

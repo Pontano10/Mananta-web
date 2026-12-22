@@ -1,6 +1,21 @@
 <section aria-labelledby="titulo-suscripcion">
   <h2 id="titulo-suscripcion">{{ 'configuracion.seccion.suscripcion' | translate }}</h2>
   @if (suscripcion(); as s) {
+    @if (s.impago; as i) {
+      <div class="aviso-impago" role="alert">
+        <p>
+          <strong>{{
+            'suscripcion.impago.titulo' | translate: { cuotas: i.cuotas, importe: euros(i.importe) }
+          }}</strong>
+        </p>
+        @if (s.estado === 'SOLO_LECTURA') {
+          <p>{{ 'suscripcion.impago.solo_lectura' | translate }}</p>
+        } @else {
+          <p>{{ 'suscripcion.impago.limite' | translate: { fecha: fechaCorta(i.limite) } }}</p>
+        }
+        <p>{{ 'suscripcion.impago.pagar' | translate }}</p>
+      </div>
+    }
     <dl>
       <dt>{{ 'suscripcion.estado' | translate }}</dt>
       <dd>{{ 'suscripcion.estados.' + s.estado | translate }}</dd>

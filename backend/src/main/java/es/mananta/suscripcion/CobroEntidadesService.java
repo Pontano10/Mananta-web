@@ -495,8 +495,8 @@ public class CobroEntidadesService {
                 .param("f", dia).param("m", codigo).param("a", adeudoId).update();
         int cuotas = jdbc.sql("""
                 UPDATE suscripcion_cuota SET estado = 'DEVUELTA', medio_cobro = NULL, fecha_cobro = NULL,
-                       motivo = :m, actualizado = now() WHERE adeudo_id = :a AND estado = 'COBRADA'""")
-                .param("m", codigo).param("a", adeudoId).update();
+                       motivo = :m, devuelta_el = :f, actualizado = now() WHERE adeudo_id = :a AND estado = 'COBRADA'""")
+                .param("m", codigo).param("f", dia).param("a", adeudoId).update();
         jdbc.sql("""
                 UPDATE suscripcion_remesa SET devueltos = devueltos + 1, importe_devuelto = importe_devuelto + :i
                  WHERE id = :id""").param("i", a.importe()).param("id", id).update();

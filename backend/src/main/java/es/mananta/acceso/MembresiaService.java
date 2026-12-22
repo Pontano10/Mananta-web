@@ -124,6 +124,20 @@ public class MembresiaService {
     }
 
     /**
+     * Personas con membresía activa en la entidad activa que tienen el perfil Administrador (S40: avisos de impago
+     * de la cuota de Mananta).
+     */
+    @Transactional(readOnly = true)
+    public List<PersonaConPerfil> administradores() {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        return membresias.personasActivas(entidad).stream()
+                .map(fila -> new PersonaConPerfil((UUID) fila[0], (UUID) fila[1], (String) fila[2], (String) fila[3]))
+                .filter(persona -> membresias.codigosDePerfiles(persona.usuarioId(), entidad)
+                        .contains(CatalogoPerfiles.ADMINISTRADOR))
+                .toList();
+    }
+
+    /**
      * Permisos efectivos ({@code MODULO:NIVEL}) de la persona en la entidad (ADR-0004): los fijos de sus
      * perfiles más, en cada módulo, el nivel más alto que le dé la matriz entre todos ellos. Se calcula en
      * cada petición, así que un cambio de la matriz o de los perfiles se aplica en la siguiente.

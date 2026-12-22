@@ -1,13 +1,14 @@
 # Estado — punto de reanudación
 
-**Actualizado:** 2026-12-22 (S39 en revisión)
+**Actualizado:** 2026-12-22 (S40 en revisión)
 
-**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S39);
-**S01–S38** y las estabilizaciones (antes de S10, de E6, E7 y E8), todo en `main` (#8–#46). Épicas E3–E8 completas.
+**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S40);
+**S01–S39** y las estabilizaciones (antes de S10, de E6, E7 y E8), todo en `main` (#8–#47). Épicas E3–E8 completas.
 
-**En curso:** S39 cobro mensual a las entidades por remesa SEPA (migración `V35`), en PR pendiente de revisión.
-**Siguiente:** S40 impago y suspensión (cierra E9). Pedidos en el backlog: S49 cobro por asistencia (faltan
-decisiones) y S50 cuota de ingreso (definido).
+**En curso:** S40 impago y suspensión (migración `V36`, cierra E9), en PR pendiente de revisión; decisiones por
+defecto de S40 sin confirmar.
+**Siguiente:** S50 cuota de ingreso (definido), /estabilizar E9 o S41 donativos. S49 cobro por asistencia: faltan
+decisiones.
 
 **Pendiente del responsable:** poner los datos de Mananta como
 acreedor en `/plataforma/cobros` y el mandato de cada entidad; D-1, **D-2**, D-3, **D-4** (caracteres, versión

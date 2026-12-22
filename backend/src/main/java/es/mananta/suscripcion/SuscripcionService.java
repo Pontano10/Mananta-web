@@ -50,9 +50,11 @@ public class SuscripcionService {
     private final EntidadService entidades;
     private final ContactosCensoService censo;
     private final Auditor auditor;
+    private final ImpagosService impagos;
 
     SuscripcionService(JdbcClient jdbc, PlanesService planes, EntidadService entidades, ContactosCensoService censo,
-            Auditor auditor) {
+            Auditor auditor, ImpagosService impagos) {
+        this.impagos = impagos;
         this.jdbc = jdbc;
         this.planes = planes;
         this.entidades = entidades;
@@ -178,7 +180,8 @@ public class SuscripcionService {
         UUID plan = planDe(entidad.id()).orElse(null);
         List<TramoPlan> tramos = plan == null ? List.of() : planes.tramos(plan);
         return new SuscripcionEntidad(entidad.id(), entidad.estado(), entidad.finPrueba(),
-                activaDesde(entidad.id()).orElse(null), tramos, cuota(entidad.id(), plan, tramos));
+                activaDesde(entidad.id()).orElse(null), tramos, cuota(entidad.id(), plan, tramos),
+                impagos.abierto(entidad.id()).orElse(null));
     }
 
     private CuotaMensual cuota(UUID entidadId, UUID plan) {

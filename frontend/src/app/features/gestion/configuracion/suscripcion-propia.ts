@@ -17,6 +17,15 @@ export interface SuscripcionPropia {
     tramo: number | null;
     importe: number | null;
   };
+  /** Impago abierto de la entidad (S40), si tiene. */
+  impago: {
+    inicio: string;
+    cuotas: number;
+    importe: number;
+    limite: string;
+    soloLectura: string | null;
+    suspendida: string | null;
+  } | null;
 }
 
 /** Domiciliación y cuotas de la entidad activa, `GET /api/entidad/suscripcion/cobros` (S39). */

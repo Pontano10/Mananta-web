@@ -354,7 +354,7 @@ Datos de acreedor de Mananta, mandato de cada entidad, generación mensual de la
 reutilizando el generador SEPA, registro de cobros y devoluciones. Decidido (2026-12-22): importe del plan con IVA
 incluido y sin prorrateo; se cobra desde el primer mes que empieza en `activa_desde` o después.
 
-### S40 · Impago y suspensión — `pendiente`
+### S40 · Impago y suspensión — `hecho` — ficha ✔
 Depende de: S39
 Avisos al Administrador, periodo de gracia configurable, paso a `SOLO_LECTURA`, suspensión total por
 decisión del SuperAdmin y reactivación al pagar. Los datos nunca se borran.

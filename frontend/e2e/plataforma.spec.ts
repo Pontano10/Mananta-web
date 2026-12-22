@@ -315,6 +315,31 @@ async function simularCobros(page: Page) {
   await page.route('**/api/plataforma/cobros/cuotas?*', (ruta) =>
     ruta.fulfill({ json: { elementos: [], total: 0, pagina: 0, tamano: 50 } }),
   );
+  // Impagos (S40): una entidad con una cuota devuelta.
+  await page.route('**/api/plataforma/impagos/configuracion', (ruta) =>
+    ruta.fulfill({ json: { diasGracia: 30, diasAviso: 7 } }),
+  );
+  await page.route('**/api/plataforma/impagos', (ruta) =>
+    ruta.fulfill({
+      json: [
+        {
+          id: 'i1',
+          entidadId: 'e9',
+          entidad: 'Corporación Nueva',
+          estadoEntidad: 'ACTIVA',
+          inicio: '2027-01-08',
+          dias: 5,
+          cuotas: 1,
+          importe: 25,
+          limite: '2027-02-07',
+          soloLectura: null,
+          suspendida: null,
+          avisos: 1,
+          ultimoAviso: '2027-01-08',
+        },
+      ],
+    }),
+  );
   await page.route('**/api/plataforma/entidades/e9/mandatos', async (ruta) => {
     if (ruta.request().method() === 'POST') {
       vigente = mandato;
@@ -462,6 +487,8 @@ for (const [nombre, tamano] of [
         .fill('ES12000B12345678');
       await page.getByRole('button', { name: 'Guardar datos del acreedor' }).click();
       await expect(page.getByText('Datos del acreedor guardados.')).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: 'Impagos' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Suspender' })).toBeVisible();
       await sinDesplazamientoHorizontal(page);
       await sinErroresAccesibilidad(page);
 

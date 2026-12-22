@@ -66,8 +66,11 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   devoluciones se marcan a mano y cada cuota devuelta se vuelve a cobrar, se da por cobrada por transferencia o se
   anula. La entidad ve en Configuración su domiciliación y sus últimas cuotas. Las facturas de Mananta se emiten
   fuera de la aplicación.
-- **Impago:** aviso al Administrador; tras el periodo de gracia configurable, solo lectura; el
-  SuperAdmin puede cortar el acceso a todos los miembros.
+- **Impago** (S40): una cuota devuelta por el banco sin cobrar abre el impago, desde la primera devolución. Se avisa
+  por correo a los Administradores (y en Configuración → Suscripción), con recordatorio cada N días (7 por defecto;
+  0 los apaga). Tras el periodo de gracia configurable (30 días por defecto) la entidad pasa sola a solo lectura, una
+  vez por impago. El SuperAdmin puede suspenderla desde el panel de impagos. Al cobrar o anular las cuotas, el impago
+  se cierra y la entidad vuelve sola a `ACTIVA` si el bloqueo vino del impago.
 
 ## 5. Portal del hermano
 

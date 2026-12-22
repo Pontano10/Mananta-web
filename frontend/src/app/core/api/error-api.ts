@@ -102,6 +102,8 @@ const CODIGOS_CONOCIDOS = new Set([
   'sin_cuotas_cobrables',
   'cuotas_cambiadas',
   'cuota_no_modificable',
+  'impago_no_abierto',
+  'entidad_ya_suspendida',
   'remesa_demasiado_grande',
   'remesa_no_generada',
   'antes_de_fecha_cobro',
