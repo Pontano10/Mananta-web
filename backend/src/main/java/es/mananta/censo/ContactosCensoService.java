@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.mananta.censo.api.ContactoHermano;
+import es.mananta.censo.api.DatosFiscalesHermano;
 import es.mananta.censo.api.EstadoHermano;
 import es.mananta.censo.api.FichaContacto;
 import es.mananta.censo.api.FiltroCenso;
@@ -87,6 +88,15 @@ public class ContactosCensoService {
     public List<ContactoHermano> activosConCorreo() {
         ContextoEntidad.entidadActivaObligatoria();
         return hermanos.conCorreo(EstadoHermano.ACTIVO).stream().map(ContactosCensoService::contacto).toList();
+    }
+
+    /** Nombre, DNI y domicilio de un hermano de la entidad activa (de alta o de baja), para Donativos (S41). */
+    @Transactional(readOnly = true)
+    public java.util.Optional<DatosFiscalesHermano> datosFiscales(UUID id) {
+        ContextoEntidad.entidadActivaObligatoria();
+        return hermanos.findByIdIn(List.of(id)).stream().findFirst()
+                .map(h -> new DatosFiscalesHermano(h.getId(), h.getNombre(), h.getApellido1(), h.getApellido2(),
+                        h.getDni(), h.getDireccion(), h.getCodigoPostal(), h.getLocalidad(), h.getEmail()));
     }
 
     /** Número de hermanos activos de la entidad activa. */

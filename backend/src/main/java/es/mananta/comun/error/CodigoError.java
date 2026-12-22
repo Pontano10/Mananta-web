@@ -231,6 +231,12 @@ public enum CodigoError {
     IMPAGO_NO_ABIERTO("impago_no_abierto", HttpStatus.CONFLICT,
             "Este impago ya está resuelto. Recarga la página para ver su estado."),
     ENTIDAD_YA_SUSPENDIDA("entidad_ya_suspendida", HttpStatus.CONFLICT, "La entidad ya está suspendida."),
+    YA_ES_DONANTE("ya_es_donante", HttpStatus.CONFLICT, "Este hermano ya está dado de alta como donante."),
+    SIN_DNI("sin_dni", HttpStatus.UNPROCESSABLE_CONTENT,
+            "La ficha del hermano no tiene un DNI o NIE válido. Añádelo en su ficha o da de alta el donante a mano."),
+    DONATIVO_ANULADO("donativo_anulado", HttpStatus.CONFLICT, "Este donativo ya está anulado."),
+    CONFIGURACION_INCOMPLETA("configuracion_incompleta", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Falta configurar el certificado de donativos (régimen, firmante y localidad) o el CIF de la entidad."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

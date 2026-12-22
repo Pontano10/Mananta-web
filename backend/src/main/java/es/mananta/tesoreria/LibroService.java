@@ -230,6 +230,59 @@ public class LibroService {
                 .param("p", pagoId).param("m", o.movimiento()).param("u", usuario()).update();
     }
 
+    /**
+     * Apunta un donativo dinerario (S41): un ingreso en la categoría de sistema «Donativos», en la cuenta de efectivo o
+     * de banco según el medio. Exactamente uno por donativo. {@code 409 ejercicio_cerrado} si la fecha cae en uno
+     * cerrado.
+     */
+    void apuntarDonativo(UUID entidad, UUID donativoId, LocalDate fecha, boolean efectivo, BigDecimal importe,
+            String donante) {
+        int ejercicio = ejercicios.exigirAbierto(entidad, fecha);
+        UUID cuenta = cuentas.paraUso(entidad, efectivo ? UsoCuenta.EFECTIVO : UsoCuenta.BANCO).id();
+        cuentas.cubrirEjercicio(entidad, cuenta, ejercicio);
+        UUID categoria = categorias.deSistema(entidad, CategoriasMovimientoService.DONATIVOS);
+        jdbc.sql("""
+                INSERT INTO movimiento (id, entidad_id, ejercicio, fecha, tipo, cuenta_id, categoria_id, importe, concepto,
+                       origen, donativo_id, creado_por)
+                VALUES (:id, :e, :j, :f, 'INGRESO', :c, :cat, :i, :con, 'DONATIVO', :d, :u) ON CONFLICT DO NOTHING""")
+                .param("id", UUID.randomUUID()).param("e", entidad).param("j", ejercicio).param("f", fecha)
+                .param("c", cuenta).param("cat", categoria).param("i", importe)
+                .param("con", recortar(TextosTesoreria.texto("libro.concepto.donativo", donante), 200))
+                .param("d", donativoId).param("u", usuario()).update();
+    }
+
+    /**
+     * Deshace en el libro un donativo anulado con un ingreso negativo en la misma cuenta y categoría, con la fecha dada
+     * (hoy, en el ejercicio abierto). El ingreso original no se toca. Idempotente; sin apunte, no hace nada.
+     */
+    void rectificarDonativo(UUID entidad, UUID donativoId, LocalDate fecha, String donante, String motivo) {
+        record Original(UUID movimiento, UUID cuenta, UUID categoria, BigDecimal importe) {
+        }
+        var original = jdbc.sql("""
+                SELECT m.id, m.cuenta_id, m.categoria_id, m.importe FROM movimiento m
+                 WHERE m.entidad_id = :e AND m.origen = 'DONATIVO' AND m.donativo_id = :d
+                   AND NOT EXISTS (SELECT 1 FROM movimiento x WHERE x.entidad_id = m.entidad_id
+                       AND x.origen = 'RECTIFICACION' AND x.donativo_id = m.donativo_id)""")
+                .param("e", entidad).param("d", donativoId)
+                .query((rs, n) -> new Original(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                        rs.getObject(3, UUID.class), rs.getBigDecimal(4)))
+                .optional();
+        if (original.isEmpty()) {
+            return;
+        }
+        Original o = original.get();
+        int ejercicio = ejercicios.exigirAbierto(entidad, fecha);
+        jdbc.sql("""
+                INSERT INTO movimiento (id, entidad_id, ejercicio, fecha, tipo, cuenta_id, categoria_id, importe, concepto,
+                       origen, donativo_id, rectifica_id, creado_por)
+                VALUES (:id, :e, :j, :f, 'INGRESO', :c, :cat, :i, :con, 'RECTIFICACION', :d, :m, :u) ON CONFLICT DO NOTHING""")
+                .param("id", UUID.randomUUID()).param("e", entidad).param("j", ejercicio).param("f", fecha)
+                .param("c", o.cuenta()).param("cat", o.categoria()).param("i", o.importe().negate())
+                .param("con", recortar(TextosTesoreria.texto("libro.concepto.rectificacion_donativo", donante,
+                        motivo == null ? "" : motivo), 200))
+                .param("d", donativoId).param("m", o.movimiento()).param("u", usuario()).update();
+    }
+
     /** Movimiento del libro que generó un pago de factura, si lo hay. */
     java.util.Optional<UUID> movimientoDePago(UUID entidad, UUID pagoId) {
         return jdbc.sql("SELECT id FROM movimiento WHERE entidad_id = :e AND origen = 'FACTURA' AND pago_factura_id = :p")
