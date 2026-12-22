@@ -20,8 +20,8 @@ import es.mananta.tesoreria.api.TipoMovimiento;
 
 /**
  * Categorías de ingreso y de gasto del libro (S33). Las iniciales llevan un código orientativo del PGC de entidades
- * sin fines lucrativos (solo informativo, para la futura partida doble). Las tres de sistema (cuotas ordinarias,
- * extraordinarias y gastos de devolución) las usan los apuntes automáticos: se renombran pero no se archivan.
+ * sin fines lucrativos (solo informativo, para la futura partida doble). Las de sistema (cuotas ordinarias,
+ * extraordinarias, gastos de devolución, reservas y donativos) las usan los apuntes automáticos: se renombran pero no se archivan.
  */
 @Service
 public class CategoriasMovimientoService {
@@ -31,6 +31,7 @@ public class CategoriasMovimientoService {
     static final String EXTRAORDINARIAS = "CUOTAS_EXTRAORDINARIAS";
     static final String GASTOS_DEVOLUCION = "GASTOS_DEVOLUCION";
     static final String RESERVAS = "RESERVAS";
+    static final String DONATIVOS = "DONATIVOS";
 
     private record Inicial(TipoMovimiento tipo, String clave, String pgc, String sistema) {
     }
@@ -40,7 +41,7 @@ public class CategoriasMovimientoService {
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria." + EXTRAORDINARIAS, "720", EXTRAORDINARIAS),
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria." + GASTOS_DEVOLUCION, "759", GASTOS_DEVOLUCION),
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria." + RESERVAS, "752", RESERVAS),
-            new Inicial(TipoMovimiento.INGRESO, "libro.categoria.ingreso.donativos", "723", null),
+            new Inicial(TipoMovimiento.INGRESO, "libro.categoria.ingreso.donativos", "723", DONATIVOS),
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria.ingreso.subvenciones", "740", null),
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria.ingreso.loterias", "705", null),
             new Inicial(TipoMovimiento.INGRESO, "libro.categoria.ingreso.otros", "759", null),
@@ -89,12 +90,21 @@ public class CategoriasMovimientoService {
             if (alguna && i.sistema() == null) {
                 continue;
             }
-            jdbc.sql("""
+            int creadas = jdbc.sql("""
                     INSERT INTO categoria_movimiento (id, entidad_id, tipo, nombre, codigo_pgc, sistema, orden)
                     VALUES (:id, :e, :t, :n, :p, :s, :o) ON CONFLICT DO NOTHING""")
                     .param("id", UUID.randomUUID()).param("e", entidad).param("t", i.tipo().name())
                     .param("n", TextosTesoreria.texto(i.clave())).param("p", i.pgc()).param("s", i.sistema())
                     .param("o", orden).update();
+            if (creadas == 0 && i.sistema() != null) {
+                // Ya hay una categoría con ese nombre (p. ej. «Donativos» de antes de S41): pasa a ser la de sistema.
+                jdbc.sql("""
+                        UPDATE categoria_movimiento SET sistema = :s, archivada = false, version = version + 1
+                         WHERE entidad_id = :e AND tipo = :t AND lower(nombre) = lower(:n) AND sistema IS NULL
+                           AND NOT EXISTS (SELECT 1 FROM categoria_movimiento x WHERE x.entidad_id = :e AND x.sistema = :s)""")
+                        .param("s", i.sistema()).param("e", entidad).param("t", i.tipo().name())
+                        .param("n", TextosTesoreria.texto(i.clave())).update();
+            }
         }
     }
 

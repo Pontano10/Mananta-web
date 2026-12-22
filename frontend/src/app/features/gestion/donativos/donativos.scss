@@ -1,0 +1,37 @@
+.secciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 1rem;
+
+  a {
+    padding: 0.5rem 0;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  a.activo {
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 3px solid currentColor;
+  }
+}
+
+.anulado {
+  text-decoration: line-through;
+}
+
+.resultados-hermanos {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+  }
+}

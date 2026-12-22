@@ -71,8 +71,8 @@ class LibroIT extends PruebaAccesoCruzado {
 
         String categorias = cuerpo(tesorero.hacer(get(BASE + "/categorias-movimiento")));
         assertThat(JsonPath.<List<Object>>read(categorias, "$[*]")).hasSize(16);
-        // Cuotas ordinarias, extraordinarias, gastos de devolución y reservas de espacios (S37).
-        assertThat(JsonPath.<List<Object>>read(categorias, "$[?(@.sistema == true)]")).hasSize(4);
+        // Cuotas ordinarias, extraordinarias, gastos de devolución y reservas de espacios (S37) y donativos (S41).
+        assertThat(JsonPath.<List<Object>>read(categorias, "$[?(@.sistema == true)]")).hasSize(5);
         assertThat(JsonPath.<List<String>>read(categorias, "$[?(@.tipo == 'GASTO')].nombre")).contains("Flores y cera");
     }
 

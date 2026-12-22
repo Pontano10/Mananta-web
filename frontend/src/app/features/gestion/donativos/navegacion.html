@@ -1,0 +1,21 @@
+<nav class="secciones" [attr.aria-label]="'donativos.secciones' | translate">
+  <a
+    routerLink="/gestion/donativos"
+    routerLinkActive="activo"
+    [routerLinkActiveOptions]="{ exact: true }"
+    ariaCurrentWhenActive="page"
+    >{{ 'donativos.registro.titulo' | translate }}</a
+  >
+  <a
+    routerLink="/gestion/donativos/donantes"
+    routerLinkActive="activo"
+    ariaCurrentWhenActive="page"
+    >{{ 'donativos.donantes.titulo' | translate }}</a
+  >
+  <a
+    routerLink="/gestion/donativos/certificados"
+    routerLinkActive="activo"
+    ariaCurrentWhenActive="page"
+    >{{ 'donativos.certificados.titulo' | translate }}</a
+  >
+</nav>

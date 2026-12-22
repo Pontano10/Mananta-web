@@ -369,7 +369,7 @@ decisión del SuperAdmin y reactivación al pagar. Los datos nunca se borran.
 
 ## E10 · Donativos
 
-### S41 · Donativos y certificados — `pendiente`
+### S41 · Donativos y certificados — `hecho` — ficha ✔
 Depende de: S33
 Módulo activable: donantes (hermanos o terceros, con NIF), donativos, certificado anual en PDF.
 

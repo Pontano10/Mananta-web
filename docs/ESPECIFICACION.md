@@ -159,7 +159,10 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   vencimientos en Tesorería y por correo diario a quien puede editar la tesorería: una vez al entrar en el plazo
   (7 días por defecto, configurable; 0 lo apaga) y otra al vencer.
 - **Donativos** (activable por entidad): registro con NIF del donante, certificado anual en PDF y
-  fichero del **modelo 182**.
+  fichero del **modelo 182**. S41: donantes hermanos (datos copiados de su ficha) o terceros, personas físicas o
+  jurídicas; donativos en dinero (apunte automático en el libro, salvo que ya esté apuntado) o en especie
+  (descripción, valoración y documento de entrega); anulación con motivo; certificado por año natural según el
+  régimen de la entidad (Iglesia Católica, Ley 49/2002 o justificante sin mención fiscal si no está acogida).
 - **Facturas emitidas a terceros** (activable por entidad, fase posterior): con **VeriFactu**.
 
 ## 8. Censo de hermanos

@@ -1,0 +1,309 @@
+<h1>{{ 'donativos.titulo' | translate }}</h1>
+<mn-navegacion-donativos />
+<p class="secundario">{{ 'donativos.donantes.ayuda' | translate }}</p>
+
+<div class="mensajes">
+  @if (editando() || confirmando() ? null : error(); as clave) {
+    <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso(); as clave) {
+      {{ clave | translate }}
+    }
+  </p>
+</div>
+
+<ng-template #formDonante>
+  <form
+    class="bloque"
+    [formGroup]="formulario"
+    (ngSubmit)="guardar()"
+    aria-labelledby="titulo-donante"
+  >
+    <h2 id="titulo-donante" tabindex="-1" mnEnfocar>
+      {{
+        (editando() === 'nuevo' ? 'donativos.donantes.nuevo' : 'donativos.donantes.editar')
+          | translate
+      }}
+    </h2>
+    <fieldset class="opciones-fracc">
+      <legend>{{ 'donativos.donantes.naturaleza' | translate }}</legend>
+      <label>
+        <input type="radio" formControlName="naturaleza" value="FISICA" />
+        {{ 'donativos.naturaleza.FISICA' | translate }}
+      </label>
+      <label>
+        <input type="radio" formControlName="naturaleza" value="JURIDICA" />
+        {{ 'donativos.naturaleza.JURIDICA' | translate }}
+      </label>
+    </fieldset>
+    <mat-form-field>
+      <mat-label>
+        {{
+          (naturaleza() === 'FISICA'
+            ? 'donativos.donantes.nombre'
+            : 'donativos.donantes.razon_social'
+          ) | translate
+        }}
+      </mat-label>
+      <input matInput formControlName="nombre" maxlength="150" autocomplete="off" />
+    </mat-form-field>
+    @if (naturaleza() === 'FISICA') {
+      <mat-form-field>
+        <mat-label>{{ 'donativos.donantes.apellido1' | translate }}</mat-label>
+        <input matInput formControlName="apellido1" maxlength="80" autocomplete="off" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'donativos.donantes.apellido2' | translate }}</mat-label>
+        <input matInput formControlName="apellido2" maxlength="80" autocomplete="off" />
+      </mat-form-field>
+    }
+    <mat-form-field>
+      <mat-label>{{ 'donativos.donantes.nif' | translate }}</mat-label>
+      <input matInput formControlName="nif" maxlength="20" autocomplete="off" />
+      <mat-hint>{{ 'donativos.donantes.nif_ayuda' | translate }}</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'donativos.donantes.domicilio' | translate }}</mat-label>
+      <input matInput formControlName="domicilio" maxlength="200" autocomplete="off" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'donativos.donantes.codigo_postal' | translate }}</mat-label>
+      <input
+        matInput
+        formControlName="codigoPostal"
+        maxlength="5"
+        inputmode="numeric"
+        autocomplete="off"
+      />
+      <mat-hint>{{ 'donativos.donantes.codigo_postal_ayuda' | translate }}</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'donativos.donantes.localidad' | translate }}</mat-label>
+      <input matInput formControlName="localidad" maxlength="100" autocomplete="off" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'donativos.donantes.correo' | translate }}</mat-label>
+      <input matInput type="email" formControlName="correo" maxlength="254" autocomplete="off" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'tesoreria.libro.nota' | translate }}</mat-label>
+      <textarea matInput formControlName="nota" maxlength="500" rows="2"></textarea>
+    </mat-form-field>
+    @if (error(); as clave) {
+      <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+    }
+    <div class="acciones">
+      <button mat-flat-button type="submit" [disabled]="ocupado()">
+        {{ 'tesoreria.libro.guardar' | translate }}
+      </button>
+      <button mat-button type="button" (click)="editando.set(null)">
+        {{ 'plataforma.entidades.cancelar' | translate }}
+      </button>
+    </div>
+  </form>
+</ng-template>
+
+@if (puedeEditar()) {
+  @if (editando() === 'nuevo') {
+    <ng-container [ngTemplateOutlet]="formDonante" />
+  } @else if (editando() === 'hermano') {
+    <form
+      class="bloque"
+      [formGroup]="busqueda"
+      (ngSubmit)="buscarHermanos()"
+      aria-labelledby="titulo-hermano"
+    >
+      <h2 id="titulo-hermano" tabindex="-1" mnEnfocar>
+        {{ 'donativos.donantes.desde_hermano' | translate }}
+      </h2>
+      <p class="secundario">{{ 'donativos.donantes.desde_hermano_ayuda' | translate }}</p>
+      <div class="filtros">
+        <div class="campo">
+          <label for="don-hermano">{{ 'donativos.donantes.buscar_hermano' | translate }}</label>
+          <input
+            id="don-hermano"
+            type="search"
+            formControlName="texto"
+            maxlength="100"
+            autocomplete="off"
+          />
+        </div>
+        <button mat-stroked-button type="submit">
+          {{ 'donativos.registro.buscar' | translate }}
+        </button>
+      </div>
+      @if (hermanos(); as lista) {
+        @if (lista.length) {
+          <ul class="resultados-hermanos">
+            @for (h of lista; track h.id) {
+              <li>
+                <span>{{ h.numero }}. {{ nombreHermano(h) }}</span>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="ocupado()"
+                  [attr.aria-label]="
+                    'donativos.donantes.dar_de_alta_de' | translate: { nombre: nombreHermano(h) }
+                  "
+                  (click)="darDeAlta(h)"
+                >
+                  {{ 'donativos.donantes.dar_de_alta' | translate }}
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="secundario">{{ 'donativos.donantes.sin_hermanos' | translate }}</p>
+        }
+      }
+      @if (error(); as clave) {
+        <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+      }
+      <div class="acciones">
+        <button mat-button type="button" (click)="editando.set(null)">
+          {{ 'plataforma.entidades.cancelar' | translate }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <div class="acciones">
+      <button mat-flat-button type="button" (click)="abrirNuevo()">
+        {{ 'donativos.donantes.nuevo' | translate }}
+      </button>
+      <button mat-stroked-button type="button" (click)="abrirHermano()">
+        {{ 'donativos.donantes.desde_hermano' | translate }}
+      </button>
+    </div>
+  }
+}
+
+<div class="filtros">
+  <div class="campo">
+    <label for="don-buscar-donante">{{ 'donativos.donantes.buscar' | translate }}</label>
+    <input
+      id="don-buscar-donante"
+      #q
+      type="search"
+      maxlength="100"
+      autocomplete="off"
+      (change)="buscar(q.value)"
+    />
+  </div>
+  <label class="casilla">
+    <input #ar type="checkbox" [checked]="archivados()" (change)="verArchivados(ar.checked)" />
+    {{ 'donativos.donantes.ver_archivados' | translate }}
+  </label>
+</div>
+
+<mn-estado-contenido [estado]="estado()" mensaje="donativos.donantes.vacio" (reintentar)="cargar()">
+  @if (pagina(); as p) {
+    <ul class="recibos">
+      @for (d of p.elementos; track d.id) {
+        <li>
+          <span>
+            <strong>{{ d.nombreCompleto }}</strong>
+            @if (d.archivado) {
+              · {{ 'donativos.donantes.archivado_etiqueta' | translate }}
+            }
+          </span>
+          <span class="secundario">
+            {{ d.nif }} · {{ 'donativos.naturaleza.' + d.naturaleza | translate }}
+            @if (d.hermanoId) {
+              · {{ 'donativos.donantes.es_hermano' | translate }}
+            }
+            · {{ 'donativos.donantes.num_donativos' | translate: { n: d.donativos } }}
+          </span>
+          @if (puedeEditar()) {
+            <div class="acciones">
+              <button
+                mat-stroked-button
+                type="button"
+                [attr.aria-label]="
+                  'donativos.donantes.editar_de' | translate: { nombre: d.nombreCompleto }
+                "
+                (click)="abrir(d)"
+              >
+                {{ 'tesoreria.libro.editar_boton' | translate }}
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                [attr.aria-label]="
+                  (d.archivado
+                    ? 'donativos.donantes.recuperar_de'
+                    : 'donativos.donantes.archivar_de'
+                  ) | translate: { nombre: d.nombreCompleto }
+                "
+                (click)="pedirConfirmacion(d, 'archivar')"
+              >
+                {{
+                  (d.archivado ? 'donativos.donantes.recuperar' : 'donativos.donantes.archivar')
+                    | translate
+                }}
+              </button>
+              @if (!d.donativos) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [attr.aria-label]="
+                    'donativos.donantes.borrar_de' | translate: { nombre: d.nombreCompleto }
+                  "
+                  (click)="pedirConfirmacion(d, 'borrar')"
+                >
+                  {{ 'donativos.donantes.borrar' | translate }}
+                </button>
+              }
+            </div>
+          }
+          @if ($any(editando())?.id === d.id) {
+            <ng-container [ngTemplateOutlet]="formDonante" />
+          }
+          @if (confirmando(); as c) {
+            @if (c.donante.id === d.id) {
+              <div class="confirmacion" role="group" aria-labelledby="pregunta-donante">
+                <p id="pregunta-donante" tabindex="-1" mnEnfocar>
+                  {{
+                    (c.accion === 'borrar'
+                      ? 'donativos.donantes.confirmar_borrar'
+                      : d.archivado
+                        ? 'donativos.donantes.confirmar_recuperar'
+                        : 'donativos.donantes.confirmar_archivar'
+                    ) | translate
+                  }}
+                </p>
+                @if (error(); as clave) {
+                  <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+                }
+                <div class="acciones">
+                  <button
+                    mat-flat-button
+                    type="button"
+                    [disabled]="ocupado()"
+                    (click)="confirmar()"
+                  >
+                    {{ 'donativos.si' | translate }}
+                  </button>
+                  <button mat-stroked-button type="button" (click)="confirmando.set(null)">
+                    {{ 'tesoreria.libro.no' | translate }}
+                  </button>
+                </div>
+              </div>
+            }
+          }
+        </li>
+      }
+    </ul>
+    @if (hayAnterior() || haySiguiente()) {
+      <nav class="paginacion" [attr.aria-label]="'donativos.donantes.paginacion' | translate">
+        <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+          {{ 'censo.anterior' | translate }}
+        </button>
+        <span>{{ 'censo.pagina' | translate: { pagina: numeroPagina() + 1 } }}</span>
+        <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+          {{ 'censo.siguiente' | translate }}
+        </button>
+      </nav>
+    }
+  }
+</mn-estado-contenido>

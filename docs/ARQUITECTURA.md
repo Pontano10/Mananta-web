@@ -38,7 +38,9 @@ mananta-web/
 │       ├── tablon/  calendario/  documentos/  secretaria/
 │       ├── tesoreria/       cuotas, recibos, cobros, remesas SEPA, devoluciones, ingresos/gastos, proveedores
 │       ├── suscripcion/     planes por tramos, plan de cada entidad, fin automático de la prueba (S38), cobro mensual por remesa SEPA (S39), impagos (S40)
-│       ├── reservas/  donativos/  facturacion/
+│       ├── reservas/        espacios, franjas y solicitudes (S36–S37)
+│       ├── donativos/       donantes, donativos y certificado anual (S41)
+│       ├── facturacion/
 ├── frontend/                Angular 22, PWA
 ├── deploy/
 │   ├── dev/compose.yaml     PostgreSQL 18, SeaweedFS, Mailpit, auth-server
@@ -260,6 +262,16 @@ membresia_perfil (membresia_id, perfil_id)
   para el límite de pendientes (siempre en ese orden: sin interbloqueos), bloqueos consultivos propios para altas
   de espacios y borrados (no se bloquea la fila `entidad`, de otro módulo), choque detectado por SQLState `23P01`, y
   el aviso por correo se valida antes de encolarlo para que nunca deshaga la resolución.
+- **Donativos (S41):** `donativos` con `JdbcClient` sobre `donante`, `donativo` y `donativos_configuracion` (`V38`).
+  NIF y domicilio del donante cifrados (AES-GCM) con huella `nif-donante` única por entidad; un hermano es donante una
+  vez (sus datos se copian de la ficha con `censo.ContactosCensoService.datosFiscales`). Un donativo dinerario pide a
+  Tesorería su apunte (`tesoreria.DonativosLibroService`: ingreso de origen `DONATIVO`, categoría de sistema
+  `DONATIVOS`, cuenta de efectivo o de banco según el medio; índice único por donativo) y al anularlo, su
+  rectificación negativa con fecha de hoy. La categoría de sistema adopta la «Donativos» inicial si ya existía
+  (migración y `asegurarIniciales`). El certificado es por año natural, en PDF con `comun.pdf.DocumentoPdf` (o todos
+  en un ZIP, hasta 2.000), con el texto según el régimen de la entidad (`IGLESIA_CATOLICA`, `LEY_49_2002` o
+  `NO_ACOGIDA`, que da un justificante sin mención fiscal); exige el CIF de la entidad, se audita y se limita a 10
+  descargas por minuto y usuario.
 - **Usuarios de la entidad (S13):** `acceso.UsuariosEntidadService` sobre `membresia` (tabla de
   plataforma: cada consulta filtra por la entidad activa de forma explícita; otra entidad → `404`).
   Estados: `ACTIVA`, `BLOQUEADA` (no entra, conserva perfiles) y `BAJA` (acceso retirado, sin
