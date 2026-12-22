@@ -55,10 +55,14 @@ class ImpagosIT extends PruebaAccesoCruzado {
         datos.perfil(usuarioDe(deA), entidadA, "TESORERIA");
     }
 
-    /** La configuración es una fila global: se deja como estaba. */
+    /**
+     * La configuración es una fila global: se deja como estaba. Los avisos encolados se quitan para no llenar el lote
+     * de envío de otras pruebas (la cola es común).
+     */
     @AfterEach
     void restaurar() {
         jdbc.update("UPDATE suscripcion_configuracion SET impago_dias_gracia = 30, impago_dias_aviso = 7 WHERE id = 1");
+        jdbc.update("DELETE FROM correo_saliente WHERE entidad_id IN (?, ?) AND estado = 'PENDIENTE'", entidadA, entidadB);
     }
 
     // --- Autorización y acceso cruzado ---------------------------------------------------------------------
