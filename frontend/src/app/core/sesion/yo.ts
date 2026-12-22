@@ -35,6 +35,8 @@ export interface EntidadResumen {
   logoUrl?: string | null;
   /** Solo en la entidad activa (S11): nombre propio de la sede, si la entidad le ha puesto uno. */
   nombreSede?: string | null;
+  /** Solo en la entidad activa (E9): para avisar en todas las pantallas si está en solo lectura. */
+  estado?: 'PRUEBA' | 'ACTIVA' | 'SOLO_LECTURA' | 'SUSPENDIDA' | null;
 }
 
 /** Niveles de la matriz de permisos (ESPECIFICACION §3): EDITAR incluye VER. */

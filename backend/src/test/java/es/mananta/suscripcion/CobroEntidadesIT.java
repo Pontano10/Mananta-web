@@ -12,6 +12,9 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -232,8 +235,11 @@ class CobroEntidadesIT extends PruebaAccesoCruzado {
                 + "WHERE entidad_id = ? AND mes = ?", entidadA, mes.atDay(1)))
                 .containsEntry("importe", new BigDecimal("25.00")).containsEntry("estado", "REMESADA")
                 .containsEntry("hermanos", 0);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM suscripcion_cuota WHERE entidad_id IN (?, ?, ?, ?)",
-                Long.class, entidadB, enPrueba, sinMandato, suspendida)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM suscripcion_cuota WHERE entidad_id IN (?, ?, ?)",
+                Long.class, entidadB, enPrueba, suspendida)).isZero();
+        // Sin mandato su mes no se pierde: queda pendiente para la siguiente remesa (E9).
+        assertThat(jdbc.queryForList("SELECT estado FROM suscripcion_cuota WHERE entidad_id = ? AND mes = ?",
+                String.class, sinMandato, mes.atDay(1))).containsExactly("PENDIENTE");
 
         // Fichero válido, idéntico en cada descarga y sin IBAN en claro en la base.
         MvcResult xml = superAdmin.hacer(get(REMESAS + "/" + remesa + "/xml"));
@@ -283,7 +289,7 @@ class CobroEntidadesIT extends PruebaAccesoCruzado {
     }
 
     @Test
-    void desmarcarUnaEntidadNoCreaSuCuotaYUnTotalDistintoDa409() throws Exception {
+    void desmarcarUnaEntidadDejaSuCuotaPendienteYUnTotalDistintoDa409() throws Exception {
         prepararCobrable(entidadA, mes.atDay(1), "MNT-A-" + sufijo(), IBAN_A);
         prepararCobrable(entidadB, mes.atDay(1), "MNT-B-" + sufijo(), IBAN_B);
         String previa = cuerpo(superAdmin.hacerConCsrf(json(post(REMESAS + "/vista-previa"), vista(mes, fecha))));
@@ -299,9 +305,72 @@ class CobroEntidadesIT extends PruebaAccesoCruzado {
                 + entidadB + "\"], \"totalEsperado\": " + BigDecimal.valueOf(total - 25).toPlainString() + "}";
         MvcResult generada = superAdmin.hacerConCsrf(json(post(REMESAS), cuerpoGenerar));
         assertThat(generada.getResponse().getStatus()).as(cuerpo(generada)).isEqualTo(201);
+        // Desmarcada: su mes queda pendiente, no se pierde (E9).
+        assertThat(jdbc.queryForList("SELECT estado FROM suscripcion_cuota WHERE entidad_id = ?", String.class,
+                entidadB)).containsExactly("PENDIENTE");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM suscripcion_cuota WHERE entidad_id = ?", Long.class,
-                entidadB)).isZero();
+                entidadA)).isEqualTo(1);
+
+        // En la remesa del mes siguiente entra con los dos meses en un solo cargo.
+        String siguiente = generarRemesa(mes.plusMonths(1));
+        assertThat((List<List<String>>) JsonPath.read(siguiente, "$.adeudos[?(@.entidadId == '" + entidadB + "')].meses"))
+                .containsExactly(List.of(mes.toString(), mes.plusMonths(1).toString()));
+        assertThat((List<List<String>>) JsonPath.read(siguiente, "$.adeudos[?(@.entidadId == '" + entidadA + "')].meses"))
+                .containsExactly(List.of(mes.plusMonths(1).toString()));
+    }
+
+    @Test
+    void conElMandatoCaducadoNoSeCobraYElMesQuedaPendiente() throws Exception {
+        prepararCobrable(entidadA, mes.atDay(1), "MNT-A-" + sufijo(), IBAN_A);
+        // Firmado hace más de 36 meses y sin cobros desde entonces.
+        jdbc.update("UPDATE suscripcion_mandato SET fecha_firma = ? WHERE entidad_id = ? AND estado = 'VIGENTE'",
+                fecha.minusMonths(36).minusDays(1), entidadA);
+        String previa = cuerpo(superAdmin.hacerConCsrf(json(post(REMESAS + "/vista-previa"), vista(mes, fecha))));
+        assertThat(cargo(previa, entidadA, "importe")).isEmpty();
+        assertThat(excluida(previa, entidadA, "motivo")).containsExactly("MANDATO_CADUCADO");
+        // Con un día menos de antigüedad aún vale.
+        jdbc.update("UPDATE suscripcion_mandato SET fecha_firma = ? WHERE entidad_id = ? AND estado = 'VIGENTE'",
+                fecha.minusMonths(36), entidadA);
+        String vale = cuerpo(superAdmin.hacerConCsrf(json(post(REMESAS + "/vista-previa"), vista(mes, fecha))));
+        assertThat(cargo(vale, entidadA, "importe")).containsExactly(25.0);
+        jdbc.update("UPDATE suscripcion_mandato SET fecha_firma = ? WHERE entidad_id = ? AND estado = 'VIGENTE'",
+                fecha.minusMonths(36).minusDays(1), entidadA);
+
+        // Otra entidad sí cobrable para poder generar la remesa: la caducada deja su mes pendiente.
+        prepararCobrable(entidadB, mes.atDay(1), "MNT-B-" + sufijo(), IBAN_B);
+        generarRemesa(mes);
+        assertThat(jdbc.queryForList("SELECT estado FROM suscripcion_cuota WHERE entidad_id = ?", String.class,
+                entidadA)).containsExactly("PENDIENTE");
+    }
+
+    @Test
+    void dosGeneracionesALaVezSoloCreanUnaRemesa() throws Exception {
+        prepararCobrable(entidadA, mes.atDay(1), "MNT-A-" + sufijo(), IBAN_A);
+        String previa = cuerpo(superAdmin.hacerConCsrf(json(post(REMESAS + "/vista-previa"), vista(mes, fecha))));
+        String total = JsonPath.read(previa, "$.total").toString();
+        // Un navegador por hilo (cada uno guarda sus cookies).
+        Navegador otro = new Navegador(mvc, AUTH);
+        otro.entrar(Persona.nueva("Otra SuperAdmin", "superadmin"));
+        CountDownLatch salida = new CountDownLatch(1);
+        ExecutorService hilos = Executors.newFixedThreadPool(2);
+        try {
+            var uno = hilos.submit(() -> {
+                salida.await();
+                return superAdmin.hacerConCsrf(json(post(REMESAS), generar(mes, fecha, total)));
+            });
+            var dos = hilos.submit(() -> {
+                salida.await();
+                return otro.hacerConCsrf(json(post(REMESAS), generar(mes, fecha, total)));
+            });
+            salida.countDown();
+            List<Integer> estados = List.of(uno.get().getResponse().getStatus(), dos.get().getResponse().getStatus());
+            assertThat(estados).containsExactlyInAnyOrder(201, 409);
+        } finally {
+            hilos.shutdownNow();
+        }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM suscripcion_cuota WHERE entidad_id = ?", Long.class,
+                entidadA)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM suscripcion_adeudo WHERE entidad_id = ?", Long.class,
                 entidadA)).isEqualTo(1);
     }
 

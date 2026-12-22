@@ -126,7 +126,8 @@ describe('ConfiguracionPagina', () => {
     const fixture = await abrir();
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texto).toContain('MNT-CORP-01');
-    expect(texto).toContain('****6789');
+    expect(texto).toContain('suscripcion.cuenta_terminada');
+    expect(texto).not.toContain('****');
     expect(texto).toContain('suscripcion.estados_cuota.COBRADA');
     expect(texto).toContain('suscripcion.estados_cuota.DEVUELTA');
     expect(texto).toContain('05/01/2027');

@@ -91,7 +91,7 @@ class ImpagosIT extends PruebaAccesoCruzado {
 
         String a = cuerpo(entrar(adminA, entidadA).hacer(get("/api/entidad/suscripcion")));
         assertThat((Integer) JsonPath.read(a, "$.impago.cuotas")).isEqualTo(1);
-        assertThat((String) JsonPath.read(a, "$.impago.limite")).isEqualTo(hoy.minusDays(3).plusDays(30).toString());
+        assertThat((String) JsonPath.read(a, "$.impago.limite")).isEqualTo(hoy.plusDays(30).toString());
         String b = cuerpo(entrar(adminB, entidadB).hacer(get("/api/entidad/suscripcion")));
         assertThat((Object) JsonPath.read(b, "$.impago")).isNull();
         assertThat(b).doesNotContain(entidadA.toString());
@@ -112,10 +112,10 @@ class ImpagosIT extends PruebaAccesoCruzado {
 
         assertThat(jdbc.queryForList("SELECT estado FROM suscripcion_impago WHERE entidad_id = ?", String.class,
                 entidadA)).containsExactly("ABIERTO");
-        assertThat(correos("Hay una cuota%")).containsExactly(adminA.email().toLowerCase());
+        assertThat(correos("%: hay una cuota%")).containsExactly(adminA.email().toLowerCase());
         String texto = jdbc.queryForObject("SELECT cuerpo_texto FROM correo_saliente WHERE entidad_id = ?",
                 String.class, entidadA);
-        assertThat(texto).contains("25,00 €").contains(TextosImpago.fecha(hoy.minusDays(1).plusDays(30)));
+        assertThat(texto).contains("25,00 €").contains(TextosImpago.fecha(hoy.plusDays(30)));
         assertThat(estado(entidadA)).isEqualTo("ACTIVA");
         assertThat(acciones()).containsExactlyInAnyOrder("suscripcion_impago.abrir", "suscripcion_impago.aviso");
         // B no tiene deuda: nada.
@@ -128,9 +128,9 @@ class ImpagosIT extends PruebaAccesoCruzado {
         cuotaDevuelta(entidadA, hoy);
         impagos.revisar(entidadA, hoy);
         impagos.revisar(entidadA, hoy.plusDays(6));
-        assertThat(correos("Recordatorio%")).isEmpty();
+        assertThat(correos("%: recordatorio%")).isEmpty();
         impagos.revisar(entidadA, hoy.plusDays(7));
-        assertThat(correos("Recordatorio%")).hasSize(1);
+        assertThat(correos("%: recordatorio%")).hasSize(1);
 
         MvcResult mal = superAdmin.hacerConCsrf(json(put(IMPAGOS + "/configuracion"),
                 "{\"diasGracia\": 0, \"diasAviso\": 0}"));
@@ -141,7 +141,7 @@ class ImpagosIT extends PruebaAccesoCruzado {
         assertThat((Integer) JsonPath.read(cuerpo(superAdmin.hacer(get(IMPAGOS + "/configuracion"))), "$.diasAviso"))
                 .isZero();
         impagos.revisar(entidadA, hoy.plusDays(20));
-        assertThat(correos("Recordatorio%")).hasSize(1);
+        assertThat(correos("%: recordatorio%")).hasSize(1);
     }
 
     // --- Solo lectura, suspensión y reactivación ------------------------------------------------------------
@@ -149,13 +149,17 @@ class ImpagosIT extends PruebaAccesoCruzado {
     @Test
     void alAcabarLaGraciaPasaASoloLecturaUnaVezYPagarLaReactiva() throws Exception {
         UUID cuota = cuotaDevuelta(entidadA, hoy.minusDays(30));
+        impagos.revisar(entidadA, hoy.minusDays(30));
         impagos.revisar(entidadA, hoy);
         assertThat(estado(entidadA)).isEqualTo("SOLO_LECTURA");
-        assertThat(correos("Tu entidad está en solo lectura%")).containsExactly(adminA.email().toLowerCase());
+        assertThat(correos("% está en solo lectura%")).containsExactly(adminA.email().toLowerCase());
         // Escribir da 409 entidad_solo_lectura.
         MvcResult escribir = entrar(adminA, entidadA).hacerConCsrf(json(post("/api/censo/hermanos"),
                 "{\"nombre\": \"X\", \"apellidos\": \"Y\"}"));
         assertThat(escribir.getResponse().getStatus()).isEqualTo(409);
+        // La SPA lo sabe por /api/yo para avisar en todas las pantallas (E9).
+        assertThat((String) JsonPath.read(cuerpo(entrar(adminA, entidadA).hacer(get("/api/yo"))),
+                "$.entidadActiva.estado")).isEqualTo("SOLO_LECTURA");
 
         // El SuperAdmin la reactiva a mano: la revisión no la vuelve a bloquear.
         datos.estadoEntidad(entidadA, "ACTIVA");
@@ -170,7 +174,7 @@ class ImpagosIT extends PruebaAccesoCruzado {
         assertThat(jdbc.queryForObject("SELECT reactivada FROM suscripcion_impago WHERE entidad_id = ?",
                 Boolean.class, entidadA)).isTrue();
         assertThat(estado(entidadA)).isEqualTo("ACTIVA");
-        assertThat(correos("Cuota de Mananta pagada: tu entidad%")).hasSize(1);
+        assertThat(correos("%: cuota de Mananta pagada, la entidad%")).hasSize(1);
         assertThat(jdbc.queryForList("SELECT detalle->>'nuevo' FROM auditoria WHERE entidad_id = ? AND accion = "
                 + "'entidad.cambiar_estado' ORDER BY instante", String.class, entidadA))
                 .containsExactly("SOLO_LECTURA", "ACTIVA");
@@ -180,6 +184,7 @@ class ImpagosIT extends PruebaAccesoCruzado {
     void bloqueadaAManoAntesDelImpagoSeQuedaComoEstabaAlPagar() throws Exception {
         datos.estadoEntidad(entidadA, "SOLO_LECTURA");
         UUID cuota = cuotaDevuelta(entidadA, hoy.minusDays(40));
+        impagos.revisar(entidadA, hoy.minusDays(40));
         impagos.revisar(entidadA, hoy);
         assertThat(jdbc.queryForObject("SELECT bloqueo_automatico FROM suscripcion_impago WHERE entidad_id = ?",
                 Boolean.class, entidadA)).isFalse();
@@ -189,7 +194,7 @@ class ImpagosIT extends PruebaAccesoCruzado {
         assertThat(jdbc.queryForList("SELECT estado FROM suscripcion_impago WHERE entidad_id = ?", String.class,
                 entidadA)).containsExactly("RESUELTO");
         assertThat(estado(entidadA)).isEqualTo("SOLO_LECTURA");
-        assertThat(correos("Cuota de Mananta pagada")).hasSize(1);
+        assertThat(correos("%: cuota de Mananta pagada")).hasSize(1);
     }
 
     @Test
@@ -212,14 +217,14 @@ class ImpagosIT extends PruebaAccesoCruzado {
         assertThat((String) JsonPath.read(cuerpo(suspendida), "$.estadoEntidad")).isEqualTo("SUSPENDIDA");
         assertThat(estado(entidadA)).isEqualTo("SUSPENDIDA");
         assertThat(estado(entidadB)).isEqualTo("ACTIVA");
-        assertThat(correos("Tu entidad está suspendida%")).containsExactly(adminA.email().toLowerCase());
+        assertThat(correos("% está suspendida%")).containsExactly(adminA.email().toLowerCase());
         assertThat(error(superAdmin.hacerConCsrf(json(post(IMPAGOS + "/" + impago + "/suspension"),
                 "{\"motivo\": \"Otra vez\"}")))).isEqualTo("entidad_ya_suspendida");
         assertThat(superAdmin.hacerConCsrf(json(post(IMPAGOS + "/" + UUID.randomUUID() + "/suspension"),
                 "{\"motivo\": \"x\"}")).getResponse().getStatus()).isEqualTo(404);
         // Suspendida: sin recordatorios.
         impagos.revisar(entidadA, hoy.plusDays(10));
-        assertThat(correos("Recordatorio%")).isEmpty();
+        assertThat(correos("%: recordatorio%")).isEmpty();
 
         superAdmin.hacerConCsrf(json(post(CUOTAS + "/" + cuota + "/cobro"), "{\"fecha\": \"" + hoy + "\"}"));
         assertThat(estado(entidadA)).isEqualTo("ACTIVA");
@@ -238,6 +243,67 @@ class ImpagosIT extends PruebaAccesoCruzado {
         assertThat(jdbc.queryForList("SELECT estado FROM suscripcion_impago WHERE entidad_id = ?", String.class,
                 entidadA)).containsExactly("ABIERTO");
         assertThat(impagos.revisarTodas(hoy)).isPositive();
+    }
+
+    // --- Estabilización E9 ----------------------------------------------------------------------------------------
+
+    @Test
+    void unaDevolucionAnotadaTardeDaElPlazoCompletoDesdeElAviso() {
+        cuotaDevuelta(entidadA, hoy.minusDays(40));
+        impagos.revisar(entidadA, hoy);
+        assertThat(estado(entidadA)).isEqualTo("ACTIVA");
+        assertThat(correos("%: hay una cuota%")).hasSize(1);
+        assertThat(jdbc.queryForMap("SELECT inicio, gracia_desde FROM suscripcion_impago WHERE entidad_id = ?",
+                entidadA)).containsEntry("inicio", java.sql.Date.valueOf(hoy.minusDays(40)))
+                .containsEntry("gracia_desde", java.sql.Date.valueOf(hoy));
+        impagos.revisar(entidadA, hoy.plusDays(29));
+        assertThat(estado(entidadA)).isEqualTo("ACTIVA");
+        impagos.revisar(entidadA, hoy.plusDays(30));
+        assertThat(estado(entidadA)).isEqualTo("SOLO_LECTURA");
+    }
+
+    @Test
+    void unaSuspensionManualPosteriorNoSeDeshaceAlPagar() throws Exception {
+        UUID cuota = cuotaDevuelta(entidadA, hoy);
+        impagos.revisar(entidadA, hoy);
+        String impago = jdbc.queryForObject("SELECT id::text FROM suscripcion_impago WHERE entidad_id = ?",
+                String.class, entidadA);
+        superAdmin.hacerConCsrf(json(post(IMPAGOS + "/" + impago + "/suspension"), "{\"motivo\": \"Sin respuesta\"}"));
+        assertThat(estado(entidadA)).isEqualTo("SUSPENDIDA");
+
+        // El SuperAdmin la reactiva y luego la suspende por otro motivo desde la ficha de la entidad.
+        String api = "/api/plataforma/entidades/" + entidadA + "/estado";
+        assertThat(superAdmin.hacerConCsrf(json(post(api), "{\"estado\": \"ACTIVA\", \"motivo\": \"Acuerdo\"}"))
+                .getResponse().getStatus()).isEqualTo(200);
+        assertThat(superAdmin.hacerConCsrf(json(post(api), "{\"estado\": \"SUSPENDIDA\", \"motivo\": \"Otro\"}"))
+                .getResponse().getStatus()).isEqualTo(200);
+
+        superAdmin.hacerConCsrf(json(post(CUOTAS + "/" + cuota + "/cobro"), "{\"fecha\": \"" + hoy + "\"}"));
+        assertThat(jdbc.queryForList("SELECT estado FROM suscripcion_impago WHERE entidad_id = ?", String.class,
+                entidadA)).containsExactly("RESUELTO");
+        assertThat(estado(entidadA)).isEqualTo("SUSPENDIDA");
+        assertThat(correos("%: cuota de Mananta pagada")).hasSize(1);
+    }
+
+    @Test
+    void suspendidaPorElImpagoSeReactivaTambienSiLaDeudaSeAnula() throws Exception {
+        UUID cuota = cuotaDevuelta(entidadA, hoy);
+        impagos.revisar(entidadA, hoy);
+        String impago = jdbc.queryForObject("SELECT id::text FROM suscripcion_impago WHERE entidad_id = ?",
+                String.class, entidadA);
+        superAdmin.hacerConCsrf(json(post(IMPAGOS + "/" + impago + "/suspension"), "{\"motivo\": \"Sin respuesta\"}"));
+        superAdmin.hacerConCsrf(json(post(CUOTAS + "/" + cuota + "/anulacion"), "{\"motivo\": \"Condonada\"}"));
+        assertThat(estado(entidadA)).isEqualTo("ACTIVA");
+    }
+
+    @Test
+    void elAsuntoDelAvisoLlevaElNombreDeLaEntidadYElPluralCorrecto() {
+        cuotaDevuelta(entidadA, hoy);
+        impagos.revisar(entidadA, hoy);
+        assertThat(correos("Corporación A de prueba: hay una cuota%")).hasSize(1);
+        String texto = jdbc.queryForObject("SELECT cuerpo_texto FROM correo_saliente WHERE entidad_id = ?",
+                String.class, entidadA);
+        assertThat(texto).contains("1 cuota de Mananta").doesNotContain("cuota(s)");
     }
 
     // --- Auxiliares -----------------------------------------------------------------------------------------------

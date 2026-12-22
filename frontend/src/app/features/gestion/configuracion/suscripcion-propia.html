@@ -1,78 +1,79 @@
 <section aria-labelledby="titulo-suscripcion">
   <h2 id="titulo-suscripcion">{{ 'configuracion.seccion.suscripcion' | translate }}</h2>
-  @if (suscripcion(); as s) {
-    @if (s.impago; as i) {
-      <div class="aviso-impago" role="alert">
-        <p>
-          <strong>{{
-            'suscripcion.impago.titulo' | translate: { cuotas: i.cuotas, importe: euros(i.importe) }
-          }}</strong>
-        </p>
-        @if (s.estado === 'SOLO_LECTURA') {
-          <p>{{ 'suscripcion.impago.solo_lectura' | translate }}</p>
-        } @else {
-          <p>{{ 'suscripcion.impago.limite' | translate: { fecha: fechaCorta(i.limite) } }}</p>
+  <mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+    @if (suscripcion(); as s) {
+      @if (s.impago; as i) {
+        <div class="aviso-impago" role="alert">
+          <p>
+            <strong>{{
+              (i.cuotas === 1 ? 'suscripcion.impago.titulo_una' : 'suscripcion.impago.titulo')
+                | translate: { cuotas: i.cuotas, importe: euros(i.importe) }
+            }}</strong>
+          </p>
+          @if (s.estado === 'SOLO_LECTURA') {
+            <p>{{ 'suscripcion.impago.solo_lectura' | translate }}</p>
+          } @else {
+            <p>{{ 'suscripcion.impago.limite' | translate: { fecha: fechaCorta(i.limite) } }}</p>
+          }
+          <p>{{ 'suscripcion.impago.pagar' | translate }}</p>
+        </div>
+      }
+      <dl>
+        <dt>{{ 'suscripcion.estado' | translate }}</dt>
+        <dd>{{ 'suscripcion.estados.' + s.estado | translate }}</dd>
+        @if (s.finPrueba) {
+          <dt>{{ 'suscripcion.fin_prueba' | translate }}</dt>
+          <dd>{{ fechaCorta(s.finPrueba) }}</dd>
         }
-        <p>{{ 'suscripcion.impago.pagar' | translate }}</p>
-      </div>
-    }
-    <dl>
-      <dt>{{ 'suscripcion.estado' | translate }}</dt>
-      <dd>{{ 'suscripcion.estados.' + s.estado | translate }}</dd>
-      @if (s.finPrueba) {
-        <dt>{{ 'suscripcion.fin_prueba' | translate }}</dt>
-        <dd>{{ s.finPrueba }}</dd>
+        <dt>{{ 'suscripcion.plan' | translate }}</dt>
+        <dd>{{ s.cuota.planNombre ?? ('suscripcion.sin_plan' | translate) }}</dd>
+        <dt>{{ 'suscripcion.hermanos_activos' | translate }}</dt>
+        <dd>{{ s.cuota.hermanosActivos }}</dd>
+        <dt>{{ 'suscripcion.cuota' | translate }}</dt>
+        <dd>{{ euros(s.cuota.importe) }}</dd>
+      </dl>
+      @if (s.tramos.length > 0) {
+        <mn-tramos-plan [tramos]="s.tramos" [aplicado]="s.cuota.tramo" />
       }
-      <dt>{{ 'suscripcion.plan' | translate }}</dt>
-      <dd>{{ s.cuota.planNombre ?? ('suscripcion.sin_plan' | translate) }}</dd>
-      <dt>{{ 'suscripcion.hermanos_activos' | translate }}</dt>
-      <dd>{{ s.cuota.hermanosActivos }}</dd>
-      <dt>{{ 'suscripcion.cuota' | translate }}</dt>
-      <dd>{{ euros(s.cuota.importe) }}</dd>
-    </dl>
-    @if (s.tramos.length > 0) {
-      <mn-tramos-plan [tramos]="s.tramos" [aplicado]="s.cuota.tramo" />
-    }
-    <p class="secundario">{{ 'suscripcion.ayuda' | translate }}</p>
-    @if (cobros(); as c) {
-      <h3>{{ 'suscripcion.domiciliacion' | translate }}</h3>
-      @if (c.mandato; as m) {
-        <dl>
-          <dt>{{ 'suscripcion.titular' | translate }}</dt>
-          <dd>{{ m.titular }}</dd>
-          <dt>{{ 'suscripcion.cuenta' | translate }}</dt>
-          <dd>****{{ m.ibanFinal }}</dd>
-          <dt>{{ 'suscripcion.mandato' | translate }}</dt>
-          <dd>
-            {{ m.referencia }} · {{ fechaCorta(m.fechaFirma) }}
-            @if (m.estado === 'CANCELADO') {
-              ({{ 'suscripcion.mandato_cancelado' | translate }})
-            }
-          </dd>
-          @if (c.acreedorNombre) {
-            <dt>{{ 'suscripcion.acreedor' | translate }}</dt>
-            <dd>{{ c.acreedorNombre }} · {{ c.acreedorIdentificador }}</dd>
-          }
-        </dl>
-      } @else {
-        <p>{{ 'suscripcion.sin_domiciliacion' | translate }}</p>
-      }
-      @if (c.cuotas.length > 0) {
-        <h3>{{ 'suscripcion.cuotas' | translate }}</h3>
-        <ul>
-          @for (q of c.cuotas; track q.id) {
-            <li>
-              {{ nombreMes(q.mes) }}: {{ euros(q.importe) }} ·
-              {{ 'suscripcion.estados_cuota.' + q.estado | translate }}
-              @if (q.estado === 'COBRADA' && q.fechaCobro) {
-                {{ fechaCorta(q.fechaCobro) }}
+      <p class="secundario">{{ 'suscripcion.ayuda' | translate }}</p>
+      @if (cobros(); as c) {
+        <h3>{{ 'suscripcion.domiciliacion' | translate }}</h3>
+        @if (c.mandato; as m) {
+          <dl>
+            <dt>{{ 'suscripcion.titular' | translate }}</dt>
+            <dd>{{ m.titular }}</dd>
+            <dt>{{ 'suscripcion.cuenta' | translate }}</dt>
+            <dd>{{ 'suscripcion.cuenta_terminada' | translate: { final: m.ibanFinal } }}</dd>
+            <dt>{{ 'suscripcion.mandato' | translate }}</dt>
+            <dd>
+              {{ m.referencia }} · {{ fechaCorta(m.fechaFirma) }}
+              @if (m.estado === 'CANCELADO') {
+                ({{ 'suscripcion.mandato_cancelado' | translate }})
               }
-            </li>
-          }
-        </ul>
+            </dd>
+            @if (c.acreedorNombre) {
+              <dt>{{ 'suscripcion.acreedor' | translate }}</dt>
+              <dd>{{ c.acreedorNombre }} · {{ c.acreedorIdentificador }}</dd>
+            }
+          </dl>
+        } @else {
+          <p>{{ 'suscripcion.sin_domiciliacion' | translate }}</p>
+        }
+        @if (c.cuotas.length > 0) {
+          <h3>{{ 'suscripcion.cuotas' | translate }}</h3>
+          <ul>
+            @for (q of c.cuotas; track q.id) {
+              <li>
+                {{ nombreMes(q.mes) }}: {{ euros(q.importe) }} ·
+                {{ 'suscripcion.estados_cuota.' + q.estado | translate }}
+                @if (q.estado === 'COBRADA' && q.fechaCobro) {
+                  {{ fechaCorta(q.fechaCobro) }}
+                }
+              </li>
+            }
+          </ul>
+        }
       }
     }
-  } @else if (error()) {
-    <p class="error" role="alert">{{ 'suscripcion.error' | translate }}</p>
-  }
+  </mn-estado-contenido>
 </section>

@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { CobrosService, ImpagoEntidad, euros, fechaCorta } from './cobros.service';
@@ -13,9 +13,12 @@ import { CobrosService, ImpagoEntidad, euros, fechaCorta } from './cobros.servic
  * Impagos de las entidades (S40): días de gracia y de aviso, entidades con cuotas devueltas sin cobrar y la
  * suspensión total, que decide el SuperAdmin. La entidad se reactiva sola al pagar.
  */
+import { errorDe } from '../../../shared/formulario/formulario';
+import { Enfocar, enfocarPorId } from '../../../shared/enfocar/enfocar';
 @Component({
   selector: 'mn-impagos-lista',
   imports: [
+    Enfocar,
     EstadoContenido,
     MatButtonModule,
     MatFormFieldModule,
@@ -29,8 +32,8 @@ import { CobrosService, ImpagoEntidad, euros, fechaCorta } from './cobros.servic
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImpagosLista implements OnInit {
+  protected readonly errorDe = errorDe;
   private readonly servicio = inject(CobrosService);
-  private readonly traductor = inject(TranslateService);
 
   protected readonly estado = signal<Estado>('cargando');
   protected readonly impagos = signal<ImpagoEntidad[]>([]);
@@ -120,20 +123,20 @@ export class ImpagosLista implements OnInit {
   }
 
   protected cerrar(): void {
+    const id = this.abierto();
     this.abierto.set(null);
+    if (id) enfocarPorId('suspender-' + id);
   }
 
   protected async suspender(i: ImpagoEntidad): Promise<void> {
     if (this.ocupado()) return;
     const motivo = this.suspension.getRawValue().motivo.trim();
     if (!motivo) {
-      this.error.set('plataforma.cobros.falta_motivo');
+      // El formulario ya es la confirmación (E9): sin un segundo aviso del navegador.
+      this.suspension.controls.motivo.setErrors({ required: true });
+      this.suspension.controls.motivo.markAsTouched();
       return;
     }
-    const pregunta = this.traductor.instant('plataforma.cobros.impagos.confirmar_suspension', {
-      entidad: i.entidad ?? '',
-    });
-    if (!window.confirm(pregunta)) return;
     this.ocupado.set(true);
     this.error.set(null);
     try {
@@ -141,6 +144,7 @@ export class ImpagosLista implements OnInit {
       this.impagos.update((lista) => lista.map((x) => (x.id === nuevo.id ? nuevo : x)));
       this.abierto.set(null);
       this.aviso.set('plataforma.cobros.impagos.suspendida_ok');
+      enfocarPorId('aviso-impagos');
     } catch (e) {
       this.error.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
     } finally {

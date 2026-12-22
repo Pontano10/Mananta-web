@@ -3,6 +3,7 @@ package es.mananta.suscripcion;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -198,6 +199,18 @@ public class MandatosEntidadService {
                 .query((rs, n) -> new MandatoParaCobro(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
                         rs.getString(4), rs.getObject(5, LocalDate.class), rs.getObject(6, LocalDate.class)))
                 .optional();
+    }
+
+    /** Mandatos vigentes de todas las entidades, de una vez (para planificar la remesa); el IBAN sigue cifrado. */
+    Map<UUID, MandatoParaCobro> vigentes() {
+        Map<UUID, MandatoParaCobro> mapa = new HashMap<>();
+        jdbc.sql("""
+                SELECT entidad_id, id, referencia, titular, iban_cifrado, fecha_firma, fecha_ultimo_cobro
+                  FROM suscripcion_mandato WHERE estado = 'VIGENTE'""")
+                .query((rs, n) -> mapa.put(rs.getObject(1, UUID.class), new MandatoParaCobro(rs.getObject(2, UUID.class),
+                        rs.getString(3), rs.getString(4), rs.getString(5), rs.getObject(6, LocalDate.class),
+                        rs.getObject(7, LocalDate.class)))).list();
+        return mapa;
     }
 
     /** El IBAN del mandato en claro (solo para el fichero). */

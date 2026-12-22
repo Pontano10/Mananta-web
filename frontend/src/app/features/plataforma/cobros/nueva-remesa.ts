@@ -28,6 +28,7 @@ import {
  * Nueva remesa de Mananta (S39): mes y fecha de cobro, vista previa con un cargo por entidad y las que no entran, y
  * generar. Se pueden desmarcar entidades; el servidor recalcula y exige el mismo total.
  */
+import { errorDe } from '../../../shared/formulario/formulario';
 @Component({
   selector: 'mn-nueva-remesa-cobro',
   imports: [
@@ -45,6 +46,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NuevaRemesaCobroPagina implements OnInit {
+  protected readonly errorDe = errorDe;
   private readonly servicio = inject(CobrosService);
   private readonly router = inject(Router);
 

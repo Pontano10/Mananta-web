@@ -12,6 +12,7 @@ import { CuotasLista } from './cuotas-lista';
  * Bloque «Domiciliación y cuotas» de la ficha de una entidad (S39): su mandato con Mananta (registrar, cancelar,
  * historial) y sus cuotas mensuales con sus acciones.
  */
+import { errorDe } from '../../../shared/formulario/formulario';
 @Component({
   selector: 'mn-domiciliacion-entidad',
   imports: [
@@ -27,6 +28,7 @@ import { CuotasLista } from './cuotas-lista';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DomiciliacionEntidadBloque implements OnInit {
+  protected readonly errorDe = errorDe;
   private readonly servicio = inject(CobrosService);
 
   readonly entidad = input.required<string>();

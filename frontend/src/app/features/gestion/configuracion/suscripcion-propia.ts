@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
+import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
 import { TramoPlan, TramosPlan, euros } from '../../../shared/tramos-plan/tramos-plan';
 import { fechaCorta, nombreMes } from '../../plataforma/cobros/cobros.service';
 
@@ -55,7 +56,7 @@ export interface CobrosPropios {
  */
 @Component({
   selector: 'mn-suscripcion-propia',
-  imports: [TramosPlan, TranslatePipe],
+  imports: [EstadoContenido, TramosPlan, TranslatePipe],
   templateUrl: './suscripcion-propia.html',
   styleUrl: './configuracion.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,7 +65,7 @@ export class SuscripcionPropiaBloque implements OnInit {
   private readonly http = inject(HttpClient);
 
   protected readonly suscripcion = signal<SuscripcionPropia | null>(null);
-  protected readonly error = signal(false);
+  protected readonly estado = signal<Estado>('cargando');
   protected readonly cobros = signal<CobrosPropios | null>(null);
   protected readonly euros = euros;
   protected readonly nombreMes = nombreMes;
@@ -74,7 +75,8 @@ export class SuscripcionPropiaBloque implements OnInit {
     void this.cargar();
   }
 
-  private async cargar(): Promise<void> {
+  protected async cargar(): Promise<void> {
+    this.estado.set('cargando');
     try {
       // La domiciliación es un añadido: si falla, se sigue viendo la suscripción.
       const cobros = firstValueFrom(
@@ -84,8 +86,9 @@ export class SuscripcionPropiaBloque implements OnInit {
         await firstValueFrom(this.http.get<SuscripcionPropia>('/api/entidad/suscripcion')),
       );
       this.cobros.set(await cobros);
+      this.estado.set('listo');
     } catch {
-      this.error.set(true);
+      this.estado.set('error');
     }
   }
 }

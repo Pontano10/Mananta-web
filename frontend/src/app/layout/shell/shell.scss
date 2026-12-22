@@ -128,3 +128,12 @@
     display: flex;
   }
 }
+
+/* Aviso de entidad en solo lectura (E9): visible en todas las pantallas, con texto y no solo color. */
+.aviso-solo-lectura {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-left: 4px solid #8a5300;
+  background: #fff4e0;
+  color: #3d2600;
+}

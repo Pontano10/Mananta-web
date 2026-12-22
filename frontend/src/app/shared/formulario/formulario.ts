@@ -40,3 +40,34 @@ export function aplicarErroresServidor(
   }
   return sueltos;
 }
+
+/** Mensaje traducible para el primer error de un campo, listo para `<mat-error>` (E9). */
+export interface ErrorCampo {
+  clave: string;
+  params?: Record<string, unknown>;
+}
+
+/**
+ * Traduce el primer error de un control a una clave de `formulario.error.*` (o el texto que mandó el servidor). Nulo
+ * si el control es válido. Uso: `@if (errorDe(control); as e) { <mat-error>{{ e.clave | translate: e.params }}</mat-error> }`.
+ */
+export function errorDe(control: AbstractControl | null | undefined): ErrorCampo | null {
+  const errores = control?.errors;
+  if (!errores) return null;
+  if (typeof errores['servidor'] === 'string') {
+    return { clave: 'formulario.error.servidor', params: { mensaje: errores['servidor'] } };
+  }
+  if (errores['required']) return { clave: 'formulario.error.obligatorio' };
+  if (errores['min'])
+    return { clave: 'formulario.error.minimo', params: { min: errores['min'].min } };
+  if (errores['max'])
+    return { clave: 'formulario.error.maximo', params: { max: errores['max'].max } };
+  if (errores['maxlength']) {
+    return {
+      clave: 'formulario.error.longitud',
+      params: { n: errores['maxlength'].requiredLength },
+    };
+  }
+  if (errores['pattern']) return { clave: 'formulario.error.formato' };
+  return { clave: 'formulario.error.formato' };
+}

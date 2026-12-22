@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -143,7 +144,10 @@ public class SuscripcionService {
     /** Cuota de hoy de cada entidad y total mensual previsto de las activas. */
     public ResumenSuscripciones resumen() {
         List<EntidadListada> todas = entidades.listar(new FiltroEntidades(null, null, null),
-                PageRequest.of(0, MAX_RESUMEN, Sort.by("nombre").ascending().and(Sort.by("id")))).getContent();
+                PageRequest.of(0, MAX_RESUMEN + 1, Sort.by("nombre").ascending().and(Sort.by("id")))).getContent();
+        if (todas.size() > MAX_RESUMEN) {
+            throw new ExcepcionNegocio(CodigoError.DEMASIADAS_ENTIDADES);
+        }
         List<ResumenSuscripciones.Fila> filas = new ArrayList<>();
         BigDecimal activas = BigDecimal.ZERO.setScale(2);
         BigDecimal enPrueba = BigDecimal.ZERO.setScale(2);
@@ -159,6 +163,14 @@ public class SuscripcionService {
             }
         }
         return new ResumenSuscripciones(filas, activas, enPrueba);
+    }
+
+    /** {@code activa_desde} de todas las entidades que ya lo tienen, de una vez (para planificar la remesa). */
+    Map<UUID, LocalDate> activasDesde() {
+        Map<UUID, LocalDate> mapa = new HashMap<>();
+        jdbc.sql("SELECT entidad_id, activa_desde FROM suscripcion_entidad WHERE activa_desde IS NOT NULL")
+                .query((rs, n) -> mapa.put(rs.getObject(1, UUID.class), rs.getObject(2, LocalDate.class))).list();
+        return mapa;
     }
 
     /** Fecha desde la que la entidad está activa (fin de la prueba), si ya lo está. Para el cobro (S39). */

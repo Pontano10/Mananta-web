@@ -24,10 +24,16 @@
           <mat-form-field>
             <mat-label>{{ 'plataforma.planes.campo.nombre' | translate }}</mat-label>
             <input matInput formControlName="nombre" maxlength="80" required />
+            @if (errorDe(formulario.get('nombre')); as e) {
+              <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+            }
           </mat-form-field>
           <mat-form-field>
             <mat-label>{{ 'plataforma.planes.campo.descripcion' | translate }}</mat-label>
             <input matInput formControlName="descripcion" maxlength="500" />
+            @if (errorDe(formulario.get('descripcion')); as e) {
+              <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+            }
           </mat-form-field>
         </div>
 
@@ -42,6 +48,9 @@
                     {{ 'plataforma.planes.campo.hasta' | translate: { n: i + 1 } }}
                   </mat-label>
                   <input matInput formControlName="hasta" inputmode="numeric" />
+                  @if (errorDe(fila.get('hasta')); as e) {
+                    <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+                  }
                 </mat-form-field>
               } @else {
                 <p class="sin-limite">
@@ -53,6 +62,9 @@
                   {{ 'plataforma.planes.campo.importe' | translate: { n: i + 1 } }}
                 </mat-label>
                 <input matInput formControlName="importe" inputmode="decimal" />
+                @if (errorDe(fila.get('importe')); as e) {
+                  <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+                }
                 <span matTextSuffix>€</span>
               </mat-form-field>
               @if (i < formulario.controls.tramos.length - 1) {
@@ -148,6 +160,9 @@
       <mat-form-field>
         <mat-label>{{ 'plataforma.planes.campo.dias_prueba' | translate }}</mat-label>
         <input matInput type="number" min="1" max="365" formControlName="diasPrueba" required />
+        @if (errorDe(configuracion.get('diasPrueba')); as e) {
+          <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+        }
       </mat-form-field>
       <mat-form-field>
         <mat-label>{{ 'plataforma.planes.campo.plan_defecto' | translate }}</mat-label>
@@ -157,6 +172,9 @@
             <mat-option [value]="plan.id">{{ plan.nombre }}</mat-option>
           }
         </mat-select>
+        @if (errorDe(configuracion.get('planPorDefectoId')); as e) {
+          <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+        }
       </mat-form-field>
       <div class="acciones">
         <button mat-flat-button type="submit" [disabled]="guardandoConfiguracion()">

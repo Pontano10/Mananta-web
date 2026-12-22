@@ -27,6 +27,7 @@ import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.entidad.EntidadService;
 import es.mananta.entidad.api.AparienciaEntidad;
 import es.mananta.entidad.api.EntidadResumen;
+import es.mananta.entidad.api.EstadoEntidad;
 import es.mananta.entidad.api.ModuloOpcional;
 import es.mananta.entidad.api.TipoEntidad;
 import jakarta.servlet.http.HttpServletRequest;
@@ -148,12 +149,14 @@ class YoController {
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record EntidadYo(UUID id, String nombre, TipoEntidad tipo, String colorPrimario, String colorSecundario,
-            String logoUrl, String nombreSede) {
+            String logoUrl, String nombreSede, EstadoEntidad estado) {
+        /** El estado solo va en la activa: la SPA avisa en todas las pantallas si está en solo lectura (E9). */
         static EntidadYo de(EntidadResumen entidad, AparienciaEntidad apariencia) {
             return apariencia == null
-                    ? new EntidadYo(entidad.id(), entidad.nombre(), entidad.tipo(), null, null, null, null)
+                    ? new EntidadYo(entidad.id(), entidad.nombre(), entidad.tipo(), null, null, null, null, null)
                     : new EntidadYo(entidad.id(), entidad.nombre(), entidad.tipo(), apariencia.colorPrimario(),
-                            apariencia.colorSecundario(), apariencia.logoUrl(), apariencia.nombreSede());
+                            apariencia.colorSecundario(), apariencia.logoUrl(), apariencia.nombreSede(),
+                            entidad.estado());
         }
     }
 }

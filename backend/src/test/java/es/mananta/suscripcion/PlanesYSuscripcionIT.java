@@ -254,8 +254,13 @@ class PlanesYSuscripcionIT extends PruebaAccesoCruzado {
         LocalDate hoy = LocalDate.now(MADRID);
         jdbc.update("UPDATE entidad SET estado = 'PRUEBA', fin_prueba = ? WHERE id = ?", hoy.minusDays(1), entidadA);
         jdbc.update("UPDATE entidad SET estado = 'PRUEBA', fin_prueba = ? WHERE id = ?", hoy, entidadB);
+        // La tarea no corrió el día siguiente al fin (servidor parado): activa desde ese día igualmente (E9).
+        UUID atrasada = datos.corporacion("Prueba atrasada " + UUID.randomUUID());
+        jdbc.update("UPDATE entidad SET estado = 'PRUEBA', fin_prueba = ? WHERE id = ?", hoy.minusDays(10), atrasada);
 
         assertThat(finDePrueba.activarVencidas(hoy)).isPositive();
+        assertThat(jdbc.queryForObject("SELECT activa_desde FROM suscripcion_entidad WHERE entidad_id = ?",
+                LocalDate.class, atrasada)).isEqualTo(hoy.minusDays(9));
 
         assertThat(jdbc.queryForMap("SELECT estado, fin_prueba, motivo_estado FROM entidad WHERE id = ?", entidadA))
                 .containsEntry("estado", "ACTIVA").containsEntry("motivo_estado", FinDePrueba.MOTIVO)

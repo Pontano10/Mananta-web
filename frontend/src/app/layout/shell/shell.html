@@ -131,6 +131,18 @@
 
   <mat-sidenav-content>
     <main id="contenido" #contenido tabindex="-1" class="contenido">
+      @if (!paginaPublica() && sesion.entidadActiva()?.estado === 'SOLO_LECTURA') {
+        <p class="aviso-solo-lectura" role="status">
+          {{ 'suscripcion.aviso_global.SOLO_LECTURA' | translate }}
+          @if (sesion.tienePermiso('CONFIGURACION:VER')) {
+            <a routerLink="/gestion/configuracion">{{
+              'suscripcion.aviso_global.ver' | translate
+            }}</a>
+          } @else {
+            {{ 'suscripcion.aviso_global.administradores' | translate }}
+          }
+        </p>
+      }
       <router-outlet />
     </main>
   </mat-sidenav-content>

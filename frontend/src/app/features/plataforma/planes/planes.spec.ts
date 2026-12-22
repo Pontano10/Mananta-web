@@ -56,6 +56,7 @@ describe('Plataforma: planes y suscripciones', () => {
     TestBed.inject(TranslateService).setTranslation('es', {
       suscripcion: {
         tramo_hasta: 'De {{desde}} a {{hasta}} hermanos: {{importe}} al mes',
+        tramo_primero: 'Hasta {{hasta}} hermanos: {{importe}} al mes',
         tramo_sin_limite: 'Desde {{desde}} hermanos: {{importe}} al mes',
         tramo_actual: 'tramo de hoy',
       },
@@ -120,7 +121,7 @@ describe('Plataforma: planes y suscripciones', () => {
       const fixture = await abrir();
       const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
       expect(texto).toContain('Plan general');
-      expect(texto).toContain('De 0 a 50 hermanos: 15,00');
+      expect(texto).toContain('Hasta 50 hermanos: 15,00');
       expect(texto).toContain('Desde 51 hermanos: 25,50');
     });
 

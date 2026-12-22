@@ -283,6 +283,14 @@ o de un hermano de baja, cambio de hora, avisos que no tumban la resolución, «
 portal más claro y accesible. Migración `V33`.
 **Hecho cuando:** suite completa verde y revisores sin hallazgos graves abiertos.
 
+### Estabilización de E9 — `en revisión` — ficha ✔ (`docs/slices/E9-estabilizacion.md`)
+Suscripción antes del primer cobro real a las entidades: el mes de una entidad que queda fuera de la remesa queda
+pendiente (no se pierde), la gracia del impago cuenta desde que se anota la devolución, los cambios de estado manuales
+no se pisan con la revisión ni se deshacen al pagar, `activa_desde` desde el fin real de la prueba, tope explícito de
+entidades, lecturas en bloque, avisos con el nombre de la entidad e interfaz más clara (errores por campo,
+confirmaciones con verbo, aviso de solo lectura en todas las pantallas). Migración `V37`.
+**Hecho cuando:** suite completa verde y revisores sin hallazgos graves abiertos.
+
 ### S49 · Cobro por asistencia a actos — `pendiente`
 Depende de: S24, S28
 Pedido por el responsable (2026-12-21) para los hermanos a prueba, a los que Presidencia puede poner una cuota propia

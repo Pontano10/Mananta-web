@@ -10,7 +10,7 @@
       <dd>{{ euros(s.cuota.importe) }}</dd>
       @if (s.activaDesde) {
         <dt>{{ 'suscripcion.activa_desde' | translate }}</dt>
-        <dd>{{ s.activaDesde }}</dd>
+        <dd>{{ fechaCorta(s.activaDesde) }}</dd>
       }
     </dl>
     @if (s.tramos.length > 0) {
@@ -25,6 +25,9 @@
             <mat-option [value]="p.id">{{ p.nombre }}</mat-option>
           }
         </mat-select>
+        @if (errorDe(formulario.get('plan')); as e) {
+          <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+        }
       </mat-form-field>
       <div class="acciones">
         <button mat-flat-button type="submit" [disabled]="guardando()">

@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- Estabilización de la suscripción (E9). Migración `V37` (`suscripcion_impago.gracia_desde` y `cambio_manual`, índice
+  por mes de las cuotas). El mes de una entidad que queda fuera de la remesa (sin mandato, mandato caducado, cuotas
+  devueltas o desmarcada) queda pendiente para la siguiente en vez de perderse. La gracia del impago cuenta desde que se
+  anota la devolución. Los cambios de estado manuales del SuperAdmin bloquean la fila y comparten cerrojo con la
+  revisión de impagos, y el impago ya no los deshace al pagar. `activa_desde` es el día siguiente al fin real de la
+  prueba. Tope explícito de 1.000 entidades (`409 demasiadas_entidades`). Planificación de la remesa con lecturas en
+  bloque. Correos de impago con el nombre de la entidad y plurales. Interfaz: errores en cada campo, confirmaciones en
+  la página con verbo (sin avisos del navegador), foco al abrir y cerrar, tablas desplazables con teclado, fechas en
+  formato español, «terminada en 1234», tramos «Hasta N hermanos» y aviso de solo lectura en todas las pantallas
+  (`/api/yo` lleva el estado de la entidad activa).
+
 - S40: impago y suspensión de las entidades (cierra E9). Migración `V36` (días de gracia y de aviso en
   `suscripcion_configuracion`, `suscripcion_cuota.devuelta_el`, `suscripcion_impago`). Una cuota devuelta sin cobrar
   abre el impago y avisa por correo a los Administradores, con recordatorio cada N días; al acabar la gracia la

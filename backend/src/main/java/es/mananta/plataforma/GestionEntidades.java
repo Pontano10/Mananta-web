@@ -36,6 +36,7 @@ import es.mananta.entidad.api.EntidadListada;
 import es.mananta.entidad.api.EstadoEntidad;
 import es.mananta.entidad.api.FiltroEntidades;
 import es.mananta.entidad.api.Logotipo;
+import es.mananta.suscripcion.ImpagosService;
 import es.mananta.suscripcion.SuscripcionService;
 
 /**
@@ -60,12 +61,14 @@ class GestionEntidades {
     private final CategoriasCuotaService categoriasCuota;
     private final ServicioFicheros ficheros;
     private final SuscripcionService suscripciones;
+    private final ImpagosService impagos;
     private final Auditor auditor;
 
     GestionEntidades(EntidadService entidades, PerfilService perfiles, TiposActoService actos,
             CategoriasCuotaService categoriasCuota, ServicioFicheros ficheros, SuscripcionService suscripciones,
-            Auditor auditor) {
+            ImpagosService impagos, Auditor auditor) {
         this.suscripciones = suscripciones;
+        this.impagos = impagos;
         this.categoriasCuota = categoriasCuota;
         this.entidades = entidades;
         this.perfiles = perfiles;
@@ -120,6 +123,8 @@ class GestionEntidades {
 
     @Transactional
     public FichaEntidad cambiarEstado(UUID id, CambioEstado cambio) {
+        // Antes de leer el estado: comparte cerrojo con la revisión de impagos y deja constancia del cambio manual (E9).
+        impagos.registrarCambioManual(id);
         EntidadDetalle antes = obligatoria(id);
         String motivo = cambio.motivo().strip();
         EntidadDetalle despues = entidades.cambiarEstado(id, cambio.estado(), motivo, cambio.finPrueba());

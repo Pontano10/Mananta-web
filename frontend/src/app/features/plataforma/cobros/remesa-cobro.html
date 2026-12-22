@@ -36,10 +36,17 @@
           {{ 'plataforma.cobros.remesa.descargar' | translate }}
         </button>
         @if (d.remesa.estado === 'GENERADA') {
-          <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="cargarEnBanco()">
+          <button
+            id="boton-cargar"
+            mat-stroked-button
+            type="button"
+            [disabled]="ocupado()"
+            (click)="pedirCarga()"
+          >
             {{ 'plataforma.cobros.remesa.cargar' | translate }}
           </button>
           <button
+            id="boton-anular"
             mat-stroked-button
             type="button"
             [disabled]="ocupado()"
@@ -50,32 +57,81 @@
         }
       </div>
     }
-    @if (anulando()) {
-      <form class="campos" [formGroup]="anulacion" (ngSubmit)="anular()" novalidate>
-        <mat-form-field>
-          <mat-label>{{ 'plataforma.cobros.motivo' | translate }}</mat-label>
-          <input matInput formControlName="motivo" maxlength="300" required />
-        </mat-form-field>
+    @if (confirmandoCarga()) {
+      <div class="confirmacion" role="group" aria-labelledby="pregunta-carga">
+        <p id="pregunta-carga" tabindex="-1" mnEnfocar>
+          {{ 'plataforma.cobros.remesa.confirmar_cargar' | translate }}
+        </p>
         <div class="acciones">
-          <button mat-flat-button type="submit" [disabled]="ocupado()">
-            {{ 'plataforma.cobros.remesa.confirmar_anulacion' | translate }}
+          <button mat-flat-button type="button" [disabled]="ocupado()" (click)="cargarEnBanco()">
+            {{ 'plataforma.cobros.remesa.confirmar_cargar_si' | translate }}
           </button>
-          <button mat-button type="button" (click)="anulando.set(false)">
-            {{ 'plataforma.cobros.cancelar' | translate }}
+          <button mat-button type="button" (click)="cancelarCarga()">
+            {{ 'plataforma.cobros.remesa.confirmar_no' | translate }}
           </button>
         </div>
-      </form>
+      </div>
+    }
+    @if (anulando()) {
+      @if (anulacionDescargada()) {
+        <div class="confirmacion" role="group" aria-labelledby="pregunta-descargada">
+          <p id="pregunta-descargada" tabindex="-1" mnEnfocar>
+            {{ 'plataforma.cobros.remesa.confirmar_anular_descargada' | translate }}
+          </p>
+          <div class="acciones">
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="ocupado()"
+              (click)="anularDescargada()"
+            >
+              {{ 'plataforma.cobros.remesa.confirmar_anular_descargada_si' | translate }}
+            </button>
+            <button mat-button type="button" (click)="cerrarAnulacion()">
+              {{ 'plataforma.cobros.remesa.confirmar_no' | translate }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <form class="campos" [formGroup]="anulacion" (ngSubmit)="anular()" novalidate>
+          <p id="pregunta-anulacion" tabindex="-1" mnEnfocar>
+            {{ 'plataforma.cobros.remesa.pregunta_anulacion' | translate }}
+          </p>
+          <mat-form-field>
+            <mat-label>{{ 'plataforma.cobros.motivo' | translate }}</mat-label>
+            <input matInput formControlName="motivo" maxlength="300" required />
+            @if (errorDe(anulacion.get('motivo')); as e) {
+              <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+            }
+          </mat-form-field>
+          <div class="acciones">
+            <button mat-flat-button type="submit" [disabled]="ocupado()">
+              {{ 'plataforma.cobros.remesa.confirmar_anulacion' | translate }}
+            </button>
+            <button mat-button type="button" (click)="cerrarAnulacion()">
+              {{ 'plataforma.cobros.remesa.confirmar_no' | translate }}
+            </button>
+          </div>
+        </form>
+      }
     }
 
-    @if (aviso(); as clave) {
-      <p class="ok" role="status">{{ clave | translate }}</p>
-    }
+    <p id="aviso-remesa" class="ok" role="status" tabindex="-1">
+      @if (aviso(); as clave) {
+        {{ clave | translate }}
+      }
+    </p>
     @if (error(); as clave) {
       <p class="error" role="alert">{{ clave | translate }}</p>
     }
 
     <h2>{{ 'plataforma.cobros.nueva.cargos' | translate }}</h2>
-    <div class="tabla-contenedor">
+    <div
+      class="tabla-contenedor"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="'plataforma.tabla_desplazable' | translate"
+    >
       <table class="tabla">
         <caption class="cdk-visually-hidden">
           {{
@@ -99,7 +155,12 @@
                 <a [routerLink]="['/plataforma/entidades', a.entidadId]">{{ a.titular }}</a>
               </td>
               <td>{{ meses(a) }}</td>
-              <td>{{ a.mandatoReferencia }} · ****{{ a.ibanFinal }}</td>
+              <td>
+                {{
+                  'plataforma.cobros.terminada_en'
+                    | translate: { referencia: a.mandatoReferencia, final: a.ibanFinal }
+                }}
+              </td>
               <td>{{ 'plataforma.cobros.secuencia.' + a.secuencia | translate }}</td>
               <td class="numero">{{ euros(a.importe) }}</td>
               <td>
@@ -136,17 +197,24 @@
                       <mat-select formControlName="motivo">
                         @for (m of motivos; track m) {
                           <mat-option [value]="m"
-                            >{{ m }} ·
-                            {{ 'tesoreria.devoluciones.motivos.' + m | translate }}</mat-option
+                            >{{ 'tesoreria.devoluciones.motivos.' + m | translate }} ({{
+                              m
+                            }})</mat-option
                           >
                         }
                       </mat-select>
+                      @if (errorDe(devolucion.get('motivo')); as e) {
+                        <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+                      }
                     </mat-form-field>
                     <mat-form-field>
                       <mat-label>{{
                         'plataforma.cobros.remesa.fecha_devolucion' | translate
                       }}</mat-label>
                       <input matInput type="date" formControlName="fecha" />
+                      @if (errorDe(devolucion.get('fecha')); as e) {
+                        <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+                      }
                     </mat-form-field>
                     <div class="acciones">
                       <button mat-flat-button type="submit" [disabled]="ocupado()">

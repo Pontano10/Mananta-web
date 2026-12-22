@@ -436,7 +436,7 @@ for (const [nombre, tamano] of [
       await sinErroresAccesibilidad(page);
       await page.getByRole('button', { name: 'Guardar plan' }).click();
       await expect(page.getByText('Plan guardado.')).toBeVisible();
-      await expect(page.getByText('De 0 a 50 hermanos: 15,00 € al mes')).toBeVisible();
+      await expect(page.getByText('Hasta 50 hermanos: 15,00 € al mes')).toBeVisible();
       await expect(page.getByText('Desde 51 hermanos: 25,00 € al mes')).toBeVisible();
       await sinErroresAccesibilidad(page);
 
@@ -471,7 +471,7 @@ for (const [nombre, tamano] of [
       await page.getByRole('textbox', { name: 'Fecha de firma' }).fill('2026-12-01');
       await page.getByRole('button', { name: 'Registrar mandato' }).click();
       await expect(page.getByText('Mandato registrado.')).toBeVisible();
-      await expect(page.getByText('****6789')).toBeVisible();
+      await expect(page.getByText('Terminada en 6789')).toBeVisible();
       await sinDesplazamientoHorizontal(page);
       await sinErroresAccesibilidad(page);
 
@@ -501,7 +501,7 @@ for (const [nombre, tamano] of [
         page.getByRole('cell', { name: 'Cofradía de la Humildad', exact: true }),
       ).toBeVisible();
       await expect(page.getByText('Corporación Nueva: no tiene mandato vigente')).toBeVisible();
-      await expect(page.getByText('1 cargos, en total 25,00 €')).toBeVisible();
+      await expect(page.getByText('1 cargo, en total 25,00 €')).toBeVisible();
       await sinDesplazamientoHorizontal(page);
       await sinErroresAccesibilidad(page);
 
@@ -513,8 +513,10 @@ for (const [nombre, tamano] of [
       await sinDesplazamientoHorizontal(page);
       await sinErroresAccesibilidad(page);
 
-      page.once('dialog', (dialogo) => void dialogo.accept());
+      // Confirmación en la página, con verbo (E9): sin aviso del navegador.
       await page.getByRole('button', { name: 'Marcar como cargada' }).click();
+      await sinErroresAccesibilidad(page);
+      await page.getByRole('button', { name: 'Sí, el banco la ha cobrado' }).click();
       await expect(page.getByText('Remesa marcada como cargada.')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Marcar devuelto' })).toBeVisible();
       await sinErroresAccesibilidad(page);

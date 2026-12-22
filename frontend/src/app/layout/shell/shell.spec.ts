@@ -89,6 +89,22 @@ describe('Shell', () => {
     expect(enlacesMenu(raiz)).toEqual(['Inicio', 'Mi portal', 'Gestión']);
   });
 
+  it('avisa en todas las pantallas si la entidad activa está en solo lectura (E9)', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    await cargarSesion({ ...YO, entidadActiva: { ...YO.entidadActiva!, estado: 'SOLO_LECTURA' } });
+    await fixture.whenStable();
+    const aviso = (fixture.nativeElement as HTMLElement).querySelector('.aviso-solo-lectura');
+    expect(aviso?.getAttribute('role')).toBe('status');
+    expect(aviso?.textContent).toBeTruthy();
+  });
+
+  it('sin solo lectura no hay aviso', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    await cargarSesion({ ...YO, entidadActiva: { ...YO.entidadActiva!, estado: 'ACTIVA' } });
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.aviso-solo-lectura')).toBeNull();
+  });
+
   it('con sesión la barra muestra el selector de entidad y el usuario, no «Iniciar sesión»', async () => {
     const fixture = TestBed.createComponent(Shell);
     await cargarSesion(YO);
