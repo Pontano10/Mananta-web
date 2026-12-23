@@ -12,13 +12,12 @@ Backlog S49 · ficha S24 (convocados, `confirmacion`, `asistencia`, cierre = `CE
 extraordinaria, emitir, añadir, quitar, retirar, idempotencia) · ficha S50 (frecuencia y duración máxima de plazos)
 · ESPECIFICACION §6 y §7.
 
-## Decisiones (planteadas al responsable el 2026-12-23; la ficha sigue la recomendación hasta que conteste)
+## Decisiones (confirmadas por el responsable el 2026-12-23)
 1. **Quién paga:** los convocados marcados **PRESENTE** en la lista de asistencia **cerrada** (convocatoria
-   `CELEBRADA`). Quien confirmó «Asistiré» y no vino no paga. *(Alternativas: inscritos con «Asistiré», o elegir en
-   cada cobro.)*
+   `CELEBRADA`). Quien confirmó «Asistiré» y no vino no paga.
 2. **Quién pone el precio:** quien tenga **TESORERIA:EDITAR**, al crear el cobro. Presidencia puede hacerlo si se le
-   da ese permiso en la matriz (S12). *(Alternativa: Secretaría lo fija en la convocatoria.)*
-3. **A quién se aplica** (confirmado por Víctor, 2026-12-23): por defecto a todos los presentes con ficha; en cada cobro se pueden marcar **solo algunas
+   da ese permiso en la matriz (S12).
+3. **A quién se aplica:** por defecto a todos los presentes con ficha; en cada cobro se pueden marcar **solo algunas
    categorías** (por ejemplo, «a prueba») y quitar hermanos sueltos.
 
 ## Alcance
