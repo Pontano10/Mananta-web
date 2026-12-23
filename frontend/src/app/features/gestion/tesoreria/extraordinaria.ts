@@ -21,10 +21,12 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
+import { PlazosPago } from './plazos-pago';
 import {
   ALCANCES,
   AlcanceCuotaExtra,
   DatosCuotaExtra,
+  Fraccionamiento,
   HermanoCuotaExtra,
   ImporteCategoria,
   ResumenEmision,
@@ -32,6 +34,7 @@ import {
   VistaCuotaExtra,
   euros,
   fechaCorta,
+  hoyIso,
   leerImporte,
   repartoEnPlazos,
 } from './tesoreria.service';
@@ -50,6 +53,7 @@ function importeExtraValido(control: AbstractControl): ValidationErrors | null {
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    PlazosPago,
     ReactiveFormsModule,
     RouterLink,
     TranslatePipe,
@@ -69,14 +73,12 @@ export class ExtraordinariaPagina implements OnInit {
   protected readonly euros = euros;
   protected readonly fecha = fechaCorta;
   protected readonly alcances = ALCANCES;
-  protected readonly plazosPosibles = Array.from({ length: 12 }, (_, i) => i + 1);
 
   protected readonly formulario = this.fb.nonNullable.group({
     concepto: ['', [Validators.required, Validators.maxLength(150)]],
     descripcion: ['', [Validators.maxLength(1000)]],
     importe: ['', [Validators.required, importeExtraValido]],
     fechaCargo: ['', [Validators.required]],
-    plazos: [1],
     alcance: ['TODOS' as AlcanceCuotaExtra],
   });
 
@@ -94,10 +96,14 @@ export class ExtraordinariaPagina implements OnInit {
   protected readonly alcance = signal<AlcanceCuotaExtra>('TODOS');
   protected readonly importeEscrito = signal('');
   protected readonly plazosElegidos = signal(1);
+  protected readonly frecuencia = signal<Fraccionamiento>('MENSUAL');
+  protected readonly duracionMaxima = signal(12);
 
   protected readonly id = signal<string | null>(null);
   protected readonly esNueva = computed(() => this.id() === null);
   protected readonly emitida = computed(() => this.vista()?.cuota.estado === 'EMITIDA');
+  /** Cuota de ingreso de un hermano (S50): no cambia de hermano ni se le añaden otros. */
+  protected readonly esIngreso = computed(() => this.vista()?.cuota.ingreso ?? false);
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
     return this.sesion.tienePermiso('TESORERIA:EDITAR');
@@ -116,7 +122,9 @@ export class ExtraordinariaPagina implements OnInit {
     const parametro = this.ruta.snapshot.paramMap.get('id');
     this.id.set(parametro && parametro !== 'nueva' ? parametro : null);
     try {
-      this.categorias.set((await this.servicio.cuotas()).importes.filter((c) => c.activa));
+      const cuotas = await this.servicio.cuotas();
+      this.categorias.set(cuotas.importes.filter((c) => c.activa));
+      this.duracionMaxima.set(cuotas.ingreso.duracionMaxima);
       await this.cargar();
     } catch {
       this.estado.set('error');
@@ -126,7 +134,7 @@ export class ExtraordinariaPagina implements OnInit {
   protected async cargar(): Promise<void> {
     const id = this.id();
     if (id === null) {
-      this.formulario.patchValue({ fechaCargo: this.hoy() });
+      this.formulario.patchValue({ fechaCargo: hoyIso() });
       this.estado.set('listo');
       return;
     }
@@ -146,24 +154,19 @@ export class ExtraordinariaPagina implements OnInit {
       descripcion: v.descripcion ?? '',
       importe: String(v.cuota.importe).replace('.', ','),
       fechaCargo: v.cuota.fechaCargo,
-      plazos: v.cuota.plazos,
       alcance: v.cuota.alcance,
     });
     this.alcance.set(v.cuota.alcance);
     this.importeEscrito.set(this.formulario.controls.importe.value);
     this.plazosElegidos.set(v.cuota.plazos);
+    this.frecuencia.set(v.cuota.frecuencia);
     this.categoriasElegidas.set(v.categorias);
     this.hermanosElegidos.set(v.hermanos);
     if (v.cuota.estado === 'EMITIDA') {
-      for (const c of ['concepto', 'importe', 'fechaCargo', 'plazos', 'alcance'] as const) {
+      for (const c of ['concepto', 'importe', 'fechaCargo', 'alcance'] as const) {
         this.formulario.controls[c].disable();
       }
     }
-  }
-
-  private hoy(): string {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
   protected cambiarAlcance(valor: string): void {
@@ -173,11 +176,6 @@ export class ExtraordinariaPagina implements OnInit {
 
   protected escribirImporte(valor: string): void {
     this.importeEscrito.set(valor);
-  }
-
-  protected elegirPlazos(valor: string): void {
-    this.formulario.controls.plazos.setValue(Number(valor));
-    this.plazosElegidos.set(Number(valor));
   }
 
   protected alternarCategoria(id: string, marcada: boolean): void {
@@ -246,7 +244,8 @@ export class ExtraordinariaPagina implements OnInit {
       descripcion: f.descripcion.trim() || null,
       importe,
       fechaCargo: f.fechaCargo,
-      plazos: f.plazos,
+      plazos: this.plazosElegidos(),
+      frecuencia: this.frecuencia(),
       alcance: f.alcance,
       categorias: f.alcance === 'CATEGORIAS' ? this.categoriasElegidas() : [],
       hermanos: f.alcance === 'HERMANOS' ? this.hermanosElegidos().map((h) => h.id) : [],
@@ -308,7 +307,7 @@ export class ExtraordinariaPagina implements OnInit {
     if (!id || !window.confirm(this.traductor.instant('tesoreria.extra.confirmar_retirar'))) return;
     await this.ejecutar(async () => {
       await this.servicio.retirarExtraordinaria(id);
-      for (const c of ['concepto', 'importe', 'fechaCargo', 'plazos', 'alcance'] as const) {
+      for (const c of ['concepto', 'importe', 'fechaCargo', 'alcance'] as const) {
         this.formulario.controls[c].enable();
       }
       this.aplicar(await this.servicio.extraordinaria(id));

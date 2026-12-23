@@ -191,7 +191,8 @@
         "ANULADO": "Anulado",
         "REMESADO": "Enviado al banco para su cargo",
         "DEVUELTO": "Devuelto por el banco"
-      }
+      },
+      "futuros": "De ellos, con fecha futura: {{n}} ({{importe}})."
     },
     "reservas": {
       "titulo": "Reservas",
@@ -811,7 +812,8 @@
     "configuracion_incompleta": "Falta configurar el certificado (régimen, firmante y localidad) o el CIF de la entidad en Configuración.",
     "modelo182_con_errores": "El modelo 182 tiene errores. Corrígelos (aparecen en la revisión) y vuelve a generar el fichero.",
     "donativo_duplicado": "Acabas de registrar un donativo igual. Si de verdad son dos, espera unos segundos y vuelve a guardarlo.",
-    "anio_declarado": "El modelo 182 de ese año ya se generó. Si sigues, habrá que presentar una declaración sustitutiva."
+    "anio_declarado": "El modelo 182 de ese año ya se generó. Si sigues, habrá que presentar una declaración sustitutiva.",
+    "ingreso_ya_cobrado": "A este hermano ya se le ha cobrado la cuota de ingreso. Revisa su ficha antes de cobrarla otra vez."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1478,6 +1480,12 @@
       "motivo_ayuda": "Se enviará al hermano por correo.",
       "si_rechazar": "Rechazar la solicitud",
       "rechazada": "Solicitud rechazada. Se ha avisado al hermano."
+    },
+    "ingreso": {
+      "cobrar": "Cobrarle la cuota de ingreso",
+      "despues": "No se le cobrará ahora. Se puede cobrar más adelante desde su ficha.",
+      "cobrada": "Hermano dado de alta y cuota de ingreso emitida.",
+      "fallo": "El hermano se ha dado de alta, pero no se ha podido cobrar la cuota de ingreso. Cóbrala desde el apartado «Cuota y recibos» de esta ficha."
     }
   },
   "tablon": {
@@ -2174,7 +2182,7 @@
         "categorias": "Categorías"
       },
       "un_plazo": "Un solo pago",
-      "n_plazos": "{{plazos}} plazos mensuales",
+      "n_plazos": "{{plazos}} plazos",
       "reparto": "Cada plazo es de {{normal}}; el último, {{ultimo}}.",
       "error": {
         "concepto": "Escribe el concepto, de hasta 150 letras.",
@@ -2845,6 +2853,52 @@
       "preparando": "Preparando la descarga…",
       "descargado": "Descarga lista.",
       "tabla_desplazable": "Tabla: desplázala a los lados para ver todas las columnas"
+    },
+    "plazos": {
+      "frecuencia": "Cada cuánto se paga",
+      "maximo": "Como mucho, {{meses}} meses en total. El límite se cambia en Cuotas."
+    },
+    "ingreso": {
+      "titulo": "Cuota de ingreso",
+      "config_titulo": "Cuota de ingreso y pagos a plazos",
+      "config_ayuda": "La cuota de ingreso es un cobro especial a quien entra (por ejemplo, un derecho de propiedad). Al dar de alta a un hermano se ofrece cobrársela y en cada caso se puede cambiar o no cobrar.",
+      "duracion": "Cuánto puede durar un pago a plazos",
+      "duracion_ayuda": "Vale para la cuota de ingreso y para todas las cuotas extraordinarias. No cambia los recibos ya emitidos.",
+      "meses": "Hasta {{meses}} meses",
+      "activa": "Cobrar una cuota de ingreso a los hermanos nuevos",
+      "importe": "Importe total en euros",
+      "config_guardar": "Guardar cuota de ingreso",
+      "config_guardada": "Cuota de ingreso guardada.",
+      "primer_cobro": "Fecha del primer cobro",
+      "error_fecha": "Elige la fecha del primer cobro.",
+      "forma": "Cómo se cobra",
+      "forma_pago": {
+        "DOMICILIACION": "Por el banco (remesa)",
+        "VENTANILLA": "En ventanilla o por transferencia"
+      },
+      "falta_mandato": "Para cobrarla por el banco, quien paga necesita cuenta y mandato SEPA. Hasta que se registren, sus recibos no entrarán en las remesas.",
+      "resumen_unico": "Se creará un recibo de {{importe}} con fecha {{desde}}.",
+      "resumen": "Se crearán {{plazos}} recibos de {{importe}}, del {{desde}} al {{hasta}}.",
+      "resumen_ultimo": "Se crearán {{plazos}} recibos de {{importe}} (el último, de {{ultimo}}), del {{desde}} al {{hasta}}.",
+      "cobrada_uno": "Cuota de ingreso emitida: se ha creado un recibo.",
+      "cobrada": "Cuota de ingreso emitida: se han creado {{recibos}} recibos.",
+      "sin_cobrar": "Todavía no se le ha cobrado.",
+      "cobrar": "Cobrar la cuota de ingreso",
+      "cobrar_otra": "Cobrar otra cuota de ingreso",
+      "aviso_repetida": "Este hermano ya tiene una cuota de ingreso. Sigue solo si de verdad hay que cobrarle otra.",
+      "crear_recibos": "Crear los recibos",
+      "emitida_ayuda": "Es la cuota de ingreso de un hermano y ya está emitida: solo puedes cambiar la descripción interna o retirar la emisión.",
+      "vistas": "Tipos de cuota extraordinaria",
+      "vista_puntuales": "Cuotas puntuales",
+      "vista_ingreso": "Cuotas de ingreso",
+      "lista_ayuda": "Lo que se ha cobrado a cada hermano al ingresar.",
+      "ir_a_config": "Configurar la cuota de ingreso",
+      "vacio": "Aún no se ha cobrado ninguna cuota de ingreso.",
+      "altas": "Altas recientes sin cuota de ingreso",
+      "altas_ayuda": "Hermanos dados de alta en los últimos 90 días. Revisa si hay que cobrársela.",
+      "alta_el": "alta el {{fecha}}",
+      "preparar": "Preparar el cobro",
+      "preparar_de": "Preparar el cobro de {{nombre}}"
     }
   },
   "reservas": {

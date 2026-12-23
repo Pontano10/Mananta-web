@@ -16,6 +16,49 @@ export const PLAZOS: Record<Fraccionamiento, number> = {
   TRIMESTRAL: 4,
   MENSUAL: 12,
 };
+/** Meses entre un plazo y el siguiente. */
+export const MESES_PLAZO: Record<Fraccionamiento, number> = {
+  ANUAL: 12,
+  SEMESTRAL: 6,
+  TRIMESTRAL: 3,
+  MENSUAL: 1,
+};
+
+/** Cuota de ingreso de la entidad y duración máxima (en meses) de los pagos a plazos (S50). */
+export interface CuotaIngreso {
+  activa: boolean;
+  concepto: string;
+  importe: number | null;
+  frecuencia: Fraccionamiento;
+  plazos: number;
+  duracionMaxima: number;
+}
+
+export interface DatosCobroIngreso {
+  concepto: string;
+  importe: number;
+  frecuencia: Fraccionamiento;
+  plazos: number;
+  primerCobro: string;
+  formaPago: 'DOMICILIACION' | 'VENTANILLA';
+  /** Cuotas de ingreso que ya tenía al decidir cobrarla: evita cobrarla dos veces. */
+  previas: number;
+}
+
+export interface IngresoHermano {
+  fechaPropuesta: string;
+  conMandato: boolean;
+  deBaja: boolean;
+  cobradas: ResumenCuotaExtra[];
+  configuracion: CuotaIngreso;
+}
+
+export interface AltaSinIngreso {
+  id: string;
+  numero: number;
+  nombre: string;
+  fechaAlta: string;
+}
 
 export interface ImporteCategoria {
   categoriaId: string;
@@ -34,6 +77,7 @@ export interface CuotasVista {
   prorrateoAltas: boolean;
   conRecibos: boolean;
   importes: ImporteCategoria[];
+  ingreso: CuotaIngreso;
 }
 
 export interface ResumenGeneracion {
@@ -405,6 +449,10 @@ export interface ResumenCuotaExtra {
   hermanos: number;
   recibos: number;
   total: number;
+  frecuencia: Fraccionamiento;
+  /** Es la cuota de ingreso de un hermano (S50), con su nombre. */
+  ingreso: boolean;
+  hermano: string | null;
 }
 
 export interface PaginaCuotasExtra {
@@ -434,6 +482,7 @@ export interface DatosCuotaExtra {
   importe: number;
   fechaCargo: string;
   plazos: number;
+  frecuencia: Fraccionamiento;
   alcance: AlcanceCuotaExtra;
   categorias: string[];
   hermanos: string[];
@@ -503,6 +552,28 @@ export function repartoEnPlazos(total: number, n: number): { normal: number; ult
   const centimos = Math.round(total * 100);
   const base = Math.floor(centimos / n);
   return { normal: base / 100, ultimo: (centimos - base * (n - 1)) / 100 };
+}
+
+/** En cuántos plazos se puede pagar sin pasar de `maximo` meses (un solo pago siempre se puede). */
+export function plazosPosibles(frecuencia: Fraccionamiento, maximo: number): number[] {
+  const n = Math.max(1, Math.floor(maximo / MESES_PLAZO[frecuencia]));
+  return Array.from({ length: n }, (_, i) => i + 1);
+}
+
+/** Suma meses a una fecha ISO; si el día no existe, el último del mes (como el servidor). */
+export function sumarMeses(iso: string, meses: number): string {
+  const [anio, mes, dia] = iso.split('-').map(Number);
+  const total = anio * 12 + (mes - 1) + meses;
+  const a = Math.floor(total / 12);
+  const m = (total % 12) + 1;
+  const ultimo = new Date(a, m, 0).getDate();
+  return `${a}-${String(m).padStart(2, '0')}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`;
+}
+
+/** Hoy como AAAA-MM-DD. */
+export function hoyIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /** Una fecha ISO (AAAA-MM-DD) como «15/06/2030». */
@@ -596,10 +667,37 @@ export class TesoreriaService {
     );
   }
 
+  // --- Cuota de ingreso (S50) ---
+
+  configurarIngreso(datos: CuotaIngreso): Promise<CuotasVista> {
+    return firstValueFrom(this.http.put<CuotasVista>(`${API}/cuotas/ingreso`, datos));
+  }
+
+  ingresoDeHermano(id: string): Promise<IngresoHermano> {
+    return firstValueFrom(
+      this.http.get<IngresoHermano>(`${API}/cuota-ingreso/hermanos/${encodeURIComponent(id)}`),
+    );
+  }
+
+  cobrarIngreso(id: string, datos: DatosCobroIngreso): Promise<ResumenEmision> {
+    return firstValueFrom(
+      this.http.post<ResumenEmision>(
+        `${API}/cuota-ingreso/hermanos/${encodeURIComponent(id)}`,
+        datos,
+      ),
+    );
+  }
+
+  altasSinIngreso(): Promise<AltaSinIngreso[]> {
+    return firstValueFrom(this.http.get<AltaSinIngreso[]>(`${API}/cuota-ingreso/altas-sin-cuota`));
+  }
+
   // --- Cuotas extraordinarias (S28) ---
 
-  extraordinarias(pagina: number): Promise<PaginaCuotasExtra> {
-    const params = new HttpParams().set('pagina', pagina);
+  /** Con `ingreso`, las cuotas de ingreso; si no, todas las demás. */
+  extraordinarias(pagina: number, ingreso = false): Promise<PaginaCuotasExtra> {
+    let params = new HttpParams().set('pagina', pagina);
+    if (ingreso) params = params.set('ingreso', true);
     return firstValueFrom(this.http.get<PaginaCuotasExtra>(`${API}/extraordinarias`, { params }));
   }
 

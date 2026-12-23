@@ -44,6 +44,9 @@ export interface DetalleReciboPortal {
 export interface ResumenRecibosPortal {
   pendientes: number;
   importePendiente: number;
+  /** De los pendientes, los que tienen la fecha de cargo por llegar (S50). */
+  futuros: number;
+  importeFuturo: number;
 }
 
 export interface PaginaRecibosPortal {

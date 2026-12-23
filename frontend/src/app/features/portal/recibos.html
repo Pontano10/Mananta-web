@@ -11,6 +11,11 @@
         'portal.recibos.resumen'
           | translate: { n: r.pendientes, importe: euros(r.importePendiente) }
       }}
+      @if (r.futuros) {
+        {{
+          'portal.recibos.futuros' | translate: { n: r.futuros, importe: euros(r.importeFuturo) }
+        }}
+      }
     } @else {
       {{ 'portal.recibos.al_dia' | translate }}
     }

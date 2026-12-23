@@ -32,8 +32,11 @@ import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.entidad.EntidadService;
 import es.mananta.entidad.api.InicioEjercicio;
 import es.mananta.tesoreria.api.AlcanceCuotaExtra;
+import es.mananta.tesoreria.api.DatosCobroIngreso;
 import es.mananta.tesoreria.api.DatosCuotaExtra;
 import es.mananta.tesoreria.api.EstadoCuotaExtra;
+import es.mananta.tesoreria.api.FormaPago;
+import es.mananta.tesoreria.api.Fraccionamiento;
 import es.mananta.tesoreria.api.HermanoCuotaExtra;
 import es.mananta.tesoreria.api.PaginaCuotasExtra;
 import es.mananta.tesoreria.api.ResumenCuotaExtra;
@@ -75,24 +78,29 @@ public class CuotasExtraordinariasService {
     }
 
     private record Cuota(UUID id, String concepto, String descripcion, BigDecimal importe, LocalDate fechaCargo,
-            int plazos, AlcanceCuotaExtra alcance, EstadoCuotaExtra estado, long version) {
+            int plazos, AlcanceCuotaExtra alcance, EstadoCuotaExtra estado, long version,
+            Fraccionamiento frecuencia, boolean ingreso, FormaPago formaPago) {
+
+        LocalDate fechaPlazo(int plazo) {
+            return fechaCargo.plusMonths((plazo - 1L) * frecuencia.mesesPlazo());
+        }
     }
 
     // --- Consulta -------------------------------------------------------------------------------
 
     @Transactional(readOnly = true)
-    public PaginaCuotasExtra listar(int pagina) {
+    public PaginaCuotasExtra listar(int pagina, boolean ingreso) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         if (pagina < 0) {
             throw new ExcepcionNegocio(CodigoError.PETICION_INVALIDA);
         }
-        long total = jdbc.sql("SELECT count(*) FROM cuota_extraordinaria WHERE entidad_id = :e").param("e", entidad)
-                .query(Long.class).single();
+        long total = jdbc.sql("SELECT count(*) FROM cuota_extraordinaria WHERE entidad_id = :e AND ingreso = :i")
+                .param("e", entidad).param("i", ingreso).query(Long.class).single();
         List<ResumenCuotaExtra> filas = jdbc.sql(SELECT_RESUMEN
-                + " WHERE c.entidad_id = :e ORDER BY c.fecha_cargo DESC, c.id LIMIT :l OFFSET :d")
-                .param("e", entidad).param("l", TAMANO_PAGINA).param("d", (long) pagina * TAMANO_PAGINA)
+                + " WHERE c.entidad_id = :e AND c.ingreso = :i ORDER BY c.fecha_cargo DESC, c.id LIMIT :l OFFSET :d")
+                .param("e", entidad).param("i", ingreso).param("l", TAMANO_PAGINA).param("d", (long) pagina * TAMANO_PAGINA)
                 .query(CuotasExtraordinariasService::resumen).list();
-        return new PaginaCuotasExtra(filas, pagina, TAMANO_PAGINA, total);
+        return new PaginaCuotasExtra(conNombres(filas), pagina, TAMANO_PAGINA, total);
     }
 
     @Transactional(readOnly = true)
@@ -142,18 +150,80 @@ public class CuotasExtraordinariasService {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         UUID usuario = usuario();
         validar(datos);
+        UUID id = insertar(entidad, usuario, datos, false, null);
+        auditor.registrar("cuota_extra.crear", "cuota_extraordinaria", id,
+                Map.of("importe", datos.importe().toPlainString(), "plazos", plazos(datos), "frecuencia",
+                        frecuencia(datos).name()));
+        return vista(entidad, cargar(entidad, id));
+    }
+
+    /**
+     * Cobra la cuota de ingreso a un hermano (S50): una cuota extraordinaria suya, ya emitida. Con el mismo bloqueo
+     * que las demás emisiones; si el hermano tiene otras cuotas de ingreso que las vistas, {@code 409}.
+     */
+    @Transactional
+    public ResumenEmision cobrarIngreso(UUID hermanoId, DatosCobroIngreso datos) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        UUID usuario = usuario();
+        numerador.bloquear(entidad);
+        HermanoCuota hermano = censo.hermanoParaCuota(hermanoId)
+                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
+        if (hermano.estado() != EstadoHermano.ACTIVO) {
+            throw new ExcepcionNegocio(CodigoError.YA_DE_BAJA);
+        }
+        if (ingresosDe(entidad, hermanoId).size() != datos.previas()) {
+            throw new ExcepcionNegocio(CodigoError.INGRESO_YA_COBRADO);
+        }
+        DatosCuotaExtra cuota = new DatosCuotaExtra(datos.concepto(), null, datos.importe(), datos.primerCobro(),
+                datos.plazos(), datos.frecuencia(), AlcanceCuotaExtra.HERMANOS, null, List.of(hermanoId), null);
+        validar(cuota);
+        UUID id = insertar(entidad, usuario, cuota, true, datos.formaPago());
+        marcarEmitida(entidad, id, usuario);
+        ResumenEmision resumen = crearRecibos(entidad, usuario, cargar(entidad, id), List.of(hermano));
+        auditor.registrar("cuota_ingreso.cobrar", "hermano", hermanoId,
+                Map.of("cuota", id.toString(), "importe", datos.importe().toPlainString(), "plazos", datos.plazos(),
+                        "frecuencia", datos.frecuencia().name(), "recibos", resumen.recibos()));
+        return resumen;
+    }
+
+    /** Cuotas de ingreso emitidas de un hermano, de la más reciente a la más antigua. */
+    @Transactional(readOnly = true)
+    public List<ResumenCuotaExtra> ingresosDe(UUID hermanoId) {
+        return ingresosDe(ContextoEntidad.entidadActivaObligatoria(), hermanoId);
+    }
+
+    /** Hermanos con alguna cuota de ingreso, emitida o en borrador. */
+    @Transactional(readOnly = true)
+    public Set<UUID> hermanosConIngreso() {
+        return new HashSet<>(jdbc.sql("""
+                SELECT h.hermano_id FROM cuota_extraordinaria_hermano h
+                  JOIN cuota_extraordinaria c ON c.entidad_id = h.entidad_id AND c.id = h.cuota_extraordinaria_id
+                 WHERE h.entidad_id = :e AND c.ingreso""")
+                .param("e", ContextoEntidad.entidadActivaObligatoria()).query(UUID.class).list());
+    }
+
+    private List<ResumenCuotaExtra> ingresosDe(UUID entidad, UUID hermanoId) {
+        return jdbc.sql(SELECT_RESUMEN + " " + """
+                WHERE c.entidad_id = :e AND c.ingreso AND c.estado = 'EMITIDA'
+                   AND EXISTS (SELECT 1 FROM cuota_extraordinaria_hermano x WHERE x.entidad_id = c.entidad_id
+                                AND x.cuota_extraordinaria_id = c.id AND x.hermano_id = :h)
+                 ORDER BY c.fecha_cargo DESC, c.id""")
+                .param("e", entidad).param("h", hermanoId).query(CuotasExtraordinariasService::resumen).list();
+    }
+
+    private UUID insertar(UUID entidad, UUID usuario, DatosCuotaExtra datos, boolean ingreso, FormaPago formaPago) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO cuota_extraordinaria (id, entidad_id, concepto, descripcion, importe, fecha_cargo,
-                    plazos, alcance, creado_por)
-                VALUES (:id, :e, :c, :d, :i, :f, :p, :a, :u)""")
+                    plazos, frecuencia, alcance, ingreso, forma_pago, creado_por)
+                VALUES (:id, :e, :c, :d, :i, :f, :p, :fr, :a, :in, :fp, :u)""")
                 .param("id", id).param("e", entidad).param("c", datos.concepto().strip())
                 .param("d", limpiar(datos.descripcion())).param("i", datos.importe()).param("f", datos.fechaCargo())
-                .param("p", plazos(datos)).param("a", datos.alcance().name()).param("u", usuario).update();
+                .param("p", plazos(datos)).param("fr", frecuencia(datos).name()).param("a", datos.alcance().name())
+                .param("in", ingreso).param("fp", formaPago == null ? null : formaPago.name())
+                .param("u", usuario).update();
         guardarSeleccion(entidad, id, datos);
-        auditor.registrar("cuota_extra.crear", "cuota_extraordinaria", id,
-                Map.of("importe", datos.importe().toPlainString(), "plazos", plazos(datos)));
-        return vista(entidad, cargar(entidad, id));
+        return id;
     }
 
     @Transactional
@@ -168,7 +238,7 @@ public class CuotasExtraordinariasService {
             boolean igual = actual.concepto().equals(datos.concepto().strip())
                     && actual.importe().compareTo(datos.importe()) == 0
                     && actual.fechaCargo().equals(datos.fechaCargo()) && actual.plazos() == plazos(datos)
-                    && actual.alcance() == datos.alcance();
+                    && actual.frecuencia() == frecuencia(datos) && actual.alcance() == datos.alcance();
             if (!igual) {
                 throw new ExcepcionNegocio(CodigoError.CUOTA_EMITIDA);
             }
@@ -176,13 +246,16 @@ public class CuotasExtraordinariasService {
                     .param("d", limpiar(datos.descripcion())).param("e", entidad).param("id", id).update();
         } else {
             validar(datos);
+            if (actual.ingreso()) {
+                comprobarMismoHermano(entidad, id, datos);
+            }
             jdbc.sql("""
                     UPDATE cuota_extraordinaria SET concepto = :c, descripcion = :d, importe = :i, fecha_cargo = :f,
-                        plazos = :p, alcance = :a, version = version + 1
+                        plazos = :p, frecuencia = :fr, alcance = :a, version = version + 1
                      WHERE entidad_id = :e AND id = :id""")
                     .param("c", datos.concepto().strip()).param("d", limpiar(datos.descripcion()))
                     .param("i", datos.importe()).param("f", datos.fechaCargo()).param("p", plazos(datos))
-                    .param("a", datos.alcance().name()).param("e", entidad).param("id", id).update();
+                    .param("fr", frecuencia(datos).name()).param("a", datos.alcance().name()).param("e", entidad).param("id", id).update();
             guardarSeleccion(entidad, id, datos);
         }
         auditor.registrar("cuota_extra.editar", "cuota_extraordinaria", id, Map.of("estado", actual.estado().name()));
@@ -211,7 +284,11 @@ public class CuotasExtraordinariasService {
         UUID usuario = usuario();
         numerador.bloquear(entidad);
         Cuota cuota = cargar(entidad, id);
-        comprobarEjercicios(cuota.fechaCargo(), cuota.plazos());
+        comprobarEjercicio(cuota.fechaCargo());
+        if (cuota.estado() == EstadoCuotaExtra.BORRADOR) {
+            // La entidad puede haber bajado el máximo desde que se preparó el borrador.
+            CuotaService.validarDuracion(cuota.plazos(), cuota.frecuencia(), cuotas.cuotaIngreso().duracionMaxima());
+        }
         List<HermanoCuota> destinatarios = destinatarios(entidad, cuota);
         if (destinatarios.isEmpty()) {
             throw new ExcepcionNegocio(CodigoError.SELECCION_VACIA);
@@ -221,10 +298,7 @@ public class CuotasExtraordinariasService {
             for (HermanoCuota h : destinatarios) {
                 insertarHermano(entidad, id, h.id());
             }
-            jdbc.sql("""
-                    UPDATE cuota_extraordinaria SET estado = 'EMITIDA', emitida = now(), emitida_por = :u,
-                        version = version + 1 WHERE entidad_id = :e AND id = :id""")
-                    .param("u", usuario).param("e", entidad).param("id", id).update();
+            marcarEmitida(entidad, id, usuario);
         }
         ResumenEmision resumen = crearRecibos(entidad, usuario, cuota, destinatarios);
         auditor.registrar("cuota_extra.emitir", "cuota_extraordinaria", id,
@@ -265,6 +339,7 @@ public class CuotasExtraordinariasService {
         if (cuota.estado() != EstadoCuotaExtra.EMITIDA) {
             throw new ExcepcionNegocio(CodigoError.CONFLICTO, "Primero hay que emitir la cuota extraordinaria.");
         }
+        comprobarNoIngreso(cuota);
         List<HermanoCuota> nuevos = activosPedidos(pedidos);
         for (HermanoCuota h : nuevos) {
             insertarHermano(entidad, id, h.id());
@@ -284,6 +359,7 @@ public class CuotasExtraordinariasService {
         if (cuota.estado() != EstadoCuotaExtra.EMITIDA) {
             throw new ExcepcionNegocio(CodigoError.CONFLICTO, "Primero hay que emitir la cuota extraordinaria.");
         }
+        comprobarNoIngreso(cuota);
         boolean asignado = jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM cuota_extraordinaria_hermano
                                 WHERE entidad_id = :e AND cuota_extraordinaria_id = :id AND hermano_id = :h)""")
@@ -303,6 +379,13 @@ public class CuotasExtraordinariasService {
                 Map.of("hermano", hermanoId.toString(), "recibos", borrados));
     }
 
+    private void marcarEmitida(UUID entidad, UUID id, UUID usuario) {
+        jdbc.sql("""
+                UPDATE cuota_extraordinaria SET estado = 'EMITIDA', emitida = now(), emitida_por = :u,
+                    version = version + 1 WHERE entidad_id = :e AND id = :id""")
+                .param("u", usuario).param("e", entidad).param("id", id).update();
+    }
+
     // --- Interior -------------------------------------------------------------------------------
 
     private ResumenEmision crearRecibos(UUID entidad, UUID usuario, Cuota cuota, List<HermanoCuota> destinatarios) {
@@ -313,7 +396,7 @@ public class CuotasExtraordinariasService {
         List<Fila> nuevas = new ArrayList<>();
         int yaExistian = 0;
         for (int n = 1; n <= cuota.plazos(); n++) {
-            LocalDate fecha = cuota.fechaCargo().plusMonths(n - 1L);
+            LocalDate fecha = cuota.fechaPlazo(n);
             int ejercicio = CalendarioCuotas.ejercicioDe(fecha, inicio);
             int mes = (int) Math.min(12, ChronoUnit.MONTHS.between(
                     CalendarioCuotas.inicio(ejercicio, inicio).withDayOfMonth(1), fecha.withDayOfMonth(1)) + 1);
@@ -344,7 +427,7 @@ public class CuotasExtraordinariasService {
                 filas.add(new Object[] { UUID.randomUUID(), entidad, f.ejercicio(), primero + i++, cuota.id(),
                         f.hermano().id(), pagador, f.plazo(), cuota.plazos(), f.mes(), Date.valueOf(f.fecha()),
                         Date.valueOf(f.fecha()), concepto, f.importe(),
-                        f.hermano().pagadorConMandato() ? "DOMICILIACION" : "VENTANILLA", usuario });
+                        formaPago(cuota, f.hermano()).name(), usuario });
             }
         }
         plantilla.batchUpdate("""
@@ -415,17 +498,9 @@ public class CuotasExtraordinariasService {
     }
 
     private void validar(DatosCuotaExtra datos) {
-        BigDecimal importe = datos.importe();
-        if (importe.compareTo(new BigDecimal("0.01")) < 0 || importe.compareTo(new BigDecimal("9999.99")) > 0
-                || importe.stripTrailingZeros().scale() > 2) {
-            throw ExcepcionNegocio.campoInvalido("importe", "El importe debe estar entre 0,01 y 9.999,99 euros.");
-        }
-        int plazos = plazos(datos);
-        if (importe.compareTo(new BigDecimal("0.01").multiply(BigDecimal.valueOf(plazos))) < 0) {
-            throw ExcepcionNegocio.campoInvalido("importe",
-                    "Con " + plazos + " plazos el importe debe ser de al menos " + plazos + " céntimos.");
-        }
-        comprobarEjercicios(datos.fechaCargo(), plazos);
+        CuotaService.validarImporteExtra(datos.importe(), plazos(datos));
+        CuotaService.validarDuracion(plazos(datos), frecuencia(datos), cuotas.cuotaIngreso().duracionMaxima());
+        comprobarEjercicio(datos.fechaCargo());
         if (datos.alcance() == AlcanceCuotaExtra.CATEGORIAS && (datos.categorias() == null || datos.categorias().isEmpty())) {
             throw ExcepcionNegocio.campoInvalido("categorias", "Elige al menos una categoría.");
         }
@@ -443,11 +518,52 @@ public class CuotasExtraordinariasService {
         }
     }
 
-    private void comprobarEjercicios(LocalDate fechaCargo, int plazos) {
-        InicioEjercicio inicio = entidades.inicioEjercicio();
-        for (int n = 0; n < plazos; n++) {
-            cuotas.ejercicioValido(CalendarioCuotas.ejercicioDe(fechaCargo.plusMonths(n), inicio));
+    /** El primer cobro, en el ejercicio actual o uno contiguo; los plazos siguientes pueden caer más allá (S50). */
+    private void comprobarEjercicio(LocalDate fechaCargo) {
+        cuotas.ejercicioValido(CalendarioCuotas.ejercicioDe(fechaCargo, entidades.inicioEjercicio()));
+    }
+
+    /** Una cuota de ingreso es de un solo hermano: no se le añaden ni se le quitan (se retira la emisión). */
+    private static void comprobarNoIngreso(Cuota cuota) {
+        if (cuota.ingreso()) {
+            throw new ExcepcionNegocio(CodigoError.CONFLICTO,
+                    "La cuota de ingreso es de un solo hermano: para deshacerla, retira la emisión.");
         }
+    }
+
+    private void comprobarMismoHermano(UUID entidad, UUID id, DatosCuotaExtra datos) {
+        List<UUID> actuales = jdbc.sql("""
+                SELECT hermano_id FROM cuota_extraordinaria_hermano
+                 WHERE entidad_id = :e AND cuota_extraordinaria_id = :id""")
+                .param("e", entidad).param("id", id).query(UUID.class).list();
+        if (datos.alcance() != AlcanceCuotaExtra.HERMANOS || !new HashSet<>(actuales).equals(new HashSet<>(datos.hermanos()))) {
+            throw ExcepcionNegocio.campoInvalido("hermanos", "La cuota de ingreso no puede cambiar de hermano.");
+        }
+    }
+
+    /** La elegida para la cuota (S50) o, sin elegir, domiciliada si quien paga tiene mandato vigente. */
+    private static FormaPago formaPago(Cuota cuota, HermanoCuota hermano) {
+        if (cuota.formaPago() != null) {
+            return cuota.formaPago();
+        }
+        return hermano.pagadorConMandato() ? FormaPago.DOMICILIACION : FormaPago.VENTANILLA;
+    }
+
+    /** Añade el nombre del hermano a las cuotas de ingreso de la lista. */
+    private List<ResumenCuotaExtra> conNombres(List<ResumenCuotaExtra> filas) {
+        List<UUID> deIngreso = filas.stream().filter(ResumenCuotaExtra::ingreso).map(ResumenCuotaExtra::id).toList();
+        if (deIngreso.isEmpty()) {
+            return filas;
+        }
+        Map<UUID, UUID> hermanos = jdbc.sql("""
+                SELECT cuota_extraordinaria_id, hermano_id FROM cuota_extraordinaria_hermano
+                 WHERE entidad_id = :e AND cuota_extraordinaria_id IN (:ids)""")
+                .param("e", ContextoEntidad.entidadActivaObligatoria()).param("ids", deIngreso)
+                .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).list().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a));
+        Map<UUID, String> nombres = referencias.referencias(new HashSet<>(hermanos.values())).stream()
+                .collect(Collectors.toMap(HermanoReferencia::id, CuotasExtraordinariasService::nombre));
+        return filas.stream().map(f -> f.ingreso() ? f.conHermano(nombres.get(hermanos.get(f.id()))) : f).toList();
     }
 
     private void guardarSeleccion(UUID entidad, UUID id, DatosCuotaExtra datos) {
@@ -477,19 +593,22 @@ public class CuotasExtraordinariasService {
 
     private Cuota cargar(UUID entidad, UUID id) {
         return jdbc.sql("""
-                SELECT id, concepto, descripcion, importe, fecha_cargo, plazos, alcance, estado, version
+                SELECT id, concepto, descripcion, importe, fecha_cargo, plazos, alcance, estado, version, frecuencia,
+                       ingreso, forma_pago
                   FROM cuota_extraordinaria WHERE entidad_id = :e AND id = :id""")
                 .param("e", entidad).param("id", id)
                 .query((rs, n) -> new Cuota(rs.getObject("id", UUID.class), rs.getString("concepto"),
                         rs.getString("descripcion"), rs.getBigDecimal("importe"),
                         rs.getObject("fecha_cargo", LocalDate.class), rs.getInt("plazos"),
                         AlcanceCuotaExtra.valueOf(rs.getString("alcance")),
-                        EstadoCuotaExtra.valueOf(rs.getString("estado")), rs.getLong("version")))
+                        EstadoCuotaExtra.valueOf(rs.getString("estado")), rs.getLong("version"),
+                        Fraccionamiento.valueOf(rs.getString("frecuencia")), rs.getBoolean("ingreso"),
+                        rs.getString("forma_pago") == null ? null : FormaPago.valueOf(rs.getString("forma_pago"))))
                 .optional().orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
     }
 
     private static final String SELECT_RESUMEN = """
-            SELECT c.id, c.concepto, c.importe, c.fecha_cargo, c.plazos, c.alcance, c.estado,
+            SELECT c.id, c.concepto, c.importe, c.fecha_cargo, c.plazos, c.alcance, c.estado, c.frecuencia, c.ingreso,
                    (SELECT count(*) FROM cuota_extraordinaria_hermano h
                      WHERE h.entidad_id = c.entidad_id AND h.cuota_extraordinaria_id = c.id) AS hermanos,
                    (SELECT count(*) FROM recibo r
@@ -502,7 +621,8 @@ public class CuotasExtraordinariasService {
         return new ResumenCuotaExtra(rs.getObject("id", UUID.class), rs.getString("concepto"),
                 rs.getBigDecimal("importe"), rs.getObject("fecha_cargo", LocalDate.class), rs.getInt("plazos"),
                 AlcanceCuotaExtra.valueOf(rs.getString("alcance")), EstadoCuotaExtra.valueOf(rs.getString("estado")),
-                rs.getInt("hermanos"), rs.getInt("recibos"), rs.getBigDecimal("total"));
+                rs.getInt("hermanos"), rs.getInt("recibos"), rs.getBigDecimal("total"),
+                Fraccionamiento.valueOf(rs.getString("frecuencia")), rs.getBoolean("ingreso"), null);
     }
 
     private VistaCuotaExtra vista(UUID entidad, Cuota cuota) {
@@ -518,7 +638,7 @@ public class CuotasExtraordinariasService {
                 .param("e", entidad).param("id", cuota.id()).query(UUID.class).list();
         List<HermanoCuotaExtra> hermanos = referencias.referencias(ids).stream()
                 .map(r -> new HermanoCuotaExtra(r.id(), r.numero(), nombre(r))).toList();
-        return new VistaCuotaExtra(resumen, cuota.descripcion(), cats, hermanos, cuota.version());
+        return new VistaCuotaExtra(conNombres(List.of(resumen)).get(0), cuota.descripcion(), cats, hermanos, cuota.version());
     }
 
     private static String nombre(HermanoReferencia r) {
@@ -528,6 +648,10 @@ public class CuotasExtraordinariasService {
 
     private static int plazos(DatosCuotaExtra datos) {
         return datos.plazos() == null ? 1 : datos.plazos();
+    }
+
+    private static Fraccionamiento frecuencia(DatosCuotaExtra datos) {
+        return datos.frecuencia() == null ? Fraccionamiento.MENSUAL : datos.frecuencia();
     }
 
     private static String limpiar(String texto) {

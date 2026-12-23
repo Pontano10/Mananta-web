@@ -87,7 +87,8 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 - **Mis recibos** (S32): los recibos propios y aquellos de los que es pagador (el pagador apuntado en el
   recibo al generarlo, aunque luego cambie), por año y con «solo pendientes»; estado en lenguaje llano,
   lo que queda por pagar, los pagos registrados (fecha, importe y medio, sin notas internas) y descarga en
-  PDF. Los anulados no se muestran. En el inicio, el total pendiente.
+  PDF. Los anulados no se muestran. En el inicio, el total pendiente. Se abre por el año en curso y
+  los plazos que aún no tocan se cuentan aparte (S50).
 - **Tablón de anuncios**: anuncios dirigidos a todos o a una selección (perfiles o cargos y hermanos
   concretos), con caducidad opcional, texto con formato básico y hasta 5 adjuntos (S21).
 - **Documentos**: los publicados por Secretaría que le corresponden (para todos, solo cargos o una
@@ -125,10 +126,14 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 - **Cuotas ordinarias**: cuota **anual** por categoría (adulto, menor, jubilado, familia…) y ejercicio, que
   se cobra de una vez o **fraccionada** (semestral, trimestral o mensual): un fraccionamiento por defecto
   de la entidad y, si hace falta, uno propio por hermano. Generación de recibos mes a mes, sin duplicados.
-- **Cuotas extraordinarias** (S28): concepto, importe único por hermano, fecha de cargo y de 1 a 12 plazos
-  mensuales, a todos los hermanos de alta, a categorías o a hermanos concretos. Se preparan como borrador y
+- **Cuotas extraordinarias** (S28): concepto, importe único por hermano, fecha de cargo y uno o varios
+  plazos (mensuales, trimestrales, semestrales o anuales) hasta la duración máxima de la entidad (12 meses al
+  principio, ampliable a 60; S50), a todos los hermanos de alta, a categorías o a hermanos concretos. Se preparan como borrador y
   se **emiten** (un recibo por hermano y plazo, con la misma numeración que los ordinarios); después se
   puede añadir o quitar hermanos o retirar la emisión mientras los recibos sigan pendientes.
+- **Cuota de ingreso** (S50): opcional. La entidad fija nombre, importe, frecuencia y plazos; se ofrece al dar de
+  alta a un hermano y Tesorería puede cambiarla, no cobrarla o cobrarla después. Los plazos pendientes no se anulan
+  solos en una baja, y en un reingreso no se cobra otra vez salvo que se marque a mano.
 - **Pagador**: un hermano puede tener a otro como pagador. Se genera **un recibo por hermano**,
   agrupados en **un único cargo bancario por pagador**.
 - **Remesas SEPA (pain.008)** con mandatos, secuencia FRST/RCUR y fecha de cobro (S30): un cargo por pagador,

@@ -1,0 +1,38 @@
+<div class="campo">
+  <label [attr.for]="id + '-frecuencia'">{{ 'tesoreria.plazos.frecuencia' | translate }}</label>
+  <select
+    #f
+    [id]="id + '-frecuencia'"
+    [disabled]="desactivado()"
+    (change)="cambiarFrecuencia(f.value)"
+  >
+    @for (o of frecuencias; track o) {
+      <option [value]="o" [selected]="o === frecuencia()">
+        {{ 'tesoreria.fraccionamiento.' + o | translate }}
+      </option>
+    }
+  </select>
+</div>
+<div class="campo">
+  <label [attr.for]="id + '-plazos'">{{ 'tesoreria.extra.campo.plazos' | translate }}</label>
+  <select
+    #p
+    [id]="id + '-plazos'"
+    [disabled]="desactivado()"
+    [attr.aria-describedby]="id + '-ayuda'"
+    (change)="plazos.set(+p.value)"
+  >
+    @for (n of opciones(); track n) {
+      <option [value]="n" [selected]="n === plazos()">
+        {{
+          n === 1
+            ? ('tesoreria.extra.un_plazo' | translate)
+            : ('tesoreria.extra.n_plazos' | translate: { plazos: n })
+        }}
+      </option>
+    }
+  </select>
+  <span class="secundario" [id]="id + '-ayuda'">{{
+    'tesoreria.plazos.maximo' | translate: { meses: maximo() }
+  }}</span>
+</div>

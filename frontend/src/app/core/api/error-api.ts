@@ -83,6 +83,7 @@ const CODIGOS_CONOCIDOS = new Set([
   'sin_importes_anteriores',
   'recibos_con_movimientos',
   'cuota_emitida',
+  'ingreso_ya_cobrado',
   'seleccion_vacia',
   'hermano_no_encontrado',
   'recibo_no_cobrable',

@@ -1,0 +1,101 @@
+<section class="bloque" aria-labelledby="titulo-ingreso">
+  <h2 id="titulo-ingreso">{{ 'tesoreria.ingreso.config_titulo' | translate }}</h2>
+  <p class="secundario">{{ 'tesoreria.ingreso.config_ayuda' | translate }}</p>
+  @if (error(); as clave) {
+    <p class="error" role="alert">{{ clave | translate }}</p>
+  }
+  <p class="ok" role="status">
+    @if (aviso()) {
+      {{ 'tesoreria.ingreso.config_guardada' | translate }}
+    }
+  </p>
+
+  <div class="campo">
+    <label for="ingreso-duracion">{{ 'tesoreria.ingreso.duracion' | translate }}</label>
+    <select
+      #d
+      id="ingreso-duracion"
+      aria-describedby="ingreso-duracion-ayuda"
+      [disabled]="!puedeEditar()"
+      (change)="cambiarDuracion(d.value)"
+    >
+      @for (m of duraciones(); track m) {
+        <option [value]="m" [selected]="m === duracion()">
+          {{ 'tesoreria.ingreso.meses' | translate: { meses: m } }}
+        </option>
+      }
+    </select>
+    <span class="secundario" id="ingreso-duracion-ayuda">{{
+      'tesoreria.ingreso.duracion_ayuda' | translate
+    }}</span>
+  </div>
+
+  <label class="casilla">
+    <input
+      type="checkbox"
+      [checked]="activa()"
+      [disabled]="!puedeEditar()"
+      (change)="activa.set($any($event.target).checked)"
+    />
+    {{ 'tesoreria.ingreso.activa' | translate }}
+  </label>
+
+  @if (activa()) {
+    <div class="campo">
+      <label for="ingreso-concepto">{{ 'tesoreria.extra.campo.concepto' | translate }}</label>
+      <input
+        #c
+        id="ingreso-concepto"
+        type="text"
+        maxlength="150"
+        autocomplete="off"
+        [value]="concepto()"
+        [readonly]="!puedeEditar()"
+        [attr.aria-invalid]="errorConcepto()"
+        [attr.aria-describedby]="errorConcepto() ? 'ingreso-concepto-error' : null"
+        (input)="concepto.set(c.value)"
+      />
+      @if (errorConcepto()) {
+        <span class="error" role="alert" id="ingreso-concepto-error">{{
+          'tesoreria.extra.error.concepto' | translate
+        }}</span>
+      }
+    </div>
+    <div class="campo">
+      <label for="ingreso-importe">{{ 'tesoreria.ingreso.importe' | translate }}</label>
+      <input
+        #i
+        id="ingreso-importe"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        [value]="importe()"
+        [readonly]="!puedeEditar()"
+        [attr.aria-invalid]="errorImporte()"
+        [attr.aria-describedby]="errorImporte() ? 'ingreso-importe-error' : null"
+        (input)="importe.set(i.value)"
+      />
+      @if (errorImporte()) {
+        <span class="error" role="alert" id="ingreso-importe-error">{{
+          'tesoreria.extra.error.importe' | translate
+        }}</span>
+      }
+    </div>
+    <mn-plazos-pago
+      [(frecuencia)]="frecuencia"
+      [(plazos)]="plazos"
+      [maximo]="duracion()"
+      [desactivado]="!puedeEditar()"
+    />
+    @if (reparto(); as r) {
+      <p class="secundario" role="status">{{ 'tesoreria.extra.reparto' | translate: r }}</p>
+    }
+  }
+  @if (puedeEditar()) {
+    <div class="acciones">
+      <button mat-flat-button type="button" [disabled]="ocupado()" (click)="guardar()">
+        {{ 'tesoreria.ingreso.config_guardar' | translate }}
+      </button>
+    </div>
+  }
+</section>

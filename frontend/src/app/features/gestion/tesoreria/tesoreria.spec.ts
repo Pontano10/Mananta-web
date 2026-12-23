@@ -31,6 +31,14 @@ function vista(cambios: Partial<CuotasVista> = {}): CuotasVista {
     fraccionamiento: 'ANUAL',
     prorrateoAltas: false,
     conRecibos: false,
+    ingreso: {
+      activa: false,
+      concepto: 'Cuota de ingreso',
+      importe: null,
+      frecuencia: 'MENSUAL',
+      plazos: 1,
+      duracionMaxima: 12,
+    },
     importes: [
       { categoriaId: 'c-1', nombre: 'Adulto', activa: true, importeAnual: 120 },
       { categoriaId: 'c-2', nombre: 'Menor', activa: true, importeAnual: null },
@@ -151,6 +159,7 @@ describe('Pantallas de tesorería (S27)', () => {
     // La tarjeta de vencimientos de facturas (S34) de la página de recibos no es objeto de estas pruebas.
     backend.match(`${API}/facturas/resumen-vencimientos`);
     backend.match(`${API}/informes/estado`);
+    backend.match(`${API}/cuota-ingreso/hermanos/h-1`);
     backend.verify();
     vi.restoreAllMocks();
   });

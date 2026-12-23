@@ -118,6 +118,8 @@ public enum CodigoError {
             "El ejercicio anterior no tiene cuotas que copiar."),
     RECIBOS_CON_MOVIMIENTOS("recibos_con_movimientos", HttpStatus.CONFLICT,
             "Esos recibos ya tienen cobros o están en una remesa: no se pueden deshacer."),
+    INGRESO_YA_COBRADO("ingreso_ya_cobrado", HttpStatus.CONFLICT,
+            "A este hermano ya se le ha cobrado la cuota de ingreso. Revisa su ficha antes de cobrarla otra vez."),
     CUOTA_EMITIDA("cuota_emitida", HttpStatus.CONFLICT,
             "Esta cuota extraordinaria ya está emitida: solo se puede cambiar su descripción interna."),
     SELECCION_VACIA("seleccion_vacia", HttpStatus.UNPROCESSABLE_CONTENT,

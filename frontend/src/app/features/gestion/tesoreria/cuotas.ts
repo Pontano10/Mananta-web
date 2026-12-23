@@ -14,7 +14,9 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { esErrorApi } from '../../../core/api/error-api';
 import { SesionService } from '../../../core/sesion/sesion.service';
 import { Estado, EstadoContenido } from '../../../shared/estado-contenido/estado-contenido';
+import { ConfigIngreso } from './config-ingreso';
 import {
+  CuotaIngreso,
   CuotasVista,
   FRACCIONAMIENTOS,
   Fraccionamiento,
@@ -29,6 +31,7 @@ import {
 @Component({
   selector: 'mn-cuotas',
   imports: [
+    ConfigIngreso,
     EstadoContenido,
     MatButtonModule,
     MatFormFieldModule,
@@ -129,6 +132,11 @@ export class CuotasPagina implements OnInit {
       () => this.servicio.configurar(this.fraccionamiento(), this.prorrateo()),
       'tesoreria.cuotas.configuracion_guardada',
     );
+  }
+
+  /** Solo cambia su apartado: lo escrito sin guardar en los demás se conserva. */
+  protected ingresoGuardado(ingreso: CuotaIngreso): void {
+    this.vista.update((v) => (v ? { ...v, ingreso } : v));
   }
 
   protected async copiar(): Promise<void> {
