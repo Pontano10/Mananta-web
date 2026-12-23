@@ -237,6 +237,66 @@
       </section>
     }
 
+    @if (emitida() && alcance() === 'ASISTENTES' && puedeEditar() && hermanosElegidos().length) {
+      <section class="bloque" aria-labelledby="titulo-en-mano">
+        <h2 id="titulo-en-mano">{{ 'tesoreria.extra.en_mano.titulo' | translate }}</h2>
+        <p class="secundario">{{ 'tesoreria.extra.en_mano.ayuda' | translate }}</p>
+        <fieldset class="opciones-fracc">
+          <legend>{{ 'tesoreria.extra.en_mano.quien' | translate }}</legend>
+          @for (h of hermanosElegidos(); track h.id) {
+            <label class="casilla">
+              <input
+                type="checkbox"
+                [disabled]="estadoPago(h.id) !== 'pendiente'"
+                [checked]="pagaronEnMano().includes(h.id)"
+                (change)="alternarPago(h.id, $any($event.target).checked)"
+              />
+              {{ h.numero }} {{ h.nombre }}
+              @if (estadoPago(h.id) !== 'pendiente') {
+                <span class="secundario"
+                  >({{ 'tesoreria.extra.en_mano.' + estadoPago(h.id) | translate }})</span
+                >
+              }
+            </label>
+          }
+        </fieldset>
+        <fieldset class="opciones-fracc">
+          <legend>{{ 'tesoreria.extra.en_mano.medio' | translate }}</legend>
+          @for (m of mediosEnMano; track m) {
+            <label>
+              <input
+                type="radio"
+                name="medio-en-mano"
+                [value]="m"
+                [checked]="medioCobro() === m"
+                (change)="medioCobro.set(m)"
+              />
+              {{ 'tesoreria.extra.en_mano.medio_' + m | translate }}
+            </label>
+          }
+        </fieldset>
+        <div class="campo">
+          <label for="fecha-en-mano">{{ 'tesoreria.extra.en_mano.fecha' | translate }}</label>
+          <input
+            id="fecha-en-mano"
+            type="date"
+            [value]="fechaCobro()"
+            (change)="fechaCobro.set($any($event.target).value)"
+          />
+        </div>
+        <div class="acciones">
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="ocupado() || !pagaronEnMano().length"
+            (click)="apuntarPagos()"
+          >
+            {{ 'tesoreria.extra.en_mano.apuntar' | translate: { total: pagaronEnMano().length } }}
+          </button>
+        </div>
+      </section>
+    }
+
     @if (alcance() === 'HERMANOS' || emitida()) {
       <section class="bloque" aria-labelledby="titulo-hermanos">
         <h2 id="titulo-hermanos">

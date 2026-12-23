@@ -134,7 +134,48 @@ class CobroAsistenciaIT extends PruebaAccesoCruzado {
     }
 
     @Test
+    void quienPagoEnManoSeApuntaDeUnaVezAunqueTenganPagadoresDistintos() throws Exception {
+        String madre = crear(tesoreroA, "Madre", null);
+        String hijo = crear(tesoreroA, "Hijo", null);
+        String otro = crear(tesoreroA, "Otro", null);
+        tesoreroA.hacerConCsrf(json(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .put(HERMANOS + "/" + hijo), """
+                {"nombre": "Hijo", "apellido1": "Prueba", "fechaAlta": "2020-01-10", "pagadorId": "%s"}"""
+                .formatted(madre)));
+        UUID conv = convocatoria(entidadA, "Comida", "CELEBRADA");
+        for (String h : List.of(madre, hijo, otro)) {
+            convocado(entidadA, conv, h, "PRESENTE", null);
+        }
+        String cuota = nueva(tesoreroA, "Comida", conv, "");
+        emitir(tesoreroA, cuota);
+        String cuerpoCobro = """
+                {"hermanos": ["%s", "%s"], "medio": "EFECTIVO", "nota": "Pagado en la comida"}""".formatted(hijo, otro);
+
+        MvcResult r = tesoreroA.hacerConCsrf(json(post(BASE + "/" + cuota + "/cobros"), cuerpoCobro));
+        assertThat(estado(r)).as(cuerpo(r)).isEqualTo(200);
+        assertThat((Integer) JsonPath.read(cuerpo(r), "$.recibos")).isEqualTo(2);
+        assertThat((Integer) JsonPath.read(cuerpo(tesoreroA.hacerConCsrf(json(post(BASE + "/" + cuota + "/cobros"),
+                cuerpoCobro))), "$.recibos")).isZero();
+        assertThat(jdbc.queryForList("SELECT hermano_id FROM recibo WHERE cuota_extraordinaria_id = ? AND estado = 'COBRADO'",
+                UUID.class, UUID.fromString(cuota))).containsExactlyInAnyOrder(UUID.fromString(hijo), UUID.fromString(otro));
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM cobro c JOIN recibo r ON r.id = c.recibo_id
+                 WHERE r.cuota_extraordinaria_id = ? AND c.medio = 'EFECTIVO'""", Long.class, UUID.fromString(cuota)))
+                .isEqualTo(2);
+        List<String> cobrados = JsonPath.read(cuerpo(tesoreroA.hacer(get(BASE + "/" + cuota))), "$.asistencia.cobrados[*]");
+        assertThat(cobrados).containsExactlyInAnyOrder(hijo, otro);
+
+        String ajeno = crear(tesoreroA, "Ajeno", null);
+        assertThat(error(tesoreroA.hacerConCsrf(json(post(BASE + "/" + cuota + "/cobros"), """
+                {"hermanos": ["%s"], "medio": "EFECTIVO"}""".formatted(ajeno))))).isEqualTo("hermano_no_encontrado");
+        assertThat(estado(tesoreroB.hacerConCsrf(json(post(BASE + "/" + cuota + "/cobros"), cuerpoCobro)))).isEqualTo(404);
+        Navegador lector = personaCon(entidadA, "TESORERIA:VER");
+        assertThat(estado(lector.hacerConCsrf(json(post(BASE + "/" + cuota + "/cobros"), cuerpoCobro)))).isEqualTo(403);
+    }
+
+    @Test
     void anadirLosQueFaltanSoloValeEnCuotasPorAsistenciaEmitidas() throws Exception {
+
         crear(tesoreroA, "Uno", null);
         UUID conv = convocatoria(entidadA, "Comida", "CELEBRADA");
         String borrador = nueva(tesoreroA, "Comida", conv, "");

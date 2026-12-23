@@ -769,7 +769,8 @@ public class CuotasExtraordinariasService {
     private AsistenciaCuotaExtra asistencia(UUID entidad, Cuota cuota) {
         PresentesConvocatoria p = asistencia.presentes(cuota.convocatoriaId()).orElse(null);
         if (p == null) {
-            return new AsistenciaCuotaExtra(cuota.convocatoriaId(), null, null, false, 0, 0, 0, 0, List.of());
+            return new AsistenciaCuotaExtra(cuota.convocatoriaId(), null, null, false, 0, 0, 0, 0, List.of(),
+                    List.of(), List.of());
         }
         Set<UUID> ids = new HashSet<>(p.hermanos());
         Set<UUID> cats = categoriasDe(entidad, cuota.id());
@@ -781,8 +782,17 @@ public class CuotasExtraordinariasService {
                 ? faltantes(entidad, cuota, p).stream()
                         .map(h -> new HermanoCuotaExtra(h.id(), h.numero(), h.nombreCompleto())).toList()
                 : List.of();
+        List<UUID> cobrados = jdbc.sql("""
+                SELECT hermano_id FROM recibo WHERE entidad_id = :e AND cuota_extraordinaria_id = :id
+                 GROUP BY hermano_id HAVING bool_and(estado IN ('COBRADO', 'ANULADO'))""")
+                .param("e", entidad).param("id", cuota.id()).query(UUID.class).list();
+        List<UUID> enRemesa = jdbc.sql("""
+                SELECT DISTINCT hermano_id FROM recibo
+                 WHERE entidad_id = :e AND cuota_extraordinaria_id = :id AND estado = 'REMESADO'""")
+                .param("e", entidad).param("id", cuota.id()).query(UUID.class).list();
         return new AsistenciaCuotaExtra(p.id(), p.titulo(), p.fecha(), p.celebrada(), p.hermanos().size(),
-                p.presentesSinFicha(), deBaja, otraCategoria, faltan);
+                p.presentesSinFicha(), deBaja, otraCategoria, faltan, cobrados, enRemesa);
+
     }
 
     private static String nombre(HermanoReferencia r) {

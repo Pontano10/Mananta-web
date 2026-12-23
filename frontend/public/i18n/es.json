@@ -2236,6 +2236,20 @@
         "faltan": "Hay {{total}} presentes sin recibo de esta cuota:",
         "anadir_faltantes": "Añadir los que faltan y emitir sus recibos",
         "confirmar_faltantes": "¿Añadir a {{total}} presentes y crear sus recibos?"
+      },
+      "en_mano": {
+        "titulo": "Quién pagó en mano",
+        "ayuda": "Marca a quien pagó en el acto. Sus recibos de esta cuota quedan cobrados y no entran en la remesa; los demás se cobran por el banco o en ventanilla.",
+        "quien": "Pagaron en mano",
+        "cobrado": "ya cobrado",
+        "remesa": "en una remesa",
+        "medio": "Cómo pagaron",
+        "medio_EFECTIVO": "Efectivo",
+        "medio_TRANSFERENCIA": "Transferencia",
+        "fecha": "Fecha del pago",
+        "apuntar": "Apuntar el cobro ({{total}})",
+        "confirmar": "¿Apuntar como cobrados los recibos de {{total}} hermanos?",
+        "hecho": "Cobro apuntado en {{recibos}} recibos."
       }
     },
     "hermano": {

@@ -16,6 +16,7 @@ const ENTIDAD = {
 async function simularApi(page: Page) {
   let estado: 'NADA' | 'BORRADOR' | 'EMITIDA' | 'COMPLETA' = 'NADA';
   let concepto = '';
+  let cobrados: string[] = [];
   await page.route('**/api/yo', (ruta) =>
     ruta.fulfill({
       json: {
@@ -72,7 +73,13 @@ async function simularApi(page: Page) {
     },
     descripcion: null,
     categorias: ['c2'],
-    hermanos: [],
+    hermanos:
+      estado === 'BORRADOR'
+        ? []
+        : [
+            { id: 'h1', numero: 11, nombre: 'Hermano Primero' },
+            { id: 'h2', numero: 21, nombre: 'Hermano Segundo' },
+          ],
     version: 1,
     asistencia: {
       convocatoriaId: 'cv1',
@@ -84,6 +91,8 @@ async function simularApi(page: Page) {
       deBaja: 0,
       otraCategoria: 2,
       faltantes: estado === 'EMITIDA' ? [{ id: 'h3', numero: 31, nombre: 'Hermano Tercero' }] : [],
+      cobrados,
+      enRemesa: [],
     },
   });
   await page.route('**/api/tesoreria/extraordinarias**', async (ruta) => {
@@ -124,6 +133,10 @@ async function simularApi(page: Page) {
     if (partes[4] === 'emision') {
       estado = 'EMITIDA';
       return ruta.fulfill({ json: { hermanos: 2, recibos: 2, total: 40, yaExistian: 0 } });
+    }
+    if (partes[4] === 'cobros') {
+      cobrados = peticion.postDataJSON().hermanos;
+      return ruta.fulfill({ json: { recibos: cobrados.length, importe: 20 * cobrados.length } });
     }
     if (partes[4] === 'asistentes') {
       estado = 'COMPLETA';
@@ -169,5 +182,12 @@ test.describe('Cobro por asistencia', () => {
     await expect(
       page.getByRole('button', { name: 'Añadir los que faltan y emitir sus recibos' }),
     ).toHaveCount(0);
+
+    await page.getByLabel(/11 Hermano Primero/).check();
+    await sinErroresAccesibilidad(page);
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'Apuntar el cobro (1)' }).click();
+    await expect(page.getByText('Cobro apuntado en 1 recibos.')).toBeVisible();
+    await expect(page.getByLabel(/11 Hermano Primero/)).toBeDisabled();
   });
 });

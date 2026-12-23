@@ -21,7 +21,10 @@ import es.mananta.comun.seguridad.RequierePermiso;
 import es.mananta.tesoreria.api.DatosCuotaExtra;
 import es.mananta.tesoreria.api.DatosHermanosCuotaExtra;
 import es.mananta.tesoreria.api.HermanoCuotaExtra;
+import es.mananta.tesoreria.api.DatosCobroAsistentes;
 import es.mananta.tesoreria.api.PaginaConvocatoriasCobrables;
+import es.mananta.tesoreria.api.ResultadoCobro;
+
 import es.mananta.tesoreria.api.PaginaCuotasExtra;
 import es.mananta.tesoreria.api.ResumenEmision;
 import es.mananta.tesoreria.api.VistaCuotaExtra;
@@ -36,9 +39,11 @@ import jakarta.validation.Valid;
 class ExtraordinariasController {
 
     private final CuotasExtraordinariasService servicio;
+    private final CobrosService cobros;
 
-    ExtraordinariasController(CuotasExtraordinariasService servicio) {
+    ExtraordinariasController(CuotasExtraordinariasService servicio, CobrosService cobros) {
         this.servicio = servicio;
+        this.cobros = cobros;
     }
 
     @GetMapping
@@ -134,6 +139,15 @@ class ExtraordinariasController {
             description = "Solo en cuotas por asistencia emitidas (S49). 409 asistencia_abierta si la lista sigue abierta.")
     public ResumenEmision anadirFaltantes(@PathVariable UUID id) {
         return servicio.anadirFaltantes(id);
+    }
+
+    @PostMapping("/{id}/cobros")
+    @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Apuntar quién pagó en mano",
+            description = "Cobra lo pendiente de los recibos de esta cuota de los hermanos indicados, aunque tengan pagadores "
+                    + "distintos (S49). Los ya cobrados se saltan. 422 hermano_no_encontrado; 409 recibo_en_remesa.")
+    public ResultadoCobro cobrarAsistentes(@PathVariable UUID id, @Valid @RequestBody DatosCobroAsistentes datos) {
+        return cobros.cobrarDeCuota(id, datos);
     }
 
     @DeleteMapping("/{id}/hermanos/{hermanoId}")

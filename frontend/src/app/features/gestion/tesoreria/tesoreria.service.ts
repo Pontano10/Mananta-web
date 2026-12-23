@@ -484,6 +484,10 @@ export interface AsistenciaCuotaExtra {
   deBaja: number;
   otraCategoria: number;
   faltantes: HermanoCuotaExtra[];
+  /** Hermanos sin nada pendiente en esta cuota. */
+  cobrados: string[];
+  /** Hermanos con algún recibo de esta cuota en una remesa. */
+  enRemesa: string[];
 }
 
 export interface VistaCuotaExtra {
@@ -816,6 +820,24 @@ export class TesoreriaService {
         `${API}/extraordinarias/${encodeURIComponent(id)}/asistentes`,
         {},
       ),
+    );
+  }
+
+  /** Apunta quién pagó en mano: cobra lo pendiente de sus recibos de esta cuota (S49). */
+  cobrarAsistentes(
+    id: string,
+    hermanos: string[],
+    fecha: string,
+    medio: MedioCobro,
+    nota: string | null,
+  ): Promise<ResultadoCobro> {
+    return firstValueFrom(
+      this.http.post<ResultadoCobro>(`${API}/extraordinarias/${encodeURIComponent(id)}/cobros`, {
+        hermanos,
+        fecha,
+        medio,
+        nota,
+      }),
     );
   }
 

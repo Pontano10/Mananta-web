@@ -13,7 +13,11 @@ import java.util.UUID;
  * @param deBaja       presentes con ficha que no están de alta
  * @param otraCategoria presentes de alta fuera de las categorías elegidas
  * @param faltantes    emitida: presentes que cumplen y no tienen recibo (por ejemplo, tras corregir la lista)
+ * @param cobrados     emitida: hermanos de la cuota sin nada pendiente en ella (cobrados o anulados)
+ * @param enRemesa     emitida: hermanos con algún recibo de la cuota en una remesa (no se cobran en mano)
  */
 public record AsistenciaCuotaExtra(UUID convocatoriaId, String titulo, LocalDate fecha, boolean celebrada,
-        int presentes, int sinFicha, int deBaja, int otraCategoria, List<HermanoCuotaExtra> faltantes) {
+        int presentes, int sinFicha, int deBaja, int otraCategoria, List<HermanoCuotaExtra> faltantes,
+        List<UUID> cobrados, List<UUID> enRemesa) {
+
 }

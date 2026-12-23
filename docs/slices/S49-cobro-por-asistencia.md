@@ -38,6 +38,10 @@ extraordinaria, emitir, añadir, quitar, retirar, idempotencia) · ficha S50 (fr
   - **Atajo desde la convocatoria:** en el detalle de una convocatoria celebrada, quien tenga TESORERIA:EDITAR ve
     «Cobrar asistencia», que abre el formulario de cuota extraordinaria con la convocatoria elegida y el concepto
     propuesto («Asistencia: <título>»).
+  - **Quién pagó en mano** (pedido por el responsable el 2026-12-23: cómo paga cada uno no se sabe hasta el acto):
+    en la cuota emitida, Tesorería marca a los que pagaron en efectivo o por transferencia y apunta el cobro de una
+    vez (todos los plazos pendientes de esa cuota, aunque tengan pagadores distintos; los ya cobrados se saltan). Esos
+    recibos ya no entran en la remesa; los demás se domicilian si hay mandato o quedan para ventanilla.
   - Varias cuotas por convocatoria se permiten (por ejemplo, comida y autobús); el formulario avisa si ya hay otra.
   - Auditoría: la de S28, con `convocatoria` en los detalles de `cuota_extra.crear`/`emitir`/`anadir`.
 - No incluye:
@@ -71,7 +75,8 @@ extraordinaria, emitir, añadir, quitar, retirar, idempotencia) · ficha S50 (fr
 | `POST`/`PUT /api/tesoreria/extraordinarias` con `alcance=ASISTENTES`, `convocatoriaId`, `categorias` | TESORERIA:EDITAR | 400, 422 `convocatoria_no_encontrada`, `categoria_no_encontrada` |
 | `GET /api/tesoreria/extraordinarias/{id}/vista-previa` (gana `fueraSinFicha`, `fueraBaja`, `fueraCategoria`) | TESORERIA:EDITAR | 404 |
 | `POST /api/tesoreria/extraordinarias/{id}/emision` | TESORERIA:EDITAR | 404, 409 `asistencia_abierta`, 422 `seleccion_vacia` |
-| `POST /api/tesoreria/extraordinarias/{id}/asistentes` (añadir los que faltan) | TESORERIA:EDITAR | 404, 409 `cuota_no_emitida`, `asistencia_abierta` |
+| `POST /api/tesoreria/extraordinarias/{id}/asistentes` (añadir los que faltan) | TESORERIA:EDITAR | 404, 409 `conflicto`, `asistencia_abierta` |
+| `POST /api/tesoreria/extraordinarias/{id}/cobros` `{hermanos, fecha, medio, nota}` (quién pagó en mano) | TESORERIA:EDITAR | 404, 422 `hermano_no_encontrado`, 409 `recibo_en_remesa` |
 
 - Convocatoria de otra entidad, cancelada o inexistente → `422 convocatoria_no_encontrada` (mismo error, sin
   enumeración).

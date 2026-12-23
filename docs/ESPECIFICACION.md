@@ -134,7 +134,9 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 - **Cobro por asistencia a actos** (S49): una cuota extraordinaria puede cobrarse a los **presentes** de una
   convocatoria con la asistencia cerrada (por ejemplo, una comida), con un importe por asistente que pone
   Tesorería y, si se quiere, solo a algunas categorías (por ejemplo, los hermanos a prueba). Se cobra a los
-  presentes con ficha y de alta; si la lista se corrige después, «Añadir los que faltan» emite solo los nuevos.
+  presentes con ficha y de alta; si la lista se corrige después, «Añadir los que faltan» emite solo los nuevos. Cómo
+  paga cada uno se sabe en el acto: Tesorería marca quién pagó en mano y apunta el cobro de todos a la vez; el resto se
+  domicilia si hay mandato o queda para ventanilla.
 - **Cuota de ingreso** (S50): opcional. La entidad fija nombre, importe, frecuencia y plazos; se ofrece al dar de
   alta a un hermano y Tesorería puede cambiarla, no cobrarla o cobrarla después. Los plazos pendientes no se anulan
   solos en una baja, y en un reingreso no se cobra otra vez salvo que se marque a mano.

@@ -523,7 +523,9 @@ cambia.
   alcance `ASISTENTES`; las categorías del filtro reutilizan `cuota_extraordinaria_categoria`. Tesorería lee la
   asistencia solo con `secretaria.AsistenciaCobroService` (ids de ficha presentes y recuentos, sin datos personales);
   al emitir o añadir los que faltan bloquea la convocatoria (`PESSIMISTIC_WRITE`) para que nadie reabra la lista a
-  la vez, y exige que esté celebrada (`409 asistencia_abierta`).
+  la vez, y exige que esté celebrada (`409 asistencia_abierta`). «Quién pagó en mano» usa
+  `CobrosService.cobrarDeCuota`: bloquea los recibos de la cuota de esos hermanos y los cobra con un mismo lote,
+  aunque tengan pagadores distintos (el cobro conjunto de S29 exige un solo pagador).
 - **Remesa SEPA (S30):** agrupa los recibos por pagador y mandato → un adeudo por pagador
   (`remesa_adeudo`, con copia cifrada del IBAN, y `remesa_recibo`). XML `pain.008.001.08` validado contra el
   XSD oficial antes de guardarlo (cifrado); la secuencia FRST/RCUR sale del historial del mandato (cargos en

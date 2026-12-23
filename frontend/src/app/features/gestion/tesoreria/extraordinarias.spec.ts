@@ -383,6 +383,8 @@ describe('Pantallas de cuotas extraordinarias (S28)', () => {
         deBaja: 0,
         otraCategoria: 0,
         faltantes: [{ id: 'h-3', numero: 11, nombre: 'Rosa Díaz' }],
+        cobrados: [],
+        enRemesa: [],
       },
     };
     const f = await abrirEditor('x-3', emitida);
@@ -400,6 +402,50 @@ describe('Pantallas de cuotas extraordinarias (S28)', () => {
     await esperar(f);
     expect(boton(f, 'tesoreria.extra.asistencia.anadir_faltantes')).toBeUndefined();
     expect(texto(f)).toContain('tesoreria.extra.hermano_anadido');
+  });
+
+  it('apunta de una vez quién pagó en mano (S49)', async () => {
+    const emitida: VistaCuotaExtra = {
+      ...vista({ id: 'x-4', alcance: 'ASISTENTES', estado: 'EMITIDA', recibos: 3, hermanos: 3 }),
+      hermanos: [
+        { id: 'h-1', numero: 1, nombre: 'Ana' },
+        { id: 'h-2', numero: 2, nombre: 'Luis' },
+        { id: 'h-3', numero: 3, nombre: 'Rosa' },
+      ],
+      asistencia: {
+        convocatoriaId: 'cv-1',
+        titulo: 'Comida',
+        fecha: '2030-03-10',
+        celebrada: true,
+        presentes: 3,
+        sinFicha: 0,
+        deBaja: 0,
+        otraCategoria: 0,
+        faltantes: [],
+        cobrados: ['h-3'],
+        enRemesa: [],
+      },
+    };
+    const f = await abrirEditor('x-4', emitida);
+    const el = f.nativeElement as HTMLElement;
+    const casilla = (nombre: string): HTMLInputElement =>
+      Array.from(el.querySelectorAll<HTMLLabelElement>('#titulo-en-mano ~ fieldset label.casilla'))
+        .find((l) => l.textContent?.includes(nombre))!
+        .querySelector('input')!;
+    expect(casilla('Rosa').disabled).toBe(true);
+    expect(boton(f, 'tesoreria.extra.en_mano.apuntar')!.disabled).toBe(true);
+    casilla('Ana').click();
+    casilla('Luis').click();
+    await esperar(f);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    boton(f, 'tesoreria.extra.en_mano.apuntar')!.click();
+    const post = backend.expectOne(`${API}/extraordinarias/x-4/cobros`);
+    expect(post.request.body).toMatchObject({ hermanos: ['h-1', 'h-2'], medio: 'EFECTIVO' });
+    post.flush({ recibos: 2, importe: 40 });
+    await new Promise((r) => setTimeout(r));
+    backend.expectOne(`${API}/extraordinarias/x-4`).flush(emitida);
+    await esperar(f);
+    expect(texto(f)).toContain('tesoreria.extra.en_mano.hecho');
   });
 
   it('un error del servidor se muestra con su mensaje', async () => {

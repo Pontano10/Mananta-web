@@ -26,6 +26,7 @@ import {
   ALCANCES,
   AlcanceCuotaExtra,
   ConvocatoriaCobrable,
+  MedioCobro,
   DatosCuotaExtra,
   Fraccionamiento,
   HermanoCuotaExtra,
@@ -104,6 +105,11 @@ export class ExtraordinariaPagina implements OnInit {
   protected readonly duracionMaxima = signal(12);
   protected readonly convocatorias = signal<ConvocatoriaCobrable[]>([]);
   protected readonly convocatoriaElegida = signal<string | null>(null);
+  /** Quién pagó en mano (S49): hermanos marcados, fecha y medio del cobro. */
+  protected readonly pagaronEnMano = signal<string[]>([]);
+  protected readonly fechaCobro = signal(hoyIso());
+  protected readonly medioCobro = signal<MedioCobro>('EFECTIVO');
+  protected readonly mediosEnMano: readonly MedioCobro[] = ['EFECTIVO', 'TRANSFERENCIA'];
   /** La convocatoria elegida en la lista, para avisar si ya la cobra otra cuota. */
   protected readonly convocatoriaInfo = computed(
     () => this.convocatorias().find((c) => c.id === this.convocatoriaElegida()) ?? null,
@@ -217,6 +223,45 @@ export class ExtraordinariaPagina implements OnInit {
       });
       this.formulario.controls.concepto.setValue(concepto.slice(0, 150));
     }
+  }
+
+  /** Estado de un hermano de la cuota para el cobro en mano. */
+  protected estadoPago(id: string): 'cobrado' | 'remesa' | 'pendiente' {
+    const a = this.vista()?.asistencia;
+    if (a?.cobrados.includes(id)) return 'cobrado';
+    if (a?.enRemesa.includes(id)) return 'remesa';
+    return 'pendiente';
+  }
+
+  protected alternarPago(id: string, marcado: boolean): void {
+    this.pagaronEnMano.update((l) =>
+      marcado ? [...new Set([...l, id])] : l.filter((x) => x !== id),
+    );
+  }
+
+  protected async apuntarPagos(): Promise<void> {
+    const id = this.id();
+    const hermanos = this.pagaronEnMano();
+    if (
+      !id ||
+      !hermanos.length ||
+      !window.confirm(
+        this.traductor.instant('tesoreria.extra.en_mano.confirmar', { total: hermanos.length }),
+      )
+    )
+      return;
+    await this.ejecutar(async () => {
+      const r = await this.servicio.cobrarAsistentes(
+        id,
+        hermanos,
+        this.fechaCobro(),
+        this.medioCobro(),
+        null,
+      );
+      this.pagaronEnMano.set([]);
+      this.aplicar(await this.servicio.extraordinaria(id));
+      this.aviso.set({ clave: 'tesoreria.extra.en_mano.hecho', recibos: r.recibos });
+    });
   }
 
   protected nombresFaltantes(lista: HermanoCuotaExtra[]): string {
