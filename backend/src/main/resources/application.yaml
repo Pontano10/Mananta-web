@@ -100,6 +100,23 @@ mananta:
     clave-huella: ${MANANTA_CLAVE_HUELLA:}
   # Dirección pública de la aplicación, para los enlaces de los correos (S21). Vacía: sin enlace.
   url-publica: ${MANANTA_URL_PUBLICA:}
+  # Facturas emitidas con VeriFactu (S43). APAGADA por defecto en toda la aplicación: el módulo no se ofrece, no hay API y
+  # no se envía nada a Hacienda. Al encenderla hay que dar todos los datos o la aplicación no arranca (docs/verifactu.md).
+  facturacion:
+    habilitada: ${MANANTA_FACTURACION_HABILITADA:false}
+    entorno: ${MANANTA_FACTURACION_ENTORNO:PRUEBAS}
+    url-envio: ${MANANTA_FACTURACION_URL_ENVIO:}
+    sello: ${MANANTA_FACTURACION_SELLO:false}
+    certificado: ${MANANTA_FACTURACION_CERTIFICADO:}
+    clave: ${MANANTA_FACTURACION_CERTIFICADO_CLAVE:}
+    id-sistema: ${MANANTA_FACTURACION_ID_SISTEMA:}
+    version: ${MANANTA_FACTURACION_VERSION:}
+    productor:
+      nombre: ${MANANTA_FACTURACION_PRODUCTOR_NOMBRE:}
+      nif: ${MANANTA_FACTURACION_PRODUCTOR_NIF:}
+      direccion: ${MANANTA_FACTURACION_PRODUCTOR_DIRECCION:}
+      fecha: ${MANANTA_FACTURACION_DECLARACION_FECHA:}
+      lugar: ${MANANTA_FACTURACION_DECLARACION_LUGAR:}
   correo:
     remitente: ${MANANTA_CORREO_REMITENTE:no-reply@mananta.localhost}
 

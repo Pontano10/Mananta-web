@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -158,7 +157,7 @@ class ConfiguracionEntidades {
     private ConfiguracionEntidad vista(Entidad entidad) {
         Configuracion c = entidad.configuracion();
         List<ModuloOpcional> activos = modulos.activos();
-        List<ConfiguracionEntidad.EstadoModulo> estados = Arrays.stream(ModuloOpcional.values())
+        List<ConfiguracionEntidad.EstadoModulo> estados = modulos.disponibles().stream()
                 .map(m -> new ConfiguracionEntidad.EstadoModulo(m, activos.contains(m)))
                 .toList();
         return new ConfiguracionEntidad(entidad.getTipo(), entidad.getNombre(), entidad.getCif(), c.direccion(),

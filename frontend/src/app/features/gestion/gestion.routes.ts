@@ -380,13 +380,26 @@ export const RUTAS_GESTION: Routes = [
       },
     ],
   },
-  // Módulos opcionales (S10): solo existen si la entidad los ha activado. Sus pantallas llegan con
-  // sus épicas; hasta entonces muestran que están en preparación.
-  ...(['FACTURACION'] as const).map((modulo) => ({
-    path: modulo.toLowerCase(),
-    title: `menu.${modulo.toLowerCase()}`,
-    canActivate: [moduloGuard(modulo)],
-    data: { modulo },
-    loadComponent: () => import('./modulo-en-preparacion').then((m) => m.ModuloEnPreparacionPagina),
-  })),
+  // Facturación (S43): módulo opcional, además apagado en toda la aplicación mientras no se use.
+  {
+    path: 'facturacion',
+    canActivate: [moduloGuard('FACTURACION')],
+    children: [
+      {
+        path: '',
+        title: 'facturacion.titulo',
+        loadComponent: () => import('./facturacion/facturas').then((m) => m.FacturasEmitidasPagina),
+      },
+      {
+        path: 'declaracion',
+        title: 'facturacion.declaracion.titulo',
+        loadComponent: () => import('./facturacion/declaracion').then((m) => m.DeclaracionPagina),
+      },
+      {
+        path: ':id',
+        title: 'facturacion.detalle_titulo',
+        loadComponent: () => import('./facturacion/factura').then((m) => m.FacturaPagina),
+      },
+    ],
+  },
 ];

@@ -23,6 +23,7 @@
         <jacoco.version>0.8.16</jacoco.version>
         <sendmail.version>0.2.3</sendmail.version>
         <awssdk.version>2.60.4</awssdk.version>
+        <zxing.version>3.6.0</zxing.version>
         <pdfbox.version>3.0.8</pdfbox.version>
         <owasp-html-sanitizer.version>20261110.1</owasp-html-sanitizer.version>
         <fastexcel.version>0.20.4</fastexcel.version>
@@ -137,6 +138,12 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>${pdfbox.version}</version>
+        </dependency>
+        <!-- Código QR de las facturas con VeriFactu (S43). -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>${zxing.version}</version>
         </dependency>
         <!-- Saneado del texto con formato del tablón (S21): lista blanca de etiquetas y atributos. -->
         <dependency>

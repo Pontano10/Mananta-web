@@ -178,7 +178,10 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
   S42: revisión previa del modelo 182 por año natural (errores que impiden presentarlo y avisos), porcentaje de
   deducción y recurrencia calculados (80/40/45 % persona física, 40/50 % jurídica), fichero de texto de la AEAT
   (ordinaria o sustitutiva) con historial; persona de contacto y teléfono en la configuración del certificado.
-- **Facturas emitidas a terceros** (activable por entidad, fase posterior): con **VeriFactu**.
+- **Facturas emitidas a terceros** con **VeriFactu** (S43): construidas y **apagadas en toda la aplicación** hasta que el
+  responsable decida usarlas; después se activan por entidad. Completas, simplificadas (hasta 400 €) y rectificativas
+  por diferencias, con IVA o exentas del art. 20; no se editan ni se borran. Cada una se envía sola a la AEAT y su PDF
+  lleva el código QR. Obligatorio para quien facture con un programa desde el 6-10-2028 (RDL 43/2026).
 
 ## 8. Censo de hermanos
 

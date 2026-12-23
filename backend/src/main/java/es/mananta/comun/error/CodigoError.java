@@ -249,6 +249,17 @@ public enum CodigoError {
             "Falta configurar el certificado de donativos (régimen, firmante y localidad) o el CIF de la entidad."),
     MODELO182_CON_ERRORES("modelo182_con_errores", HttpStatus.UNPROCESSABLE_CONTENT,
             "El modelo 182 tiene errores. Corrígelos en la revisión antes de generar el fichero."),
+    DATOS_FISCALES_INCOMPLETOS("datos_fiscales_incompletos", HttpStatus.UNPROCESSABLE_CONTENT,
+            "Para emitir facturas, la entidad necesita CIF, dirección, código postal y localidad. Complétalos en "
+                    + "Configuración."),
+    FACTURA_SIN_RESPUESTA("factura_sin_respuesta", HttpStatus.CONFLICT,
+            "Hacienda aún no ha contestado sobre esta factura. Inténtalo de nuevo en unos minutos."),
+    FACTURA_CON_RECTIFICATIVAS("factura_con_rectificativas", HttpStatus.CONFLICT,
+            "Esta factura tiene rectificativas vigentes: anúlalas antes."),
+    FACTURA_NO_RECHAZADA("factura_no_rechazada", HttpStatus.CONFLICT,
+            "Hacienda ya ha aceptado esta factura: no hay nada que reenviar."),
+    FACTURA_NO_RECTIFICABLE("factura_no_rectificable", HttpStatus.CONFLICT,
+            "Una rectificativa no se rectifica: anúlala, o haz otra rectificativa de la factura original."),
     ERROR_INTERNO("error_interno", HttpStatus.INTERNAL_SERVER_ERROR, "Se ha producido un error inesperado.");
 
     private final String codigo;

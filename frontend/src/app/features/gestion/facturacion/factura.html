@@ -1,0 +1,230 @@
+<p>
+  <a routerLink="/gestion/facturacion">{{ 'facturacion.volver' | translate }}</a>
+</p>
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (factura(); as f) {
+    <h1>{{ 'facturacion.detalle' | translate: { numero: f.numero } }}</h1>
+    <div class="mensajes">
+      @if (accion() ? null : error(); as clave) {
+        <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+      }
+      <p id="fac-aviso" class="ok" role="status" tabindex="-1">
+        @if (aviso(); as clave) {
+          {{ clave | translate }}
+        }
+      </p>
+    </div>
+    <p>
+      {{ 'facturacion.tipo.' + f.tipo | translate }} · {{ fechaCorta(f.fecha) }} ·
+      <strong>{{ euros(f.total) }}</strong>
+    </p>
+    @if (f.estado === 'ANULADA') {
+      <p>{{ 'facturacion.anulada_por' | translate: { motivo: f.motivoAnulacion } }}</p>
+    }
+
+    <dl class="datos">
+      <dt>{{ 'facturacion.destinatario' | translate }}</dt>
+      <dd>
+        @if (f.destinatario; as d) {
+          {{ d.nombre }} · {{ d.nif }}
+          @if (d.domicilio) {
+            · {{ d.domicilio }}
+          }
+        } @else {
+          {{ 'facturacion.sin_destinatario' | translate }}
+        }
+      </dd>
+      @if (f.fechaOperacion) {
+        <dt>{{ 'facturacion.fecha_operacion' | translate }}</dt>
+        <dd>{{ fechaCorta(f.fechaOperacion) }}</dd>
+      }
+      @if (f.rectifica; as r) {
+        <dt>{{ 'facturacion.rectifica' | translate }}</dt>
+        <dd>
+          <a [routerLink]="['/gestion/facturacion', r.id]">{{ r.numero }}</a> ·
+          {{ f.motivoRectificacion }}
+        </dd>
+      }
+      @if (f.rectificativas.length) {
+        <dt>{{ 'facturacion.rectificativas' | translate }}</dt>
+        @for (r of f.rectificativas; track r.id) {
+          <dd>
+            <a [routerLink]="['/gestion/facturacion', r.id]">{{ r.numero }}</a>
+          </dd>
+        }
+      }
+      <dt>{{ 'facturacion.conceptos' | translate }}</dt>
+      @for (l of f.lineas; track $index) {
+        <dd>
+          {{ l.descripcion }} · {{ euros(l.base) }} ·
+          {{ 'facturacion.tratamiento.' + l.tratamiento | translate }}
+        </dd>
+      }
+      <dt>{{ 'facturacion.importes' | translate }}</dt>
+      <dd>
+        {{
+          'facturacion.base_y_cuota'
+            | translate: { base: euros(f.base), cuota: euros(f.cuota), total: euros(f.total) }
+        }}
+      </dd>
+    </dl>
+
+    <h2>{{ 'facturacion.hacienda' | translate }}</h2>
+    <ul class="recibos">
+      @for (r of f.registros; track $index) {
+        <li>
+          <span>
+            {{
+              (r.anulacion ? 'facturacion.registro.anulacion' : 'facturacion.registro.alta')
+                | translate
+            }}
+            · {{ r.momento | date: 'dd/MM/yyyy HH:mm' : 'Europe/Madrid' }} ·
+            <strong>{{ 'facturacion.envio.' + r.estado | translate }}</strong>
+          </span>
+          @if (r.error) {
+            <span class="secundario">
+              {{
+                'facturacion.registro.error' | translate: { codigo: r.codigoError, texto: r.error }
+              }}
+            </span>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (puedeEditar() && !accion()) {
+      <div class="acciones">
+        <button mat-flat-button type="button" [disabled]="ocupado()" (click)="descargar()">
+          {{ 'facturacion.pdf' | translate }}
+        </button>
+        @if (f.sePuedeReenviar) {
+          <button id="fac-reenviar" mat-stroked-button type="button" (click)="abrir('reenviar')">
+            {{ 'facturacion.reenviar.boton' | translate }}
+          </button>
+        }
+        @if (f.sePuedeRectificar) {
+          <button
+            id="fac-rectificar"
+            mat-stroked-button
+            type="button"
+            (click)="abrir('rectificar')"
+          >
+            {{ 'facturacion.rectificar.boton' | translate }}
+          </button>
+        }
+        @if (f.sePuedeAnular) {
+          <button id="fac-anular" mat-stroked-button type="button" (click)="abrir('anular')">
+            {{ 'facturacion.anular.boton' | translate }}
+          </button>
+        }
+      </div>
+    }
+
+    @switch (accion()) {
+      @case ('rectificar') {
+        <form
+          class="bloque"
+          [formGroup]="rectificacion"
+          (ngSubmit)="rectificar()"
+          aria-labelledby="titulo-accion"
+        >
+          <h2 id="titulo-accion" tabindex="-1" mnEnfocar>
+            {{ 'facturacion.rectificar.titulo' | translate: { numero: f.numero } }}
+          </h2>
+          <p class="secundario">{{ 'facturacion.rectificar.ayuda' | translate }}</p>
+          <fieldset class="opciones-fracc">
+            <legend>{{ 'facturacion.rectificar.sentido' | translate }}</legend>
+            <label>
+              <input type="radio" formControlName="sentido" value="BAJA" />
+              {{ 'facturacion.rectificar.baja' | translate }}
+            </label>
+            <label>
+              <input type="radio" formControlName="sentido" value="SUBE" />
+              {{ 'facturacion.rectificar.sube' | translate }}
+            </label>
+          </fieldset>
+          @if (f.tipo !== 'F2') {
+            <div class="campo">
+              <label for="fac-causa">{{ 'facturacion.rectificar.causa' | translate }}</label>
+              <select id="fac-causa" formControlName="causa">
+                <option value="IMPORTE_O_IVA">
+                  {{ 'facturacion.rectificar.causa_importe' | translate }}
+                </option>
+                <option value="OTRA">{{ 'facturacion.rectificar.causa_otra' | translate }}</option>
+              </select>
+            </div>
+          }
+          <mat-form-field>
+            <mat-label>{{ 'facturacion.motivo' | translate }}</mat-label>
+            <input matInput formControlName="motivo" maxlength="500" autocomplete="off" />
+            @if (errorDe(rectificacion.controls.motivo); as e) {
+              <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+            }
+          </mat-form-field>
+          <mn-lineas-factura [lineas]="rectificacion.controls.lineas" />
+          <p aria-live="polite">
+            {{ 'facturacion.rectificar.diferencia' | translate }}:
+            <strong>{{ euros(diferencia()) }}</strong>
+          </p>
+          @if (error(); as clave) {
+            <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+          }
+          <div class="acciones">
+            <button mat-flat-button type="submit" [disabled]="ocupado()">
+              {{ 'facturacion.rectificar.si' | translate }}
+            </button>
+            <button mat-button type="button" (click)="cancelar()">
+              {{ 'plataforma.entidades.cancelar' | translate }}
+            </button>
+          </div>
+        </form>
+      }
+      @case ('anular') {
+        <form
+          class="confirmacion"
+          [formGroup]="anulacion"
+          (ngSubmit)="anular()"
+          aria-labelledby="titulo-accion"
+        >
+          <p id="titulo-accion" tabindex="-1" mnEnfocar>
+            {{ 'facturacion.anular.pregunta' | translate: { numero: f.numero } }}
+          </p>
+          <mat-form-field>
+            <mat-label>{{ 'facturacion.motivo' | translate }}</mat-label>
+            <input matInput formControlName="motivo" maxlength="500" autocomplete="off" />
+            @if (errorDe(anulacion.controls.motivo); as e) {
+              <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+            }
+          </mat-form-field>
+          @if (error(); as clave) {
+            <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+          }
+          <div class="acciones">
+            <button mat-flat-button type="submit" [disabled]="ocupado()">
+              {{ 'facturacion.anular.si' | translate }}
+            </button>
+            <button mat-stroked-button type="button" (click)="cancelar()">
+              {{ 'tesoreria.libro.no' | translate }}
+            </button>
+          </div>
+        </form>
+      }
+      @case ('reenviar') {
+        <div class="confirmacion">
+          <p tabindex="-1" mnEnfocar>{{ 'facturacion.reenviar.pregunta' | translate }}</p>
+          @if (error(); as clave) {
+            <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+          }
+          <div class="acciones">
+            <button mat-flat-button type="button" [disabled]="ocupado()" (click)="reenviar()">
+              {{ 'facturacion.reenviar.si' | translate }}
+            </button>
+            <button mat-stroked-button type="button" (click)="cancelar()">
+              {{ 'tesoreria.libro.no' | translate }}
+            </button>
+          </div>
+        </div>
+      }
+    }
+  }
+</mn-estado-contenido>
