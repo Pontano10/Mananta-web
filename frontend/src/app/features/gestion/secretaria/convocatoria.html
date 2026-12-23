@@ -70,6 +70,15 @@
             </button>
           </li>
         }
+        @if (c.estado === 'CELEBRADA' && puedeCobrar()) {
+          <li>
+            <a
+              routerLink="/gestion/tesoreria/extraordinarias/nueva"
+              [queryParams]="{ convocatoria: c.id }"
+              >{{ 'secretaria.convocatoria.cobrar_asistencia' | translate }}</a
+            >
+          </li>
+        }
         @if (c.eventoId) {
           <li>
             <a [routerLink]="['/gestion/calendario', c.eventoId]">{{

@@ -299,7 +299,7 @@ ya declarado, importes que no caben en el 182 como error de la revisión e inter
 plurales, confirmaciones con verbo, «Generar otra vez» en el historial). Migración `V40`.
 **Hecho cuando:** suite completa verde y revisores sin hallazgos graves abiertos.
 
-### S49 · Cobro por asistencia a actos — `en curso` — ficha ✔
+### S49 · Cobro por asistencia a actos — `hecho` — ficha ✔
 Depende de: S24, S28
 Pedido por el responsable (2026-12-21) para los hermanos a prueba, a los que Presidencia puede poner una cuota propia
 (ya posible con una categoría de cuota) o cobrar solo lo que consumen. Un acto o convocatoria con precio por asistente

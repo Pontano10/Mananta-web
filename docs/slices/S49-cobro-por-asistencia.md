@@ -1,6 +1,6 @@
 # S49 · Cobro por asistencia a actos
 
-**Épica:** E6 · **Depende de:** S24 (convocatorias y asistencia), S28 (cuotas extraordinarias), S50 · **Estado:** pendiente
+**Épica:** E6 · **Depende de:** S24 (convocatorias y asistencia), S28 (cuotas extraordinarias), S50 · **Estado:** hecho
 
 ## Objetivo
 Que Tesorería cobre un acto con precio por asistente (por ejemplo, una comida de convivencia) emitiendo **un recibo

@@ -519,6 +519,11 @@ cambia.
   meses de `frecuencia`, limitada por `cuota_configuracion.duracion_maxima_meses` (12–60, también en `CHECK`). Solo el
   primer cobro se limita al ejercicio actual ±1. `cobrarIngreso` compara `previas` bajo el bloqueo de
   `NumeradorRecibos` para no cobrar dos veces (`409 ingreso_ya_cobrado`).
+- **Cobro por asistencia (S49, `V42`):** `cuota_extraordinaria.convocatoria_id` (FK compuesta a `convocatoria`) con
+  alcance `ASISTENTES`; las categorías del filtro reutilizan `cuota_extraordinaria_categoria`. Tesorería lee la
+  asistencia solo con `secretaria.AsistenciaCobroService` (ids de ficha presentes y recuentos, sin datos personales);
+  al emitir o añadir los que faltan bloquea la convocatoria (`PESSIMISTIC_WRITE`) para que nadie reabra la lista a
+  la vez, y exige que esté celebrada (`409 asistencia_abierta`).
 - **Remesa SEPA (S30):** agrupa los recibos por pagador y mandato → un adeudo por pagador
   (`remesa_adeudo`, con copia cifrada del IBAN, y `remesa_recibo`). XML `pain.008.001.08` validado contra el
   XSD oficial antes de guardarlo (cifrado); la secuencia FRST/RCUR sale del historial del mandato (cargos en

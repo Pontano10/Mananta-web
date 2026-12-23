@@ -137,6 +137,106 @@
       </fieldset>
     }
 
+    @if (alcance() === 'ASISTENTES') {
+      <section class="bloque" aria-labelledby="titulo-asistencia">
+        <h2 id="titulo-asistencia">{{ 'tesoreria.extra.asistencia.titulo' | translate }}</h2>
+        @if (!emitida()) {
+          <div class="campo">
+            <label for="convocatoria-cobro">{{
+              'tesoreria.extra.asistencia.convocatoria' | translate
+            }}</label>
+            <select
+              id="convocatoria-cobro"
+              [value]="convocatoriaElegida() ?? ''"
+              (change)="elegirConvocatoria($any($event.target).value)"
+            >
+              <option value="">{{ 'tesoreria.extra.asistencia.elige' | translate }}</option>
+              @for (c of convocatorias(); track c.id) {
+                <option [value]="c.id" [selected]="c.id === convocatoriaElegida()">
+                  {{
+                    'tesoreria.extra.asistencia.opcion'
+                      | translate
+                        : { titulo: c.titulo, fecha: fecha(c.fecha), presentes: c.presentes }
+                  }}
+                </option>
+              }
+            </select>
+          </div>
+          @if (!convocatorias().length) {
+            <p class="secundario">
+              {{ 'tesoreria.extra.asistencia.sin_convocatorias' | translate }}
+            </p>
+          }
+          @if (convocatoriaInfo()?.cuotas && esNueva()) {
+            <p class="aviso-provisional" role="status">
+              {{
+                'tesoreria.extra.asistencia.ya_cobrada'
+                  | translate: { cuotas: convocatoriaInfo()!.cuotas }
+              }}
+            </p>
+          }
+          <fieldset class="opciones-fracc">
+            <legend>{{ 'tesoreria.extra.asistencia.categorias' | translate }}</legend>
+            <p class="secundario">
+              {{ 'tesoreria.extra.asistencia.categorias_ayuda' | translate }}
+            </p>
+            @for (c of categorias(); track c.categoriaId) {
+              <label class="casilla">
+                <input
+                  type="checkbox"
+                  [checked]="estaCategoria(c.categoriaId)"
+                  (change)="alternarCategoria(c.categoriaId, $any($event.target).checked)"
+                />
+                {{ c.nombre }}
+              </label>
+            }
+          </fieldset>
+        }
+        @if (vista()?.asistencia; as a) {
+          @if (a.titulo) {
+            <p>
+              {{
+                'tesoreria.extra.asistencia.de'
+                  | translate: { titulo: a.titulo, fecha: fecha(a.fecha!) }
+              }}
+              ·
+              {{ 'tesoreria.extra.asistencia.recuento' | translate: { presentes: a.presentes } }}
+            </p>
+            @if (a.sinFicha || a.deBaja || a.otraCategoria) {
+              <p class="secundario">
+                {{
+                  'tesoreria.extra.asistencia.fuera'
+                    | translate
+                      : { sinFicha: a.sinFicha, deBaja: a.deBaja, otraCategoria: a.otraCategoria }
+                }}
+              </p>
+            }
+            @if (!a.celebrada) {
+              <p class="aviso-provisional" role="status">
+                {{ 'tesoreria.extra.asistencia.abierta' | translate }}
+              </p>
+            }
+            @if (a.faltantes.length && puedeEditar()) {
+              <p class="aviso-provisional" role="status">
+                {{ 'tesoreria.extra.asistencia.faltan' | translate: { total: a.faltantes.length } }}
+                {{ nombresFaltantes(a.faltantes) }}
+              </p>
+              <div class="acciones">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="anadirFaltantes()"
+                >
+                  {{ 'tesoreria.extra.asistencia.anadir_faltantes' | translate }}
+                </button>
+              </div>
+            }
+          }
+        }
+      </section>
+    }
+
     @if (alcance() === 'HERMANOS' || emitida()) {
       <section class="bloque" aria-labelledby="titulo-hermanos">
         <h2 id="titulo-hermanos">

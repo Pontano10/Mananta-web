@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- S49: cobro por asistencia a actos. Migración `V42` (`convocatoria_id` y alcance `ASISTENTES` en
+  `cuota_extraordinaria`). Una cuota extraordinaria se emite a los presentes de una convocatoria celebrada, con filtro
+  opcional por categorías; «Añadir los que faltan» tras corregir la lista y atajo «Cobrar la asistencia» desde la
+  convocatoria.
 - S50: cuota de ingreso y plazos largos. Migración `V41` (duración máxima y cuota de ingreso en
   `cuota_configuracion`; frecuencia, marca de ingreso y forma de pago en `cuota_extraordinaria`). Las cuotas
   extraordinarias se pueden pagar en plazos mensuales, trimestrales, semestrales o anuales hasta la duración máxima de

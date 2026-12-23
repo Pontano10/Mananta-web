@@ -813,7 +813,9 @@
     "modelo182_con_errores": "El modelo 182 tiene errores. Corrígelos (aparecen en la revisión) y vuelve a generar el fichero.",
     "donativo_duplicado": "Acabas de registrar un donativo igual. Si de verdad son dos, espera unos segundos y vuelve a guardarlo.",
     "anio_declarado": "El modelo 182 de ese año ya se generó. Si sigues, habrá que presentar una declaración sustitutiva.",
-    "ingreso_ya_cobrado": "A este hermano ya se le ha cobrado la cuota de ingreso. Revisa su ficha antes de cobrarla otra vez."
+    "ingreso_ya_cobrado": "A este hermano ya se le ha cobrado la cuota de ingreso. Revisa su ficha antes de cobrarla otra vez.",
+    "convocatoria_no_encontrada": "Esa convocatoria no existe en esta entidad o está cancelada.",
+    "asistencia_abierta": "La lista de asistencia de la convocatoria sigue abierta. Secretaría debe cerrarla antes de cobrar."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -1859,7 +1861,8 @@
       "si_anadir": "Añadir a la convocatoria ({{n}})",
       "anadidos": "Convocados añadidos: {{n}}. Pulsa «Reenviar» para enviarles el correo.",
       "ver_acta": "Ver el acta",
-      "redactar_acta": "Redactar el acta"
+      "redactar_acta": "Redactar el acta",
+      "cobrar_asistencia": "Cobrar la asistencia"
     },
     "asistencia": {
       "titulo": "Asistencia y quórum",
@@ -2161,7 +2164,8 @@
       "alcance": {
         "TODOS": "Todos los hermanos de alta",
         "CATEGORIAS": "Por categorías",
-        "HERMANOS": "Hermanos concretos"
+        "HERMANOS": "Hermanos concretos",
+        "ASISTENTES": "Asistentes a una convocatoria"
       },
       "en_plazos": "en {{plazos}} plazos",
       "cargo": "cargo el {{fecha}}",
@@ -2188,7 +2192,8 @@
         "concepto": "Escribe el concepto, de hasta 150 letras.",
         "importe": "Escribe un importe de 0,01 a 9.999,99, por ejemplo 25 o 12,50.",
         "sin_categorias": "Elige al menos una categoría.",
-        "sin_hermanos": "Elige al menos un hermano."
+        "sin_hermanos": "Elige al menos un hermano.",
+        "sin_convocatoria": "Elige la convocatoria."
       },
       "guardar": "Guardar",
       "guardada": "Cuota guardada.",
@@ -2213,7 +2218,25 @@
       "confirmar_borrar": "¿Seguro que quieres borrar esta cuota extraordinaria?",
       "retirar": "Retirar la emisión",
       "confirmar_retirar": "¿Seguro que quieres borrar todos los recibos de esta cuota y volver a borrador? Solo se puede mientras sigan pendientes.",
-      "retirada_ok": "Emisión retirada: la cuota vuelve a ser un borrador."
+      "retirada_ok": "Emisión retirada: la cuota vuelve a ser un borrador.",
+      "asistencia": {
+        "titulo": "Asistentes a la convocatoria",
+        "convocatoria": "Convocatoria celebrada",
+        "elige": "Elige una convocatoria",
+        "opcion": "{{titulo}} ({{fecha}}, {{presentes}} presentes)",
+        "sin_convocatorias": "No hay convocatorias con la asistencia cerrada. Secretaría cierra la lista de asistencia al terminar el acto.",
+        "ya_cobrada": "Ojo: esta convocatoria ya se cobra en {{cuotas}} cuota(s). Crea otra solo si es por otro concepto.",
+        "categorias": "Cobrar solo a estas categorías (opcional)",
+        "categorias_ayuda": "Si no marcas ninguna, se cobra a todos los presentes de alta.",
+        "concepto": "Asistencia: {{titulo}}",
+        "de": "{{titulo}}, el {{fecha}}",
+        "recuento": "{{presentes}} presentes con ficha",
+        "fuera": "No se cobra a: {{sinFicha}} presentes sin ficha, {{deBaja}} de baja y {{otraCategoria}} de otras categorías.",
+        "abierta": "La lista de asistencia sigue abierta. Se podrá emitir cuando Secretaría la cierre.",
+        "faltan": "Hay {{total}} presentes sin recibo de esta cuota:",
+        "anadir_faltantes": "Añadir los que faltan y emitir sus recibos",
+        "confirmar_faltantes": "¿Añadir a {{total}} presentes y crear sus recibos?"
+      }
     },
     "hermano": {
       "titulo": "Cuota y recibos",

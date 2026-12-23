@@ -40,7 +40,14 @@ function resumen(cambios: Partial<ResumenCuotaExtra> = {}): ResumenCuotaExtra {
 }
 
 function vista(cambios: Partial<ResumenCuotaExtra> = {}): VistaCuotaExtra {
-  return { cuota: resumen(cambios), descripcion: null, categorias: [], hermanos: [], version: 3 };
+  return {
+    cuota: resumen(cambios),
+    descripcion: null,
+    categorias: [],
+    hermanos: [],
+    version: 3,
+    asistencia: null,
+  };
 }
 
 const CUOTAS: Partial<CuotasVista> = {
@@ -89,14 +96,20 @@ describe('Pantallas de cuotas extraordinarias (S28)', () => {
   let backend: HttpTestingController;
   let permisos: string[];
   let ruta: {
-    snapshot: { paramMap: ReturnType<typeof convertToParamMap> };
+    snapshot: {
+      paramMap: ReturnType<typeof convertToParamMap>;
+      queryParamMap: ReturnType<typeof convertToParamMap>;
+    };
     queryParamMap: Observable<ParamMap>;
   };
 
   beforeEach(() => {
     permisos = ['TESORERIA:EDITAR'];
     ruta = {
-      snapshot: { paramMap: convertToParamMap({ id: 'nueva' }) },
+      snapshot: {
+        paramMap: convertToParamMap({ id: 'nueva' }),
+        queryParamMap: convertToParamMap({}),
+      },
       queryParamMap: of(convertToParamMap({})),
     };
     TestBed.configureTestingModule({
@@ -286,6 +299,107 @@ describe('Pantallas de cuotas extraordinarias (S28)', () => {
     await new Promise((r) => setTimeout(r));
     backend.expectOne(`${API}/extraordinarias/x-2`).flush(emitida);
     await esperar(f);
+  });
+
+  it('desde una convocatoria, propone el concepto y envía la convocatoria y las categorías (S49)', async () => {
+    ruta.snapshot.queryParamMap = convertToParamMap({ convocatoria: 'cv-1' });
+    ruta.snapshot.paramMap = convertToParamMap({ id: 'nueva' });
+    const f = TestBed.createComponent(ExtraordinariaPagina);
+    f.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    backend.expectOne(`${API}/cuotas`).flush(CUOTAS);
+    await new Promise((r) => setTimeout(r));
+    backend
+      .expectOne((r) => r.url === `${API}/extraordinarias/convocatorias`)
+      .flush({
+        elementos: [
+          { id: 'cv-1', titulo: 'Comida', fecha: '2030-03-10', presentes: 12, cuotas: 1 },
+        ],
+        pagina: 0,
+        tamano: 50,
+        total: 1,
+      });
+    await esperar(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector<HTMLSelectElement>('#convocatoria-cobro')!.value).toBe('cv-1');
+    expect(texto(f)).toContain('tesoreria.extra.asistencia.ya_cobrada');
+    expect(el.querySelector<HTMLInputElement>('input[formControlName="concepto"]')!.value).toBe(
+      'tesoreria.extra.asistencia.concepto',
+    );
+    const menor = Array.from(el.querySelectorAll<HTMLLabelElement>('label.casilla'))
+      .find((l) => l.textContent?.includes('Menor'))!
+      .querySelector('input')!;
+    menor.click();
+    const importe = el.querySelector<HTMLInputElement>('input[formControlName="importe"]')!;
+    importe.value = '20';
+    importe.dispatchEvent(new Event('input'));
+    boton(f, 'tesoreria.extra.guardar')!.click();
+    await new Promise((r) => setTimeout(r));
+    const post = backend.expectOne(`${API}/extraordinarias`);
+    expect(post.request.body).toMatchObject({
+      alcance: 'ASISTENTES',
+      convocatoriaId: 'cv-1',
+      categorias: ['c-2'],
+      hermanos: [],
+      importe: 20,
+    });
+    post.flush(vista({ alcance: 'ASISTENTES' }));
+    await esperar(f);
+  });
+
+  it('sin convocatoria elegida no envía nada (S49)', async () => {
+    const f = await abrirEditor('nueva', null);
+    const el = f.nativeElement as HTMLElement;
+    const radio = el.querySelector<HTMLInputElement>('input[type="radio"][value="ASISTENTES"]')!;
+    radio.click();
+    backend
+      .expectOne((r) => r.url === `${API}/extraordinarias/convocatorias`)
+      .flush({ elementos: [], pagina: 0, tamano: 50, total: 0 });
+    await esperar(f);
+    expect(texto(f)).toContain('tesoreria.extra.asistencia.sin_convocatorias');
+    const escribir = (nombre: string, valor: string): void => {
+      const campo = el.querySelector<HTMLInputElement>(`[formControlName="${nombre}"]`)!;
+      campo.value = valor;
+      campo.dispatchEvent(new Event('input'));
+    };
+    escribir('concepto', 'Comida');
+    escribir('importe', '20');
+    boton(f, 'tesoreria.extra.guardar')!.click();
+    await esperar(f);
+    backend.expectNone(`${API}/extraordinarias`);
+    expect(texto(f)).toContain('tesoreria.extra.error.sin_convocatoria');
+  });
+
+  it('una cuota por asistencia emitida avisa de los presentes sin recibo y los añade (S49)', async () => {
+    const emitida: VistaCuotaExtra = {
+      ...vista({ id: 'x-3', alcance: 'ASISTENTES', estado: 'EMITIDA', recibos: 2, hermanos: 2 }),
+      asistencia: {
+        convocatoriaId: 'cv-1',
+        titulo: 'Comida',
+        fecha: '2030-03-10',
+        celebrada: true,
+        presentes: 3,
+        sinFicha: 1,
+        deBaja: 0,
+        otraCategoria: 0,
+        faltantes: [{ id: 'h-3', numero: 11, nombre: 'Rosa Díaz' }],
+      },
+    };
+    const f = await abrirEditor('x-3', emitida);
+    expect(texto(f)).toContain('tesoreria.extra.asistencia.fuera');
+    expect(texto(f)).toContain('11 Rosa Díaz');
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    boton(f, 'tesoreria.extra.asistencia.anadir_faltantes')!.click();
+    const post = backend.expectOne(`${API}/extraordinarias/x-3/asistentes`);
+    expect(post.request.method).toBe('POST');
+    post.flush({ hermanos: 1, recibos: 1, total: 20, yaExistian: 0 });
+    await new Promise((r) => setTimeout(r));
+    backend
+      .expectOne(`${API}/extraordinarias/x-3`)
+      .flush({ ...emitida, asistencia: { ...emitida.asistencia!, faltantes: [] } });
+    await esperar(f);
+    expect(boton(f, 'tesoreria.extra.asistencia.anadir_faltantes')).toBeUndefined();
+    expect(texto(f)).toContain('tesoreria.extra.hermano_anadido');
   });
 
   it('un error del servidor se muestra con su mensaje', async () => {
