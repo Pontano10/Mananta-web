@@ -336,6 +336,13 @@
 
     <mn-cuota-hermano [hermanoId]="f.id" />
 
+    <mn-proteccion-datos-hermano
+      [ficha]="f"
+      [puedeEditar]="puedeEditar()"
+      [puedeSuprimir]="puedeSuprimir()"
+      (suprimida)="alSuprimir($event)"
+    />
+
     <section class="acceso" aria-labelledby="titulo-acceso">
       <h2 id="titulo-acceso">{{ 'censo.acceso_ficha.titulo' | translate }}</h2>
       <div class="mensajes-acceso">

@@ -401,7 +401,7 @@ estados de pago. Solo hace falta si alguna entidad factura a empresas.
 
 ## ET · Transversales
 
-### S44 · RGPD — `pendiente` — v1
+### S44 · RGPD — `hecho` — ficha ✔
 Depende de: S15
 Exportación de los datos de un hermano, supresión o anonimización (respetando las obligaciones
 contables), registro de actividades de tratamiento, política de retención y textos legales.

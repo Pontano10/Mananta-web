@@ -1,0 +1,83 @@
+<p>
+  <a routerLink="/portal/mis-datos">{{ 'portal.privacidad.volver' | translate }}</a>
+</p>
+<h1>{{ 'portal.privacidad.titulo' | translate }}</h1>
+
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (clausula(); as c) {
+    <section aria-labelledby="privacidad-responsable">
+      <h2 id="privacidad-responsable">{{ 'portal.privacidad.responsable.titulo' | translate }}</h2>
+      <p>{{ 'portal.privacidad.responsable.texto' | translate: { entidad: c.responsable } }}</p>
+      <dl class="datos">
+        @if (c.cif) {
+          <dt>{{ 'portal.privacidad.responsable.cif' | translate }}</dt>
+          <dd>{{ c.cif }}</dd>
+        }
+        @if (c.domicilio) {
+          <dt>{{ 'portal.privacidad.responsable.domicilio' | translate }}</dt>
+          <dd>{{ c.domicilio }}</dd>
+        }
+        <dt>{{ 'portal.privacidad.responsable.contacto' | translate }}</dt>
+        <dd>{{ c.contacto ?? ('portal.privacidad.responsable.sin_contacto' | translate) }}</dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="privacidad-finalidades">
+      <h2 id="privacidad-finalidades">{{ 'portal.privacidad.finalidades.titulo' | translate }}</h2>
+      <ul>
+        <li>{{ 'portal.privacidad.finalidades.censo' | translate }}</li>
+        <li>{{ 'portal.privacidad.finalidades.cuotas' | translate }}</li>
+        <li>{{ 'portal.privacidad.finalidades.comunicacion' | translate }}</li>
+        <li>{{ 'portal.privacidad.finalidades.secretaria' | translate }}</li>
+        @if (usa(c, 'RESERVAS')) {
+          <li>{{ 'portal.privacidad.finalidades.reservas' | translate }}</li>
+        }
+        @if (usa(c, 'DONATIVOS')) {
+          <li>{{ 'portal.privacidad.finalidades.donativos' | translate }}</li>
+        }
+      </ul>
+    </section>
+
+    <section aria-labelledby="privacidad-base">
+      <h2 id="privacidad-base">{{ 'portal.privacidad.base.titulo' | translate }}</h2>
+      <p>{{ 'portal.privacidad.base.texto' | translate }}</p>
+      @if (c.tipo === 'COFRADIA') {
+        <p>{{ 'portal.privacidad.base.cofradia' | translate }}</p>
+      }
+    </section>
+
+    <section aria-labelledby="privacidad-destinatarios">
+      <h2 id="privacidad-destinatarios">
+        {{ 'portal.privacidad.destinatarios.titulo' | translate }}
+      </h2>
+      <p>{{ 'portal.privacidad.destinatarios.texto' | translate }}</p>
+      <p>
+        {{ 'portal.privacidad.destinatarios.encargado' | translate: { encargado: c.encargado } }}
+        @if (c.contactoEncargado) {
+          {{
+            'portal.privacidad.destinatarios.contacto'
+              | translate: { contacto: c.contactoEncargado }
+          }}
+        }
+      </p>
+    </section>
+
+    <section aria-labelledby="privacidad-plazos">
+      <h2 id="privacidad-plazos">{{ 'portal.privacidad.plazos.titulo' | translate }}</h2>
+      <p>{{ 'portal.privacidad.plazos.texto' | translate }}</p>
+    </section>
+
+    <section aria-labelledby="privacidad-derechos">
+      <h2 id="privacidad-derechos">{{ 'portal.privacidad.derechos.titulo' | translate }}</h2>
+      <p>{{ 'portal.privacidad.derechos.texto' | translate }}</p>
+      <p>{{ 'portal.privacidad.derechos.descarga' | translate }}</p>
+      <p>{{ 'portal.privacidad.derechos.menores' | translate }}</p>
+      <p>
+        {{ 'portal.privacidad.derechos.reclamar' | translate }}
+        <a href="https://www.aepd.es" target="_blank" rel="noopener noreferrer">{{
+          'portal.privacidad.derechos.aepd' | translate
+        }}</a>
+      </p>
+    </section>
+  }
+</mn-estado-contenido>

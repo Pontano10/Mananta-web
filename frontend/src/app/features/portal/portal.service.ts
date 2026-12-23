@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { guardarFichero, nombreDeDescarga } from '../../shared/descarga/descarga';
 
 /** Antigüedad según la regla de la entidad (S16). */
 export interface Antiguedad {
@@ -91,6 +92,18 @@ export type DatosSolicitud = Partial<Record<CampoSolicitud, string | null>> & {
   comentario?: string | null;
 };
 
+/** Datos de la cláusula informativa de protección de datos de la entidad (S44). */
+export interface ClausulaPrivacidad {
+  responsable: string;
+  cif: string | null;
+  domicilio: string | null;
+  contacto: string | null;
+  tipo: 'CORPORACION' | 'COFRADIA';
+  modulosOpcionales: string[];
+  encargado: string;
+  contactoEncargado: string | null;
+}
+
 /** Portal del hermano (S20): todo es de la persona de la sesión; el servidor decide cuál es su ficha. */
 @Injectable({ providedIn: 'root' })
 export class PortalService {
@@ -102,6 +115,22 @@ export class PortalService {
 
   misDatos(): Promise<MisDatos> {
     return firstValueFrom(this.http.get<MisDatos>('/api/portal/mis-datos'));
+  }
+
+  /** Todos mis datos en la entidad, en JSON (S44). Lo guarda el navegador. */
+  async descargarMisDatos(): Promise<void> {
+    const respuesta = await firstValueFrom(
+      this.http.get('/api/portal/mis-datos/exportacion', {
+        observe: 'response',
+        responseType: 'blob',
+      }),
+    );
+    guardarFichero(respuesta.body ?? new Blob(), nombreDeDescarga(respuesta, 'mis-datos.json'));
+  }
+
+  /** Datos de la cláusula de protección de datos de la entidad (S44). */
+  clausula(): Promise<ClausulaPrivacidad> {
+    return firstValueFrom(this.http.get<ClausulaPrivacidad>('/api/entidad/privacidad/clausula'));
   }
 
   familia(): Promise<Dependiente[]> {

@@ -9,6 +9,8 @@ import java.util.UUID;
 import es.mananta.censo.api.EstadoHermano;
 import es.mananta.censo.api.Sexo;
 import es.mananta.comun.cifrado.CampoCifrado;
+import es.mananta.comun.error.CodigoError;
+import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.EntidadScoped;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -112,6 +114,17 @@ class Hermano extends EntidadScoped {
 
     @Column(name = "actualizado_por")
     private UUID actualizadoPor;
+
+    /** Supresión de datos (S44): desde entonces solo se conserva lo que obliga la ley, bloqueado. */
+    @Column(name = "suprimido_el")
+    private Instant suprimidoEl;
+
+    /** Fin del plazo de conservación de lo bloqueado; al llegar, se anonimiza. */
+    @Column(name = "conservar_hasta")
+    private LocalDate conservarHasta;
+
+    @Column(name = "anonimizado_el")
+    private Instant anonimizadoEl;
 
     @Version
     private long version;
@@ -321,5 +334,60 @@ class Hermano extends EntidadScoped {
 
     void setPagadorId(UUID pagadorId) {
         this.pagadorId = pagadorId;
+    }
+
+    // --- Protección de datos (S44) ---------------------------------------------------------------
+
+    boolean isSuprimido() {
+        return suprimidoEl != null;
+    }
+
+    /** {@code 409 datos_suprimidos} si la ficha está suprimida: ya no se edita ni se reactiva. */
+    void exigirNoSuprimido() {
+        if (isSuprimido()) {
+            throw new ExcepcionNegocio(CodigoError.DATOS_SUPRIMIDOS);
+        }
+    }
+
+    Instant getSuprimidoEl() {
+        return suprimidoEl;
+    }
+
+    LocalDate getConservarHasta() {
+        return conservarHasta;
+    }
+
+    Instant getAnonimizadoEl() {
+        return anonimizadoEl;
+    }
+
+    /**
+     * Borra todo lo que no hay que conservar y deja bloqueados número, nombre, apellidos y fechas de alta, baja y
+     * antigüedad hasta {@code conservarHasta}.
+     */
+    void suprimir(LocalDate conservarHasta, UUID quien) {
+        this.dni = null;
+        this.dniHuella = null;
+        this.fechaNacimiento = null;
+        this.sexo = null;
+        this.email = null;
+        this.telefono = null;
+        this.direccion = null;
+        this.codigoPostal = null;
+        this.localidad = null;
+        this.provincia = null;
+        this.iban = null;
+        this.observaciones = null;
+        this.pagadorId = null;
+        this.suprimidoEl = Instant.now();
+        this.conservarHasta = conservarHasta;
+        tocar(quien);
+    }
+
+    /** Fin del plazo: el nombre deja de identificar a la persona. Se queda solo el número. */
+    void anonimizar(String nombre, String apellido) {
+        cambiarNombre(nombre, apellido, null);
+        this.anonimizadoEl = Instant.now();
+        tocar(null);
     }
 }

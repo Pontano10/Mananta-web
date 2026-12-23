@@ -38,6 +38,7 @@ import es.mananta.censo.api.FiltroEstado;
 import es.mananta.censo.api.MotivoBaja;
 import es.mananta.censo.api.OrdenCenso;
 import es.mananta.censo.api.FichaHermano;
+import es.mananta.censo.api.SupresionHermano;
 import es.mananta.censo.api.HermanoListado;
 import es.mananta.censo.api.HermanoReferencia;
 import es.mananta.censo.api.MotivoCancelacionMandato;
@@ -217,6 +218,7 @@ public class HermanoService {
     @Transactional
     public FichaHermano actualizar(UUID id, DatosHermano datos) {
         Hermano hermano = obligatorio(id);
+        hermano.exigirNoSuprimido();
         Map<String, Object> antes = huella(hermano);
         if (datos.numero() != null) {
             hermano.setNumero(datos.numero());
@@ -310,6 +312,7 @@ public class HermanoService {
     @Transactional
     public InvitacionResumen darAcceso(UUID id, List<String> perfiles) {
         Hermano hermano = obligatorio(id);
+        hermano.exigirNoSuprimido();
         if (hermano.getEmail() == null) {
             throw ExcepcionNegocio.campoInvalido("email",
                     "La ficha no tiene correo electrónico: añádelo para poder enviar la invitación.");
@@ -323,7 +326,7 @@ public class HermanoService {
     /** Vincula la ficha con una persona que ya tiene acceso a la entidad. */
     @Transactional
     public AccesoHermano vincular(UUID id, UUID membresiaId) {
-        obligatorio(id);
+        obligatorio(id).exigirNoSuprimido();
         return accesos.vincularHermano(id, membresiaId);
     }
 
@@ -407,7 +410,9 @@ public class HermanoService {
                 categoria(h), h.getPagadorId() == null ? null : referencia(pagador),
                 hermanos.findByPagadorIdOrderByNumero(h.getId()).stream().map(HermanoService::referencia).toList(),
                 mandatos.vigente(h.getId()).map(MandatoSepa::vista).orElse(null),
-                mandatos.avisos(h, pagador));
+                h.isSuprimido() ? List.of() : mandatos.avisos(h, pagador),
+                h.isSuprimido() ? new SupresionHermano(h.getSuprimidoEl(), h.getConservarHasta(), h.getAnonimizadoEl())
+                        : null);
     }
 
     private CategoriaCuotaResumen categoria(Hermano h) {

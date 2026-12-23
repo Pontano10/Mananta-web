@@ -140,6 +140,7 @@ public class AltasBajasService {
     @Transactional
     public void reingresar(UUID hermanoId, DatosReingreso datos) {
         Hermano hermano = obligatorio(hermanoId);
+        hermano.exigirNoSuprimido();
         if (hermano.getEstado() == EstadoHermano.ACTIVO) {
             throw new ExcepcionNegocio(CodigoError.YA_ACTIVO);
         }
@@ -161,6 +162,7 @@ public class AltasBajasService {
     @Transactional
     public void anadirPeriodo(UUID hermanoId, DatosPeriodo datos) {
         Hermano hermano = obligatorio(hermanoId);
+        hermano.exigirNoSuprimido();
         if (datos.fechaBaja() == null) {
             throw ExcepcionNegocio.campoInvalido("fechaBaja",
                     "Un periodo antiguo lleva fecha de baja. Para volver a dar de alta, usa «Reingreso».");
@@ -185,6 +187,7 @@ public class AltasBajasService {
     @Transactional
     public void corregirPeriodo(UUID hermanoId, UUID periodoId, DatosPeriodo datos) {
         Hermano hermano = obligatorio(hermanoId);
+        hermano.exigirNoSuprimido();
         List<HermanoPeriodo> lista = periodos.findByHermanoIdOrderByFechaAlta(hermanoId);
         HermanoPeriodo periodo = delHermano(lista, periodoId);
         if (periodo.abierto() && datos.fechaBaja() != null) {
@@ -219,6 +222,7 @@ public class AltasBajasService {
     @Transactional
     public void borrarPeriodo(UUID hermanoId, UUID periodoId) {
         Hermano hermano = obligatorio(hermanoId);
+        hermano.exigirNoSuprimido();
         List<HermanoPeriodo> lista = periodos.findByHermanoIdOrderByFechaAlta(hermanoId);
         HermanoPeriodo periodo = delHermano(lista, periodoId);
         if (periodo.abierto()) {

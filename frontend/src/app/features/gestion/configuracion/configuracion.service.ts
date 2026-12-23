@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { guardarFichero, nombreDeDescarga } from '../../../shared/descarga/descarga';
 import { ModuloOpcional } from '../../../core/sesion/yo';
 import { ReglaAntiguedad } from '../censo/censo.service';
 
@@ -59,6 +60,20 @@ export class ConfiguracionService {
 
   ver(): Promise<ConfiguracionEntidad> {
     return firstValueFrom(this.http.get<ConfiguracionEntidad>(API));
+  }
+
+  /** Registro de actividades de tratamiento en PDF (RGPD art. 30, S44). Lo guarda el navegador. */
+  async descargarRegistroActividades(): Promise<void> {
+    const respuesta = await firstValueFrom(
+      this.http.get('/api/entidad/privacidad/registro-actividades', {
+        observe: 'response',
+        responseType: 'blob',
+      }),
+    );
+    guardarFichero(
+      respuesta.body ?? new Blob(),
+      nombreDeDescarga(respuesta, 'registro-actividades-tratamiento.pdf'),
+    );
   }
 
   guardar(cambios: CambiosConfiguracion): Promise<ConfiguracionEntidad> {

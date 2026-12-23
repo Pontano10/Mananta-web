@@ -62,6 +62,27 @@ async function simularApi(page: Page, estado: Estado) {
       },
     }),
   );
+  await page.route('**/api/portal/mis-datos/exportacion', (ruta) =>
+    ruta.fulfill({
+      body: JSON.stringify({ formato: 'mananta-datos-hermano/1' }),
+      contentType: 'application/json',
+      headers: { 'Content-Disposition': 'attachment; filename="mis-datos-2026-12-23.json"' },
+    }),
+  );
+  await page.route('**/api/entidad/privacidad/clausula', (ruta) =>
+    ruta.fulfill({
+      json: {
+        responsable: ENTIDAD.nombre,
+        cif: 'G00000000',
+        domicilio: 'Calle Mayor 1, 14500, Puente Genil',
+        contacto: 'secretaria@example.test',
+        tipo: 'CORPORACION',
+        modulosOpcionales: [],
+        encargado: 'Mananta',
+        contactoEncargado: null,
+      },
+    }),
+  );
   await page.route('**/api/portal/familia/h2', (ruta) =>
     ruta.fulfill({
       json: {
@@ -160,6 +181,26 @@ for (const [nombre, tamano] of [
 ] as const) {
   test.describe(`Portal del hermano (${nombre})`, () => {
     test.use({ viewport: tamano });
+
+    test('descarga sus datos y lee cómo se tratan', async ({ page }) => {
+      await simularApi(page, { quien: 'hermano', telefono: null, solicitud: null });
+      await page.goto('/portal/mis-datos');
+      await expect(page.getByRole('heading', { name: 'Protección de datos' })).toBeVisible();
+      const descarga = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Descargar mis datos' }).click();
+      expect((await descarga).suggestedFilename()).toBe('mis-datos-2026-12-23.json');
+
+      await page.getByRole('link', { name: 'Cómo se tratan mis datos' }).click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Protección de datos' }),
+      ).toBeVisible();
+      await expect(
+        page.getByText('El responsable de tus datos es Corporación de prueba.'),
+      ).toBeVisible();
+      await expect(page.getByText('secretaria@example.test')).toBeVisible();
+      await expect(page.getByText(/creencias religiosas/)).toHaveCount(0);
+      await sinErroresAccesibilidad(page);
+    });
 
     test('ve sus datos, pide un cambio y Secretaría lo aplica', async ({ page }) => {
       const estado: Estado = { quien: 'hermano', telefono: '600 000 000', solicitud: null };

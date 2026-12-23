@@ -1,0 +1,86 @@
+<section class="historial" aria-labelledby="titulo-proteccion">
+  <h2 id="titulo-proteccion">{{ 'censo.proteccion.titulo' | translate }}</h2>
+  <div class="mensajes">
+    @if (error(); as clave) {
+      <p class="error" role="alert">{{ clave | translate }}</p>
+    }
+    <p class="ok" role="status">
+      @if (aviso(); as clave) {
+        {{ clave | translate }}
+      }
+    </p>
+  </div>
+
+  @if (ficha().supresion; as s) {
+    <p class="aviso">
+      {{ 'censo.proteccion.suprimido_el' | translate: { fecha: fechaHora(s.suprimidoEl) } }}
+    </p>
+    @if (s.anonimizadoEl) {
+      <p>
+        {{ 'censo.proteccion.anonimizado_el' | translate: { fecha: fechaHora(s.anonimizadoEl) } }}
+      </p>
+    } @else {
+      <p>
+        {{
+          'censo.proteccion.bloqueado_hasta' | translate: { fecha: fechaCorta(s.conservarHasta) }
+        }}
+      </p>
+    }
+  } @else {
+    <p class="secundario">{{ 'censo.proteccion.ayuda' | translate }}</p>
+    @if (previa(); as p) {
+      <div class="panel">
+        @if (p.posible) {
+          <p class="aviso">{{ 'censo.proteccion.irreversible' | translate }}</p>
+          <p>{{ 'censo.proteccion.se_borra' | translate }}</p>
+          <p>
+            {{
+              'censo.proteccion.se_conserva' | translate: { fecha: fechaCorta(p.conservarHasta) }
+            }}
+          </p>
+          <form [formGroup]="confirmacion" (ngSubmit)="suprimir()">
+            <mat-form-field>
+              <mat-label>{{
+                'censo.proteccion.confirmar_numero' | translate: { numero: ficha().numero }
+              }}</mat-label>
+              <input matInput type="number" inputmode="numeric" formControlName="numero" />
+            </mat-form-field>
+            <div class="acciones">
+              <button mat-flat-button type="submit" class="peligro" [disabled]="ocupado()">
+                {{ 'censo.proteccion.suprimir_definitivamente' | translate }}
+              </button>
+              <button mat-button type="button" (click)="cancelar()">
+                {{ 'plataforma.entidades.cancelar' | translate }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <p class="aviso">{{ 'censo.proteccion.no_se_puede' | translate }}</p>
+          <ul>
+            @for (motivo of p.impedimentos; track motivo) {
+              <li>{{ 'censo.proteccion.impedimento.' + motivo | translate }}</li>
+            }
+          </ul>
+          <div class="acciones">
+            <button mat-button type="button" (click)="cancelar()">
+              {{ 'censo.proteccion.cerrar' | translate }}
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="acciones">
+        @if (puedeEditar()) {
+          <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="descargar()">
+            {{ 'censo.proteccion.descargar' | translate }}
+          </button>
+        }
+        @if (ofreceSuprimir()) {
+          <button mat-button type="button" [disabled]="ocupado()" (click)="empezarSupresion()">
+            {{ 'censo.proteccion.suprimir' | translate }}
+          </button>
+        }
+      </div>
+    }
+  }
+</section>

@@ -246,6 +246,53 @@
       "anular_aprobada": "Para anular una reserva ya aprobada, habla con la entidad.",
       "confirmar_si": "Sí, cancelar la solicitud",
       "confirmar_no": "No, mantenerla"
+    },
+    "privacidad": {
+      "titulo": "Protección de datos",
+      "volver": "Volver a mis datos",
+      "ayuda_descarga": "Puedes descargar en un fichero todos los datos que la entidad tiene de ti.",
+      "descargar": "Descargar mis datos",
+      "ver": "Cómo se tratan mis datos",
+      "responsable": {
+        "titulo": "Quién trata tus datos",
+        "texto": "El responsable de tus datos es {{entidad}}.",
+        "cif": "CIF",
+        "domicilio": "Domicilio",
+        "contacto": "Contacto",
+        "sin_contacto": "Pregunta en Secretaría"
+      },
+      "finalidades": {
+        "titulo": "Para qué",
+        "censo": "Llevar el censo de hermanos: tu ficha, altas, bajas y antigüedad.",
+        "cuotas": "Emitir y cobrar tus cuotas y recibos, también por domiciliación bancaria, y llevar la contabilidad.",
+        "comunicacion": "Avisarte e informarte: tablón, calendario, documentos y correos.",
+        "secretaria": "Convocarte a juntas y asambleas y recoger la asistencia en las actas.",
+        "reservas": "Gestionar las reservas de espacios que pidas.",
+        "donativos": "Registrar tus donativos, darte el certificado y declararlos a Hacienda."
+      },
+      "base": {
+        "titulo": "Por qué se pueden tratar",
+        "texto": "Porque eres hermano y así lo prevén los estatutos, y porque la ley obliga a llevar la relación de asociados, la contabilidad, las actas y la declaración de donativos.",
+        "cofradia": "Pertenecer a una cofradía puede revelar creencias religiosas. La cofradía solo usa tus datos para sus fines y no los comunica fuera sin tu consentimiento."
+      },
+      "destinatarios": {
+        "titulo": "A quién se comunican",
+        "texto": "Al banco, para cobrar las cuotas domiciliadas, y a la Agencia Tributaria cuando lo exige la ley. A nadie más.",
+        "encargado": "La aplicación la presta {{encargado}}, que trata los datos por cuenta de la entidad, con contrato y sin usarlos para nada más.",
+        "contacto": "Contacto: {{contacto}}."
+      },
+      "plazos": {
+        "titulo": "Cuánto tiempo se guardan",
+        "texto": "Mientras seas hermano. Después de la baja, si lo pides, se borran; solo se guardan bloqueados tu número, tu nombre y lo contable durante 6 años desde el final del año de tu último pago, y después se anonimizan. Las actas aprobadas se conservan siempre."
+      },
+      "derechos": {
+        "titulo": "Tus derechos",
+        "texto": "Puedes pedir ver tus datos, corregirlos, borrarlos, oponerte a su uso, limitarlo o llevártelos. Escribe al contacto de la entidad; te responderán en un mes como mucho.",
+        "descarga": "Tus datos los puedes descargar tú mismo desde «Mis datos».",
+        "menores": "Si tienes menos de 14 años, estos derechos los ejercen tu padre, tu madre o tu tutor.",
+        "reclamar": "Si crees que no se respetan tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos:",
+        "aepd": "www.aepd.es (se abre en otra pestaña)"
+      }
     }
   },
   "gestion": {
@@ -820,7 +867,10 @@
     "factura_sin_respuesta": "Hacienda aún no ha aceptado esta factura. Espera unos minutos o, si la ha rechazado, reenvíala.",
     "factura_con_rectificativas": "Esta factura tiene rectificativas vigentes: anúlalas antes.",
     "factura_no_rechazada": "Hacienda ya ha aceptado esta factura: no hay nada que reenviar.",
-    "factura_no_rectificable": "Una rectificativa no se rectifica: anúlala, o haz otra rectificativa de la factura original."
+    "factura_no_rectificable": "Una rectificativa no se rectifica: anúlala, o haz otra rectificativa de la factura original.",
+    "datos_suprimidos": "Los datos de este hermano se suprimieron: la ficha ya no se puede cambiar.",
+    "supresion_impedida": "Todavía no se pueden suprimir los datos de este hermano.",
+    "remesa_purgada": "El fichero y las cuentas de esta remesa ya se borraron por antigüedad (más de 14 meses)."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -878,7 +928,12 @@
       "PRIMERA_ALTA": "Cuenta desde la primera vez que entró, aunque haya estado de baja."
     },
     "guardar_regla": "Guardar la regla",
-    "regla_guardada": "Regla guardada. La antigüedad del censo se ha recalculado."
+    "regla_guardada": "Regla guardada. La antigüedad del censo se ha recalculado.",
+    "privacidad": {
+      "titulo": "Protección de datos",
+      "ayuda": "Registro de actividades de tratamiento de la entidad (obligatorio por el RGPD), con sus datos y los módulos que usa. Revísalo y guárdalo; complétalo con lo que la entidad haga fuera de Mananta.",
+      "descargar": "Descargar el registro de actividades (PDF)"
+    }
   },
   "catalogos": {
     "titulo": "Cargos y actos",
@@ -1492,6 +1547,32 @@
       "despues": "No se le cobrará ahora. Se puede cobrar más adelante desde su ficha.",
       "cobrada": "Hermano dado de alta y cuota de ingreso emitida.",
       "fallo": "El hermano se ha dado de alta, pero no se ha podido cobrar la cuota de ingreso. Cóbrala desde el apartado «Cuota y recibos» de esta ficha."
+    },
+    "proteccion": {
+      "titulo": "Protección de datos",
+      "ayuda": "Si el hermano pide sus datos, descárgalos y entrégaselos (tiene un mes para recibirlos). Si ya está de baja y pide que se borren, puedes suprimirlos.",
+      "descargar": "Descargar sus datos",
+      "descargado": "Fichero descargado. Contiene datos personales completos: entrégalo solo a la persona y no lo guardes más de lo necesario.",
+      "suprimir": "Suprimir sus datos…",
+      "no_se_puede": "Todavía no se pueden suprimir sus datos:",
+      "impedimento": {
+        "no_esta_de_baja": "Tiene que estar de baja.",
+        "acceso_vigente": "Tiene acceso a la aplicación o una invitación pendiente: retíraselo antes desde Usuarios.",
+        "recibos_abiertos": "Tiene recibos por cobrar, en remesa o devueltos (suyos o que paga él): cóbralos o anúlalos antes.",
+        "reservas_pendientes": "Tiene reservas pendientes o aprobadas por venir: resuélvelas o cancélalas antes.",
+        "datos_suprimidos": "Sus datos ya se suprimieron."
+      },
+      "irreversible": "Esto no se puede deshacer.",
+      "se_borra": "Se borran ya: DNI, fecha de nacimiento, sexo, correo, teléfono, dirección, cuenta bancaria, observaciones, pagador y solicitudes de cambio. Sus enlaces de envíos dejan de funcionar y deja de salir en el censo, los listados y las búsquedas.",
+      "se_conserva": "Se conservan bloqueados, porque lo exige la ley, su número, nombre y apellidos, sus altas y bajas, sus recibos y cobros, su asistencia en las actas y sus reservas, hasta el {{fecha}}. Ese día se anonimizan solos.",
+      "confirmar_numero": "Escribe su número de hermano ({{numero}}) para confirmar",
+      "numero_no_coincide": "El número no coincide con el de este hermano.",
+      "suprimir_definitivamente": "Suprimir sus datos",
+      "cerrar": "Cerrar",
+      "suprimidos": "Datos suprimidos.",
+      "suprimido_el": "Sus datos se suprimieron el {{fecha}}.",
+      "bloqueado_hasta": "Lo que obliga la ley se conserva bloqueado hasta el {{fecha}}; después se anonimiza solo.",
+      "anonimizado_el": "Lo conservado se anonimizó el {{fecha}}."
     }
   },
   "tablon": {

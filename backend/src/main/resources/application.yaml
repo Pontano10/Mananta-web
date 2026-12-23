@@ -119,6 +119,17 @@ mananta:
       lugar: ${MANANTA_FACTURACION_DECLARACION_LUGAR:}
   correo:
     remitente: ${MANANTA_CORREO_REMITENTE:no-reply@mananta.localhost}
+  # Protección de datos (S44). Mananta es el encargado del tratamiento de cada entidad: su nombre y contacto salen
+  # en el registro de actividades y en la cláusula del portal.
+  privacidad:
+    encargado:
+      nombre: ${MANANTA_PRIVACIDAD_ENCARGADO_NOMBRE:Mananta}
+      contacto: ${MANANTA_PRIVACIDAD_ENCARGADO_CONTACTO:}
+    # Años que se conservan bloqueados los datos contables de una ficha suprimida, desde el fin del año de su última
+    # operación (Código de Comercio art. 30).
+    anios-conservacion: 6
+    # Meses tras la fecha de cobro en que se borran el fichero y los IBAN de una remesa (mínimo 14).
+    meses-remesa: 14
 
 # Servidor SMTP (librería sendmail). Los reintentos los hace la cola de correo (mananta.correo), no
 # el cliente: así ningún correo se reintenta dos veces a la vez.

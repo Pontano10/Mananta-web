@@ -396,10 +396,20 @@ public class RemesasService {
         if (c.forma() != FormaEnvioRemesa.FICHERO_SEPA) {
             throw new ExcepcionNegocio(CodigoError.REMESA_MANUAL);
         }
+        exigirNoPurgada(entidad, id);
         String xml = jdbc.sql("SELECT xml_cifrado FROM remesa WHERE entidad_id = :e AND id = :id")
                 .param("e", entidad).param("id", id).query(String.class).single();
         byte[] contenido = cifrador.descifrar(xml).getBytes(StandardCharsets.UTF_8);
         return new Descarga(contenido, TextosTesoreria.texto("remesa.xml.nombre", c.referencia()), c.referencia());
+    }
+
+    /** {@code 409 remesa_purgada} si el fichero y los IBAN ya se borraron por antigüedad (S44, {@link PurgaRemesas}). */
+    private void exigirNoPurgada(UUID entidad, UUID id) {
+        boolean purgada = jdbc.sql("SELECT datos_purgados_el IS NOT NULL FROM remesa WHERE entidad_id = :e AND id = :id")
+                .param("e", entidad).param("id", id).query(Boolean.class).single();
+        if (purgada) {
+            throw new ExcepcionNegocio(CodigoError.REMESA_PURGADA);
+        }
     }
 
     /** Anota la primera descarga del fichero o de la relación (para avisar antes de anular la remesa). */
@@ -429,6 +439,7 @@ public class RemesasService {
     public Relacion relacion(UUID id) {
         UUID entidad = ContextoEntidad.entidadActivaObligatoria();
         Cabecera c = cabecera(entidad, id, false);
+        exigirNoPurgada(entidad, id);
         String acreedor = jdbc.sql("SELECT acreedor_nombre FROM remesa WHERE entidad_id = :e AND id = :id")
                 .param("e", entidad).param("id", id).query(String.class).single();
         List<CargoRelacion> cargos = jdbc.sql("""

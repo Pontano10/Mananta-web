@@ -232,7 +232,13 @@ cargo que alguien tiene o que está en una invitación pendiente no se puede bor
 ## 10. Requisitos transversales
 
 - **RGPD:** auditoría de accesos y cambios; DNI, IBAN y datos de contacto cifrados; exportación y
-  supresión de los datos personales de un hermano; retención definida.
+  supresión de los datos personales de un hermano; retención definida (S44, `docs/legal/politica-retencion.md`).
+  - Exportación en JSON desde la ficha (CENSO:EDITAR) y desde el portal (solo lo propio), 10 por hora.
+  - Supresión solo de hermanos de baja sin acceso, recibos abiertos ni reservas pendientes; exige además
+    CONFIGURACION:EDITAR y teclear el número. Lo contable queda bloqueado 6 años desde el 31-12 de la última
+    operación y después se anonimiza solo («Hermano suprimido»).
+  - El XML y los IBAN de las remesas se purgan a los 14 meses del cobro.
+  - Registro de actividades de tratamiento en PDF (Configuración) y cláusula informativa en el portal.
 - **Correo:** buzón común de Mananta con el nombre de la entidad como remitente.
 - **Idioma:** español, con textos en ficheros de traducción.
 - **Dispositivos:** web adaptable al móvil, instalable como PWA.
