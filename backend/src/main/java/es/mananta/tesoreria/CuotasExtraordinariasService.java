@@ -7,10 +7,13 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -31,13 +34,19 @@ import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.entidad.EntidadService;
 import es.mananta.entidad.api.InicioEjercicio;
+import es.mananta.secretaria.AsistenciaCobroService;
+import es.mananta.secretaria.api.PaginaConvocatoriasCelebradas;
+import es.mananta.secretaria.api.PresentesConvocatoria;
 import es.mananta.tesoreria.api.AlcanceCuotaExtra;
+import es.mananta.tesoreria.api.AsistenciaCuotaExtra;
+import es.mananta.tesoreria.api.ConvocatoriaCobrable;
 import es.mananta.tesoreria.api.DatosCobroIngreso;
 import es.mananta.tesoreria.api.DatosCuotaExtra;
 import es.mananta.tesoreria.api.EstadoCuotaExtra;
 import es.mananta.tesoreria.api.FormaPago;
 import es.mananta.tesoreria.api.Fraccionamiento;
 import es.mananta.tesoreria.api.HermanoCuotaExtra;
+import es.mananta.tesoreria.api.PaginaConvocatoriasCobrables;
 import es.mananta.tesoreria.api.PaginaCuotasExtra;
 import es.mananta.tesoreria.api.ResumenCuotaExtra;
 import es.mananta.tesoreria.api.ResumenEmision;
@@ -46,7 +55,8 @@ import es.mananta.tesoreria.api.VistaCuotaExtra;
 /**
  * Cuotas extraordinarias (S28): se preparan como borrador, se emiten (un recibo por hermano y plazo, en la
  * misma tabla y numeración que los ordinarios) y después se puede añadir o quitar hermanos o retirar la
- * emisión mientras los recibos sigan pendientes. Emitir es idempotente: nunca duplica.
+ * emisión mientras los recibos sigan pendientes. Emitir es idempotente: nunca duplica. Con alcance
+ * {@code ASISTENTES} (S49), los hermanos salen de los presentes de una convocatoria celebrada.
  */
 @Service
 public class CuotasExtraordinariasService {
@@ -62,10 +72,11 @@ public class CuotasExtraordinariasService {
     private final EntidadService entidades;
     private final NumeradorRecibos numerador;
     private final Auditor auditor;
+    private final AsistenciaCobroService asistencia;
 
     CuotasExtraordinariasService(JdbcClient jdbc, JdbcTemplate plantilla, CuotaService cuotas,
             CuotasCensoService censo, ContactosCensoService referencias, CategoriasCuotaService categorias,
-            EntidadService entidades, NumeradorRecibos numerador, Auditor auditor) {
+            EntidadService entidades, NumeradorRecibos numerador, Auditor auditor, AsistenciaCobroService asistencia) {
         this.jdbc = jdbc;
         this.plantilla = plantilla;
         this.cuotas = cuotas;
@@ -75,11 +86,12 @@ public class CuotasExtraordinariasService {
         this.entidades = entidades;
         this.numerador = numerador;
         this.auditor = auditor;
+        this.asistencia = asistencia;
     }
 
     private record Cuota(UUID id, String concepto, String descripcion, BigDecimal importe, LocalDate fechaCargo,
             int plazos, AlcanceCuotaExtra alcance, EstadoCuotaExtra estado, long version,
-            Fraccionamiento frecuencia, boolean ingreso, FormaPago formaPago) {
+            Fraccionamiento frecuencia, boolean ingreso, FormaPago formaPago, UUID convocatoriaId) {
 
         LocalDate fechaPlazo(int plazo) {
             return fechaCargo.plusMonths((plazo - 1L) * frecuencia.mesesPlazo());
@@ -143,6 +155,26 @@ public class CuotasExtraordinariasService {
                 .map(h -> new HermanoCuotaExtra(h.id(), h.numero(), h.nombreCompleto())).toList();
     }
 
+    /** Convocatorias celebradas que se pueden cobrar por asistencia, con cuántas cuotas las cobran ya (S49). */
+    @Transactional(readOnly = true)
+    public PaginaConvocatoriasCobrables convocatorias(int pagina) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        if (pagina < 0) {
+            throw new ExcepcionNegocio(CodigoError.PETICION_INVALIDA);
+        }
+        PaginaConvocatoriasCelebradas p = asistencia.celebradas(pagina);
+        List<UUID> ids = p.elementos().stream().map(c -> c.id()).toList();
+        Map<UUID, Integer> cuotasPor = ids.isEmpty() ? Map.of() : jdbc.sql("""
+                SELECT convocatoria_id, count(*) FROM cuota_extraordinaria
+                 WHERE entidad_id = :e AND convocatoria_id IN (:ids) GROUP BY convocatoria_id""")
+                .param("e", entidad).param("ids", ids)
+                .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getInt(2))).list().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        List<ConvocatoriaCobrable> elementos = p.elementos().stream().map(c -> new ConvocatoriaCobrable(c.id(),
+                c.titulo(), c.fecha(), c.presentes(), cuotasPor.getOrDefault(c.id(), 0))).toList();
+        return new PaginaConvocatoriasCobrables(elementos, p.pagina(), p.tamano(), p.total());
+    }
+
     // --- Borrador -------------------------------------------------------------------------------
 
     @Transactional
@@ -151,9 +183,12 @@ public class CuotasExtraordinariasService {
         UUID usuario = usuario();
         validar(datos);
         UUID id = insertar(entidad, usuario, datos, false, null);
-        auditor.registrar("cuota_extra.crear", "cuota_extraordinaria", id,
-                Map.of("importe", datos.importe().toPlainString(), "plazos", plazos(datos), "frecuencia",
-                        frecuencia(datos).name()));
+        Map<String, Object> detalles = new LinkedHashMap<>(Map.of("importe", datos.importe().toPlainString(),
+                "plazos", plazos(datos), "frecuencia", frecuencia(datos).name()));
+        if (convocatoria(datos) != null) {
+            detalles.put("convocatoria", convocatoria(datos).toString());
+        }
+        auditor.registrar("cuota_extra.crear", "cuota_extraordinaria", id, detalles);
         return vista(entidad, cargar(entidad, id));
     }
 
@@ -175,7 +210,7 @@ public class CuotasExtraordinariasService {
             throw new ExcepcionNegocio(CodigoError.INGRESO_YA_COBRADO);
         }
         DatosCuotaExtra cuota = new DatosCuotaExtra(datos.concepto(), null, datos.importe(), datos.primerCobro(),
-                datos.plazos(), datos.frecuencia(), AlcanceCuotaExtra.HERMANOS, null, List.of(hermanoId), null);
+                datos.plazos(), datos.frecuencia(), AlcanceCuotaExtra.HERMANOS, null, List.of(hermanoId), null, null);
         validar(cuota);
         UUID id = insertar(entidad, usuario, cuota, true, datos.formaPago());
         marcarEmitida(entidad, id, usuario);
@@ -215,13 +250,13 @@ public class CuotasExtraordinariasService {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO cuota_extraordinaria (id, entidad_id, concepto, descripcion, importe, fecha_cargo,
-                    plazos, frecuencia, alcance, ingreso, forma_pago, creado_por)
-                VALUES (:id, :e, :c, :d, :i, :f, :p, :fr, :a, :in, :fp, :u)""")
+                    plazos, frecuencia, alcance, ingreso, forma_pago, convocatoria_id, creado_por)
+                VALUES (:id, :e, :c, :d, :i, :f, :p, :fr, :a, :in, :fp, :cv, :u)""")
                 .param("id", id).param("e", entidad).param("c", datos.concepto().strip())
                 .param("d", limpiar(datos.descripcion())).param("i", datos.importe()).param("f", datos.fechaCargo())
                 .param("p", plazos(datos)).param("fr", frecuencia(datos).name()).param("a", datos.alcance().name())
                 .param("in", ingreso).param("fp", formaPago == null ? null : formaPago.name())
-                .param("u", usuario).update();
+                .param("cv", convocatoria(datos)).param("u", usuario).update();
         guardarSeleccion(entidad, id, datos);
         return id;
     }
@@ -238,7 +273,8 @@ public class CuotasExtraordinariasService {
             boolean igual = actual.concepto().equals(datos.concepto().strip())
                     && actual.importe().compareTo(datos.importe()) == 0
                     && actual.fechaCargo().equals(datos.fechaCargo()) && actual.plazos() == plazos(datos)
-                    && actual.frecuencia() == frecuencia(datos) && actual.alcance() == datos.alcance();
+                    && actual.frecuencia() == frecuencia(datos) && actual.alcance() == datos.alcance()
+                    && Objects.equals(actual.convocatoriaId(), convocatoria(datos));
             if (!igual) {
                 throw new ExcepcionNegocio(CodigoError.CUOTA_EMITIDA);
             }
@@ -251,11 +287,12 @@ public class CuotasExtraordinariasService {
             }
             jdbc.sql("""
                     UPDATE cuota_extraordinaria SET concepto = :c, descripcion = :d, importe = :i, fecha_cargo = :f,
-                        plazos = :p, frecuencia = :fr, alcance = :a, version = version + 1
+                        plazos = :p, frecuencia = :fr, alcance = :a, convocatoria_id = :cv, version = version + 1
                      WHERE entidad_id = :e AND id = :id""")
                     .param("c", datos.concepto().strip()).param("d", limpiar(datos.descripcion()))
                     .param("i", datos.importe()).param("f", datos.fechaCargo()).param("p", plazos(datos))
-                    .param("fr", frecuencia(datos).name()).param("a", datos.alcance().name()).param("e", entidad).param("id", id).update();
+                    .param("fr", frecuencia(datos).name()).param("a", datos.alcance().name())
+                    .param("cv", convocatoria(datos)).param("e", entidad).param("id", id).update();
             guardarSeleccion(entidad, id, datos);
         }
         auditor.registrar("cuota_extra.editar", "cuota_extraordinaria", id, Map.of("estado", actual.estado().name()));
@@ -289,7 +326,12 @@ public class CuotasExtraordinariasService {
             // La entidad puede haber bajado el máximo desde que se preparó el borrador.
             CuotaService.validarDuracion(cuota.plazos(), cuota.frecuencia(), cuotas.cuotaIngreso().duracionMaxima());
         }
-        List<HermanoCuota> destinatarios = destinatarios(entidad, cuota);
+        List<HermanoCuota> destinatarios;
+        if (cuota.estado() == EstadoCuotaExtra.BORRADOR && cuota.alcance() == AlcanceCuotaExtra.ASISTENTES) {
+            destinatarios = candidatos(entidad, cuota, presentesCelebrada(cuota.convocatoriaId()));
+        } else {
+            destinatarios = destinatarios(entidad, cuota);
+        }
         if (destinatarios.isEmpty()) {
             throw new ExcepcionNegocio(CodigoError.SELECCION_VACIA);
         }
@@ -301,9 +343,66 @@ public class CuotasExtraordinariasService {
             marcarEmitida(entidad, id, usuario);
         }
         ResumenEmision resumen = crearRecibos(entidad, usuario, cuota, destinatarios);
-        auditor.registrar("cuota_extra.emitir", "cuota_extraordinaria", id,
-                Map.of("recibos", resumen.recibos(), "total", resumen.total().toPlainString()));
+        Map<String, Object> detalles = new LinkedHashMap<>(Map.of("recibos", resumen.recibos(),
+                "total", resumen.total().toPlainString()));
+        if (cuota.convocatoriaId() != null) {
+            detalles.put("convocatoria", cuota.convocatoriaId().toString());
+        }
+        auditor.registrar("cuota_extra.emitir", "cuota_extraordinaria", id, detalles);
         return resumen;
+    }
+
+    /**
+     * Añade a una cuota cobrada por asistencia los presentes que cumplen y aún no la tienen (por ejemplo, tras
+     * corregir la lista) y emite solo sus recibos (S49). Repetirlo no duplica.
+     */
+    @Transactional
+    public ResumenEmision anadirFaltantes(UUID id) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        UUID usuario = usuario();
+        numerador.bloquear(entidad);
+        Cuota cuota = cargar(entidad, id);
+        if (cuota.alcance() != AlcanceCuotaExtra.ASISTENTES) {
+            throw new ExcepcionNegocio(CodigoError.CONFLICTO, "Esta cuota no se cobra por asistencia.");
+        }
+        if (cuota.estado() != EstadoCuotaExtra.EMITIDA) {
+            throw new ExcepcionNegocio(CodigoError.CONFLICTO, "Primero hay que emitir la cuota extraordinaria.");
+        }
+        PresentesConvocatoria presentes = presentesCelebrada(cuota.convocatoriaId());
+        List<HermanoCuota> nuevos = faltantes(entidad, cuota, presentes);
+        for (HermanoCuota h : nuevos) {
+            insertarHermano(entidad, id, h.id());
+        }
+        ResumenEmision resumen = crearRecibos(entidad, usuario, cuota, nuevos);
+        auditor.registrar("cuota_extra.anadir", "cuota_extraordinaria", id,
+                Map.of("hermanos", nuevos.size(), "recibos", resumen.recibos(), "total", resumen.total().toPlainString(),
+                        "convocatoria", cuota.convocatoriaId().toString()));
+        return resumen;
+    }
+
+    /** Presentes de la convocatoria con la asistencia cerrada, bloqueándola hasta el final de la transacción. */
+    private PresentesConvocatoria presentesCelebrada(UUID convocatoriaId) {
+        PresentesConvocatoria presentes = asistencia.presentesBloqueando(convocatoriaId)
+                .orElseThrow(() -> new ExcepcionNegocio(CodigoError.CONVOCATORIA_NO_ENCONTRADA));
+        if (!presentes.celebrada()) {
+            throw new ExcepcionNegocio(CodigoError.ASISTENCIA_ABIERTA);
+        }
+        return presentes;
+    }
+
+    /** Presentes con ficha, de alta y de las categorías elegidas (todas si no se eligió ninguna). */
+    private List<HermanoCuota> candidatos(UUID entidad, Cuota cuota, PresentesConvocatoria presentes) {
+        Set<UUID> ids = new HashSet<>(presentes.hermanos());
+        Set<UUID> cats = categoriasDe(entidad, cuota.id());
+        return censo.hermanosParaCuota().stream()
+                .filter(h -> h.estado() == EstadoHermano.ACTIVO && ids.contains(h.id())
+                        && (cats.isEmpty() || cats.contains(h.categoriaId())))
+                .toList();
+    }
+
+    private List<HermanoCuota> faltantes(UUID entidad, Cuota cuota, PresentesConvocatoria presentes) {
+        Set<UUID> yaAsignados = asignados(entidad, cuota.id());
+        return candidatos(entidad, cuota, presentes).stream().filter(h -> !yaAsignados.contains(h.id())).toList();
     }
 
     /** Borra los recibos y vuelve a borrador, mientras todos sigan pendientes. */
@@ -473,11 +572,26 @@ public class CuotasExtraordinariasService {
         if (cuota.alcance() == AlcanceCuotaExtra.TODOS) {
             return activos;
         }
-        Set<UUID> cats = new HashSet<>(jdbc.sql("""
+        if (cuota.alcance() == AlcanceCuotaExtra.ASISTENTES) {
+            // Vista previa del borrador, sin bloquear: emitir vuelve a leer la lista bloqueándola.
+            return asistencia.presentes(cuota.convocatoriaId()).map(p -> candidatos(entidad, cuota, p)).orElse(List.of());
+        }
+        Set<UUID> cats = categoriasDe(entidad, cuota.id());
+        return activos.stream().filter(h -> cats.contains(h.categoriaId())).toList();
+    }
+
+    private Set<UUID> categoriasDe(UUID entidad, UUID cuota) {
+        return new HashSet<>(jdbc.sql("""
                 SELECT categoria_cuota_id FROM cuota_extraordinaria_categoria
                  WHERE entidad_id = :e AND cuota_extraordinaria_id = :id""")
-                .param("e", entidad).param("id", cuota.id()).query(UUID.class).list());
-        return activos.stream().filter(h -> cats.contains(h.categoriaId())).toList();
+                .param("e", entidad).param("id", cuota).query(UUID.class).list());
+    }
+
+    private Set<UUID> asignados(UUID entidad, UUID cuota) {
+        return new HashSet<>(jdbc.sql("""
+                SELECT hermano_id FROM cuota_extraordinaria_hermano
+                 WHERE entidad_id = :e AND cuota_extraordinaria_id = :id""")
+                .param("e", entidad).param("id", cuota).query(UUID.class).list());
     }
 
     /** Hermanos pedidos: todos deben ser de la entidad y estar de alta (mismo error para ambos casos). */
@@ -507,7 +621,15 @@ public class CuotasExtraordinariasService {
         if (datos.alcance() == AlcanceCuotaExtra.HERMANOS && (datos.hermanos() == null || datos.hermanos().isEmpty())) {
             throw ExcepcionNegocio.campoInvalido("hermanos", "Elige al menos un hermano.");
         }
-        if (datos.alcance() == AlcanceCuotaExtra.CATEGORIAS) {
+        if (datos.alcance() == AlcanceCuotaExtra.ASISTENTES) {
+            if (datos.convocatoriaId() == null) {
+                throw ExcepcionNegocio.campoInvalido("convocatoriaId", "Elige la convocatoria.");
+            }
+            if (asistencia.presentes(datos.convocatoriaId()).isEmpty()) {
+                throw new ExcepcionNegocio(CodigoError.CONVOCATORIA_NO_ENCONTRADA);
+            }
+        }
+        if (conCategorias(datos)) {
             Set<UUID> propias = categorias.listar().stream().map(c -> c.id()).collect(Collectors.toSet());
             if (!propias.containsAll(datos.categorias())) {
                 throw new ExcepcionNegocio(CodigoError.CATEGORIA_NO_ENCONTRADA);
@@ -571,7 +693,7 @@ public class CuotasExtraordinariasService {
                 .param("e", entidad).param("id", id).update();
         jdbc.sql("DELETE FROM cuota_extraordinaria_hermano WHERE entidad_id = :e AND cuota_extraordinaria_id = :id")
                 .param("e", entidad).param("id", id).update();
-        if (datos.alcance() == AlcanceCuotaExtra.CATEGORIAS) {
+        if (conCategorias(datos)) {
             for (UUID c : new LinkedHashSet<>(datos.categorias())) {
                 jdbc.sql("""
                         INSERT INTO cuota_extraordinaria_categoria (entidad_id, cuota_extraordinaria_id, categoria_cuota_id)
@@ -594,7 +716,7 @@ public class CuotasExtraordinariasService {
     private Cuota cargar(UUID entidad, UUID id) {
         return jdbc.sql("""
                 SELECT id, concepto, descripcion, importe, fecha_cargo, plazos, alcance, estado, version, frecuencia,
-                       ingreso, forma_pago
+                       ingreso, forma_pago, convocatoria_id
                   FROM cuota_extraordinaria WHERE entidad_id = :e AND id = :id""")
                 .param("e", entidad).param("id", id)
                 .query((rs, n) -> new Cuota(rs.getObject("id", UUID.class), rs.getString("concepto"),
@@ -603,7 +725,8 @@ public class CuotasExtraordinariasService {
                         AlcanceCuotaExtra.valueOf(rs.getString("alcance")),
                         EstadoCuotaExtra.valueOf(rs.getString("estado")), rs.getLong("version"),
                         Fraccionamiento.valueOf(rs.getString("frecuencia")), rs.getBoolean("ingreso"),
-                        rs.getString("forma_pago") == null ? null : FormaPago.valueOf(rs.getString("forma_pago"))))
+                        rs.getString("forma_pago") == null ? null : FormaPago.valueOf(rs.getString("forma_pago")),
+                        rs.getObject("convocatoria_id", UUID.class)))
                 .optional().orElseThrow(() -> new ExcepcionNegocio(CodigoError.NO_ENCONTRADO));
     }
 
@@ -638,12 +761,54 @@ public class CuotasExtraordinariasService {
                 .param("e", entidad).param("id", cuota.id()).query(UUID.class).list();
         List<HermanoCuotaExtra> hermanos = referencias.referencias(ids).stream()
                 .map(r -> new HermanoCuotaExtra(r.id(), r.numero(), nombre(r))).toList();
-        return new VistaCuotaExtra(conNombres(List.of(resumen)).get(0), cuota.descripcion(), cats, hermanos, cuota.version());
+        return new VistaCuotaExtra(conNombres(List.of(resumen)).get(0), cuota.descripcion(), cats, hermanos,
+                cuota.version(), cuota.alcance() == AlcanceCuotaExtra.ASISTENTES ? asistencia(entidad, cuota) : null);
+    }
+
+    /** La convocatoria de una cuota por asistencia y quién queda fuera (S49). */
+    private AsistenciaCuotaExtra asistencia(UUID entidad, Cuota cuota) {
+        PresentesConvocatoria p = asistencia.presentes(cuota.convocatoriaId()).orElse(null);
+        if (p == null) {
+            return new AsistenciaCuotaExtra(cuota.convocatoriaId(), null, null, false, 0, 0, 0, 0, List.of(),
+                    List.of(), List.of());
+        }
+        Set<UUID> ids = new HashSet<>(p.hermanos());
+        Set<UUID> cats = categoriasDe(entidad, cuota.id());
+        List<HermanoCuota> fichas = censo.hermanosParaCuota().stream().filter(h -> ids.contains(h.id())).toList();
+        int deBaja = (int) fichas.stream().filter(h -> h.estado() != EstadoHermano.ACTIVO).count();
+        int otraCategoria = (int) fichas.stream().filter(h -> h.estado() == EstadoHermano.ACTIVO
+                && !cats.isEmpty() && !cats.contains(h.categoriaId())).count();
+        List<HermanoCuotaExtra> faltan = cuota.estado() == EstadoCuotaExtra.EMITIDA && p.celebrada()
+                ? faltantes(entidad, cuota, p).stream()
+                        .map(h -> new HermanoCuotaExtra(h.id(), h.numero(), h.nombreCompleto())).toList()
+                : List.of();
+        List<UUID> cobrados = jdbc.sql("""
+                SELECT hermano_id FROM recibo WHERE entidad_id = :e AND cuota_extraordinaria_id = :id
+                 GROUP BY hermano_id HAVING bool_and(estado IN ('COBRADO', 'ANULADO'))""")
+                .param("e", entidad).param("id", cuota.id()).query(UUID.class).list();
+        List<UUID> enRemesa = jdbc.sql("""
+                SELECT DISTINCT hermano_id FROM recibo
+                 WHERE entidad_id = :e AND cuota_extraordinaria_id = :id AND estado = 'REMESADO'""")
+                .param("e", entidad).param("id", cuota.id()).query(UUID.class).list();
+        return new AsistenciaCuotaExtra(p.id(), p.titulo(), p.fecha(), p.celebrada(), p.hermanos().size(),
+                p.presentesSinFicha(), deBaja, otraCategoria, faltan, cobrados, enRemesa);
+
     }
 
     private static String nombre(HermanoReferencia r) {
         return (r.nombre() + " " + r.apellido1()
                 + (r.apellido2() == null || r.apellido2().isBlank() ? "" : " " + r.apellido2())).trim();
+    }
+
+    private static UUID convocatoria(DatosCuotaExtra datos) {
+        return datos.alcance() == AlcanceCuotaExtra.ASISTENTES ? datos.convocatoriaId() : null;
+    }
+
+    /** Las de alcance por categorías y, como filtro opcional, las de asistentes (S49). */
+    private static boolean conCategorias(DatosCuotaExtra datos) {
+        return datos.alcance() == AlcanceCuotaExtra.CATEGORIAS
+                || (datos.alcance() == AlcanceCuotaExtra.ASISTENTES && datos.categorias() != null
+                        && !datos.categorias().isEmpty());
     }
 
     private static int plazos(DatosCuotaExtra datos) {

@@ -85,6 +85,8 @@ const CODIGOS_CONOCIDOS = new Set([
   'cuota_emitida',
   'ingreso_ya_cobrado',
   'seleccion_vacia',
+  'convocatoria_no_encontrada',
+  'asistencia_abierta',
   'hermano_no_encontrado',
   'recibo_no_cobrable',
   'recibo_con_cobros',

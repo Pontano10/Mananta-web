@@ -21,6 +21,10 @@ import es.mananta.comun.seguridad.RequierePermiso;
 import es.mananta.tesoreria.api.DatosCuotaExtra;
 import es.mananta.tesoreria.api.DatosHermanosCuotaExtra;
 import es.mananta.tesoreria.api.HermanoCuotaExtra;
+import es.mananta.tesoreria.api.DatosCobroAsistentes;
+import es.mananta.tesoreria.api.PaginaConvocatoriasCobrables;
+import es.mananta.tesoreria.api.ResultadoCobro;
+
 import es.mananta.tesoreria.api.PaginaCuotasExtra;
 import es.mananta.tesoreria.api.ResumenEmision;
 import es.mananta.tesoreria.api.VistaCuotaExtra;
@@ -35,9 +39,11 @@ import jakarta.validation.Valid;
 class ExtraordinariasController {
 
     private final CuotasExtraordinariasService servicio;
+    private final CobrosService cobros;
 
-    ExtraordinariasController(CuotasExtraordinariasService servicio) {
+    ExtraordinariasController(CuotasExtraordinariasService servicio, CobrosService cobros) {
         this.servicio = servicio;
+        this.cobros = cobros;
     }
 
     @GetMapping
@@ -55,6 +61,14 @@ class ExtraordinariasController {
         return servicio.buscarHermanos(texto);
     }
 
+    @GetMapping("/convocatorias")
+    @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Convocatorias celebradas para cobrar por asistencia",
+            description = "50 por página: título, fecha, presentes y cuántas cuotas extraordinarias las cobran ya (S49).")
+    public PaginaConvocatoriasCobrables convocatorias(@RequestParam(defaultValue = "0") int pagina) {
+        return servicio.convocatorias(pagina);
+    }
+
     @GetMapping("/{id}")
     @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.VER)
     @Operation(summary = "Ver una cuota extraordinaria", description = "404 si no es de la entidad activa.")
@@ -66,7 +80,7 @@ class ExtraordinariasController {
     @ResponseStatus(HttpStatus.CREATED)
     @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Crear una cuota extraordinaria (borrador)",
-            description = "422 categoria_no_encontrada o hermano_no_encontrado; 400 periodo_no_valido.")
+            description = "422 categoria_no_encontrada, hermano_no_encontrado o convocatoria_no_encontrada; 400 periodo_no_valido.")
     public VistaCuotaExtra crear(@Valid @RequestBody DatosCuotaExtra datos) {
         return servicio.crear(datos);
     }
@@ -97,7 +111,8 @@ class ExtraordinariasController {
     @PostMapping("/{id}/emision")
     @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.EDITAR)
     @Operation(summary = "Emitir la cuota",
-            description = "Idempotente: solo crea los recibos que faltan. 422 seleccion_vacia; 400 periodo_no_valido.")
+            description = "Idempotente: solo crea los recibos que faltan. 422 seleccion_vacia; 400 periodo_no_valido; 409 asistencia_abierta.")
+
     public ResumenEmision emitir(@PathVariable UUID id) {
         return servicio.emitir(id);
     }
@@ -116,6 +131,23 @@ class ExtraordinariasController {
     @Operation(summary = "Añadir hermanos a una cuota emitida", description = "422 hermano_no_encontrado.")
     public ResumenEmision anadir(@PathVariable UUID id, @Valid @RequestBody DatosHermanosCuotaExtra datos) {
         return servicio.anadir(id, datos.hermanos());
+    }
+
+    @PostMapping("/{id}/asistentes")
+    @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Añadir los presentes que faltan",
+            description = "Solo en cuotas por asistencia emitidas (S49). 409 asistencia_abierta si la lista sigue abierta.")
+    public ResumenEmision anadirFaltantes(@PathVariable UUID id) {
+        return servicio.anadirFaltantes(id);
+    }
+
+    @PostMapping("/{id}/cobros")
+    @RequierePermiso(modulo = Modulo.TESORERIA, nivel = NivelPermiso.EDITAR)
+    @Operation(summary = "Apuntar quién pagó en mano",
+            description = "Cobra lo pendiente de los recibos de esta cuota de los hermanos indicados, aunque tengan pagadores "
+                    + "distintos (S49). Los ya cobrados se saltan. 422 hermano_no_encontrado; 409 recibo_en_remesa.")
+    public ResultadoCobro cobrarAsistentes(@PathVariable UUID id, @Valid @RequestBody DatosCobroAsistentes datos) {
+        return cobros.cobrarDeCuota(id, datos);
     }
 
     @DeleteMapping("/{id}/hermanos/{hermanoId}")

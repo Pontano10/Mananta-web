@@ -106,7 +106,13 @@ export class ConvocatoriaPagina implements OnInit {
     this.sesion.yo();
     return this.sesion.tienePermiso('SECRETARIA:EDITAR');
   });
+  /** Atajo a Tesorería para cobrar la asistencia de una convocatoria celebrada (S49). */
+  protected readonly puedeCobrar = computed(() => {
+    this.sesion.yo();
+    return this.sesion.tienePermiso('TESORERIA:EDITAR');
+  });
   /** En borrador (o nueva) se cambia todo. */
+
   protected readonly editableCompleta = computed(() => {
     const c = this.convocatoria();
     return this.puedeEditar() && (!c || c.estado === 'BORRADOR');

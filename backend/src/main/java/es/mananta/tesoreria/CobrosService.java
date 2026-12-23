@@ -23,6 +23,7 @@ import es.mananta.comun.error.ExcepcionNegocio;
 import es.mananta.comun.multientidad.ContextoEntidad;
 import es.mananta.tesoreria.api.DatosAnulacion;
 import es.mananta.tesoreria.api.DatosCobro;
+import es.mananta.tesoreria.api.DatosCobroAsistentes;
 import es.mananta.tesoreria.api.DatosCobroConjunto;
 import es.mananta.tesoreria.api.EstadoRecibo;
 import es.mananta.tesoreria.api.MedioCobro;
@@ -108,8 +109,51 @@ public class CobrosService {
         return new ResultadoCobro(filas.size(), total);
     }
 
+    /**
+     * Cobra lo pendiente de los recibos de una cuota extraordinaria de los hermanos indicados (S49: quién pagó en
+     * mano en el acto), aunque tengan pagadores distintos. Todos o ninguno; los ya cobrados se saltan, así que
+     * repetirlo no cobra dos veces. Un hermano sin recibos en la cuota da {@code 422 hermano_no_encontrado}.
+     */
+    @Transactional
+    public ResultadoCobro cobrarDeCuota(UUID cuotaExtraordinaria, DatosCobroAsistentes datos) {
+        UUID entidad = ContextoEntidad.entidadActivaObligatoria();
+        LocalDate fecha = fechaValida(datos.fecha());
+        boolean existe = jdbc.sql("SELECT EXISTS (SELECT 1 FROM cuota_extraordinaria WHERE entidad_id = :e AND id = :id)")
+                .param("e", entidad).param("id", cuotaExtraordinaria).query(Boolean.class).single();
+        if (!existe) {
+            throw new ExcepcionNegocio(CodigoError.NO_ENCONTRADO);
+        }
+        Set<UUID> hermanos = new HashSet<>(datos.hermanos());
+        record ReciboHermano(UUID recibo, UUID hermano) {
+        }
+        List<ReciboHermano> lista = jdbc.sql("""
+                SELECT id, hermano_id FROM recibo
+                 WHERE entidad_id = :e AND cuota_extraordinaria_id = :c AND hermano_id IN (:h)""")
+                .param("e", entidad).param("c", cuotaExtraordinaria).param("h", hermanos)
+                .query((rs, n) -> new ReciboHermano(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).list();
+        if (!lista.stream().map(ReciboHermano::hermano).collect(java.util.stream.Collectors.toSet()).containsAll(hermanos)) {
+            throw new ExcepcionNegocio(CodigoError.HERMANO_NO_ENCONTRADO);
+        }
+        Map<UUID, Fila> filas = bloquear(entidad, lista.stream().map(ReciboHermano::recibo).toList());
+        UUID lote = UUID.randomUUID();
+        BigDecimal total = BigDecimal.ZERO;
+        int cobrados = 0;
+        for (Fila f : filas.values()) {
+            if (f.estado() == EstadoRecibo.COBRADO || f.estado() == EstadoRecibo.ANULADO) {
+                continue;
+            }
+            total = total.add(registrar(entidad, f, fecha, f.pendiente(), datos.medio(), datos.nota(), lote));
+            cobrados++;
+        }
+        auditor.registrar("cuota_extra.cobrar_asistentes", "cuota_extraordinaria", cuotaExtraordinaria,
+                Map.of("hermanos", hermanos.size(), "recibos", cobrados, "importe", total.toPlainString(),
+                        "medio", datos.medio().name()));
+        return new ResultadoCobro(cobrados, total);
+    }
+
     private BigDecimal registrar(UUID entidad, Fila r, LocalDate fecha, BigDecimal importe, MedioCobro medio,
             String nota, UUID lote) {
+
         if (r.estado() == EstadoRecibo.REMESADO) {
             throw new ExcepcionNegocio(CodigoError.RECIBO_EN_REMESA);
         }

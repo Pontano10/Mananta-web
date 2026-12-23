@@ -434,8 +434,13 @@ export interface CuotaHermano {
   recibos: Recibo[];
 }
 
-export type AlcanceCuotaExtra = 'TODOS' | 'CATEGORIAS' | 'HERMANOS';
-export const ALCANCES: readonly AlcanceCuotaExtra[] = ['TODOS', 'CATEGORIAS', 'HERMANOS'];
+export type AlcanceCuotaExtra = 'TODOS' | 'CATEGORIAS' | 'HERMANOS' | 'ASISTENTES';
+export const ALCANCES: readonly AlcanceCuotaExtra[] = [
+  'TODOS',
+  'CATEGORIAS',
+  'HERMANOS',
+  'ASISTENTES',
+];
 export type EstadoCuotaExtra = 'BORRADOR' | 'EMITIDA';
 
 export interface ResumenCuotaExtra {
@@ -468,12 +473,46 @@ export interface HermanoCuotaExtra {
   nombre: string;
 }
 
+/** La convocatoria de una cuota cobrada por asistencia y quién queda fuera (S49). */
+export interface AsistenciaCuotaExtra {
+  convocatoriaId: string;
+  titulo: string | null;
+  fecha: string | null;
+  celebrada: boolean;
+  presentes: number;
+  sinFicha: number;
+  deBaja: number;
+  otraCategoria: number;
+  faltantes: HermanoCuotaExtra[];
+  /** Hermanos sin nada pendiente en esta cuota. */
+  cobrados: string[];
+  /** Hermanos con algún recibo de esta cuota en una remesa. */
+  enRemesa: string[];
+}
+
 export interface VistaCuotaExtra {
   cuota: ResumenCuotaExtra;
   descripcion: string | null;
   categorias: string[];
   hermanos: HermanoCuotaExtra[];
   version: number;
+  asistencia: AsistenciaCuotaExtra | null;
+}
+
+/** Convocatoria celebrada que se puede cobrar por asistencia; `cuotas`, las que ya la cobran (S49). */
+export interface ConvocatoriaCobrable {
+  id: string;
+  titulo: string;
+  fecha: string;
+  presentes: number;
+  cuotas: number;
+}
+
+export interface PaginaConvocatoriasCobrables {
+  elementos: ConvocatoriaCobrable[];
+  pagina: number;
+  tamano: number;
+  total: number;
 }
 
 export interface DatosCuotaExtra {
@@ -487,6 +526,8 @@ export interface DatosCuotaExtra {
   categorias: string[];
   hermanos: string[];
   version: number | null;
+  /** Solo con alcance ASISTENTES (S49). */
+  convocatoriaId: string | null;
 }
 
 export interface ResumenEmision {
@@ -759,6 +800,44 @@ export class TesoreriaService {
       this.http.delete<void>(
         `${API}/extraordinarias/${encodeURIComponent(id)}/hermanos/${encodeURIComponent(hermanoId)}`,
       ),
+    );
+  }
+
+  /** Convocatorias celebradas para cobrar la asistencia (S49). */
+  convocatoriasCobrables(pagina = 0): Promise<PaginaConvocatoriasCobrables> {
+    const params = new HttpParams().set('pagina', pagina);
+    return firstValueFrom(
+      this.http.get<PaginaConvocatoriasCobrables>(`${API}/extraordinarias/convocatorias`, {
+        params,
+      }),
+    );
+  }
+
+  /** Añade los presentes que cumplen y aún no tienen recibo (S49). */
+  anadirFaltantes(id: string): Promise<ResumenEmision> {
+    return firstValueFrom(
+      this.http.post<ResumenEmision>(
+        `${API}/extraordinarias/${encodeURIComponent(id)}/asistentes`,
+        {},
+      ),
+    );
+  }
+
+  /** Apunta quién pagó en mano: cobra lo pendiente de sus recibos de esta cuota (S49). */
+  cobrarAsistentes(
+    id: string,
+    hermanos: string[],
+    fecha: string,
+    medio: MedioCobro,
+    nota: string | null,
+  ): Promise<ResultadoCobro> {
+    return firstValueFrom(
+      this.http.post<ResultadoCobro>(`${API}/extraordinarias/${encodeURIComponent(id)}/cobros`, {
+        hermanos,
+        fecha,
+        medio,
+        nota,
+      }),
     );
   }
 

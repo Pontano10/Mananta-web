@@ -1,12 +1,12 @@
 # Estado — punto de reanudación
 
-**Actualizado:** 2026-12-22 (S50 en revisión)
+**Actualizado:** 2026-12-23 (S49 en revisión)
 
-**Hecho:** documentación inicial (especificación, arquitectura, ADR 0001–0006, backlog, fichas S01–S42);
-**S01–S42** y las estabilizaciones (antes de S10, de E6 a E10), todo en `main` (#8–#52). Épicas E3–E10 completas.
+**Hecho:** documentación inicial, fichas S01–S42, S49 y S50; **S01–S42**, **S50** y las estabilizaciones (antes de S10,
+de E6 a E10), todo en `main` (#8–#53). Épicas E3–E10 completas.
 
-**En curso:** S50 cuota de ingreso y plazos largos (`V41`, ficha `docs/slices/S50-…`), en PR por revisar.
-**Siguiente:** S43 VeriFactu (requiere análisis) o S49 cobro por asistencia (faltan decisiones).
+**En curso:** S49 cobro por asistencia a actos (`V42`, ficha `docs/slices/S49-…`), en PR por revisar (decisiones
+confirmadas). **Siguiente:** S43 VeriFactu (requiere análisis normativo).
 
 **Pendiente del responsable:** poner los datos de Mananta como
 acreedor en `/plataforma/cobros` y el mandato de cada entidad; D-1, **D-2**, D-3, **D-4** (caracteres, versión

@@ -25,6 +25,8 @@ import { PlazosPago } from './plazos-pago';
 import {
   ALCANCES,
   AlcanceCuotaExtra,
+  ConvocatoriaCobrable,
+  MedioCobro,
   DatosCuotaExtra,
   Fraccionamiento,
   HermanoCuotaExtra,
@@ -45,7 +47,10 @@ function importeExtraValido(control: AbstractControl): ValidationErrors | null {
   return valor !== null && valor >= 0.01 ? null : { importe: true };
 }
 
-/** Una cuota extraordinaria: preparar el borrador, emitirla y gestionar sus hermanos (S28). */
+/**
+ * Una cuota extraordinaria: preparar el borrador, emitirla y gestionar sus hermanos (S28). Con «Asistentes a
+ * una convocatoria» (S49), los hermanos salen de los presentes; `?convocatoria=<id>` la deja elegida.
+ */
 @Component({
   selector: 'mn-extraordinaria',
   imports: [
@@ -98,6 +103,17 @@ export class ExtraordinariaPagina implements OnInit {
   protected readonly plazosElegidos = signal(1);
   protected readonly frecuencia = signal<Fraccionamiento>('MENSUAL');
   protected readonly duracionMaxima = signal(12);
+  protected readonly convocatorias = signal<ConvocatoriaCobrable[]>([]);
+  protected readonly convocatoriaElegida = signal<string | null>(null);
+  /** Quién pagó en mano (S49): hermanos marcados, fecha y medio del cobro. */
+  protected readonly pagaronEnMano = signal<string[]>([]);
+  protected readonly fechaCobro = signal(hoyIso());
+  protected readonly medioCobro = signal<MedioCobro>('EFECTIVO');
+  protected readonly mediosEnMano: readonly MedioCobro[] = ['EFECTIVO', 'TRANSFERENCIA'];
+  /** La convocatoria elegida en la lista, para avisar si ya la cobra otra cuota. */
+  protected readonly convocatoriaInfo = computed(
+    () => this.convocatorias().find((c) => c.id === this.convocatoriaElegida()) ?? null,
+  );
 
   protected readonly id = signal<string | null>(null);
   protected readonly esNueva = computed(() => this.id() === null);
@@ -125,6 +141,12 @@ export class ExtraordinariaPagina implements OnInit {
       const cuotas = await this.servicio.cuotas();
       this.categorias.set(cuotas.importes.filter((c) => c.activa));
       this.duracionMaxima.set(cuotas.ingreso.duracionMaxima);
+      const pedida = this.ruta.snapshot.queryParamMap.get('convocatoria');
+      if (this.id() === null && pedida) {
+        await this.cargarConvocatorias();
+        this.cambiarAlcance('ASISTENTES');
+        this.elegirConvocatoria(pedida);
+      }
       await this.cargar();
     } catch {
       this.estado.set('error');
@@ -162,6 +184,10 @@ export class ExtraordinariaPagina implements OnInit {
     this.frecuencia.set(v.cuota.frecuencia);
     this.categoriasElegidas.set(v.categorias);
     this.hermanosElegidos.set(v.hermanos);
+    this.convocatoriaElegida.set(v.asistencia?.convocatoriaId ?? null);
+    if (v.cuota.alcance === 'ASISTENTES' && v.cuota.estado === 'BORRADOR') {
+      void this.cargarConvocatorias();
+    }
     if (v.cuota.estado === 'EMITIDA') {
       for (const c of ['concepto', 'importe', 'fechaCargo', 'alcance'] as const) {
         this.formulario.controls[c].disable();
@@ -172,6 +198,93 @@ export class ExtraordinariaPagina implements OnInit {
   protected cambiarAlcance(valor: string): void {
     this.formulario.controls.alcance.setValue(valor as AlcanceCuotaExtra);
     this.alcance.set(valor as AlcanceCuotaExtra);
+    if (valor === 'ASISTENTES') {
+      void this.cargarConvocatorias();
+    }
+  }
+
+  /** Convocatorias celebradas (las 50 más recientes); sin permiso o con error, la lista queda vacía. */
+  private async cargarConvocatorias(): Promise<void> {
+    if (this.convocatorias().length || !this.puedeEditar()) return;
+    try {
+      this.convocatorias.set((await this.servicio.convocatoriasCobrables()).elementos);
+    } catch {
+      this.convocatorias.set([]);
+    }
+  }
+
+  /** Elige la convocatoria y, si el concepto está vacío, propone «Asistencia: <título>». */
+  protected elegirConvocatoria(id: string): void {
+    this.convocatoriaElegida.set(id || null);
+    const c = this.convocatoriaInfo();
+    if (c && !this.formulario.controls.concepto.value.trim()) {
+      const concepto = this.traductor.instant('tesoreria.extra.asistencia.concepto', {
+        titulo: c.titulo,
+      });
+      this.formulario.controls.concepto.setValue(concepto.slice(0, 150));
+    }
+  }
+
+  /** Estado de un hermano de la cuota para el cobro en mano. */
+  protected estadoPago(id: string): 'cobrado' | 'remesa' | 'pendiente' {
+    const a = this.vista()?.asistencia;
+    if (a?.cobrados.includes(id)) return 'cobrado';
+    if (a?.enRemesa.includes(id)) return 'remesa';
+    return 'pendiente';
+  }
+
+  protected alternarPago(id: string, marcado: boolean): void {
+    this.pagaronEnMano.update((l) =>
+      marcado ? [...new Set([...l, id])] : l.filter((x) => x !== id),
+    );
+  }
+
+  protected async apuntarPagos(): Promise<void> {
+    const id = this.id();
+    const hermanos = this.pagaronEnMano();
+    if (
+      !id ||
+      !hermanos.length ||
+      !window.confirm(
+        this.traductor.instant('tesoreria.extra.en_mano.confirmar', { total: hermanos.length }),
+      )
+    )
+      return;
+    await this.ejecutar(async () => {
+      const r = await this.servicio.cobrarAsistentes(
+        id,
+        hermanos,
+        this.fechaCobro(),
+        this.medioCobro(),
+        null,
+      );
+      this.pagaronEnMano.set([]);
+      this.aplicar(await this.servicio.extraordinaria(id));
+      this.aviso.set({ clave: 'tesoreria.extra.en_mano.hecho', recibos: r.recibos });
+    });
+  }
+
+  protected nombresFaltantes(lista: HermanoCuotaExtra[]): string {
+    return lista.map((h) => `${h.numero} ${h.nombre}`).join(', ');
+  }
+
+  /** Añade los presentes que faltan tras corregir la lista de asistencia. */
+
+  protected async anadirFaltantes(): Promise<void> {
+    const id = this.id();
+    const faltan = this.vista()?.asistencia?.faltantes.length ?? 0;
+    if (
+      !id ||
+      !window.confirm(
+        this.traductor.instant('tesoreria.extra.asistencia.confirmar_faltantes', { total: faltan }),
+      )
+    )
+      return;
+    await this.ejecutar(async () => {
+      const r = await this.servicio.anadirFaltantes(id);
+      this.aplicar(await this.servicio.extraordinaria(id));
+      this.aviso.set({ clave: 'tesoreria.extra.hermano_anadido', recibos: r.recibos });
+    });
   }
 
   protected escribirImporte(valor: string): void {
@@ -247,9 +360,11 @@ export class ExtraordinariaPagina implements OnInit {
       plazos: this.plazosElegidos(),
       frecuencia: this.frecuencia(),
       alcance: f.alcance,
-      categorias: f.alcance === 'CATEGORIAS' ? this.categoriasElegidas() : [],
+      categorias:
+        f.alcance === 'CATEGORIAS' || f.alcance === 'ASISTENTES' ? this.categoriasElegidas() : [],
       hermanos: f.alcance === 'HERMANOS' ? this.hermanosElegidos().map((h) => h.id) : [],
       version: this.vista()?.version ?? null,
+      convocatoriaId: f.alcance === 'ASISTENTES' ? this.convocatoriaElegida() : null,
     };
   }
 
@@ -266,6 +381,11 @@ export class ExtraordinariaPagina implements OnInit {
       this.error.set('tesoreria.extra.error.sin_hermanos');
       return;
     }
+    if (datos.alcance === 'ASISTENTES' && !datos.convocatoriaId) {
+      this.error.set('tesoreria.extra.error.sin_convocatoria');
+      return;
+    }
+
     await this.ejecutar(async () => {
       const id = this.id();
       const v = id
