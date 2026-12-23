@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- S43: facturas emitidas con VeriFactu, **apagadas en toda la aplicación** (`MANANTA_FACTURACION_HABILITADA=false`): el
+  módulo «Facturación» deja de ofrecerse en Configuración y su API da 404. Migración `V43`. Facturas completas,
+  simplificadas y rectificativas, registros encadenados e inalterables, envío a la AEAT en segundo plano, PDF con
+  código QR y declaración responsable. Para encenderla, `docs/verifactu.md`. Dependencia nueva: `com.google.zxing:core`.
 - S49: cobro por asistencia a actos. Migración `V42` (`convocatoria_id` y alcance `ASISTENTES` en
   `cuota_extraordinaria`). Una cuota extraordinaria se emite a los presentes de una convocatoria celebrada, con filtro
   opcional por categorías; «Añadir los que faltan» tras corregir la lista, «Quién pagó en mano» para apuntar de una

@@ -1,0 +1,36 @@
+<p>
+  <a routerLink="/gestion/facturacion">{{ 'facturacion.volver' | translate }}</a>
+</p>
+<h1>{{ 'facturacion.declaracion.titulo' | translate }}</h1>
+<mn-estado-contenido [estado]="estado()" (reintentar)="cargar()">
+  @if (declaracion(); as d) {
+    <dl class="declaracion">
+      <dt>{{ 'facturacion.declaracion.sistema' | translate }}</dt>
+      <dd>{{ d.sistema }}</dd>
+      <dt>{{ 'facturacion.declaracion.id' | translate }}</dt>
+      <dd>{{ d.idSistema }}</dd>
+      <dt>{{ 'facturacion.declaracion.version' | translate }}</dt>
+      <dd>{{ d.version }}</dd>
+      <dt>{{ 'facturacion.declaracion.componentes' | translate }}</dt>
+      <dd>{{ 'facturacion.declaracion.componentes_texto' | translate }}</dd>
+      <dt>{{ 'facturacion.declaracion.solo_verifactu' | translate }}</dt>
+      <dd>{{ 'facturacion.declaracion.solo_verifactu_texto' | translate }}</dd>
+      <dt>{{ 'facturacion.declaracion.varios' | translate }}</dt>
+      <dd>{{ 'facturacion.declaracion.varios_texto' | translate }}</dd>
+      <dt>{{ 'facturacion.declaracion.firma' | translate }}</dt>
+      <dd>{{ 'facturacion.declaracion.firma_texto' | translate }}</dd>
+      <dt>{{ 'facturacion.declaracion.productor' | translate }}</dt>
+      <dd>{{ d.productor }}</dd>
+      <dt>{{ 'facturacion.declaracion.nif' | translate }}</dt>
+      <dd>{{ d.nif }}</dd>
+      <dt>{{ 'facturacion.declaracion.direccion' | translate }}</dt>
+      <dd>{{ d.direccion }}</dd>
+      <dt>{{ 'facturacion.declaracion.cumplimiento' | translate }}</dt>
+      <dd>
+        {{ 'facturacion.declaracion.cumplimiento_texto' | translate: { productor: d.productor } }}
+      </dd>
+      <dt>{{ 'facturacion.declaracion.fecha_lugar' | translate }}</dt>
+      <dd>{{ fechaCorta(d.fecha) }}, {{ d.lugar }}</dd>
+    </dl>
+  }
+</mn-estado-contenido>

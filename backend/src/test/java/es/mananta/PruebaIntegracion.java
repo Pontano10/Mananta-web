@@ -9,6 +9,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -29,6 +30,8 @@ import software.amazon.awssdk.services.s3.S3Client;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+// Encendida para que la recorran las pruebas comunes; apagada (como se entrega) se prueba en FacturacionApagadaIT.
+@TestPropertySource(properties = "mananta.facturacion.habilitada=true")
 public abstract class PruebaIntegracion {
 
     @ServiceConnection
@@ -58,6 +61,9 @@ public abstract class PruebaIntegracion {
 
     /** auth-server simulado, compartido por todas las pruebas (ver {@link ServidorOidcSimulado}). */
     protected static final ServidorOidcSimulado AUTH = new ServidorOidcSimulado();
+
+    /** Servicio de VeriFactu simulado (S43): las pruebas nunca llaman a la AEAT. */
+    protected static final AeatSimulada AEAT = new AeatSimulada();
 
     static {
         POSTGRES.start();
@@ -89,6 +95,17 @@ public abstract class PruebaIntegracion {
         propiedades.add("mananta.correo.remitente", () -> "no-reply@mananta.test");
         propiedades.add("mananta.tareas.programadas", () -> false);
         // Claves aleatorias en cada ejecución: dos versiones (la activa es v2) para probar la rotación.
+        propiedades.add("mananta.facturacion.entorno", () -> "PRUEBAS");
+        propiedades.add("mananta.facturacion.url-envio", AEAT::url);
+        propiedades.add("mananta.facturacion.certificado", () -> AeatSimulada.certificado().toString());
+        propiedades.add("mananta.facturacion.clave", () -> AeatSimulada.CLAVE);
+        propiedades.add("mananta.facturacion.id-sistema", () -> "MW");
+        propiedades.add("mananta.facturacion.version", () -> "1.0");
+        propiedades.add("mananta.facturacion.productor.nombre", () -> "Productor de Prueba SL");
+        propiedades.add("mananta.facturacion.productor.nif", () -> "B12345674");
+        propiedades.add("mananta.facturacion.productor.direccion", () -> "Calle Prueba 1, 14500 Puente Genil");
+        propiedades.add("mananta.facturacion.productor.fecha", () -> "2026-01-01");
+        propiedades.add("mananta.facturacion.productor.lugar", () -> "Puente Genil");
         propiedades.add("mananta.cifrado.claves", () -> "v1=" + CLAVE_V1 + ",v2=" + CLAVE_V2);
         propiedades.add("mananta.cifrado.activa", () -> "v2");
         propiedades.add("mananta.cifrado.clave-huella", () -> CLAVE_HUELLA);

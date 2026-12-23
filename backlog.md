@@ -26,7 +26,7 @@
 | E8 Reservas | S36–S37 | No |
 | E9 Suscripción de Mananta | S38–S40 | Sí |
 | E10 Donativos | S41–S42 | No |
-| E11 Facturación emitida (VeriFactu) | S43 | No |
+| E11 Facturación emitida (VeriFactu) | S43, S51 | No |
 | ET Transversales | S44–S48 | S44–S45 |
 
 ---
@@ -387,10 +387,17 @@ Generación del fichero del modelo 182 en el formato de la AEAT vigente, con val
 
 ## E11 · Facturación emitida
 
-### S43 · Facturas a terceros con VeriFactu — `pendiente`
-Depende de: S33
-Requiere un análisis previo de la normativa vigente (registro de facturación encadenado, huella,
-código QR, envío a la AEAT). Se divide en *slices* al refinarlo.
+### S43 · Facturas a terceros con VeriFactu — `hecho` (apagado) — ficha ✔
+Depende de: S33, S41
+Facturas completas, simplificadas y rectificativas con registros encadenados, envío a la AEAT, QR y declaración
+responsable. **Apagado en toda la aplicación** por decisión del responsable (2026-12-23): encenderlo exige certificado,
+datos del productor y ensayo contra la AEAT (`docs/verifactu.md`).
+
+### S51 · Factura electrónica entre empresas — `pendiente`
+Depende de: S43
+Facturas estructuradas a empresas y profesionales (Ley 18/2022, RD 238/2026 y Orden HAC/1028/2026), con el mismo
+calendario que VeriFactu (6-10-2028 para la mayoría). Requiere refinar: formato, solución pública de facturación y
+estados de pago. Solo hace falta si alguna entidad factura a empresas.
 
 ## ET · Transversales
 

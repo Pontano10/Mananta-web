@@ -1,0 +1,213 @@
+<h1>{{ 'facturacion.titulo' | translate }}</h1>
+<p class="secundario">
+  {{ 'facturacion.ayuda' | translate }}
+  <a routerLink="/gestion/facturacion/declaracion">{{
+    'facturacion.declaracion.enlace' | translate
+  }}</a>
+</p>
+
+@if (envio(); as e) {
+  @if (e.pruebas || !e.datosCompletos || e.incidencia || e.rechazados) {
+    <div class="avisos-envio" role="status">
+      @if (e.pruebas) {
+        <p>{{ 'facturacion.aviso.pruebas' | translate }}</p>
+      }
+      @if (!e.datosCompletos) {
+        <p>{{ 'facturacion.aviso.datos' | translate }}</p>
+      }
+      @if (e.incidencia) {
+        <p>
+          {{
+            (e.pendientes === 1
+              ? 'facturacion.aviso.incidencia_uno'
+              : 'facturacion.aviso.incidencia'
+            ) | translate: { n: e.pendientes, motivo: e.incidencia }
+          }}
+        </p>
+      }
+      @if (e.rechazados) {
+        <p>
+          {{
+            (e.rechazados === 1
+              ? 'facturacion.aviso.rechazados_uno'
+              : 'facturacion.aviso.rechazados'
+            ) | translate: { n: e.rechazados }
+          }}
+        </p>
+      }
+    </div>
+  }
+}
+
+@if (puedeEditar()) {
+  @if (nueva()) {
+    @if (revision(); as r) {
+      <section class="bloque" aria-labelledby="titulo-revision">
+        <h2 id="titulo-revision" tabindex="-1" mnEnfocar>
+          {{ 'facturacion.revision.titulo' | translate }}
+        </h2>
+        <dl class="datos">
+          <dt>{{ 'facturacion.destinatario' | translate }}</dt>
+          <dd>
+            @if (r.destinatario; as d) {
+              {{ d.nombre }} · {{ d.nif }} · {{ d.domicilio }}
+            } @else {
+              {{ 'facturacion.sin_destinatario' | translate }}
+            }
+          </dd>
+          <dt>{{ 'facturacion.conceptos' | translate }}</dt>
+          @for (l of r.lineas; track $index) {
+            <dd>
+              {{ l.descripcion }} · {{ euros(+l.base) }} ·
+              {{ 'facturacion.tratamiento.' + l.tratamiento | translate }}
+            </dd>
+          }
+          <dt>{{ 'facturacion.total' | translate }}</dt>
+          <dd>
+            <strong>{{ euros(total()) }}</strong>
+          </dd>
+        </dl>
+        <p>{{ 'facturacion.revision.aviso' | translate }}</p>
+        <div class="acciones">
+          <button mat-flat-button type="button" [disabled]="ocupado()" (click)="emitir()">
+            {{ 'facturacion.revision.emitir' | translate }}
+          </button>
+          <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="corregir()">
+            {{ 'facturacion.revision.corregir' | translate }}
+          </button>
+        </div>
+      </section>
+    } @else {
+      <form
+        class="bloque"
+        [formGroup]="formulario"
+        (ngSubmit)="revisar()"
+        aria-labelledby="titulo-factura"
+      >
+        <h2 id="titulo-factura" tabindex="-1" mnEnfocar>{{ 'facturacion.nueva' | translate }}</h2>
+        <label class="casilla">
+          <input
+            type="checkbox"
+            formControlName="conDestinatario"
+            aria-describedby="fac-dest-ayuda"
+          />
+          {{ 'facturacion.con_destinatario' | translate }}
+        </label>
+        <p id="fac-dest-ayuda" class="secundario">
+          {{ 'facturacion.con_destinatario_ayuda' | translate }}
+        </p>
+        @if (conDestinatario()) {
+          <fieldset class="opciones-fracc" formGroupName="destinatario">
+            <legend>{{ 'facturacion.destinatario' | translate }}</legend>
+            <mat-form-field>
+              <mat-label>{{ 'facturacion.nombre' | translate }}</mat-label>
+              <input matInput formControlName="nombre" maxlength="120" autocomplete="off" />
+              @if (errorDe(formulario.controls.destinatario.controls.nombre); as e) {
+                <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'facturacion.nif' | translate }}</mat-label>
+              <input matInput formControlName="nif" maxlength="20" autocomplete="off" />
+              @if (errorDe(formulario.controls.destinatario.controls.nif); as e) {
+                <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'facturacion.domicilio' | translate }}</mat-label>
+              <input matInput formControlName="domicilio" maxlength="300" autocomplete="off" />
+              @if (errorDe(formulario.controls.destinatario.controls.domicilio); as e) {
+                <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+              }
+            </mat-form-field>
+          </fieldset>
+        }
+        <mn-lineas-factura [lineas]="formulario.controls.lineas" />
+        <mat-form-field>
+          <mat-label>{{ 'facturacion.fecha_operacion' | translate }}</mat-label>
+          <input matInput type="date" formControlName="fechaOperacion" [max]="hoy" />
+          <mat-hint>{{ 'facturacion.fecha_operacion_ayuda' | translate }}</mat-hint>
+          @if (errorDe(formulario.controls.fechaOperacion); as e) {
+            <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+          }
+        </mat-form-field>
+        <p aria-live="polite">
+          {{ 'facturacion.total' | translate }}: <strong>{{ euros(total()) }}</strong>
+        </p>
+        @if (error(); as clave) {
+          <p class="error" role="alert" tabindex="-1" mnEnfocar>{{ clave | translate }}</p>
+        }
+        <div class="acciones">
+          <button mat-flat-button type="submit">{{ 'facturacion.revisar' | translate }}</button>
+          <button mat-button type="button" (click)="cancelarNueva()">
+            {{ 'plataforma.entidades.cancelar' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+  } @else {
+    <div class="acciones">
+      <button
+        id="fac-nueva"
+        mat-flat-button
+        type="button"
+        [disabled]="envio()?.datosCompletos === false"
+        (click)="abrirNueva()"
+      >
+        {{ 'facturacion.nueva' | translate }}
+      </button>
+    </div>
+  }
+}
+
+<div class="filtros">
+  <div class="campo">
+    <label for="fac-anio">{{ 'facturacion.anio' | translate }}</label>
+    <select id="fac-anio" #a [value]="anio()" (change)="elegirAnio(a.value)">
+      @for (x of anios; track x) {
+        <option [value]="x">{{ x }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<mn-estado-contenido [estado]="estado()" mensaje="facturacion.vacio" (reintentar)="cargar()">
+  @if (pagina(); as p) {
+    <p>
+      {{
+        (p.total === 1 ? 'facturacion.resumen_uno' : 'facturacion.resumen')
+          | translate: { n: p.total, importe: euros(p.importeVigente), anio: anio() }
+      }}
+    </p>
+    <ul class="recibos">
+      @for (f of p.elementos; track f.id) {
+        <li>
+          <span>
+            <a [routerLink]="['/gestion/facturacion', f.id]">{{ f.numero }}</a> ·
+            <strong [class.anulado]="f.estado === 'ANULADA'">{{ euros(f.total) }}</strong> ·
+            {{ f.destinatario ?? ('facturacion.sin_destinatario' | translate) }} ·
+            {{ fechaCorta(f.fecha) }}
+          </span>
+          <span class="secundario">
+            {{ 'facturacion.tipo.' + f.tipo | translate }}
+            @if (f.estado === 'ANULADA') {
+              · {{ 'facturacion.anulada' | translate }}
+            }
+            · {{ 'facturacion.envio.' + f.envio | translate }}
+          </span>
+        </li>
+      }
+    </ul>
+    @if (hayAnterior() || haySiguiente()) {
+      <nav class="paginacion" [attr.aria-label]="'facturacion.paginacion' | translate">
+        <button mat-stroked-button type="button" [disabled]="!hayAnterior()" (click)="irA(-1)">
+          {{ 'censo.anterior' | translate }}
+        </button>
+        <span>{{ 'censo.pagina' | translate: { pagina: numeroPagina() + 1 } }}</span>
+        <button mat-stroked-button type="button" [disabled]="!haySiguiente()" (click)="irA(1)">
+          {{ 'censo.siguiente' | translate }}
+        </button>
+      </nav>
+    }
+  }
+</mn-estado-contenido>

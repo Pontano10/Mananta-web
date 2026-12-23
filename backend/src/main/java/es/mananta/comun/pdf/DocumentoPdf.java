@@ -65,9 +65,19 @@ public final class DocumentoPdf {
     /**
      * Documento completo. {@code formatoPagina} lleva dos {@code %d} (página y total); {@code pie} va a la
      * izquierda (puede ser nulo); {@code marcaAgua}, nula si no lleva.
+     * {@code codigo}, nulo si no lleva, va arriba del todo de la primera página.
      */
     public record Documento(Membrete membrete, String titulo, String marcaAgua, List<Bloque> bloques, String pie,
-            String formatoPagina) {
+            String formatoPagina, CodigoQr codigo) {
+
+        public Documento(Membrete membrete, String titulo, String marcaAgua, List<Bloque> bloques, String pie,
+                String formatoPagina) {
+            this(membrete, titulo, marcaAgua, bloques, pie, formatoPagina, null);
+        }
+    }
+
+    /** Código QR (S43) con un texto encima y otro debajo. {@code modulos[fila][columna]}, sin margen. */
+    public record CodigoQr(String encima, boolean[][] modulos, float ladoMm, String debajo) {
     }
 
     static final PDFont CURSIVA = new PDType1Font(Standard14Fonts.FontName.HELVETICA_OBLIQUE);
@@ -105,6 +115,9 @@ public final class DocumentoPdf {
 
     private void escribir(Documento datos) throws IOException {
         nuevaPagina();
+        if (datos.codigo() != null) {
+            codigo(datos.codigo());
+        }
         membrete(datos.membrete());
         y -= 10;
         for (String linea : TextoPdf.lineas(TextoPdf.limpio(datos.titulo(), TextoPdf.NEGRITA), TextoPdf.NEGRITA, 15,
@@ -129,6 +142,27 @@ public final class DocumentoPdf {
     }
 
     // --- Bloques ---------------------------------------------------------------------------------
+
+    /** Dibujado como cuadros (no como imagen) para que salga nítido a cualquier resolución; deja 6 mm libres. */
+    private void codigo(CodigoQr codigo) throws IOException {
+        float aire = 6 * TextoPdf.MM;
+        float lado = codigo.ladoMm() * TextoPdf.MM;
+        y -= 9;
+        escribirEn(TextoPdf.limpio(codigo.encima(), TextoPdf.NEGRITA), TextoPdf.NEGRITA, 9, MARGEN, y);
+        y -= aire;
+        float modulo = lado / codigo.modulos().length;
+        for (int fila = 0; fila < codigo.modulos().length; fila++) {
+            for (int columna = 0; columna < codigo.modulos()[fila].length; columna++) {
+                if (codigo.modulos()[fila][columna]) {
+                    lienzo.addRect(MARGEN + columna * modulo, y - (fila + 1) * modulo, modulo, modulo);
+                }
+            }
+        }
+        lienzo.fill();
+        y -= lado + aire + 3;
+        escribirEn(TextoPdf.limpio(codigo.debajo(), TextoPdf.NORMAL), TextoPdf.NORMAL, 9, MARGEN, y);
+        y -= 16;
+    }
 
     private void membrete(Membrete membrete) throws IOException {
         float alto = 16 * TextoPdf.MM;

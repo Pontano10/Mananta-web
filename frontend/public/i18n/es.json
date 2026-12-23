@@ -815,7 +815,12 @@
     "anio_declarado": "El modelo 182 de ese año ya se generó. Si sigues, habrá que presentar una declaración sustitutiva.",
     "ingreso_ya_cobrado": "A este hermano ya se le ha cobrado la cuota de ingreso. Revisa su ficha antes de cobrarla otra vez.",
     "convocatoria_no_encontrada": "Esa convocatoria no existe en esta entidad o está cancelada.",
-    "asistencia_abierta": "La lista de asistencia de la convocatoria sigue abierta. Secretaría debe cerrarla antes de cobrar."
+    "asistencia_abierta": "La lista de asistencia de la convocatoria sigue abierta. Secretaría debe cerrarla antes de cobrar.",
+    "datos_fiscales_incompletos": "Para emitir facturas, la entidad necesita CIF, dirección, código postal y localidad. Complétalos en Configuración.",
+    "factura_sin_respuesta": "Hacienda aún no ha aceptado esta factura. Espera unos minutos o, si la ha rechazado, reenvíala.",
+    "factura_con_rectificativas": "Esta factura tiene rectificativas vigentes: anúlalas antes.",
+    "factura_no_rechazada": "Hacienda ya ha aceptado esta factura: no hay nada que reenviar.",
+    "factura_no_rectificable": "Una rectificativa no se rectifica: anúlala, o haz otra rectificativa de la factura original."
   },
   "configuracion": {
     "titulo": "Configuración de la entidad",
@@ -827,7 +832,6 @@
     "iban_guardado": "Hay una cuenta guardada que termina en {{final}}.",
     "sin_iban": "Todavía no hay ninguna cuenta guardada.",
     "quitar_iban": "Quitar la cuenta guardada",
-    "modulo_en_preparacion": "Este módulo está activado. Sus pantallas llegarán pronto.",
     "confirmar_desactivar": "Si lo desactivas, dejará de verse para todos los miembros. Lo que haya guardado no se borra y vuelve a verse si lo activas de nuevo. ¿Seguro?",
     "si_desactivar": "Sí, desactivar",
     "seccion": {
@@ -3390,6 +3394,133 @@
       "historial_ayuda": "Mananta no guarda los ficheros. Si perdiste uno sin presentarlo, pulsa «Generar otra vez» para repetirlo con el mismo justificante.",
       "repetir": "Generar otra vez",
       "repetir_de": "Generar otra vez el fichero {{justificante}}"
+    }
+  },
+  "facturacion": {
+    "titulo": "Facturas emitidas",
+    "detalle_titulo": "Factura emitida",
+    "detalle": "Factura {{numero}}",
+    "volver": "Volver a las facturas",
+    "ayuda": "Facturas a terceros por actividades que las necesiten. Cada una se envía sola a Hacienda con VeriFactu. Las cuotas y los donativos no llevan factura.",
+    "nueva": "Nueva factura",
+    "revisar": "Revisar",
+    "anio": "Año",
+    "vacio": "No hay facturas en este año.",
+    "resumen": "{{n}} facturas en {{anio}} · {{importe}} sin contar las anuladas",
+    "resumen_uno": "1 factura en {{anio}} · {{importe}} sin contar las anuladas",
+    "paginacion": "Páginas de facturas",
+    "anulada": "Anulada",
+    "anulada_por": "Anulada. Motivo: {{motivo}}",
+    "con_destinatario": "Poner los datos de quien la recibe",
+    "con_destinatario_ayuda": "Sin ellos sale una factura simplificada (como un tique), que solo vale hasta 400 € con IVA.",
+    "falta_destinatario": "Una factura de más de 400 € necesita los datos de quien la recibe.",
+    "destinatario": "Destinatario",
+    "sin_destinatario": "Sin destinatario",
+    "nombre": "Nombre o razón social",
+    "nif": "NIF",
+    "domicilio": "Domicilio completo",
+    "conceptos": "Conceptos",
+    "concepto": "Concepto {{n}}",
+    "base": "Importe sin IVA",
+    "iva": "IVA",
+    "anadir_linea": "Añadir concepto",
+    "quitar": "Quitar",
+    "quitar_linea": "Quitar el concepto {{n}}",
+    "fecha_operacion": "Fecha de la operación",
+    "fecha_operacion_ayuda": "Solo si fue otro día. La factura lleva la fecha de hoy.",
+    "total": "Total con IVA",
+    "importes": "Importes",
+    "base_y_cuota": "Base {{base}} · IVA {{cuota}} · Total {{total}}",
+    "motivo": "Motivo",
+    "rectifica": "Rectifica la factura",
+    "rectificativas": "Rectificada por",
+    "hacienda": "Envío a Hacienda",
+    "pdf": "Descargar PDF",
+    "tratamiento": {
+      "IVA_21": "IVA 21 %",
+      "IVA_10": "IVA 10 %",
+      "IVA_4": "IVA 4 %",
+      "EXENTA_ART_20": "Exenta (art. 20 de la Ley del IVA)"
+    },
+    "tipo": {
+      "F1": "Factura",
+      "F2": "Factura simplificada",
+      "R1": "Factura rectificativa",
+      "R4": "Factura rectificativa",
+      "R5": "Factura rectificativa"
+    },
+    "envio": {
+      "PENDIENTE": "Pendiente de Hacienda",
+      "ACEPTADO": "Aceptada por Hacienda",
+      "ACEPTADO_CON_ERRORES": "Aceptada con errores",
+      "RECHAZADO": "Rechazada por Hacienda"
+    },
+    "registro": {
+      "alta": "Factura",
+      "anulacion": "Anulación",
+      "error": "Error {{codigo}}: {{texto}}"
+    },
+    "revision": {
+      "titulo": "Revisa la factura antes de emitirla",
+      "aviso": "Una vez emitida no se puede cambiar ni borrar: solo rectificar o anular. Se enviará a Hacienda.",
+      "emitir": "Emitir factura",
+      "corregir": "Corregir"
+    },
+    "aviso": {
+      "pruebas": "Modo de pruebas: estas facturas no tienen validez y salen con la marca «PRUEBA».",
+      "datos": "Faltan datos de la entidad para facturar: CIF, dirección, código postal y localidad. Se completan en Configuración.",
+      "incidencia": "No se está pudiendo enviar a Hacienda: {{motivo}} Hay {{n}} registros esperando. Se reintenta solo; puedes seguir facturando.",
+      "incidencia_uno": "No se está pudiendo enviar a Hacienda: {{motivo}} Hay 1 registro esperando. Se reintenta solo; puedes seguir facturando.",
+      "rechazados": "Hacienda ha rechazado {{n}} facturas. Ábrelas para ver el motivo.",
+      "rechazados_uno": "Hacienda ha rechazado 1 factura. Ábrela para ver el motivo."
+    },
+    "rectificar": {
+      "boton": "Rectificar",
+      "titulo": "Rectificar la factura {{numero}}",
+      "ayuda": "Escribe solo la diferencia, no el importe final. Se emite otra factura con ese cambio.",
+      "sentido": "¿Qué cambia?",
+      "baja": "Se cobra menos (descuento, devolución o error)",
+      "sube": "Se cobra más",
+      "causa": "¿Por qué?",
+      "causa_importe": "Cambia el importe o el IVA",
+      "causa_otra": "Otro motivo",
+      "diferencia": "Diferencia con IVA",
+      "si": "Emitir rectificativa",
+      "hecho": "Rectificativa emitida."
+    },
+    "anular": {
+      "boton": "Anular",
+      "pregunta": "¿Anular la factura {{numero}}? Hazlo solo si se emitió por error y nunca debió existir. Si cambió algo, rectifícala.",
+      "si": "Sí, anular",
+      "falta_motivo": "Escribe el motivo de la anulación.",
+      "hecho": "Factura anulada."
+    },
+    "reenviar": {
+      "boton": "Reenviar a Hacienda",
+      "pregunta": "Se volverá a enviar con los mismos datos y el nombre actual de la entidad. Corrige antes la causa del error. Si los datos del destinatario están mal, anúlala y emite otra.",
+      "si": "Sí, reenviar",
+      "hecho": "Se enviará a Hacienda en unos minutos."
+    },
+    "declaracion": {
+      "enlace": "Declaración responsable del sistema",
+      "titulo": "Declaración responsable del sistema informático de facturación",
+      "sistema": "Nombre del sistema informático",
+      "id": "Código identificador del sistema",
+      "version": "Versión",
+      "componentes": "Componentes y funciones",
+      "componentes_texto": "Aplicación web (servidor, base de datos e interfaz para navegador). Emite facturas completas, simplificadas y rectificativas, genera sus registros de facturación encadenados con huella y los envía a la Agencia Tributaria.",
+      "solo_verifactu": "¿Funciona solo como «VERI*FACTU»?",
+      "solo_verifactu_texto": "Sí.",
+      "varios": "¿Permite facturar a varios obligados tributarios?",
+      "varios_texto": "Sí. Cada entidad tiene su facturación independiente y solo ve la suya.",
+      "firma": "Tipos de firma de los registros",
+      "firma_texto": "No se firman: al funcionar solo como «VERI*FACTU», basta con la huella y el envío.",
+      "productor": "Productor del sistema",
+      "nif": "NIF del productor",
+      "direccion": "Dirección postal del productor",
+      "cumplimiento": "Declaración de cumplimiento",
+      "cumplimiento_texto": "{{productor}} hace constar que este sistema informático, en la versión indicada, cumple con lo dispuesto en el artículo 29.2.j) de la Ley 58/2003, de 17 de diciembre, General Tributaria, en el Reglamento aprobado por el Real Decreto 1007/2023, de 5 de diciembre, en la Orden HAC/1177/2024, de 17 de octubre, y en lo publicado en la sede electrónica de la Agencia Tributaria que completa dicha orden.",
+      "fecha_lugar": "Fecha y lugar"
     }
   }
 }

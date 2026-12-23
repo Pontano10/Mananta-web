@@ -277,6 +277,13 @@ membresia_perfil (membresia_id, perfil_id)
   solo `VER` la ficha va enmascarada y los certificados exigen `EDITAR`; un donativo igual del mismo usuario en 30 s
   es un doble envío (`409 donativo_duplicado`, con bloqueo de la fila del donante) y tocar un año con
   `modelo182_generacion` exige confirmar (`409 anio_declarado`).
+- **Facturación con VeriFactu (S43, `V43`):** paquete `facturacion`, apagado con `mananta.facturacion.habilitada`
+  (`ModuloService.disponibles()` lo oculta en todas las entidades; `ClienteAeat` y `EnvioRegistros` ni se crean).
+  `LibroRegistros.abrir` bloquea la fila `factura_cadena` de la entidad: numeración, hora y huella anterior salen de
+  ahí, así que emitir a la vez no rompe la cadena. `RegistroXml` genera el XML del registro, que se guarda cifrado y se
+  envía tal cual; `HuellaRegistro` usa los mismos textos. `EnvioRegistros` (ShedLock) envía fuera de transacción, hasta
+  1.000 por lote. Los *triggers* de `V43` hacen inalterables factura, líneas y registros. `entorno` separa ensayos y
+  producción (numeración y cadena propias). Las pruebas validan con los XSD de la AEAT (`src/test/resources/aeat`).
 - **Modelo 182 (S42):** `donativos.FicheroModelo182` (sin dependencias, probado de forma unitaria) escribe el diseño
   de registro de la AEAT: ISO-8859-1, registros de 250 posiciones con CR LF, tipo 1 (declarante) y un tipo 2 por
   donante y tipo de donativo; también calcula porcentaje y recurrencia. `Modelo182Service` reúne en una consulta lo

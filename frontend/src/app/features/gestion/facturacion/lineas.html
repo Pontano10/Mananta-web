@@ -1,0 +1,51 @@
+<fieldset class="opciones-fracc">
+  <legend>{{ 'facturacion.conceptos' | translate }}</legend>
+  @for (l of lineas().controls; track l; let i = $index) {
+    <div class="linea" [formGroup]="l">
+      <mat-form-field class="descripcion">
+        <mat-label>{{ 'facturacion.concepto' | translate: { n: i + 1 } }}</mat-label>
+        <input
+          matInput
+          [id]="'linea-' + i"
+          formControlName="descripcion"
+          maxlength="200"
+          autocomplete="off"
+        />
+        @if (errorDe(l.controls.descripcion); as e) {
+          <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'facturacion.base' | translate }}</mat-label>
+        <input matInput formControlName="base" inputmode="decimal" autocomplete="off" />
+        <span matTextSuffix>€</span>
+        @if (errorDe(l.controls.base); as e) {
+          <mat-error>{{ e.clave | translate: e.params }}</mat-error>
+        }
+      </mat-form-field>
+      <div class="campo">
+        <label [for]="'linea-iva-' + i">{{ 'facturacion.iva' | translate }}</label>
+        <select [id]="'linea-iva-' + i" formControlName="tratamiento">
+          @for (t of tratamientos; track t) {
+            <option [value]="t">{{ 'facturacion.tratamiento.' + t | translate }}</option>
+          }
+        </select>
+      </div>
+      @if (lineas().length > 1) {
+        <button
+          mat-button
+          type="button"
+          [attr.aria-label]="'facturacion.quitar_linea' | translate: { n: i + 1 }"
+          (click)="quitar(i)"
+        >
+          {{ 'facturacion.quitar' | translate }}
+        </button>
+      }
+    </div>
+  }
+  @if (lineas().length < maximo) {
+    <button id="linea-anadir" mat-stroked-button type="button" (click)="anadir()">
+      {{ 'facturacion.anadir_linea' | translate }}
+    </button>
+  }
+</fieldset>

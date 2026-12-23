@@ -1,0 +1,43 @@
+.linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+
+  .descripcion {
+    flex: 1 1 16rem;
+  }
+}
+
+.avisos-envio {
+  border-left: 4px solid currentColor;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+
+  p {
+    margin: 0.25rem 0;
+  }
+}
+
+.anulado {
+  text-decoration: line-through;
+}
+
+.declaracion {
+  max-width: 48rem;
+
+  dt {
+    font-weight: 600;
+    margin-top: 0.75rem;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+// Un término puede llevar varias líneas (conceptos, rectificativas): todas en la columna de valores.
+.datos dd {
+  grid-column: 2;
+}
