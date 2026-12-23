@@ -13,6 +13,11 @@ export const RUTAS_PORTAL: Routes = [
     loadComponent: () => import('./mis-datos').then((m) => m.MisDatosPagina),
   },
   {
+    path: 'privacidad',
+    title: 'portal.privacidad.titulo',
+    loadComponent: () => import('./privacidad').then((m) => m.PrivacidadPortalPagina),
+  },
+  {
     path: 'familia/:id',
     title: 'portal.familia.titulo',
     loadComponent: () => import('./dependiente').then((m) => m.DependientePagina),

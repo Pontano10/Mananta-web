@@ -129,6 +129,7 @@ async function simularApi(page: Page) {
       dependientes: [],
       mandato: null,
       avisosCobro: [],
+      supresion: null,
     },
   ];
   const listado = (f: Ficha) => ({
@@ -150,7 +151,7 @@ async function simularApi(page: Page) {
         superAdmin: false,
         entidadActiva: entidad,
         entidades: [entidad],
-        permisos: ['CENSO:EDITAR', 'ACCESOS:EDITAR'],
+        permisos: ['CENSO:EDITAR', 'ACCESOS:EDITAR', 'CONFIGURACION:EDITAR'],
         modulos: [],
       },
     }),
@@ -205,6 +206,22 @@ async function simularApi(page: Page) {
     if (metodo === 'GET' && partes[6] === 'referencia-sugerida') {
       const f = fichas.find((x) => x.id === id)!;
       await ruta.fulfill({ json: { referencia: `H${String(f.numero).padStart(6, '0')}-01` } });
+      return;
+    }
+    if (metodo === 'GET' && partes[5] === 'supresion') {
+      await ruta.fulfill({
+        json: { posible: true, impedimentos: [], conservarHasta: '2032-12-31' },
+      });
+      return;
+    }
+    if (metodo === 'GET' && partes[5] === 'datos-personales') {
+      await ruta.fulfill({
+        body: JSON.stringify({ formato: 'mananta-datos-hermano/1' }),
+        contentType: 'application/json',
+        headers: {
+          'Content-Disposition': 'attachment; filename="datos-hermano-2-2026-12-23.json"',
+        },
+      });
       return;
     }
     if (metodo === 'GET' && partes[5] === 'mandatos') {
@@ -263,6 +280,23 @@ async function simularApi(page: Page) {
       };
       mandatos[id] = [mandato];
       await ruta.fulfill({ status: 201, json: mandato });
+      return;
+    }
+    if (metodo === 'POST' && partes[5] === 'supresion') {
+      Object.assign(ficha, {
+        dni: null,
+        email: null,
+        telefono: null,
+        direccion: null,
+        ibanFinal: null,
+        observaciones: null,
+        supresion: {
+          suprimidoEl: '2026-12-23T10:00:00Z',
+          conservarHasta: '2032-12-31',
+          anonimizadoEl: null,
+        },
+      });
+      await ruta.fulfill({ json: completar(ficha) });
       return;
     }
     if (metodo === 'POST' && partes[5] === 'baja') {
@@ -489,6 +523,43 @@ for (const [nombre, tamano] of [
       ]);
       expect(llamadas[1].cuerpo).toMatchObject({ motivo: 'IMPAGO' });
       expect(llamadas[2].cuerpo).toEqual({ fecha: '2000-01-01' });
+    });
+
+    test('descargar y suprimir los datos de un hermano de baja', async ({ page }) => {
+      const llamadas = await simularApi(page);
+      await page.goto('/gestion/censo/nuevo');
+      await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Luis');
+      await page.getByRole('textbox', { name: 'Primer apellido' }).fill('García');
+      await page.getByRole('button', { name: 'Dar de alta' }).click();
+      await expect(page.getByRole('heading', { name: 'Protección de datos' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Suprimir sus datos…' })).toHaveCount(0);
+
+      const descarga = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Descargar sus datos' }).click();
+      expect((await descarga).suggestedFilename()).toBe('datos-hermano-2-2026-12-23.json');
+      await expect(page.getByText(/Fichero descargado/)).toBeVisible();
+
+      await page.getByRole('button', { name: 'Dar de baja' }).click();
+      await page.getByRole('combobox', { name: 'Motivo de la baja' }).click();
+      await page.getByRole('option', { name: 'Voluntaria' }).click();
+      await page.getByRole('button', { name: 'Confirmar la baja' }).click();
+      await expect(page.getByText('Baja registrada.')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Suprimir sus datos…' }).click();
+      await expect(page.getByText('Esto no se puede deshacer.')).toBeVisible();
+      await expect(page.getByText(/hasta el 31\/12\/2032/)).toBeVisible();
+      await sinErroresAccesibilidad(page);
+      await page.getByRole('spinbutton', { name: /Escribe su número de hermano \(2\)/ }).fill('2');
+      await page.getByRole('button', { name: 'Suprimir sus datos', exact: true }).click();
+      await expect(page.getByText('Datos suprimidos.')).toBeVisible();
+      await expect(page.getByText(/se conserva bloqueado hasta el 31\/12\/2032/)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Guardar cambios' })).toHaveCount(0);
+      await sinErroresAccesibilidad(page);
+
+      expect(llamadas.map((l) => `${l.metodo} ${l.ruta}`)).toContain(
+        'POST /api/censo/hermanos/h-nueva/supresion',
+      );
+      expect(llamadas.at(-1)!.cuerpo).toEqual({ numero: 2 });
     });
 
     test('categorías de cuota, pagador y mandato SEPA', async ({ page }) => {

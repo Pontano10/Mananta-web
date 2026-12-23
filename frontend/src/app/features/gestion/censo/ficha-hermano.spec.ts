@@ -52,6 +52,7 @@ const FICHA: FichaHermano = {
   dependientes: [],
   mandato: null,
   avisosCobro: [],
+  supresion: null,
 };
 
 const CATEGORIAS = [

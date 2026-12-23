@@ -38,6 +38,7 @@ import { CobroIngreso } from '../tesoreria/cobro-ingreso';
 import { CuotaHermanoSeccion } from '../tesoreria/cuota-hermano';
 import { CuotasVista, TesoreriaService, hoyIso, sumarMeses } from '../tesoreria/tesoreria.service';
 import { MandatoHermano } from './mandato-hermano';
+import { ProteccionDatosHermano } from './proteccion-datos-hermano';
 import { dniValido, ibanValido } from './validadores';
 
 const SEXOS: readonly Sexo[] = ['MUJER', 'HOMBRE', 'OTRO'];
@@ -55,6 +56,7 @@ const SEXOS: readonly Sexo[] = ['MUJER', 'HOMBRE', 'OTRO'];
     EstadoContenido,
     HistorialHermano,
     MandatoHermano,
+    ProteccionDatosHermano,
     CobroIngreso,
     CuotaHermanoSeccion,
     MatButtonModule,
@@ -86,11 +88,20 @@ export class FichaHermanoPagina implements OnInit {
   protected readonly nombreCompleto = nombreCompleto;
 
   protected readonly esAlta = computed(() => !this.id());
+  /** Una ficha con los datos suprimidos (S44) ya no se edita. */
   protected readonly puedeEditar = computed(() => {
     this.sesion.yo();
-    return this.sesion.tienePermiso('CENSO:EDITAR');
+    return this.sesion.tienePermiso('CENSO:EDITAR') && !this.ficha()?.supresion;
+  });
+  /** Suprimir datos (S44) no se deshace: exige además `CONFIGURACION:EDITAR`. */
+  protected readonly puedeSuprimir = computed(() => {
+    this.sesion.yo();
+    return (
+      this.sesion.tienePermiso('CENSO:EDITAR') && this.sesion.tienePermiso('CONFIGURACION:EDITAR')
+    );
   });
   /** Dar o quitar acceso exige editar el censo y los accesos. */
+
   protected readonly puedeGestionarAcceso = computed(() => {
     this.sesion.yo();
     return this.sesion.tienePermiso('CENSO:EDITAR') && this.sesion.tienePermiso('ACCESOS:EDITAR');
@@ -405,6 +416,12 @@ export class FichaHermanoPagina implements OnInit {
     this.pagadorElegido.set(ficha.pagador);
     this.formulario.controls.fechaAlta.reset(ficha.fechaAlta);
     if (!this.puedeEditar()) this.formulario.controls.fechaAlta.disable();
+  }
+
+  /** Tras suprimir sus datos (S44): la ficha queda reducida y de solo lectura. */
+  protected alSuprimir(ficha: FichaHermano): void {
+    this.mostrar(ficha);
+    this.formulario.disable();
   }
 
   protected nombreUsuario(u: UsuarioEntidad): string {

@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- S44: protección de datos (RGPD). Migración `V44`. Exportación en JSON de los datos de un hermano (desde su ficha y
+  desde el portal, «Descargar mis datos»), supresión con bloqueo de lo que la ley obliga a guardar (6 años desde la
+  última operación) y anonimización automática después, purga del XML y los IBAN de las remesas a los 14 meses,
+  registro de actividades de tratamiento en PDF, cláusula informativa en el portal y borradores legales en
+  `docs/legal/`.
 - S43: facturas emitidas con VeriFactu, **apagadas en toda la aplicación** (`MANANTA_FACTURACION_HABILITADA=false`): el
   módulo «Facturación» deja de ofrecerse en Configuración y su API da 404. Migración `V43`. Facturas completas,
   simplificadas y rectificativas, registros encadenados e inalterables, envío a la AEAT en segundo plano, PDF con

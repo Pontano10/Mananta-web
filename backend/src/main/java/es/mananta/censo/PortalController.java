@@ -36,10 +36,21 @@ class PortalController {
 
     private final PortalHermanoService portal;
     private final SolicitudCambioService solicitudes;
+    private final ProteccionDatosService proteccion;
 
-    PortalController(PortalHermanoService portal, SolicitudCambioService solicitudes) {
+    PortalController(PortalHermanoService portal, SolicitudCambioService solicitudes,
+            ProteccionDatosService proteccion) {
         this.portal = portal;
         this.solicitudes = solicitudes;
+        this.proteccion = proteccion;
+    }
+
+    @GetMapping("/mis-datos/exportacion")
+    @Operation(summary = "Descargar mis datos",
+            description = "Todos mis datos en la entidad, en JSON (RGPD arts. 15 y 20). 404 sin_ficha; 10 por hora. "
+                    + "Queda auditado.")
+    public ResponseEntity<byte[]> exportarMisDatos() {
+        return ProteccionDatosController.descarga(proteccion.exportarPropios());
     }
 
     @GetMapping("/inicio")

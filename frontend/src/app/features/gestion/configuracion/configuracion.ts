@@ -96,6 +96,8 @@ export class ConfiguracionPagina implements OnInit {
   protected readonly errorRegla = signal<string | null>(null);
   protected readonly reglaGuardada = signal(false);
   protected readonly cambiandoModulo = signal(false);
+  protected readonly descargandoRegistro = signal(false);
+  protected readonly errorRegistro = signal<string | null>(null);
 
   /** Solo con `CONFIGURACION:EDITAR` se puede cambiar algo; con `VER`, la pantalla es de consulta. */
   protected readonly puedeEditar = computed(() => {
@@ -334,6 +336,20 @@ export class ConfiguracionPagina implements OnInit {
       this.error.set('configuracion.revisar');
     } else {
       this.error.set(error.clave);
+    }
+  }
+
+  /** Registro de actividades de tratamiento (S44), generado con los datos y módulos de la entidad. */
+  protected async descargarRegistro(): Promise<void> {
+    if (this.descargandoRegistro()) return;
+    this.errorRegistro.set(null);
+    this.descargandoRegistro.set(true);
+    try {
+      await this.servicio.descargarRegistroActividades();
+    } catch (e) {
+      this.errorRegistro.set(esErrorApi(e) ? e.clave : 'errores.desconocido');
+    } finally {
+      this.descargandoRegistro.set(false);
     }
   }
 }

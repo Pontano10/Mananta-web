@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { FiltrosCenso, filtrosAApi } from './filtros-censo';
 import { Invitacion } from '../../plataforma/entidades/invitaciones.service';
+import { guardarFichero, nombreDeDescarga } from '../../../shared/descarga/descarga';
 
 export type Sexo = 'MUJER' | 'HOMBRE' | 'OTRO';
 export type EstadoHermano = 'ACTIVO' | 'BAJA';
@@ -175,6 +176,22 @@ export interface FichaHermano {
   dependientes: HermanoReferencia[];
   mandato: MandatoSepa | null;
   avisosCobro: AvisoCobro[];
+  /** Supresión de sus datos (S44), o `null` si no se han suprimido. */
+  supresion: SupresionHermano | null;
+}
+
+/** Supresión de los datos de una ficha (S44). */
+export interface SupresionHermano {
+  suprimidoEl: string;
+  conservarHasta: string;
+  anonimizadoEl: string | null;
+}
+
+/** Comprobación previa a suprimir (S44): qué lo impide y hasta cuándo se conservaría lo bloqueado. */
+export interface SupresionPrevia {
+  posible: boolean;
+  impedimentos: string[];
+  conservarHasta: string;
 }
 
 /** Datos de alta o edición. En la edición, `iban` vacío deja la cuenta que hay. */
@@ -232,6 +249,31 @@ export class CensoService {
 
   ver(id: string): Promise<FichaHermano> {
     return firstValueFrom(this.http.get<FichaHermano>(`${HERMANOS}/${encodeURIComponent(id)}`));
+  }
+
+  /** Todos sus datos en JSON para entregárselos (S44). Lo guarda el navegador. */
+  async exportarDatos(id: string): Promise<void> {
+    const respuesta = await firstValueFrom(
+      this.http.get(`${HERMANOS}/${encodeURIComponent(id)}/datos-personales`, {
+        observe: 'response',
+        responseType: 'blob',
+      }),
+    );
+    guardarFichero(respuesta.body ?? new Blob(), nombreDeDescarga(respuesta, 'datos-hermano.json'));
+  }
+
+  /** Qué impide suprimir sus datos y hasta cuándo se conservaría lo bloqueado (S44). */
+  comprobarSupresion(id: string): Promise<SupresionPrevia> {
+    return firstValueFrom(
+      this.http.get<SupresionPrevia>(`${HERMANOS}/${encodeURIComponent(id)}/supresion`),
+    );
+  }
+
+  /** Suprime sus datos; `numero` es el del hermano, escrito para confirmar (S44). */
+  suprimirDatos(id: string, numero: number): Promise<FichaHermano> {
+    return firstValueFrom(
+      this.http.post<FichaHermano>(`${HERMANOS}/${encodeURIComponent(id)}/supresion`, { numero }),
+    );
   }
 
   async siguienteNumero(): Promise<number> {

@@ -44,6 +44,8 @@ final class EspecificacionCenso {
             Set<UUID> incluidas, Set<UUID> excluidas) {
         return (raiz, consulta, cb) -> {
             List<Predicate> condiciones = new ArrayList<>();
+            // Las fichas suprimidas (S44) no salen en el censo, los listados ni la exportación.
+            condiciones.add(cb.isNull(raiz.get("suprimidoEl")));
             if (!filtro.buscar().isEmpty()) {
                 if (dniHuella != null) {
                     condiciones.add(cb.equal(raiz.get("dniHuella"), dniHuella));

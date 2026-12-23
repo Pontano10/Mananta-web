@@ -87,6 +87,7 @@ public class MandatosService {
     @Transactional
     public MandatoVista crear(UUID hermanoId, DatosMandato datos) {
         Hermano hermano = obligatorio(hermanoId);
+        hermano.exigirNoSuprimido();
         if (hermano.getEstado() != EstadoHermano.ACTIVO) {
             throw ExcepcionNegocio.campoInvalido("hermano", "Solo se registran mandatos de hermanos de alta.");
         }
@@ -110,7 +111,7 @@ public class MandatosService {
     /** Corrige la referencia, la fecha o la observación de un mandato vigente que aún no se ha usado. */
     @Transactional
     public MandatoVista corregir(UUID hermanoId, UUID mandatoId, DatosMandato datos) {
-        obligatorio(hermanoId);
+        obligatorio(hermanoId).exigirNoSuprimido();
         MandatoSepa mandato = delHermano(hermanoId, mandatoId);
         if (!mandato.editable()) {
             throw new ExcepcionNegocio(CodigoError.CONFLICTO,

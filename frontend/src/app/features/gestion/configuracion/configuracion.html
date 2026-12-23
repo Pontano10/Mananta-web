@@ -331,6 +331,22 @@
       </p>
     </section>
 
+    <section aria-labelledby="titulo-privacidad">
+      <h2 id="titulo-privacidad">{{ 'configuracion.privacidad.titulo' | translate }}</h2>
+      <p class="secundario">{{ 'configuracion.privacidad.ayuda' | translate }}</p>
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="descargandoRegistro()"
+        (click)="descargarRegistro()"
+      >
+        {{ 'configuracion.privacidad.descargar' | translate }}
+      </button>
+      @if (errorRegistro(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+    </section>
+
     <mn-suscripcion-propia />
   }
 </mn-estado-contenido>

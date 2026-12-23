@@ -107,7 +107,10 @@ class PermisosPorEndpointIT extends PruebaAccesoCruzado {
      */
     private static final Map<String, String> PERMISOS_ADICIONALES = Map.of(
             "GET /api/donativos/hermanos", "CENSO:VER",
-            "POST /api/donativos/donantes/desde-hermano/{hermanoId}", "CENSO:VER");
+            "POST /api/donativos/donantes/desde-hermano/{hermanoId}", "CENSO:VER",
+            // Suprimir los datos de un hermano no se deshace: además, CONFIGURACION:EDITAR (S44).
+            "GET /api/censo/hermanos/{id}/supresion", "CONFIGURACION:EDITAR",
+            "POST /api/censo/hermanos/{id}/supresion", "CONFIGURACION:EDITAR");
 
     @Test
     void cadaEndpointConPermisoExigeExactamenteSuNivel() throws Exception {
@@ -205,7 +208,10 @@ class PermisosPorEndpointIT extends PruebaAccesoCruzado {
             for (Endpoint endpoint : conPermiso()) {
                 RequierePermiso requisito = endpoint.requisito();
                 MvcResult resultado = hacer(navegador, endpoint);
-                if (InterceptorPermisos.cumple(permisos, requisito.modulo(), requisito.nivel())) {
+                String adicional = PERMISOS_ADICIONALES.get(endpoint.metodo().name() + " " + endpoint.ruta());
+                boolean cumpleAdicional = adicional == null || InterceptorPermisos.cumple(permisos,
+                        Modulo.valueOf(adicional.split(":")[0]), NivelPermiso.valueOf(adicional.split(":")[1]));
+                if (InterceptorPermisos.cumple(permisos, requisito.modulo(), requisito.nivel()) && cumpleAdicional) {
                     esperarAutorizado(fallos, endpoint, codigo, resultado);
                 } else {
                     esperarSinPermiso(fallos, endpoint, codigo, resultado);

@@ -59,5 +59,19 @@
         'portal.solicitud.pedir' | translate
       }}</a>
     </div>
+
+    <section aria-labelledby="titulo-mis-datos-privacidad">
+      <h2 id="titulo-mis-datos-privacidad">{{ 'portal.privacidad.titulo' | translate }}</h2>
+      <p class="secundario">{{ 'portal.privacidad.ayuda_descarga' | translate }}</p>
+      @if (errorDescarga(); as clave) {
+        <p class="error" role="alert">{{ clave | translate }}</p>
+      }
+      <div class="acciones">
+        <button mat-stroked-button type="button" [disabled]="descargando()" (click)="descargar()">
+          {{ 'portal.privacidad.descargar' | translate }}
+        </button>
+        <a mat-button routerLink="/portal/privacidad">{{ 'portal.privacidad.ver' | translate }}</a>
+      </div>
+    </section>
   }
 </mn-estado-contenido>

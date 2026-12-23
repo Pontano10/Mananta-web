@@ -21,6 +21,7 @@ import es.mananta.acceso.api.AccesoHermano;
  * @param dependientes hermanos de los que es pagador, por número
  * @param mandato   mandato SEPA vigente, o {@code null}
  * @param avisosCobro avisos sobre cómo se cobrarán sus cuotas
+ * @param supresion supresión de sus datos (S44), o {@code null} si no se han suprimido
  */
 public record FichaHermano(
         UUID id,
@@ -51,5 +52,6 @@ public record FichaHermano(
         HermanoReferencia pagador,
         List<HermanoReferencia> dependientes,
         MandatoVista mandato,
-        List<AvisoCobro> avisosCobro) {
+        List<AvisoCobro> avisosCobro,
+        SupresionHermano supresion) {
 }

@@ -58,6 +58,7 @@ const ACTIVA: FichaHermano = {
   dependientes: [],
   mandato: null,
   avisosCobro: [],
+  supresion: null,
 };
 
 const DE_BAJA: FichaHermano = {

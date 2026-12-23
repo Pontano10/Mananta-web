@@ -498,6 +498,13 @@ membresia_perfil (membresia_id, perfil_id)
   HSTS), límites de frecuencia en endpoints sensibles.
 - Validación con Jakarta Validation en la API y en el formulario; el backend nunca confía en el
   frontend.
+- **Protección de datos (S44):** `comun.privacidad.DatosPersonalesHermano` es el contrato que implementa cada
+  módulo con datos de un hermano (`acceso`, `tesoreria`, `secretaria`, `reservas`, `donativos`, `tablon`,
+  `documentos`): sección de la exportación, impedimentos para suprimir, fecha de la última operación, supresión y
+  anonimización, siempre con `entidad_id` explícito. `censo.ProteccionDatosService` los recorre sin que censo dependa
+  de esos módulos. Tareas programadas con ShedLock: `AnonimizacionHermanos` (03:47) anonimiza las fichas cuyo
+  `conservar_hasta` venció y `PurgaRemesas` (03:52) borra XML e IBAN de remesas de más de 14 meses. Un hermano
+  suprimido no se edita (`409 datos_suprimidos`) ni aparece en búsquedas ni listados.
 
 ## 8. Despliegue
 
