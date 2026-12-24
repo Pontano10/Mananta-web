@@ -187,8 +187,9 @@ if [ "${1:-}" = "--backend" ]; then
   api() {
     curl -sS -b "$1" -c "$1" -o /dev/null "$BACKEND/api/yo"
     local xsrf; xsrf="$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$1" | tail -n1)"
-    curl -sS -b "$1" -c "$1" -X "$2" -H "X-XSRF-TOKEN: $xsrf" -H 'Content-Type: application/json' \
-      ${4:+-d "$4"} -o "$TMP/api.json" -w '%{http_code}' "$BACKEND$3"
+    # El cuerpo va por la entrada estándar: en Windows (Git Bash) curl estropea las tildes de los argumentos.
+    printf '%s' "${4:-}" | curl -sS -b "$1" -c "$1" -X "$2" -H "X-XSRF-TOKEN: $xsrf" -H 'Content-Type: application/json' \
+      ${4:+--data-binary @-} -o "$TMP/api.json" -w '%{http_code}' "$BACKEND$3"
   }
   SA="$TMP/cookies-superadmin"
   entrar_bff mananta-superadmin "$(leer DEV_USERS_PASSWORD)" "$SA"

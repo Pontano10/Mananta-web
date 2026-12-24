@@ -265,4 +265,21 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Java en Windows abre un socket local en la carpeta temporal, y falla («Unable to establish
+             loopback connection») si se lanza desde una aplicación que aísla AppData, como la de Claude. -->
+        <profile>
+            <id>windows</id>
+            <activation>
+                <os>
+                    <family>windows</family>
+                </os>
+            </activation>
+            <properties>
+                <argLine>"-Djdk.net.unixdomain.tmpdir=${user.home}"</argLine>
+                <spring-boot.run.jvmArguments>"-Djdk.net.unixdomain.tmpdir=${user.home}"</spring-boot.run.jvmArguments>
+            </properties>
+        </profile>
+    </profiles>
 </project>

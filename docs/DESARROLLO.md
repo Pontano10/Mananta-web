@@ -159,7 +159,8 @@ scripts/dev.sh --borrar
 - Para regenerar también las contraseñas, borra `.env` antes de volver a arrancar.
 
 La siembra de auth-server solo se genera una vez. Si cambias `config/auth-server/mananta.json` o
-actualizas el submódulo, usa `--borrar` para que se aplique.
+actualizas el submódulo, usa `--borrar` para que se aplique. La excepción es la **marca** (`branding`: logo, colores,
+mensaje y pie de las pantallas de acceso): el servicio `auth-marca` la aplica en cada `scripts/dev.sh`, sin borrar nada.
 
 ## Actualizar auth-server
 
@@ -195,4 +196,5 @@ Si todo pasa, sube el cambio del submódulo (`git add externo/auth-server`) en s
 | `port is already allocated` | Cambia el puerto en `.env` o para el servicio que lo ocupa. |
 | `429 Too Many Requests` al descargar imágenes | Docker Hub limita descargas anónimas: `docker login` o espera unos minutos. |
 | auth-server no arranca tras actualizar el submódulo | `scripts/dev.sh --borrar`: el esquema y la siembra solo se cargan al crear la base. |
+| `Unable to establish loopback connection` en Windows | Pasa al lanzar Java desde una aplicación que aísla `AppData` (por ejemplo, la de Claude). `./mvnw` ya lo evita; si ejecutas el `.jar` o usas el IDE, añade `-Djdk.net.unixdomain.tmpdir=%USERPROFILE%` a la JVM. |
 | El backend no conecta con PostgreSQL | Comprueba que `MANANTA_DB_PASSWORD` de `.env` coincide con `application-dev.yaml` (`mananta-dev-only`) o expórtala antes de arrancar. |
