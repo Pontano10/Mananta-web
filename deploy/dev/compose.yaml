@@ -111,9 +111,25 @@ services:
       - auth-db:/var/lib/postgresql
     command: ["postgres", "-c", "log_min_messages=warning"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U auth -d auth"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U auth -d auth"]
       interval: 5s
       retries: 20
+
+  # Aplica la marca de Mananta (logo, colores, pie) a las pantallas de auth-server en cada arranque.
+  auth-marca:
+    image: postgres:18-alpine
+    depends_on:
+      auth-db:
+        condition: service_healthy
+    environment:
+      PGHOST: auth-db
+      PGUSER: auth
+      PGDATABASE: auth
+      PGPASSWORD: ${AUTH_DB_PASSWORD}
+    volumes:
+      - ./marca-auth.sql:/marca-auth.sql:ro
+      - ../../config:/config:ro
+    entrypoint: ["psql", "-X", "-f", "/marca-auth.sql"]
 
   auth-server:
     build:
@@ -142,8 +158,11 @@ services:
       SMTP_FROM: auth@mananta.test
       SENDMAIL_SMTP_AUTH: "false"
       SENDMAIL_SMTP_TLSMODE: NONE
+      # Nombre y logo de Mananta en las pantallas que no nacen de un login (invitación, recuperación).
+      SPRING_WEB_RESOURCES_STATIC_LOCATIONS: file:/app/auth-ui/,classpath:/static/,file:/app/static/
     volumes:
       - auth-seed:/seed:ro
+      - ../../config/auth-server/pantallas:/app/auth-ui:ro
     ports:
       - 127.0.0.1:${AUTH_PORT:-9000}:8080
 

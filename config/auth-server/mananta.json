@@ -99,7 +99,40 @@
         "title": "Mananta",
         "color": "#6b1d2e",
         "message": "Gestión de corporaciones y cofradías.",
-        "lang": "es"
+        "logo": "data:image/png;base64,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",
+        "lang": "es",
+        "palette": {
+          "light": {
+            "background": "#fff8f6",
+            "surface": "#ffffff",
+            "surfaceAlt": "#f9ebe9",
+            "border": "#d8c2be",
+            "borderStrong": "#857370",
+            "accent": "#6b1d2e",
+            "accentHover": "#561725",
+            "accentSoft": "#ffdad4",
+            "band": "#6b1d2e",
+            "link": "#6b1d2e"
+          },
+          "dark": {
+            "background": "#1a1110",
+            "surface": "#231918",
+            "surfaceAlt": "#2d2221",
+            "border": "#423331",
+            "borderStrong": "#857370",
+            "accent": "#e58a9b",
+            "accentHover": "#f0a9b5",
+            "accentSoft": "#4a1f28",
+            "band": "#6b1d2e",
+            "link": "#f0a9b5"
+          }
+        },
+        "footer": "© 2026 Mananta",
+        "texts": {
+          "en": {
+            "message": "Management of brotherhoods and corporations."
+          }
+        }
       },
       "attributes": []
     }

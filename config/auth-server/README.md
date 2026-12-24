@@ -12,6 +12,11 @@ registrada Mananta en el servidor de identidad:
 | Audiencia `auth-server-machine:MANANTA` | API de máquina (invitar, bloquear, consultar personas). |
 | Cliente `mananta-web` | Login del BFF: código + PKCE, `offline_access`, cliente propio (sin pantalla de consentimiento). |
 | Cliente `mananta-maquina` | `client_credentials` con `users.read`, `users.invite`, `users.block`, `users.sessions.revoke`. |
+| Marca (`branding`) | Logo, colores (claro y oscuro), mensaje y pie de las pantallas de auth-server cuando se entra desde Mananta. Colores de `frontend/src/styles.scss`; logo, `frontend/public/favicon.svg` en PNG de 96 px (auth-server no admite SVG). |
+
+`pantallas/` lleva el nombre y el logo para las pantallas de auth-server que no nacen de un login de Mananta
+(aceptar una invitación, recuperar la contraseña). auth-server no permite cambiar ahí los colores. En producción se
+monta igual: `pantallas/` en `/app/auth-ui` y `SPRING_WEB_RESOURCES_STATIC_LOCATIONS` como en `deploy/dev/compose.yaml`.
 
 ## Uso
 

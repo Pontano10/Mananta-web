@@ -95,6 +95,7 @@ function Estado([string]$Servicio, [string]$Formato) {
 Esperar 'a la base de Mananta' 120 { (Estado 'mananta-db' '{{.State.Health.Status}}') -eq 'healthy' }
 Esperar 'al bucket S3' 180 { (Estado 's3-init' '{{.State.Status}}:{{.State.ExitCode}}') -eq 'exited:0' }
 Esperar 'a la siembra de auth-server' 120 { (Estado 'auth-seed' '{{.State.Status}}:{{.State.ExitCode}}') -eq 'exited:0' }
+Esperar 'a la marca de Mananta en auth-server' 60 { (Estado 'auth-marca' '{{.State.Status}}:{{.State.ExitCode}}') -eq 'exited:0' }
 Esperar 'a auth-server' 300 {
   (Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "http://localhost:$AuthPort/auth-server/.well-known/openid-configuration").StatusCode -eq 200
 }

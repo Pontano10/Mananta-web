@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- Pantallas de auth-server con la marca de Mananta (logo, colores claros y oscuros y pie), definida en
+  `config/auth-server/mananta.json`. En desarrollo la aplica el servicio `auth-marca` en cada `scripts/dev.sh`, sin
+  borrar datos; en producción, al importar el fichero en el portal. Las de invitación y recuperación de contraseña llevan el nombre y
+  el logo (`config/auth-server/pantallas/`), con los colores de auth-server.
+- Desarrollo en Windows: el backend y sus pruebas arrancan también desde aplicaciones que aíslan `AppData`, y
+  `scripts/dev-comprobar.sh --backend` envía bien las tildes en Git Bash.
 - S44: protección de datos (RGPD). Migración `V44`. Exportación en JSON de los datos de un hermano (desde su ficha y
   desde el portal, «Descargar mis datos»), supresión con bloqueo de lo que la ley obliga a guardar (6 años desde la
   última operación) y anonimización automática después, purga del XML y los IBAN de las remesas a los 14 meses,

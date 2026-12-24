@@ -95,6 +95,7 @@ sano() { [ "$(docker inspect -f '{{.State.Health.Status}}' "$("${COMPOSE[@]}" ps
 esperar "a la base de Mananta" 120 sano mananta-db
 esperar "al bucket S3" 180 terminado_bien s3-init
 esperar "a la siembra de auth-server" 120 terminado_bien auth-seed
+esperar "a la marca de Mananta en auth-server" 60 terminado_bien auth-marca
 esperar "a auth-server" 300 curl -fsS "http://localhost:${AUTH_PORT}/auth-server/.well-known/openid-configuration"
 
 cat <<TXT
