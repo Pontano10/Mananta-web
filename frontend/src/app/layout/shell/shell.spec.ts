@@ -75,7 +75,7 @@ describe('Shell', () => {
     const fixture = TestBed.createComponent(Shell);
     await fixture.whenStable();
     const raiz: HTMLElement = fixture.nativeElement;
-    expect(raiz.querySelector('.marca')?.textContent).toContain('Mananta');
+    expect(raiz.querySelector('.marca img')?.getAttribute('alt')).toBe('Mananta');
     expect(enlacesMenu(raiz)).toEqual(['Inicio']);
     expect(raiz.querySelector('nav')?.getAttribute('aria-label')).toBe('Menú principal');
   });
@@ -86,6 +86,7 @@ describe('Shell', () => {
     await fixture.whenStable();
     const raiz: HTMLElement = fixture.nativeElement;
     expect(raiz.querySelector('.marca')?.textContent).toContain('Cofradía del Silencio');
+    expect(raiz.querySelector('.logo-mananta')).toBeNull();
     expect(enlacesMenu(raiz)).toEqual(['Inicio', 'Mi portal', 'Gestión']);
   });
 
