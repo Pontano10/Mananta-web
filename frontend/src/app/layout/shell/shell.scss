@@ -56,6 +56,14 @@
   background: #fff;
 }
 
+// Logo con la palabra Mananta: solo sin entidad activa. Se reduce si la barra del móvil va justa.
+.logo-mananta {
+  width: auto;
+  height: 2.5rem;
+  max-width: 100%;
+  object-fit: contain;
+}
+
 .hueco {
   flex: 1 1 auto;
 }

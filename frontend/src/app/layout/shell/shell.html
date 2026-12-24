@@ -24,7 +24,17 @@
       @if (logoEntidad(); as logo) {
         <img class="logo" [src]="logo" alt="" width="32" height="32" />
       }
-      <span>{{ nombreEntidad() ?? ('app.nombre' | translate) }}</span>
+      @if (nombreEntidad(); as nombre) {
+        <span>{{ nombre }}</span>
+      } @else {
+        <img
+          class="logo-mananta"
+          src="logo-mananta-oscuro.svg"
+          [alt]="'app.nombre' | translate"
+          width="202"
+          height="40"
+        />
+      }
     </a>
 
     <span class="hueco"></span>
