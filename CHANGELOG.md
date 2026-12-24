@@ -3,7 +3,7 @@
 ## Sin publicar
 
 - Logo nuevo de Mananta: en la palabra MANANTA, la Vieja Cuaresmera es una A y el muñidor de la campanita es la T. Se ve
-  en la barra cuando no hay entidad activa; el icono de la pestaña y el de las pantallas de acceso es el muñidor.
+  en la barra cuando no hay entidad activa; el icono de la pestaña y el de las pantallas de acceso es la Vieja.
   Versiones para fondo claro y oscuro en `frontend/public/`.
 - Pantallas de auth-server con la marca de Mananta (logo, colores claros y oscuros y pie), definida en
   `config/auth-server/mananta.json`. En desarrollo la aplica el servicio `auth-marca` en cada `scripts/dev.sh`, sin
